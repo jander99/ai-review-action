@@ -62,6 +62,25 @@ function numberInput(name: string, fallback: number): number {
   return value;
 }
 
+/** A positive whole number, or undefined when the input is empty. */
+function positiveIntegerInput(name: string): number | undefined {
+  const raw = core.getInput(name).trim();
+  if (!raw) {
+    return undefined;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${name} must be a positive whole number (received '${raw}')`);
+  }
+  return value;
+}
+
+/** LLM adapter options from inputs; only set keys are passed. */
+function llmOptionsInput(): Record<string, unknown> | undefined {
+  const effort = core.getInput('llm-reasoning-effort').trim();
+  return effort ? { reasoningEffort: effort } : undefined;
+}
+
 function booleanInput(name: string, fallback: boolean): boolean {
   const raw = core.getInput(name).trim().toLowerCase();
   if (!raw) {
@@ -109,6 +128,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
         baseUrl: core.getInput('llm-base-url') || undefined,
         apiKey: requiredInput('llm-api-key'),
         model: requiredInput('llm-model'),
+        options: llmOptionsInput(),
       },
     },
     decision: {
@@ -120,6 +140,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
       },
     },
     thresholds,
+    maxOutputTokens: positiveIntegerInput('llm-max-output-tokens'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN || undefined,
     reviewEvent: reviewEventInput(),
   };

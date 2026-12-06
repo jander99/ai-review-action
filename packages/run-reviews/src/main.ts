@@ -153,6 +153,8 @@ export interface RunReviewsOptions {
   llm: { provider: string; config: ProviderConfig };
   decision: { provider: string; config: ProviderConfig };
   thresholds: PolicyThresholds;
+  /** Proposer output budget, reasoning included; the pipeline default when unset. */
+  maxOutputTokens?: number;
   githubToken?: string;
   /** Tests only: swap the real client factories. */
   clientFactories?: { llm: typeof createLlmClient; decision: typeof createDecisionClient };
@@ -241,7 +243,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       taskPrompt,
       priorFindings,
     },
-    { llm, decisions, thresholds: options.thresholds, log: (m) => console.log(m) },
+    { llm, decisions, thresholds: options.thresholds, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
   );
 
   if (reviewOutputPath && result.document) {

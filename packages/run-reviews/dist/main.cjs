@@ -139853,6 +139853,14 @@ function createOpenAiClient(config) {
             }
           }
         }
+        const budget = req.maxTokens ?? DEFAULT_MAX_TOKENS;
+        if (!response.output_text && (response.status === "incomplete" || (response.usage?.output_tokens ?? 0) >= budget)) {
+          throw new LlmError(
+            "invalid_output",
+            `openai used the whole output budget (${budget} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
+            "openai"
+          );
+        }
         const value = parseAndCheck(response.output_text, req.jsonSchema, "openai");
         return {
           value,
@@ -140480,7 +140488,7 @@ function decideTriage(res, changedLines, hasIntent, t2) {
 // packages/review-pipeline/src/propose.ts
 var MAX_FINDINGS = 25;
 var LIGHT_MAX_FINDINGS = 5;
-var PROPOSER_MAX_TOKENS = 8192;
+var PROPOSER_MAX_TOKENS = 32768;
 var PROPOSER_SEED = 42;
 var DEPTH_INSTRUCTION = {
   light: `Report only blocker or major issues; at most ${LIGHT_MAX_FINDINGS} findings.`,
@@ -140506,13 +140514,13 @@ function asFindings(value) {
 function isLlmError(err) {
   return err instanceof Error && err.name === "LlmError" && typeof err.kind === "string";
 }
-async function proposeFindings(llm, prompt, diffFiles, depth, log) {
+async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = PROPOSER_MAX_TOKENS) {
   const usage = { inputTokens: 0, outputTokens: 0 };
   const request2 = (p) => ({
     system: PROPOSER_SYSTEM_PROMPT,
     prompt: p,
     jsonSchema: FINDINGS_JSON_SCHEMA,
-    maxTokens: PROPOSER_MAX_TOKENS,
+    maxTokens,
     ...llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}
   });
   const callOnce = async (p) => {
@@ -140756,7 +140764,7 @@ async function runReviewPipeline(input, deps) {
   });
   let proposed;
   try {
-    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log);
+    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens);
   } catch (err) {
     return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
   }
@@ -141095,7 +141103,7 @@ async function runReviews(options) {
       taskPrompt,
       priorFindings
     },
-    { llm, decisions, thresholds: options.thresholds, log: (m2) => console.log(m2) }
+    { llm, decisions, thresholds: options.thresholds, maxOutputTokens: options.maxOutputTokens, log: (m2) => console.log(m2) }
   );
   if (reviewOutputPath && result.document) {
     fs11.mkdirSync(path8.dirname(reviewOutputPath), { recursive: true });
@@ -141125,7 +141133,19 @@ function optional(input, fallback) {
   }
   return value;
 }
+function positiveInteger(input) {
+  const raw = getInput(input).trim();
+  if (!raw) {
+    return void 0;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${input} must be a positive whole number (received '${raw}')`);
+  }
+  return value;
+}
 function buildOptionsFromCore() {
+  const effort = getInput("llm-reasoning-effort").trim();
   return {
     prompts: getInput("prompts", { required: true }),
     llm: {
@@ -141133,7 +141153,8 @@ function buildOptionsFromCore() {
       config: {
         apiKey: getInput("llm-api-key", { required: true }),
         baseUrl: getInput("llm-base-url") || void 0,
-        model: getInput("llm-model", { required: true })
+        model: getInput("llm-model", { required: true }),
+        options: effort ? { reasoningEffort: effort } : void 0
       }
     },
     decision: {
@@ -141149,6 +141170,7 @@ function buildOptionsFromCore() {
       drop: optional("drop-threshold", DEFAULT_THRESHOLDS.drop),
       severity: optional("severity-threshold", DEFAULT_THRESHOLDS.severity)
     },
+    maxOutputTokens: positiveInteger("llm-max-output-tokens"),
     githubToken: getInput("github-token") || process.env.GITHUB_TOKEN
   };
 }

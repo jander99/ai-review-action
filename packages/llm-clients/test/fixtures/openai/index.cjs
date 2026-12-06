@@ -34,4 +34,14 @@ const refusal = {
   usage: { input_tokens: 12, output_tokens: 5, total_tokens: 17 },
 };
 
-module.exports = { ok, okWrongShape, okNotJson, refusal };
+// Reasoning used the whole budget: no text. Some gateways still say 'completed'.
+const budgetExhausted = {
+  id: 'resp_budget',
+  object: 'response',
+  status: 'completed',
+  output: [{ type: 'reasoning', summary: [] }, { type: 'message', role: 'assistant', content: [] }],
+  output_text: '',
+  usage: { input_tokens: 12, output_tokens: 100, output_tokens_details: { reasoning_tokens: 100 }, total_tokens: 112 },
+};
+
+module.exports = { ok, okWrongShape, okNotJson, refusal, budgetExhausted };

@@ -48,6 +48,8 @@ const REQUIRED_INPUTS = [
   'llm-base-url',
   'llm-model',
   'llm-api-key',
+  'llm-max-output-tokens',
+  'llm-reasoning-effort',
   'decision-provider',
   'decision-base-url',
   'decision-model',

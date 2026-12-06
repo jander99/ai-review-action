@@ -163,7 +163,10 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `llm-provider` | **Yes** | — | Proposing LLM provider: `openai`, `anthropic`, or `gemini`. |
 | `llm-base-url` | No | — | Override the LLM provider base URL. |
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
-| `llm-api-key` | **Yes** | — | API key for the proposing LLM. || `decision-provider` | **Yes** | — | Decision provider: `systemone` or `google`. |
+| `llm-api-key` | **Yes** | — | API key for the proposing LLM. |
+| `llm-max-output-tokens` | No | `32768` | Output token budget for the proposing LLM, including hidden reasoning. Reasoning models can spend most of it before answering; too low and replies come back empty. |
+| `llm-reasoning-effort` | No | — | Reasoning effort for the proposing LLM (`minimal`, `low`, `medium`, `high`). `openai` provider only; empty uses the model default. |
+| `decision-provider` | **Yes** | — | Decision provider: `systemone` or `google`. |
 | `decision-base-url` | No | — | Override the decision provider base URL. |
 | `decision-model` | **Yes** | — | Model id for the judging decision API. |
 | `decision-api-key` | **Yes** | — | API key for the decision provider. |

@@ -20,7 +20,12 @@ import type { ReviewDepth, TriageResult } from './triage';
 
 export const MAX_FINDINGS = 25;
 export const LIGHT_MAX_FINDINGS = 5;
-export const PROPOSER_MAX_TOKENS = 8192;
+/**
+ * Default output budget for the proposer. Reasoning models spend it on hidden
+ * reasoning before any answer: subq-savant-1.4 used 12-18k tokens per review
+ * in the evals, so 8192 left most replies empty.
+ */
+export const PROPOSER_MAX_TOKENS = 32768;
 export const PROPOSER_SEED = 42;
 
 const DEPTH_INSTRUCTION: Record<ReviewDepth, string> = {
@@ -69,13 +74,14 @@ export async function proposeFindings(
   diffFiles: ReadonlyArray<DiffFile>,
   depth: ReviewDepth,
   log: (m: string) => void,
+  maxTokens: number = PROPOSER_MAX_TOKENS,
 ): Promise<ProposeOutcome> {
   const usage = { inputTokens: 0, outputTokens: 0 } as { inputTokens: number; outputTokens: number };
   const request = (p: string) => ({
     system: PROPOSER_SYSTEM_PROMPT,
     prompt: p,
     jsonSchema: FINDINGS_JSON_SCHEMA,
-    maxTokens: PROPOSER_MAX_TOKENS,
+    maxTokens,
     ...(llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}),
   });
 

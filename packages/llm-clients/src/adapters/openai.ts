@@ -83,6 +83,16 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
             }
           }
         }
+        const budget = req.maxTokens ?? DEFAULT_MAX_TOKENS;
+        if (!response.output_text && (response.status === 'incomplete' || (response.usage?.output_tokens ?? 0) >= budget)) {
+          // Hidden reasoning used the whole budget before any answer. Some
+          // gateways still report status 'completed' with empty text.
+          throw new LlmError(
+            'invalid_output',
+            `openai used the whole output budget (${budget} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
+            'openai',
+          );
+        }
         const value = parseAndCheck(response.output_text, req.jsonSchema, 'openai') as T;
         return {
           value,
