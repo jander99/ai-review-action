@@ -36,7 +36,7 @@ There is no agent loop, no tool calling and no CLI harness. The reviewer sees th
 
 ## Release gate
 
-Before a release, run the repeat-stability study and the end-to-end overlap measure (`packages/review-pipeline/study/README.md`) against real diffs. Keep/drop flips must be rare outside the uncertain band; tune default thresholds from the reports.
+Before a release, run the eval suite (`packages/evals/README.md`) for recall and precision, and the repeat-stability study (`packages/review-pipeline/study/README.md`) for judge noise. Keep/drop flips must be rare outside the uncertain band; tune default thresholds from the reports.
 
 ## Related documentation
 

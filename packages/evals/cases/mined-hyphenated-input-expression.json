@@ -1,0 +1,27 @@
+{
+  "id": "mined-hyphenated-input-expression",
+  "kind": "mined",
+  "source": "reverse of 32a4d87",
+  "title": "Change to .github/workflows/example-copilot-review.yml",
+  "diff": "diff --git a/.github/workflows/example-copilot-review.yml b/.github/workflows/example-copilot-review.yml\nindex 3ad56dd..46dee63 100644\n--- a/.github/workflows/example-copilot-review.yml\n+++ b/.github/workflows/example-copilot-review.yml\n@@ -21,6 +21,7 @@\n       post-comment:\n         description: 'Post comments on PR'\n         required: false\n+        default: true\n         type: boolean\n \n permissions:\n@@ -46,3 +46,5 @@\n           copilot-token: ${{ secrets.COPILOT_TOKEN }}\n           models: ${{ inputs.models }}\n           prompts: ${{ inputs.prompts }}\n+          allow-all-tools: ${{ inputs.allow-all-tools }}\n+          post-comment: ${{ inputs.post-comment }}\n",
+  "files": {
+    ".github/workflows/example-copilot-review.yml": "name: Copilot Review\n\non:\n  workflow_dispatch:\n    inputs:\n      models:\n        description: 'Model(s) to use (comma-separated, e.g. claude-sonnet-4.6)'\n        required: false\n        default: 'claude-sonnet-4.6'\n        type: string\n      prompts:\n        description: 'Prompt(s) to use (comma-separated, e.g. code-review,security-review)'\n        required: false\n        default: 'code-review,security-review'\n        type: string\n      allow-all-tools:\n        description: 'Allow all tools'\n        required: false\n        default: false\n        type: boolean\n      post-comment:\n        description: 'Post comments on PR'\n        required: false\n        default: true\n        type: boolean\n\npermissions:\n  contents: read\n  pull-requests: write\n\njobs:\n  copilot-review:\n    name: AI Code Review\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout\n        uses: actions/checkout@v6.0.2\n        with:\n          fetch-depth: 0\n\n      - name: Copilot Review\n        uses: ./\n        with:\n          # COPILOT_TOKEN must be a fine-grained PAT with \"Copilot Requests\" permission.\n          # Classic PATs (ghp_...) are NOT supported by the Copilot CLI.\n          copilot-token: ${{ secrets.COPILOT_TOKEN }}\n          models: ${{ inputs.models }}\n          prompts: ${{ inputs.prompts }}\n          allow-all-tools: ${{ inputs.allow-all-tools }}\n          post-comment: ${{ inputs.post-comment }}\n"
+  },
+  "bugs": [
+    {
+      "id": "hyphen-as-minus",
+      "file": ".github/workflows/example-copilot-review.yml",
+      "description": "In a GitHub expression, inputs.allow-all-tools parses as inputs.allow - all - tools, so the inputs never pass through; hyphenated names need inputs['allow-all-tools'].",
+      "ranges": [
+        {
+          "startLine": 49,
+          "endLine": 49
+        },
+        {
+          "startLine": 50,
+          "endLine": 50
+        }
+      ]
+    }
+  ]
+}
