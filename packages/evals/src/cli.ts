@@ -91,6 +91,7 @@ async function main(): Promise<number> {
       runs: args.runs,
       concurrency: args.concurrency,
       thresholds: entry.thresholds,
+      maxOutputTokens: entry.maxOutputTokens,
       log: (m) => console.error(`  ${m}`),
     });
     const score = scoreModel(entry.name, cases, observations);

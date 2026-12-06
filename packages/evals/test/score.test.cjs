@@ -78,6 +78,7 @@ test('parseMatrix: validates entries and gate metrics', () => {
   assert.throws(() => parseMatrix({ models: [entry(), entry()] }), /duplicated/);
   assert.throws(() => parseMatrix({ models: [{ ...entry(), llm: { provider: 'openai' } }] }), /llm.model/);
   assert.throws(() => parseMatrix({ models: [entry({ min: { latency: 1 } })] }), /not a gateable metric/);
+  assert.throws(() => parseMatrix({ models: [{ ...entry(), maxOutputTokens: 0 }] }), /maxOutputTokens/);
 });
 
 test('the committed models.json parses', () => {

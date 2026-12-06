@@ -29,6 +29,8 @@ export interface ModelEntry {
   readonly llm: ProviderEntry;
   readonly decision: ProviderEntry;
   readonly thresholds?: PolicyThresholds;
+  /** Proposer output budget, reasoning included; the pipeline default when unset. */
+  readonly maxOutputTokens?: number;
   readonly gate?: GateSpec;
 }
 
@@ -59,6 +61,9 @@ export function parseMatrix(json: unknown): ModelMatrix {
       if (typeof m.name !== 'string' || !m.name) throw new Error(`${where}.name must be a non-empty string`);
       if (names.has(m.name)) throw new Error(`${where}.name '${m.name}' is duplicated`);
       names.add(m.name);
+      if (m.maxOutputTokens !== undefined && !(Number.isInteger(m.maxOutputTokens) && m.maxOutputTokens > 0)) {
+        throw new Error(`${where}.maxOutputTokens must be a positive integer`);
+      }
       for (const side of ['min', 'max'] as const) {
         for (const key of Object.keys(m.gate?.[side] ?? {})) {
           if (!GATE_METRICS.includes(key as GateMetric)) throw new Error(`${where}.gate.${side}.${key} is not a gateable metric`);

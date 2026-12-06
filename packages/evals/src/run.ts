@@ -16,6 +16,7 @@ export interface RunOptions {
   readonly runs: number;
   readonly concurrency: number;
   readonly thresholds?: PolicyThresholds;
+  readonly maxOutputTokens?: number;
   readonly log?: (m: string) => void;
 }
 
@@ -26,6 +27,7 @@ export async function runCase(
   run: number,
   clients: { llm: LlmClient; decisions: DecisionClient },
   thresholds: PolicyThresholds,
+  maxOutputTokens?: number,
 ): Promise<RunObservation> {
   let proposed: Loc[] = [];
   let llmCalls = 0;
@@ -56,7 +58,7 @@ export async function runCase(
         taskPrompt: TASK_PROMPT,
         priorFindings: [],
       },
-      { llm, decisions: clients.decisions, thresholds, log: () => {} },
+      { llm, decisions: clients.decisions, thresholds, maxOutputTokens, log: () => {} },
     );
     return {
       caseId: c.id,
@@ -83,7 +85,7 @@ export async function runCases(
 ): Promise<RunObservation[]> {
   const jobs = cases.flatMap((c) => Array.from({ length: opts.runs }, (_, run) => ({ c, run })));
   const settled = await runPool(jobs, Math.max(1, opts.concurrency), async ({ c, run }) => {
-    const o = await runCase(c, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS);
+    const o = await runCase(c, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens);
     opts.log?.(`${c.id} run ${run + 1}/${opts.runs}: ${o.status}, proposed ${o.proposed.length}, kept ${o.kept.length}${o.error ? ` (${o.error})` : ''}`);
     return o;
   });

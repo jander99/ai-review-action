@@ -33,7 +33,12 @@ const decisions = {
 
 test('runCases drives the real pipeline and captures proposed and kept findings', async () => {
   const prompts = [];
-  const obs = await runCases([evalCase], { llm: llm(prompts), decisions }, { runs: 2, concurrency: 2 });
+  const seen = [];
+  const client = llm(prompts);
+  const inner = client.complete;
+  client.complete = async (req) => { seen.push(req.maxTokens); return inner(req); };
+  const obs = await runCases([evalCase], { llm: client, decisions }, { runs: 2, concurrency: 2, maxOutputTokens: 1234 });
+  assert.deepEqual(seen, [1234, 1234]);
   assert.equal(obs.length, 2);
   assert.deepEqual(obs.map((o) => o.run), [0, 1]);
   for (const o of obs) {

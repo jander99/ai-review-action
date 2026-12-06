@@ -72,6 +72,6 @@ Use recall and the judge metrics together to see which stage regressed. Low
 
 Each entry in `models.json` names a proposer (`llm`) and a judge
 (`decision`). `apiKeyEnv` gives the env var that holds each key, so keys
-never go in the file. `thresholds` overrides the policy defaults. `gate`
+never go in the file. `thresholds` overrides the policy defaults, `maxOutputTokens` the proposer's output budget, and `llm.options` (for example `{ "reasoningEffort": "low" }`) goes to the adapter. `gate`
 sets `min` floors and `max` ceilings on any metric except latency and
 tokens. If a gated metric could not be measured (null), the gate fails.
