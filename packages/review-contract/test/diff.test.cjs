@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { parseUnifiedDiff, findAnchorHunk, countChangedLines } = require('../dist/index.cjs');
+const { parseUnifiedDiff, findAnchorHunk, countChangedLines, numberDiffLines } = require('../dist/index.cjs');
 
 const TWO_HUNKS = [
   'diff --git a/a.ts b/a.ts',
@@ -61,4 +61,25 @@ test('parseUnifiedDiff ignores +++/--- content lines inside hunks', () => {
   const [file] = parseUnifiedDiff(diff);
   assert.equal(file.status, 'modified');
   assert.deepEqual([...file.hunks[0].rightLines], [1, 2, 3]);
+});
+
+test('numberDiffLines prefixes new-side lines with the numbers the anchors use', () => {
+  const diff = ['diff --git a/a.ts b/a.ts', '--- a/a.ts', '+++ b/a.ts', '@@ -9,3 +9,3 @@ fn', ' keep', '-old', '+new', ' tail', '\\ No newline at end of file'].join('\n');
+  assert.deepEqual(numberDiffLines(diff).split('\n'), [
+    'diff --git a/a.ts b/a.ts', '--- a/a.ts', '+++ b/a.ts', '@@ -9,3 +9,3 @@ fn',
+    '    9  keep', '      -old', '   10 +new', '   11  tail', '\\ No newline at end of file',
+  ]);
+  const [file] = parseUnifiedDiff(diff);
+  assert.deepEqual([...file.hunks[0].rightLines], [9, 10, 11]);
+});
+
+test('numberDiffLines restarts at each hunk and file, matching every anchor', () => {
+  const numbered = numberDiffLines(TWO_HUNKS)
+    .split('\n')
+    .map((l) => l.match(/^ *(\d+) [ +]/))
+    .filter(Boolean)
+    .map((m) => Number(m[1]));
+  const anchors = parseUnifiedDiff(TWO_HUNKS).flatMap((f) => f.hunks.flatMap((h) => [...h.rightLines]));
+  assert.deepEqual(numbered, anchors);
+  assert.ok(numberDiffLines(TWO_HUNKS).includes('\n--- a/a.ts\n+++ b/a.ts\n'));
 });

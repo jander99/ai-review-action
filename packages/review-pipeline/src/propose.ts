@@ -11,6 +11,7 @@ import {
   FINDINGS_JSON_SCHEMA,
   PROPOSER_SYSTEM_PROMPT,
   findingId,
+  numberDiffLines,
   type DiffFile,
   type ProposedFinding,
 } from '@jander99/ai-review-review-contract';
@@ -41,7 +42,7 @@ export function buildProposerPrompt(
     parts.push('', 'Context notes:', ...ctx.notes.map((note) => `- ${note}`));
   }
   parts.push('', fence('untrusted_repo_instructions', opts.repoInstructions.map((f) => `## ${f.path}\n${f.text}`).join('\n\n')));
-  parts.push('', fence('untrusted_diff', ctx.diff));
+  parts.push('', fence('untrusted_diff', numberDiffLines(ctx.diff)));
   for (const file of ctx.files) {
     parts.push('', fence(`untrusted_file:${file.path}`, file.text));
   }
