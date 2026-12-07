@@ -13,6 +13,8 @@ export interface ProviderEntry {
   readonly model: string;
   readonly baseUrl?: string;
   readonly apiKeyEnv: string;
+  /** Deadline for one whole request; the adapter default when unset. */
+  readonly timeoutSeconds?: number;
   readonly options?: Readonly<Record<string, unknown>>;
 }
 
@@ -47,6 +49,9 @@ function provider(value: unknown, where: string): ProviderEntry {
   const v = value as Partial<ProviderEntry> | undefined;
   for (const key of ['provider', 'model', 'apiKeyEnv'] as const) {
     if (typeof v?.[key] !== 'string' || !v[key]) throw new Error(`${where}.${key} must be a non-empty string`);
+  }
+  if (v?.timeoutSeconds !== undefined && !(Number.isInteger(v.timeoutSeconds) && v.timeoutSeconds > 0)) {
+    throw new Error(`${where}.timeoutSeconds must be a positive integer`);
   }
   return v as ProviderEntry;
 }
