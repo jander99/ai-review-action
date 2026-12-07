@@ -96,6 +96,11 @@ export async function proposeFindings(
   try {
     value = await callOnce(prompt);
   } catch (err) {
+    // Hitting the output cap is deterministic for the same request and cap:
+    // replaying it would only spend the budget (and the time) again.
+    if (isLlmError(err) && err.kind === 'output_budget') {
+      return { status: 'invalid', reason: err.message, usage };
+    }
     if (!isLlmError(err) || err.kind !== 'invalid_output') {
       throw err;
     }
@@ -104,7 +109,7 @@ export async function proposeFindings(
         `${prompt}\n\nYour previous reply failed schema validation: ${err.details ?? err.message}. Reply again with JSON matching the schema.`,
       );
     } catch (retryErr) {
-      if (isLlmError(retryErr) && retryErr.kind === 'invalid_output') {
+      if (isLlmError(retryErr) && (retryErr.kind === 'invalid_output' || retryErr.kind === 'output_budget')) {
         return { status: 'invalid', reason: retryErr.message, usage };
       }
       throw retryErr;

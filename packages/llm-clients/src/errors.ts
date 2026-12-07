@@ -11,6 +11,12 @@ export type LlmErrorKind =
   | 'context_too_long'
   | 'refusal'
   | 'invalid_output'
+  /**
+   * The model hit its output cap before a complete answer (often all of it
+   * spent on hidden reasoning). Replaying the same request reproduces it,
+   * so callers should not retry it as they would other invalid output.
+   */
+  | 'output_budget'
   | 'transient'
   | 'other';
 

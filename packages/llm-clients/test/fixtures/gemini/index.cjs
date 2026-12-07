@@ -38,4 +38,7 @@ function sse(final) {
   return [chunk(text.slice(0, half), false), chunk(text.slice(half), true)].map((c) => `data: ${JSON.stringify(c)}\n\n`).join('');
 }
 
-module.exports = { ok: sse(ok), okWrongShape: sse(okWrongShape), okNotJson: sse(okNotJson), refusal: sse(refusal) };
+// Hit MAX_TOKENS mid-answer: the JSON text is cut off.
+const truncatedAtCap = { ...ok, candidates: [{ content: { role: 'model', parts: [{ text: '{"answ' }] }, finishReason: 'MAX_TOKENS' }] };
+
+module.exports = { truncatedAtCap: sse(truncatedAtCap), ok: sse(ok), okWrongShape: sse(okWrongShape), okNotJson: sse(okNotJson), refusal: sse(refusal) };

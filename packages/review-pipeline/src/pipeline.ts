@@ -145,7 +145,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       document: renderReview({
         title: input.title,
         triage: triage.line,
-        scope: ['The proposer returned no valid findings after one retry; this is not a clean pass.'],
+        scope: [`The proposer returned no valid findings (${proposed.reason}); this is not a clean pass.`],
         kept: [],
         uncertain: [],
         duplicates: 0,

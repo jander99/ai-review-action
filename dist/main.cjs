@@ -139880,6 +139880,10 @@ function mapError3(error2, apiKey) {
   }
   return new LlmError("other", message, provider);
 }
+function hitCap(response, requested) {
+  const cap = response.max_output_tokens ?? requested;
+  return response.incomplete_details?.reason === "max_output_tokens" || (response.usage?.output_tokens ?? 0) >= cap;
+}
 function throwIfNoAnswer(response, requested) {
   const reason = response.incomplete_details?.reason ?? null;
   const cap = response.max_output_tokens ?? requested;
@@ -139887,9 +139891,9 @@ function throwIfNoAnswer(response, requested) {
     const kind = reason === "content_filter" ? "refusal" : "invalid_output";
     throw new LlmError(kind, `openai stopped before answering (${reason})`, "openai");
   }
-  if (reason === "max_output_tokens" || (response.usage?.output_tokens ?? 0) >= cap) {
+  if (hitCap(response, requested)) {
     throw new LlmError(
-      "invalid_output",
+      "output_budget",
       `openai used the whole output budget (${cap} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
       "openai"
     );
@@ -139964,7 +139968,15 @@ function createOpenAiClient(config) {
         if (!text) {
           throwIfNoAnswer(response, req.maxTokens ?? DEFAULT_MAX_TOKENS);
         }
-        const value = parseAndCheck(text, req.jsonSchema, "openai");
+        let value;
+        try {
+          value = parseAndCheck(text, req.jsonSchema, "openai");
+        } catch (error2) {
+          if (error2 instanceof LlmError && hitCap(response, req.maxTokens ?? DEFAULT_MAX_TOKENS)) {
+            throw new LlmError("output_budget", `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, "openai", void 0, error2.details);
+          }
+          throw error2;
+        }
         return {
           value,
           usage: {
@@ -140041,6 +140053,9 @@ function mapError4(error2, apiKey) {
   }
   return new LlmError("other", message, provider);
 }
+function budgetError() {
+  return new LlmError("output_budget", "anthropic hit the output budget before a complete answer; raise llm-max-output-tokens", "anthropic");
+}
 function createAnthropicClient(config) {
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
   const client = new Anthropic({
@@ -140056,7 +140071,7 @@ function createAnthropicClient(config) {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete(req) {
       try {
-        const response = await client.messages.stream(
+        const stream2 = client.messages.stream(
           {
             model: config.model,
             max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
@@ -140065,9 +140080,21 @@ function createAnthropicClient(config) {
             output_config: { format: jsonSchemaOutputFormat(req.jsonSchema) }
           },
           { signal: AbortSignal.timeout(timeoutMs) }
-        ).finalMessage();
+        );
+        let response;
+        try {
+          response = await stream2.finalMessage();
+        } catch (error2) {
+          if (stream2.currentMessage?.stop_reason === "max_tokens") {
+            throw budgetError();
+          }
+          throw error2;
+        }
         if (response.stop_reason === "refusal") {
           throw new LlmError("refusal", "anthropic refused the request", "anthropic");
+        }
+        if ((response.parsed_output === null || response.parsed_output === void 0) && response.stop_reason === "max_tokens") {
+          throw budgetError();
         }
         if (response.parsed_output === null || response.parsed_output === void 0) {
           throw new LlmError("invalid_output", "anthropic returned no parsed output", "anthropic");
@@ -140178,7 +140205,15 @@ function createGeminiClient(config) {
         if (response.finishReason === "SAFETY") {
           throw new LlmError("refusal", "gemini stopped on safety", "gemini");
         }
-        const value = parseAndCheck(response.text, req.jsonSchema, "gemini");
+        let value;
+        try {
+          value = parseAndCheck(response.text, req.jsonSchema, "gemini");
+        } catch (error2) {
+          if (error2 instanceof LlmError && response.finishReason === "MAX_TOKENS") {
+            throw new LlmError("output_budget", "gemini hit the output budget before a complete answer; raise llm-max-output-tokens", "gemini", void 0, error2.details);
+          }
+          throw error2;
+        }
         return {
           value,
           usage: {
@@ -140844,6 +140879,9 @@ async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = P
   try {
     value = await callOnce(prompt);
   } catch (err) {
+    if (isLlmError(err) && err.kind === "output_budget") {
+      return { status: "invalid", reason: err.message, usage };
+    }
     if (!isLlmError(err) || err.kind !== "invalid_output") {
       throw err;
     }
@@ -140854,7 +140892,7 @@ async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = P
 Your previous reply failed schema validation: ${err.details ?? err.message}. Reply again with JSON matching the schema.`
       );
     } catch (retryErr) {
-      if (isLlmError(retryErr) && retryErr.kind === "invalid_output") {
+      if (isLlmError(retryErr) && (retryErr.kind === "invalid_output" || retryErr.kind === "output_budget")) {
         return { status: "invalid", reason: retryErr.message, usage };
       }
       throw retryErr;
@@ -141085,7 +141123,7 @@ async function runReviewPipeline(input, deps) {
       document: renderReview({
         title: input.title,
         triage: triage.line,
-        scope: ["The proposer returned no valid findings after one retry; this is not a clean pass."],
+        scope: [`The proposer returned no valid findings (${proposed.reason}); this is not a clean pass.`],
         kept: [],
         uncertain: [],
         duplicates: 0,
@@ -141673,7 +141711,7 @@ async function runWithDeps(deps) {
     return;
   }
   if (result.status === "no_findings_produced") {
-    warning("No findings produced: the proposer returned no valid findings after one retry.");
+    warning(`No findings produced: ${result.failureReason || "the proposer returned no valid findings"}`);
   }
   await publishReview(result, reviewEvent, deps, ctx);
 }

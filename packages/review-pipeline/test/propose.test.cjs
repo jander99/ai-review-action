@@ -114,3 +114,18 @@ test('output budget defaults to PROPOSER_MAX_TOKENS and can be overridden', asyn
   await proposeFindings(custom, 'PROMPT', diffFiles(), 'detailed', () => {}, 4096);
   assert.equal(custom.calls[0].maxTokens, 4096);
 });
+
+test('output_budget is not retried: the same request would hit the cap again', async () => {
+  const llm = fake([new LlmError('output_budget', 'used the whole output budget', 'fake'), ok([finding()])]);
+  const result = await proposeFindings(llm, 'PROMPT', diffFiles(), 'detailed', () => {});
+  assert.equal(result.status, 'invalid');
+  assert.match(result.reason, /output budget/);
+  assert.equal(llm.calls.length, 1);
+});
+
+test('output_budget on the retry also gives invalid', async () => {
+  const llm = fake([new LlmError('invalid_output', 'bad', 'fake'), new LlmError('output_budget', 'cap', 'fake')]);
+  const result = await proposeFindings(llm, 'PROMPT', diffFiles(), 'detailed', () => {});
+  assert.equal(result.status, 'invalid');
+  assert.equal(llm.calls.length, 2);
+});

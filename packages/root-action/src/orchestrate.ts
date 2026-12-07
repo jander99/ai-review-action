@@ -327,7 +327,7 @@ export async function runWithDeps(deps: RunDeps): Promise<void> {
   }
 
   if (result.status === 'no_findings_produced') {
-    core.warning('No findings produced: the proposer returned no valid findings after one retry.');
+    core.warning(`No findings produced: ${result.failureReason || 'the proposer returned no valid findings'}`);
   }
 
   await publishReview(result, reviewEvent, deps, ctx);

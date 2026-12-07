@@ -34,7 +34,7 @@ test('openai: completed-at-cap with empty text (SubQ) names the budget', async (
   try {
     await assert.rejects(
       createLlmClient('openai', { apiKey: 'k', model: 'm' }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object' }, maxTokens: 100 }),
-      (err) => err.kind === 'invalid_output' && /whole output budget \(100 tokens\)/.test(err.message) && /llm-max-output-tokens/.test(err.message),
+      (err) => err.kind === 'output_budget' && /whole output budget \(100 tokens\)/.test(err.message) && /llm-max-output-tokens/.test(err.message),
     );
   } finally { f.restore(); }
 });
@@ -62,7 +62,7 @@ const emptyReply = async (body, maxTokens) => {
 
 test('openai: native max_output_tokens stop names the echoed cap', async () => {
   const err = await emptyReply(fixtures.incompleteMaxTokens, 1000);
-  assert.equal(err.kind, 'invalid_output');
+  assert.equal(err.kind, 'output_budget');
   assert.match(err.message, /whole output budget \(64 tokens\)/);
 });
 
@@ -104,4 +104,10 @@ test('openai: a failed response is transient and names the error', async () => {
       (err) => err.kind === 'transient' && /model crashed/.test(err.message),
     );
   } finally { f.restore(); }
+});
+
+test('openai: JSON cut off at the cap is output_budget, not invalid output', async () => {
+  const err = await emptyReply(fixtures.truncatedAtCap, 1000);
+  assert.equal(err.kind, 'output_budget');
+  assert.match(err.message, /mid-answer/);
 });

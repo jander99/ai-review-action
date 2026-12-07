@@ -53,6 +53,12 @@ interface StopInfo {
   readonly usage?: { readonly output_tokens?: number } | null;
 }
 
+/** The reply stopped at the output cap: an explicit stop reason, or output at the cap. */
+function hitCap(response: StopInfo, requested: number): boolean {
+  const cap = response.max_output_tokens ?? requested;
+  return response.incomplete_details?.reason === 'max_output_tokens' || (response.usage?.output_tokens ?? 0) >= cap;
+}
+
 /**
  * An empty reply has a cause worth naming. The explicit stop reason wins;
  * without one, output at the cap means reasoning used the whole budget (some
@@ -66,9 +72,9 @@ function throwIfNoAnswer(response: StopInfo, requested: number): void {
     const kind = reason === 'content_filter' ? 'refusal' : 'invalid_output';
     throw new LlmError(kind, `openai stopped before answering (${reason})`, 'openai');
   }
-  if (reason === 'max_output_tokens' || (response.usage?.output_tokens ?? 0) >= cap) {
+  if (hitCap(response, requested)) {
     throw new LlmError(
-      'invalid_output',
+      'output_budget',
       `openai used the whole output budget (${cap} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
       'openai',
     );
@@ -148,7 +154,16 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
         if (!text) {
           throwIfNoAnswer(response, req.maxTokens ?? DEFAULT_MAX_TOKENS);
         }
-        const value = parseAndCheck(text, req.jsonSchema, 'openai') as T;
+        let value: T;
+        try {
+          value = parseAndCheck(text, req.jsonSchema, 'openai') as T;
+        } catch (error) {
+          // Text cut off at the cap is truncated JSON, not a malformed answer.
+          if (error instanceof LlmError && hitCap(response, req.maxTokens ?? DEFAULT_MAX_TOKENS)) {
+            throw new LlmError('output_budget', `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, 'openai', undefined, error.details);
+          }
+          throw error;
+        }
         return {
           value,
           usage: {

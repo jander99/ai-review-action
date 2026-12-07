@@ -111,7 +111,15 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
         if (response.finishReason === 'SAFETY') {
           throw new LlmError('refusal', 'gemini stopped on safety', 'gemini');
         }
-        const value = parseAndCheck(response.text, req.jsonSchema, 'gemini') as T;
+        let value: T;
+        try {
+          value = parseAndCheck(response.text, req.jsonSchema, 'gemini') as T;
+        } catch (error) {
+          if (error instanceof LlmError && response.finishReason === 'MAX_TOKENS') {
+            throw new LlmError('output_budget', 'gemini hit the output budget before a complete answer; raise llm-max-output-tokens', 'gemini', undefined, error.details);
+          }
+          throw error;
+        }
         return {
           value,
           usage: {

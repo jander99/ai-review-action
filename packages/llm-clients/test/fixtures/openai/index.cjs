@@ -81,7 +81,19 @@ const okDeltasOnly = sse(ok, { emptyFinal: true });
 
 const failed = sse({ ...ok, id: 'resp_failed', status: 'failed', error: { code: 'server_error', message: 'model crashed' }, output: [], output_text: '' });
 
+// Native cap hit after the answer started: the JSON is cut off.
+const truncatedAtCap = {
+  ...ok,
+  id: 'resp_truncated',
+  status: 'incomplete',
+  incomplete_details: { reason: 'max_output_tokens' },
+  output_text: '{"answ',
+  output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '{"answ' }] }],
+  usage: { input_tokens: 12, output_tokens: 64, total_tokens: 76 },
+};
+
 module.exports = {
+  truncatedAtCap: sse(truncatedAtCap),
   ok: sse(ok),
   okWrongShape: sse(okWrongShape),
   okNotJson: sse(okNotJson),

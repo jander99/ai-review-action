@@ -52,6 +52,10 @@ function mapError(error: unknown, apiKey: string): LlmError {
   return new LlmError('other', message, provider);
 }
 
+function budgetError(): LlmError {
+  return new LlmError('output_budget', 'anthropic hit the output budget before a complete answer; raise llm-max-output-tokens', 'anthropic');
+}
+
 export function createAnthropicClient(config: ProviderConfig): LlmClient {
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const client = new Anthropic({
@@ -70,7 +74,7 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
       try {
         // Streamed so a long silent thinking phase cannot hit fetch's header
         // timeout; the deadline bounds the whole request.
-        const response = await client.messages
+        const stream = client.messages
           .stream(
             {
               model: config.model,
@@ -80,10 +84,22 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
               output_config: { format: jsonSchemaOutputFormat(req.jsonSchema as Parameters<typeof jsonSchemaOutputFormat>[0]) },
             },
             { signal: AbortSignal.timeout(timeoutMs) },
-          )
-          .finalMessage();
+          );
+        let response;
+        try {
+          response = await stream.finalMessage();
+        } catch (error) {
+          // Truncated JSON fails the stream's parser; at the cap that is a budget problem.
+          if (stream.currentMessage?.stop_reason === 'max_tokens') {
+            throw budgetError();
+          }
+          throw error;
+        }
         if (response.stop_reason === 'refusal') {
           throw new LlmError('refusal', 'anthropic refused the request', 'anthropic');
+        }
+        if ((response.parsed_output === null || response.parsed_output === undefined) && response.stop_reason === 'max_tokens') {
+          throw budgetError();
         }
         if (response.parsed_output === null || response.parsed_output === undefined) {
           throw new LlmError('invalid_output', 'anthropic returned no parsed output', 'anthropic');

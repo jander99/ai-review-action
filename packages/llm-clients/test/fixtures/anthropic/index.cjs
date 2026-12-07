@@ -43,4 +43,7 @@ function sse(final) {
   return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 }
 
-module.exports = { ok: sse(ok), okWrongShape: sse(okWrongShape), okNotJson: sse(okNotJson), refusal: sse(refusal) };
+// Hit max_tokens mid-answer: the JSON text is cut off.
+const truncatedAtCap = { ...ok, content: [{ type: 'text', text: '{"answ' }], stop_reason: 'max_tokens', usage: { input_tokens: 12, output_tokens: 128 } };
+
+module.exports = { truncatedAtCap: sse(truncatedAtCap), ok: sse(ok), okWrongShape: sse(okWrongShape), okNotJson: sse(okNotJson), refusal: sse(refusal) };
