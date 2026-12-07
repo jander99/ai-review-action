@@ -139804,6 +139804,9 @@ function mapError3(error2, apiKey) {
     const code = error2.code;
     return new LlmError(code === "context_length_exceeded" ? "context_too_long" : "other", message, provider, error2.status);
   }
+  if (error2 instanceof OpenAI.APIUserAbortError || error2 instanceof Error && (error2.name === "TimeoutError" || error2.name === "AbortError")) {
+    return new LlmError("transient", `openai request timed out: ${message}`, provider);
+  }
   if (error2 instanceof OpenAI.APIConnectionTimeoutError) {
     return new LlmError("transient", message, provider);
   }
@@ -139831,11 +139834,12 @@ function throwIfNoAnswer(response, requested) {
   }
 }
 function createOpenAiClient(config) {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
   const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL3,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS2
+    timeout: timeoutMs
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128e3);
   const effort = config.options?.reasoningEffort;
@@ -139844,35 +139848,61 @@ function createOpenAiClient(config) {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete(req) {
       try {
-        const response = await client.responses.create({
-          model: config.model,
-          instructions: req.system,
-          input: req.prompt,
-          max_output_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-          store: false,
-          ...effort ? { reasoning: { effort } } : {},
-          text: {
-            format: {
-              type: "json_schema",
-              name: "review_output",
-              schema: req.jsonSchema,
-              strict: true
+        const stream2 = await client.responses.create(
+          {
+            model: config.model,
+            instructions: req.system,
+            input: req.prompt,
+            max_output_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+            store: false,
+            stream: true,
+            ...effort ? { reasoning: { effort } } : {},
+            text: {
+              format: {
+                type: "json_schema",
+                name: "review_output",
+                schema: req.jsonSchema,
+                strict: true
+              }
             }
+          },
+          { signal: AbortSignal.timeout(timeoutMs) }
+        );
+        let response;
+        let deltas = "";
+        for await (const event of stream2) {
+          if (event.type === "response.output_text.delta") {
+            deltas += event.delta;
+          } else if (event.type === "response.completed" || event.type === "response.incomplete" || event.type === "response.failed") {
+            response = event.response;
+          } else if (event.type === "error") {
+            throw new LlmError("transient", `openai stream error: ${redactSecret(event.message, config.apiKey)}`, "openai");
           }
-        });
+        }
+        if (!response) {
+          throw new LlmError("transient", "openai stream ended without a final response", "openai");
+        }
+        if (response.status === "failed") {
+          throw new LlmError("transient", `openai response failed: ${redactSecret(response.error?.message ?? "unknown error", config.apiKey)}`, "openai");
+        }
+        let text = "";
         for (const item of response.output) {
           if (item.type === "message") {
             for (const part of item.content) {
               if (part.type === "refusal") {
                 throw new LlmError("refusal", "openai refused the request", "openai", void 0, part.refusal);
               }
+              if (part.type === "output_text") {
+                text += part.text;
+              }
             }
           }
         }
-        if (!response.output_text) {
+        text = text || deltas;
+        if (!text) {
           throwIfNoAnswer(response, req.maxTokens ?? DEFAULT_MAX_TOKENS);
         }
-        const value = parseAndCheck(response.output_text, req.jsonSchema, "openai");
+        const value = parseAndCheck(text, req.jsonSchema, "openai");
         return {
           value,
           usage: {
@@ -139935,6 +139965,9 @@ function mapError4(error2, apiKey) {
     const tooLong = status === 413 || /prompt is too long|maximum context length|too many tokens/i.test(message);
     return new LlmError(tooLong ? "context_too_long" : "other", message, provider, status);
   }
+  if (error2 instanceof Anthropic.APIUserAbortError || error2 instanceof Error && (error2.name === "TimeoutError" || error2.name === "AbortError")) {
+    return new LlmError("transient", `anthropic request timed out: ${message}`, provider);
+  }
   if (error2 instanceof Anthropic.APIConnectionError) {
     return new LlmError("transient", message, provider);
   }
@@ -139947,12 +139980,13 @@ function mapError4(error2, apiKey) {
   return new LlmError("other", message, provider);
 }
 function createAnthropicClient(config) {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
   const client = new Anthropic({
     apiKey: config.apiKey,
     authToken: null,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL4,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS2
+    timeout: timeoutMs
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 2e5);
   return {
@@ -139960,13 +139994,16 @@ function createAnthropicClient(config) {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete(req) {
       try {
-        const response = await client.messages.parse({
-          model: config.model,
-          max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-          system: req.system,
-          messages: [{ role: "user", content: req.prompt }],
-          output_config: { format: jsonSchemaOutputFormat(req.jsonSchema) }
-        });
+        const response = await client.messages.stream(
+          {
+            model: config.model,
+            max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+            system: req.system,
+            messages: [{ role: "user", content: req.prompt }],
+            output_config: { format: jsonSchemaOutputFormat(req.jsonSchema) }
+          },
+          { signal: AbortSignal.timeout(timeoutMs) }
+        ).finalMessage();
         if (response.stop_reason === "refusal") {
           throw new LlmError("refusal", "anthropic refused the request", "anthropic");
         }
@@ -140045,31 +140082,46 @@ function createGeminiClient(config) {
     async complete(req) {
       try {
         const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
-        const response = await withTimeout3(ai.models.generateContent({
-          model: config.model,
-          contents: req.prompt,
-          config: {
-            systemInstruction: req.system,
-            responseMimeType: "application/json",
-            responseJsonSchema: req.jsonSchema,
-            maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-            temperature: 0,
-            ...req.seed === void 0 ? {} : { seed: req.seed }
+        const controller = new AbortController();
+        const consume = async () => {
+          const stream2 = await ai.models.generateContentStream({
+            model: config.model,
+            contents: req.prompt,
+            config: {
+              systemInstruction: req.system,
+              responseMimeType: "application/json",
+              responseJsonSchema: req.jsonSchema,
+              maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+              temperature: 0,
+              abortSignal: controller.signal,
+              ...req.seed === void 0 ? {} : { seed: req.seed }
+            }
+          });
+          let text = "";
+          let blockReason;
+          let finishReason;
+          let usage;
+          for await (const chunk of stream2) {
+            blockReason ??= chunk.promptFeedback?.blockReason;
+            finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
+            usage = chunk.usageMetadata ?? usage;
+            text += chunk.text ?? "";
           }
-        }), timeoutMs);
-        if (response.promptFeedback?.blockReason) {
-          throw new LlmError("refusal", "gemini blocked the prompt", "gemini", void 0, response.promptFeedback.blockReason);
+          return { text, blockReason, finishReason, usage };
+        };
+        const response = await withTimeout3(consume(), timeoutMs).finally(() => controller.abort());
+        if (response.blockReason) {
+          throw new LlmError("refusal", "gemini blocked the prompt", "gemini", void 0, response.blockReason);
         }
-        const candidate = response.candidates?.[0];
-        if (candidate?.finishReason === "SAFETY") {
+        if (response.finishReason === "SAFETY") {
           throw new LlmError("refusal", "gemini stopped on safety", "gemini");
         }
-        const value = parseAndCheck(response.text ?? "", req.jsonSchema, "gemini");
+        const value = parseAndCheck(response.text, req.jsonSchema, "gemini");
         return {
           value,
           usage: {
-            inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
-            outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0
+            inputTokens: response.usage?.promptTokenCount ?? 0,
+            outputTokens: response.usage?.candidatesTokenCount ?? 0
           }
         };
       } catch (error2) {

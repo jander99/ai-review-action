@@ -68,6 +68,15 @@ function runLlmConformance(t, { name, create, fixtures, expectSeedInBody, forbid
     } finally { f.restore(); }
   });
 
+  register('a stream that goes silent after its headers is cut off at the deadline', async () => {
+    const f = installFakeFetch(['stall']);
+    const started = Date.now();
+    try {
+      await assert.rejects(create({ ...CONFIG, timeoutMs: 50, options: { maxRetries: 0 } }).complete(REQ), (err) => err.kind === 'transient');
+      assert.ok(Date.now() - started < 2000);
+    } finally { f.restore(); }
+  });
+
   register('env vars cannot redirect traffic', async () => {
     const junk = { OPENAI_API_KEY: 'junk', OPENAI_BASE_URL: 'https://junk.invalid', ANTHROPIC_API_KEY: 'junk', ANTHROPIC_AUTH_TOKEN: 'junk', ANTHROPIC_BASE_URL: 'https://junk.invalid', GEMINI_API_KEY: 'junk', GOOGLE_API_KEY: 'junk' };
     const saved = {};

@@ -78,3 +78,30 @@ test('openai: empty completed reply under the cap stays a non-JSON error', async
   assert.equal(err.kind, 'invalid_output');
   assert.match(err.message, /non-JSON/);
 });
+
+test('openai: requests a stream', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    await createLlmClient('openai', { apiKey: 'k', model: 'm' }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } } });
+    assert.equal(JSON.parse(f.calls[0].body).stream, true);
+  } finally { f.restore(); }
+});
+
+test('openai: text that only arrived as deltas is used', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.okDeltasOnly }]);
+  try {
+    const res = await createLlmClient('openai', { apiKey: 'k', model: 'm' }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } } });
+    assert.deepEqual(res.value, { answer: 'yes' });
+    assert.equal(res.usage.inputTokens, 12);
+  } finally { f.restore(); }
+});
+
+test('openai: a failed response is transient and names the error', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.failed }]);
+  try {
+    await assert.rejects(
+      createLlmClient('openai', { apiKey: 'k', model: 'm', options: { maxRetries: 0 } }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object' } }),
+      (err) => err.kind === 'transient' && /model crashed/.test(err.message),
+    );
+  } finally { f.restore(); }
+});

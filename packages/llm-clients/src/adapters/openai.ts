@@ -1,5 +1,5 @@
 /**
- * OpenAI adapter (Responses API).
+ * OpenAI adapter (Responses API, streamed).
  *
  * Structured output is requested with a strict JSON schema, then the reply
  * is re-checked by `parseAndCheck` — the schema is a request, not a promise.
@@ -30,6 +30,9 @@ function mapError(error: unknown, apiKey: string): LlmError {
   if (error instanceof OpenAI.BadRequestError) {
     const code = (error as { code?: string }).code;
     return new LlmError(code === 'context_length_exceeded' ? 'context_too_long' : 'other', message, provider, error.status);
+  }
+  if (error instanceof OpenAI.APIUserAbortError || (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError'))) {
+    return new LlmError('transient', `openai request timed out: ${message}`, provider);
   }
   if (error instanceof OpenAI.APIConnectionTimeoutError) {
     return new LlmError('transient', message, provider);
@@ -73,11 +76,12 @@ function throwIfNoAnswer(response: StopInfo, requested: number): void {
 }
 
 export function createOpenAiClient(config: ProviderConfig): LlmClient {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    timeout: timeoutMs,
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128_000);
   const effort = config.options?.reasoningEffort as 'minimal' | 'low' | 'medium' | 'high' | undefined;
@@ -87,35 +91,64 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete<T = unknown>(req: LlmRequest): Promise<LlmResult<T>> {
       try {
-        const response = await client.responses.create({
-          model: config.model,
-          instructions: req.system,
-          input: req.prompt,
-          max_output_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-          store: false,
-          ...(effort ? { reasoning: { effort } } : {}),
-          text: {
-            format: {
-              type: 'json_schema',
-              name: 'review_output',
-              schema: req.jsonSchema as Record<string, unknown>,
-              strict: true,
+        // Streamed so a long silent reasoning phase cannot hit fetch's
+        // header timeout; the deadline below bounds the whole request.
+        const stream = await client.responses.create(
+          {
+            model: config.model,
+            instructions: req.system,
+            input: req.prompt,
+            max_output_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+            store: false,
+            stream: true,
+            ...(effort ? { reasoning: { effort } } : {}),
+            text: {
+              format: {
+                type: 'json_schema',
+                name: 'review_output',
+                schema: req.jsonSchema as Record<string, unknown>,
+                strict: true,
+              },
             },
           },
-        });
+          { signal: AbortSignal.timeout(timeoutMs) },
+        );
+        let response: OpenAI.Responses.Response | undefined;
+        let deltas = '';
+        for await (const event of stream) {
+          if (event.type === 'response.output_text.delta') {
+            deltas += event.delta;
+          } else if (event.type === 'response.completed' || event.type === 'response.incomplete' || event.type === 'response.failed') {
+            response = event.response;
+          } else if (event.type === 'error') {
+            throw new LlmError('transient', `openai stream error: ${redactSecret(event.message, config.apiKey)}`, 'openai');
+          }
+        }
+        if (!response) {
+          throw new LlmError('transient', 'openai stream ended without a final response', 'openai');
+        }
+        if (response.status === 'failed') {
+          throw new LlmError('transient', `openai response failed: ${redactSecret(response.error?.message ?? 'unknown error', config.apiKey)}`, 'openai');
+        }
+        let text = '';
         for (const item of response.output) {
           if (item.type === 'message') {
             for (const part of item.content) {
               if (part.type === 'refusal') {
                 throw new LlmError('refusal', 'openai refused the request', 'openai', undefined, part.refusal);
               }
+              if (part.type === 'output_text') {
+                text += part.text;
+              }
             }
           }
         }
-        if (!response.output_text) {
+        // Some gateways leave the final output empty and only stream deltas.
+        text = text || deltas;
+        if (!text) {
           throwIfNoAnswer(response, req.maxTokens ?? DEFAULT_MAX_TOKENS);
         }
-        const value = parseAndCheck(response.output_text, req.jsonSchema, 'openai') as T;
+        const value = parseAndCheck(text, req.jsonSchema, 'openai') as T;
         return {
           value,
           usage: {

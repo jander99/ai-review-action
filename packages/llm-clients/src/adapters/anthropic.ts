@@ -35,13 +35,16 @@ function mapError(error: unknown, apiKey: string): LlmError {
     const tooLong = status === 413 || /prompt is too long|maximum context length|too many tokens/i.test(message);
     return new LlmError(tooLong ? 'context_too_long' : 'other', message, provider, status);
   }
+  if (error instanceof Anthropic.APIUserAbortError || (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError'))) {
+    return new LlmError('transient', `anthropic request timed out: ${message}`, provider);
+  }
   if (error instanceof Anthropic.APIConnectionError) {
     return new LlmError('transient', message, provider);
   }
   if (error instanceof Anthropic.InternalServerError) {
     return new LlmError('transient', message, provider, error.status);
   }
-  // messages.parse raises a base AnthropicError when the reply cannot be parsed
+  // The stream's parser raises a base AnthropicError when the reply cannot be parsed
   // into the requested schema; that is invalid model output, not a transport fault.
   if (/parse structured output|not valid JSON/i.test(message)) {
     return new LlmError('invalid_output', message, provider);
@@ -50,12 +53,13 @@ function mapError(error: unknown, apiKey: string): LlmError {
 }
 
 export function createAnthropicClient(config: ProviderConfig): LlmClient {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const client = new Anthropic({
     apiKey: config.apiKey,
     authToken: null,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    timeout: timeoutMs,
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 200_000);
 
@@ -64,13 +68,20 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete<T = unknown>(req: LlmRequest): Promise<LlmResult<T>> {
       try {
-        const response = await client.messages.parse({
-          model: config.model,
-          max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-          system: req.system,
-          messages: [{ role: 'user', content: req.prompt }],
-          output_config: { format: jsonSchemaOutputFormat(req.jsonSchema as Parameters<typeof jsonSchemaOutputFormat>[0]) },
-        });
+        // Streamed so a long silent thinking phase cannot hit fetch's header
+        // timeout; the deadline bounds the whole request.
+        const response = await client.messages
+          .stream(
+            {
+              model: config.model,
+              max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+              system: req.system,
+              messages: [{ role: 'user', content: req.prompt }],
+              output_config: { format: jsonSchemaOutputFormat(req.jsonSchema as Parameters<typeof jsonSchemaOutputFormat>[0]) },
+            },
+            { signal: AbortSignal.timeout(timeoutMs) },
+          )
+          .finalMessage();
         if (response.stop_reason === 'refusal') {
           throw new LlmError('refusal', 'anthropic refused the request', 'anthropic');
         }

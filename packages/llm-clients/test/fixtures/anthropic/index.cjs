@@ -1,4 +1,6 @@
-// Anthropic response fixtures. Shapes follow the Messages API.
+// Anthropic response fixtures. Shapes follow the Messages API. The adapter
+// streams, so each exported fixture is the server-sent event body for the
+// given final message (see `sse`).
 
 const ok = {
   id: 'msg_ok',
@@ -26,4 +28,19 @@ const refusal = {
   stop_reason: 'refusal',
 };
 
-module.exports = { ok, okWrongShape, okNotJson, refusal };
+/** message_start, one text block streamed as a single delta, message_delta, message_stop. */
+function sse(final) {
+  const events = [
+    { type: 'message_start', message: { ...final, content: [], stop_reason: null, usage: { input_tokens: final.usage.input_tokens, output_tokens: 1 } } },
+  ];
+  final.content.forEach((block, index) => {
+    events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } });
+    events.push({ type: 'content_block_delta', index, delta: { type: 'text_delta', text: block.text } });
+    events.push({ type: 'content_block_stop', index });
+  });
+  events.push({ type: 'message_delta', delta: { stop_reason: final.stop_reason, stop_sequence: null }, usage: { output_tokens: final.usage.output_tokens } });
+  events.push({ type: 'message_stop' });
+  return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+}
+
+module.exports = { ok: sse(ok), okWrongShape: sse(okWrongShape), okNotJson: sse(okNotJson), refusal: sse(refusal) };

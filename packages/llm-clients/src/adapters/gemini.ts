@@ -1,5 +1,5 @@
 /**
- * Gemini adapter (generateContent).
+ * Gemini adapter (generateContent, streamed).
  *
  * Gemini takes the schema inline as `responseJsonSchema`, supports a seed,
  * and reports blocked prompts through `promptFeedback` rather than an error.
@@ -73,34 +73,50 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
     async complete<T = unknown>(req: LlmRequest): Promise<LlmResult<T>> {
       try {
         const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-        // httpOptions.timeout does not abort a hanging fetch on its own, so the
-        // timeout is enforced here by racing the call, as the google decision
-        // adapter does.
-        const response = await withTimeout(ai.models.generateContent({
-          model: config.model,
-          contents: req.prompt,
-          config: {
-            systemInstruction: req.system,
-            responseMimeType: 'application/json',
-            responseJsonSchema: req.jsonSchema as Record<string, unknown>,
-            maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-            temperature: 0,
-            ...(req.seed === undefined ? {} : { seed: req.seed }),
-          },
-        }), timeoutMs);
-        if (response.promptFeedback?.blockReason) {
-          throw new LlmError('refusal', 'gemini blocked the prompt', 'gemini', undefined, response.promptFeedback.blockReason);
+        // Streamed so a long silent thinking phase cannot hit fetch's header
+        // timeout. httpOptions.timeout does not abort a hanging fetch on its
+        // own, so the whole stream is raced against the deadline, and the
+        // abort signal stops the underlying request when it fires.
+        const controller = new AbortController();
+        const consume = async () => {
+          const stream = await ai.models.generateContentStream({
+            model: config.model,
+            contents: req.prompt,
+            config: {
+              systemInstruction: req.system,
+              responseMimeType: 'application/json',
+              responseJsonSchema: req.jsonSchema as Record<string, unknown>,
+              maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+              temperature: 0,
+              abortSignal: controller.signal,
+              ...(req.seed === undefined ? {} : { seed: req.seed }),
+            },
+          });
+          let text = '';
+          let blockReason: string | undefined;
+          let finishReason: string | undefined;
+          let usage: { promptTokenCount?: number; candidatesTokenCount?: number } | undefined;
+          for await (const chunk of stream) {
+            blockReason ??= chunk.promptFeedback?.blockReason;
+            finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
+            usage = chunk.usageMetadata ?? usage;
+            text += chunk.text ?? '';
+          }
+          return { text, blockReason, finishReason, usage };
+        };
+        const response = await withTimeout(consume(), timeoutMs).finally(() => controller.abort());
+        if (response.blockReason) {
+          throw new LlmError('refusal', 'gemini blocked the prompt', 'gemini', undefined, response.blockReason);
         }
-        const candidate = response.candidates?.[0];
-        if (candidate?.finishReason === 'SAFETY') {
+        if (response.finishReason === 'SAFETY') {
           throw new LlmError('refusal', 'gemini stopped on safety', 'gemini');
         }
-        const value = parseAndCheck(response.text ?? '', req.jsonSchema, 'gemini') as T;
+        const value = parseAndCheck(response.text, req.jsonSchema, 'gemini') as T;
         return {
           value,
           usage: {
-            inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
-            outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+            inputTokens: response.usage?.promptTokenCount ?? 0,
+            outputTokens: response.usage?.candidatesTokenCount ?? 0,
           },
         };
       } catch (error) {

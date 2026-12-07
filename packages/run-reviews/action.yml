@@ -26,7 +26,7 @@ inputs:
     required: false
     default: '32768'
   llm-timeout-seconds:
-    description: 'Seconds to wait for one proposing-LLM request'
+    description: 'Seconds one proposing-LLM request may take, start to finish'
     required: false
     default: '600'
   llm-reasoning-effort:

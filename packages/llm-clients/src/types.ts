@@ -12,8 +12,9 @@ export type JsonSchema = Readonly<Record<string, unknown>>;
 export const DEFAULT_MAX_TOKENS = 4096;
 
 /**
- * Default request timeout. Reasoning models can think for several minutes
- * before answering; at 120s most larger reviews timed out in the evals.
+ * Default deadline for one whole request, streamed reply included. Reasoning
+ * models can think for many minutes before answering; at 120s most larger
+ * reviews timed out in the evals.
  */
 export const DEFAULT_TIMEOUT_MS = 600_000;
 

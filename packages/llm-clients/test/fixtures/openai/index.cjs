@@ -1,4 +1,6 @@
-// OpenAI response fixtures. Shapes follow the Responses API.
+// OpenAI response fixtures. Shapes follow the Responses API. The adapter
+// streams, so each exported fixture is the server-sent event body that ends
+// in the given final response (see `sse`).
 
 const ok = {
   id: 'resp_ok',
@@ -63,4 +65,30 @@ const incompleteContentFilter = {
   usage: { input_tokens: 12, output_tokens: 20, total_tokens: 32 },
 };
 
-module.exports = { ok, okWrongShape, okNotJson, refusal, budgetExhausted, incompleteMaxTokens, incompleteContentFilter };
+/** The event stream for a final response: created, text deltas, then the terminal event. */
+function sse(final, { deltas = true, emptyFinal = false } = {}) {
+  const events = [{ type: 'response.created', response: { ...final, status: 'in_progress', output: [] } }];
+  if (deltas && final.output_text) {
+    events.push({ type: 'response.output_text.delta', item_id: 'msg', output_index: 0, content_index: 0, delta: final.output_text });
+  }
+  const terminal = final.status === 'incomplete' ? 'response.incomplete' : final.status === 'failed' ? 'response.failed' : 'response.completed';
+  events.push({ type: terminal, response: emptyFinal ? { ...final, output: [], output_text: '' } : final });
+  return events.map((e, i) => `event: ${e.type}\ndata: ${JSON.stringify({ ...e, sequence_number: i })}\n\n`).join('');
+}
+
+// SubQ-style: the final response carries no output; the text only arrived as deltas.
+const okDeltasOnly = sse(ok, { emptyFinal: true });
+
+const failed = sse({ ...ok, id: 'resp_failed', status: 'failed', error: { code: 'server_error', message: 'model crashed' }, output: [], output_text: '' });
+
+module.exports = {
+  ok: sse(ok),
+  okWrongShape: sse(okWrongShape),
+  okNotJson: sse(okNotJson),
+  refusal: sse(refusal),
+  budgetExhausted: sse(budgetExhausted),
+  incompleteMaxTokens: sse(incompleteMaxTokens),
+  incompleteContentFilter: sse(incompleteContentFilter),
+  okDeltasOnly,
+  failed,
+};

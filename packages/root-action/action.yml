@@ -41,8 +41,8 @@ inputs:
     default: '32768'
   llm-timeout-seconds:
     description: >-
-      Seconds to wait for one proposing-LLM request. Reasoning models can
-      take several minutes on a large diff.
+      Seconds one proposing-LLM request may take, start to finish. Replies
+      are streamed, so long silent reasoning is fine up to this limit.
     required: false
     default: '600'
   llm-reasoning-effort:
