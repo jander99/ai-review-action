@@ -1,0 +1,94 @@
+/**
+ * Runner: the real review pipeline, run N times per case, with clients
+ * injected so tests can use fakes. Proposed findings are captured by
+ * wrapping the LLM client, since the pipeline only reports what survived.
+ */
+
+import type { DecisionClient } from '@jander99/ai-review-decisions';
+import type { LlmClient } from '@jander99/ai-review-llm-clients';
+import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { runPool, runReviewPipeline } from '@jander99/ai-review-review-pipeline';
+import type { EvalCase, Loc, RunObservation } from './types';
+
+export const TASK_PROMPT = 'Review this change for correctness bugs.';
+
+export interface RunOptions {
+  readonly runs: number;
+  readonly concurrency: number;
+  readonly thresholds?: PolicyThresholds;
+  readonly maxOutputTokens?: number;
+  readonly log?: (m: string) => void;
+}
+
+const toLoc = (f: Loc): Loc => ({ file: f.file, startLine: f.startLine, endLine: f.endLine });
+
+export async function runCase(
+  c: EvalCase,
+  run: number,
+  clients: { llm: LlmClient; decisions: DecisionClient },
+  thresholds: PolicyThresholds,
+  maxOutputTokens?: number,
+): Promise<RunObservation> {
+  let proposed: Loc[] = [];
+  let llmCalls = 0;
+  const base = clients.llm;
+  const llm: LlmClient = {
+    provider: base.provider,
+    capabilities: base.capabilities,
+    async complete<T>(req: Parameters<LlmClient['complete']>[0]) {
+      llmCalls += 1;
+      const res = await base.complete<T>(req);
+      const list = (res.value as { findings?: unknown })?.findings;
+      if (Array.isArray(list)) {
+        proposed = list.filter((f): f is Loc => typeof f?.file === 'string' && Number.isFinite(f.startLine) && Number.isFinite(f.endLine)).map(toLoc);
+      }
+      return res;
+    },
+  };
+  const started = Date.now();
+  const empty = { proposed: [], kept: [], uncertain: [], llmCalls, tokens: { llmIn: 0, llmOut: 0, decisionIn: 0 } };
+  try {
+    const result = await runReviewPipeline(
+      {
+        title: c.title,
+        diff: c.diff,
+        diffTruncated: false,
+        files: Object.entries(c.files).map(([path, text]) => ({ path, text })),
+        repoInstructions: [],
+        taskPrompt: TASK_PROMPT,
+        priorFindings: [],
+      },
+      { llm, decisions: clients.decisions, thresholds, maxOutputTokens, log: () => {} },
+    );
+    return {
+      caseId: c.id,
+      run,
+      status: result.status,
+      ...(result.failureReason ? { error: result.failureReason } : {}),
+      proposed,
+      kept: result.kept.map((p) => toLoc(p.finding)),
+      uncertain: result.uncertain.map((p) => toLoc(p.finding)),
+      ms: Date.now() - started,
+      llmCalls,
+      tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens },
+    };
+  } catch (err) {
+    return { caseId: c.id, run, status: 'failed', error: err instanceof Error ? err.message : String(err), ...empty, llmCalls, ms: Date.now() - started };
+  }
+}
+
+/** Every (case, run) pair through a bounded pool; output keeps case then run order. */
+export async function runCases(
+  cases: ReadonlyArray<EvalCase>,
+  clients: { llm: LlmClient; decisions: DecisionClient },
+  opts: RunOptions,
+): Promise<RunObservation[]> {
+  const jobs = cases.flatMap((c) => Array.from({ length: opts.runs }, (_, run) => ({ c, run })));
+  const settled = await runPool(jobs, Math.max(1, opts.concurrency), async ({ c, run }) => {
+    const o = await runCase(c, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens);
+    opts.log?.(`${c.id} run ${run + 1}/${opts.runs}: ${o.status}, proposed ${o.proposed.length}, kept ${o.kept.length}${o.error ? ` (${o.error})` : ''}`);
+    return o;
+  });
+  // runCase never throws, so every slot is ok.
+  return settled.map((s) => (s as { ok: true; value: RunObservation }).value);
+}

@@ -1,0 +1,12 @@
+{
+  "id": "clean-nx-upgrade",
+  "kind": "clean",
+  "source": "8b56cdd",
+  "title": "chore: upgrade nx to 24.0.6 (#52)",
+  "diff": "diff --git a/nx.json b/nx.json\nindex 0889bf5..0c6e01c 100644\n--- a/nx.json\n+++ b/nx.json\n@@ -8,5 +8,8 @@\n       ]\n     }\n   },\n-  \"analytics\": false\n+  \"analytics\": false,\n+  \"affected\": {\n+    \"legacy\": true\n+  }\n }\ndiff --git a/package.json b/package.json\nindex fbc5e00..fe0e5b3 100644\n--- a/package.json\n+++ b/package.json\n@@ -16,12 +16,12 @@\n     \"@octokit/rest\": \"^20.1.1\"\n   },\n   \"devDependencies\": {\n-    \"@nx/esbuild\": \"23.1.1\",\n-    \"@nx/js\": \"23.1.1\",\n+    \"@nx/esbuild\": \"24.0.6\",\n+    \"@nx/js\": \"24.0.6\",\n     \"@types/node\": \"^20.0.0\",\n     \"esbuild\": \"^0.28.1\",\n     \"knip\": \"6.47.0\",\n-    \"nx\": \"23.1.1\",\n+    \"nx\": \"24.0.6\",\n     \"typescript\": \"6.0.3\"\n   }\n }\n",
+  "files": {
+    "nx.json": "{\n  \"$schema\": \"./node_modules/nx/schemas/nx-schema.json\",\n  \"targetDefaults\": {\n    \"build\": {\n      \"dependsOn\": [],\n      \"outputs\": [\n        \"{options.outputPath}\"\n      ]\n    }\n  },\n  \"analytics\": false,\n  \"affected\": {\n    \"legacy\": true\n  }\n}\n",
+    "package.json": "{\n  \"name\": \"ai-review-action-monorepo\",\n  \"private\": true,\n  \"packageManager\": \"yarn@4.14.1\",\n  \"workspaces\": [\n    \"packages/*\"\n  ],\n  \"scripts\": {\n    \"build\": \"nx run-many --target=build\",\n    \"knip\": \"knip\"\n  },\n  \"dependencies\": {\n    \"@actions/core\": \"^1.10.1\",\n    \"@actions/exec\": \"^1.1.1\",\n    \"@actions/github\": \"^6.0.0\",\n    \"@octokit/rest\": \"^20.1.1\"\n  },\n  \"devDependencies\": {\n    \"@nx/esbuild\": \"24.0.6\",\n    \"@nx/js\": \"24.0.6\",\n    \"@types/node\": \"^20.0.0\",\n    \"esbuild\": \"^0.28.1\",\n    \"knip\": \"6.47.0\",\n    \"nx\": \"24.0.6\",\n    \"typescript\": \"6.0.3\"\n  }\n}\n"
+  },
+  "bugs": []
+}

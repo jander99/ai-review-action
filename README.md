@@ -150,6 +150,19 @@ DECISION_BASE_URL=https://api.subq.ai \  # optional
   yarn nx run review-pipeline:study -- --runs 20
 ```
 
+### Running the eval suite locally
+
+`packages/evals` runs the full review cycle over cases with known bugs (and clean
+cases with none) for each model in `packages/evals/models.json`, and reports
+recall, precision and false positives:
+
+```bash
+LLM_API_KEY=... DECISION_API_KEY=... \
+  yarn nx run evals:eval -- --runs 3 --report eval.md --out eval.json
+```
+
+See `packages/evals/README.md`.
+
 ## What gets sent where
 
 Your diff, file contents the pipeline reads for context, and the repository instruction files go to the proposing LLM provider. Each proposed finding, with its surrounding context, goes to the decision provider for judging. Both providers see review material; neither sees your other provider's credential.

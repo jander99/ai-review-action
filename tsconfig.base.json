@@ -21,6 +21,7 @@
       "@jander99/ai-review-decisions": ["packages/decisions/src/index.ts"],
       "@jander99/ai-review-llm-clients": ["packages/llm-clients/src/index.ts"],
       "@jander99/ai-review-review-pipeline": ["packages/review-pipeline/src/index.ts"],
+      "@jander99/ai-review-evals": ["packages/evals/src/index.ts"],
       "@jander99/ai-review-review-contract/dist": ["packages/review-contract/src/index.ts"],
       "@jander99/ai-review-previous-reviews": ["packages/previous-reviews/src/index.ts"],
       "@jander99/ai-review-previous-reviews/dist": ["packages/previous-reviews/src/index.ts"],

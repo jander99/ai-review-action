@@ -1,0 +1,12 @@
+{
+  "name": "@jander99/ai-review-evals",
+  "version": "1.0.0",
+  "main": "dist-test/index.cjs",
+  "private": true,
+  "dependencies": {
+    "@jander99/ai-review-decisions": "1.0.0",
+    "@jander99/ai-review-llm-clients": "1.0.0",
+    "@jander99/ai-review-review-contract": "1.0.0",
+    "@jander99/ai-review-review-pipeline": "1.0.0"
+  }
+}

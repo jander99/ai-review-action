@@ -16,8 +16,8 @@
     "packages/*": {
       // Entries mirror the Nx esbuild targets in each project.json: bundle
       // entry points, the `src/index.ts` test bundles, tests, and study scripts.
-      "entry": ["src/index.ts", "src/main.ts", "src/action.ts", "test/**/*.test.cjs", "study/*.{ts,cjs}"],
-      "project": ["src/**/*.ts", "test/**/*.{cjs,ts}", "study/**/*.{ts,cjs}"]
+      "entry": ["src/index.ts", "src/main.ts", "src/action.ts", "src/cli.ts", "test/**/*.test.cjs", "study/*.{ts,cjs}", "scripts/*.cjs"],
+      "project": ["src/**/*.ts", "test/**/*.{cjs,ts}", "study/**/*.{ts,cjs}", "scripts/**/*.cjs"]
     },
     "packages/root-action": {
       // The repo-root dist/main.cjs bundles src/action-entry.ts (see root project.json).

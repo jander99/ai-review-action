@@ -51,23 +51,13 @@ keeps, is a calibration bug, not noise.
 
 ## Known-bug recall
 
-`bug-fixtures/` holds seven real v2 bugs (fixed in PR #49) re-presented as the
-change: the fix is reversed and its removed side stripped so the diff cannot leak
-the answer. `bug-recall.ts` runs the full pipeline per fixture and reports
-`proposedRecall` (the LLM named the bug) and `keptRecall` (it survived the
-judge). Same env as the stability study; build and run:
-
-```bash
-esbuild study/bug-recall.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-test/bug-recall.cjs
-node dist-test/bug-recall.cjs --runs 5 --out bug-report.json
-```
-
-Regenerate fixtures with `node study/generate-bug-fixtures.cjs`. A hit is a
-finding in the right file within 3 lines of a ground-truth range.
+Moved to `packages/evals`, which scores recall, precision and false positives
+over mined, seeded and clean cases for every model in a matrix. See
+`packages/evals/README.md`. Reports from the old `bug-recall.ts` stay in
+`reports/` for comparison.
 
 ## Runtime metrics
 
-Both studies record wall-clock per successful run (`meanMs`, `p50Ms`, `p95Ms`,
-`maxMs`) and mean tokens per run (`llmIn`, `llmOut`, `decisionIn`); bug-recall
-also records LLM calls per run. Run with `STUDY_POOL=1` for clean latency; a
+The study records wall-clock per successful run (`meanMs`, `p50Ms`, `p95Ms`,
+`maxMs`) and mean tokens per run (`llmIn`, `llmOut`, `decisionIn`). Run with `STUDY_POOL=1` for clean latency; a
 larger pool adds queueing to the numbers. Runs that skip the proposer count as 0 tokens.

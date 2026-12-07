@@ -1609,7 +1609,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@jander99/ai-review-llm-clients@workspace:packages/llm-clients":
+"@jander99/ai-review-evals@workspace:packages/evals":
+  version: 0.0.0-use.local
+  resolution: "@jander99/ai-review-evals@workspace:packages/evals"
+  dependencies:
+    "@jander99/ai-review-decisions": "npm:1.0.0"
+    "@jander99/ai-review-llm-clients": "npm:1.0.0"
+    "@jander99/ai-review-review-contract": "npm:1.0.0"
+    "@jander99/ai-review-review-pipeline": "npm:1.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@jander99/ai-review-llm-clients@npm:1.0.0, @jander99/ai-review-llm-clients@workspace:packages/llm-clients":
   version: 0.0.0-use.local
   resolution: "@jander99/ai-review-llm-clients@workspace:packages/llm-clients"
   dependencies:
@@ -1644,7 +1655,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@jander99/ai-review-review-pipeline@workspace:packages/review-pipeline":
+"@jander99/ai-review-review-pipeline@npm:1.0.0, @jander99/ai-review-review-pipeline@workspace:packages/review-pipeline":
   version: 0.0.0-use.local
   resolution: "@jander99/ai-review-review-pipeline@workspace:packages/review-pipeline"
   dependencies:

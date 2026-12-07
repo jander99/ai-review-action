@@ -1,0 +1,38 @@
+{
+  "name": "evals",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "root": "packages/evals",
+  "sourceRoot": "packages/evals/src",
+  "targets": {
+    "build-tests": {
+      "_comment": "dist-test/ is gitignored; rebuilt on demand before :test and :eval.",
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/evals",
+        "commands": [
+          "esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-test/index.cjs",
+          "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-test/cli.cjs"
+        ],
+        "parallel": false
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": {
+        "cwd": "packages/evals",
+        "command": "node --test test/*.test.cjs"
+      }
+    },
+    "eval": {
+      "_comment": "Calls real provider APIs; not run in CI. Pass options after --.",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": {
+        "cwd": "packages/evals",
+        "command": "node dist-test/cli.cjs"
+      }
+    }
+  }
+}

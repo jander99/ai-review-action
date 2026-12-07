@@ -1,0 +1,64 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { runCases, scoreModel, TASK_PROMPT } = require('../dist-test/index.cjs');
+
+const CAPS = { structuredOutput: false, maxInputTokens: 100_000, supportsSeed: false };
+const DIFF = ['diff --git a/a.ts b/a.ts', '--- a/a.ts', '+++ b/a.ts', '@@ -1,2 +1,3 @@', ' one', '+two', ' three'].join('\n');
+const evalCase = {
+  id: 'c1', kind: 'seeded', source: 's', title: 't', diff: DIFF, files: { 'a.ts': 'one\ntwo\nthree\n' },
+  bugs: [{ id: 'b1', file: 'a.ts', description: 'd', ranges: [{ startLine: 2, endLine: 2 }] }],
+};
+const finding = (over) => ({ file: 'a.ts', relatedFiles: [], startLine: 2, endLine: 2, title: 't', claim: 'c', evidence: 'e', suggestedFix: null, ...over });
+
+const llm = (prompts) => ({
+  provider: 'fake', capabilities: CAPS,
+  async complete(req) {
+    prompts.push(req.prompt);
+    return { value: { findings: [finding({ title: 'real bug' }), finding({ title: 'noise', startLine: 20, endLine: 20 })] }, usage: { inputTokens: 7, outputTokens: 3 } };
+  },
+});
+const decisions = {
+  provider: 'fake', capabilities: CAPS,
+  async decide(req) {
+    if (req.questions.risk) {
+      return { answers: { risk: { type: 'choice', probabilities: { low: 0.9, medium: 0.05, high: 0.05 } } }, usage: { inputTokens: 2 } };
+    }
+    const title = JSON.parse(req.state).untrusted.finding.title;
+    return {
+      answers: { supported: { type: 'noul', pTrue: title === 'real bug' ? 0.95 : 0.1 }, severity: { type: 'choice', probabilities: { major: 0.9, minor: 0.1 } } },
+      usage: { inputTokens: 1 },
+    };
+  },
+};
+
+test('runCases drives the real pipeline and captures proposed and kept findings', async () => {
+  const prompts = [];
+  const seen = [];
+  const client = llm(prompts);
+  const inner = client.complete;
+  client.complete = async (req) => { seen.push(req.maxTokens); return inner(req); };
+  const obs = await runCases([evalCase], { llm: client, decisions }, { runs: 2, concurrency: 2, maxOutputTokens: 1234 });
+  assert.deepEqual(seen, [1234, 1234]);
+  assert.equal(obs.length, 2);
+  assert.deepEqual(obs.map((o) => o.run), [0, 1]);
+  for (const o of obs) {
+    assert.equal(o.status, 'ok');
+    assert.equal(o.proposed.length, 2);
+    assert.deepEqual(o.kept, [{ file: 'a.ts', startLine: 2, endLine: 2 }]);
+    assert.equal(o.llmCalls, 1);
+    assert.equal(o.tokens.llmIn, 7);
+  }
+  assert.ok(prompts[0].startsWith(TASK_PROMPT));
+  const m = scoreModel('fake', [evalCase], obs).metrics;
+  assert.equal(m.keptRecall, 1);
+  assert.equal(m.precision, 1);
+  assert.equal(m.judgeRejection, 1);
+});
+
+test('a provider error is recorded as a failed run, not thrown', async () => {
+  const broken = { provider: 'fake', capabilities: CAPS, async decide() { throw new Error('rate limited'); } };
+  const obs = await runCases([evalCase], { llm: llm([]), decisions: broken }, { runs: 1, concurrency: 1 });
+  assert.equal(obs[0].status, 'failed');
+  assert.match(obs[0].error, /rate limited/);
+  assert.equal(scoreModel('fake', [evalCase], obs).metrics.failureRate, 1);
+});
