@@ -96,6 +96,11 @@ test('repo instructions are fenced as untrusted', () => {
   assert.match(prompt, /<untrusted_repo_instructions>[\s\S]*do x[\s\S]*<\/untrusted_repo_instructions>/);
 });
 
+test('prompt shows the diff with new-side line numbers', () => {
+  const prompt = buildProposerPrompt(ctx(), { taskPrompt: 'T', repoInstructions: [], triage: triage() });
+  assert.match(prompt, /<untrusted_diff>[\s\S]*    1  one\n    2 \+two\n    3  three[\s\S]*<\/untrusted_diff>/);
+});
+
 test('truncation keeps the model-ordered findings, then sorts by path', async () => {
   const items = ['z.ts', 'a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts'].map((f, i) => finding({ file: f, title: `t${i}` }));
   const files = ['z.ts', 'a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts'].map((path) => ({ path, status: 'modified', text: DIFF, hunks: [] }));

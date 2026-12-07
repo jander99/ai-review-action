@@ -7,6 +7,7 @@
  * shrinking the prompt.
  */
 
+import { numberDiffLines } from '@jander99/ai-review-review-contract';
 
 export const CONTEXT_MAX_BYTES = 300_000;
 export const PROMPT_RESERVE_TOKENS = 8_000;
@@ -59,7 +60,8 @@ export function buildReviewContext(
   let sections = splitDiffSections(input.diff);
   let diffTruncated = input.diffTruncated;
 
-  const size = () => estimateTokens(sections.join('')) + files.reduce((sum, f) => sum + estimateTokens(f.text), 0);
+  // The proposer sees the diff with line numbers, so size it that way.
+  const size = () => estimateTokens(numberDiffLines(sections.join(''))) + files.reduce((sum, f) => sum + estimateTokens(f.text), 0);
 
   while (files.length > 0 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
     const dropped = files.pop()!;

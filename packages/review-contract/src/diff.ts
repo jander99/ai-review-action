@@ -126,6 +126,45 @@ export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
   return files.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+const NUMBER_WIDTH = 5;
+
+/**
+ * Prefix every new-side line (added or context) of a unified diff with its
+ * new-file line number, so the model can cite lines without counting from
+ * the hunk header. Removed lines get a blank gutter; headers are unchanged.
+ * Numbering follows `parseUnifiedDiff`, so cited numbers match the anchors.
+ */
+export function numberDiffLines(diff: string): string {
+  const blank = ' '.repeat(NUMBER_WIDTH);
+  let cursor = 0;
+  let inHunk = false;
+  return diff
+    .split('\n')
+    .map((line) => {
+      if (line.startsWith('diff --git ')) {
+        inHunk = false;
+        return line;
+      }
+      const header = line.match(HUNK_HEADER);
+      if (header) {
+        inHunk = true;
+        cursor = Number.parseInt(header[1], 10);
+        return line;
+      }
+      if (!inHunk) {
+        return line;
+      }
+      if (line.startsWith('+') || line.startsWith(' ')) {
+        return `${String(cursor++).padStart(NUMBER_WIDTH)} ${line}`;
+      }
+      if (line.startsWith('-')) {
+        return `${blank} ${line}`;
+      }
+      return line;
+    })
+    .join('\n');
+}
+
 /** The single hunk whose right-side lines contain every line in [startLine, endLine], or null. */
 export function findAnchorHunk(file: DiffFile, startLine: number, endLine: number): DiffHunk | null {
   if (startLine > endLine) {
