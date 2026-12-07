@@ -43,6 +43,35 @@ function mapError(error: unknown, apiKey: string): LlmError {
   return new LlmError('other', message, provider);
 }
 
+interface StopInfo {
+  readonly status?: string | null;
+  readonly incomplete_details?: { readonly reason?: string | null } | null;
+  readonly max_output_tokens?: number | null;
+  readonly usage?: { readonly output_tokens?: number } | null;
+}
+
+/**
+ * An empty reply has a cause worth naming. The explicit stop reason wins;
+ * without one, output at the cap means reasoning used the whole budget (some
+ * gateways report that as status 'completed'). Otherwise the caller's JSON
+ * parse reports it as non-JSON output.
+ */
+function throwIfNoAnswer(response: StopInfo, requested: number): void {
+  const reason = response.incomplete_details?.reason ?? null;
+  const cap = response.max_output_tokens ?? requested;
+  if (response.status === 'incomplete' && reason && reason !== 'max_output_tokens') {
+    const kind = reason === 'content_filter' ? 'refusal' : 'invalid_output';
+    throw new LlmError(kind, `openai stopped before answering (${reason})`, 'openai');
+  }
+  if (reason === 'max_output_tokens' || (response.usage?.output_tokens ?? 0) >= cap) {
+    throw new LlmError(
+      'invalid_output',
+      `openai used the whole output budget (${cap} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
+      'openai',
+    );
+  }
+}
+
 export function createOpenAiClient(config: ProviderConfig): LlmClient {
   const client = new OpenAI({
     apiKey: config.apiKey,
@@ -83,15 +112,8 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
             }
           }
         }
-        const budget = req.maxTokens ?? DEFAULT_MAX_TOKENS;
-        if (!response.output_text && (response.status === 'incomplete' || (response.usage?.output_tokens ?? 0) >= budget)) {
-          // Hidden reasoning used the whole budget before any answer. Some
-          // gateways still report status 'completed' with empty text.
-          throw new LlmError(
-            'invalid_output',
-            `openai used the whole output budget (${budget} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
-            'openai',
-          );
+        if (!response.output_text) {
+          throwIfNoAnswer(response, req.maxTokens ?? DEFAULT_MAX_TOKENS);
         }
         const value = parseAndCheck(response.output_text, req.jsonSchema, 'openai') as T;
         return {

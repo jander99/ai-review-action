@@ -44,4 +44,23 @@ const budgetExhausted = {
   usage: { input_tokens: 12, output_tokens: 100, output_tokens_details: { reasoning_tokens: 100 }, total_tokens: 112 },
 };
 
-module.exports = { ok, okWrongShape, okNotJson, refusal, budgetExhausted };
+// Native exhaustion: status incomplete with an explicit reason, below the requested cap.
+const incompleteMaxTokens = {
+  ...budgetExhausted,
+  id: 'resp_incomplete_max',
+  status: 'incomplete',
+  incomplete_details: { reason: 'max_output_tokens' },
+  max_output_tokens: 64,
+  usage: { input_tokens: 12, output_tokens: 64, total_tokens: 76 },
+};
+
+// Stopped by the content filter after a few tokens: not a budget problem.
+const incompleteContentFilter = {
+  ...budgetExhausted,
+  id: 'resp_incomplete_filter',
+  status: 'incomplete',
+  incomplete_details: { reason: 'content_filter' },
+  usage: { input_tokens: 12, output_tokens: 20, total_tokens: 32 },
+};
+
+module.exports = { ok, okWrongShape, okNotJson, refusal, budgetExhausted, incompleteMaxTokens, incompleteContentFilter };

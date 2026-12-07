@@ -29,7 +29,7 @@ test('openai: body sets store false and strict JSON schema format', async () => 
   } finally { f.restore(); }
 });
 
-test('openai: reasoning that uses the whole budget is an invalid_output naming the budget', async () => {
+test('openai: completed-at-cap with empty text (SubQ) names the budget', async () => {
   const f = installFakeFetch([{ status: 200, body: fixtures.budgetExhausted }]);
   try {
     await assert.rejects(
@@ -49,4 +49,32 @@ test('openai: reasoningEffort option is sent as reasoning.effort', async () => {
     assert.deepEqual(body.reasoning, { effort: 'low' });
     assert.equal(body.max_output_tokens, 32768);
   } finally { f.restore(); }
+});
+
+const emptyReply = async (body, maxTokens) => {
+  const f = installFakeFetch([{ status: 200, body }]);
+  try {
+    return await createLlmClient('openai', { apiKey: 'k', model: 'm', options: { maxRetries: 0 } })
+      .complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object' }, maxTokens })
+      .then(() => null, (err) => err);
+  } finally { f.restore(); }
+};
+
+test('openai: native max_output_tokens stop names the echoed cap', async () => {
+  const err = await emptyReply(fixtures.incompleteMaxTokens, 1000);
+  assert.equal(err.kind, 'invalid_output');
+  assert.match(err.message, /whole output budget \(64 tokens\)/);
+});
+
+test('openai: content_filter stop is a refusal, not a budget problem', async () => {
+  const err = await emptyReply(fixtures.incompleteContentFilter, 1000);
+  assert.equal(err.kind, 'refusal');
+  assert.match(err.message, /stopped before answering \(content_filter\)/);
+  assert.doesNotMatch(err.message, /budget/);
+});
+
+test('openai: empty completed reply under the cap stays a non-JSON error', async () => {
+  const err = await emptyReply(fixtures.budgetExhausted, 1000);
+  assert.equal(err.kind, 'invalid_output');
+  assert.match(err.message, /non-JSON/);
 });
