@@ -210,6 +210,62 @@ test('keep-threshold: 2 -> postErrorComment reason matches /keep-threshold must 
   assert.match(reasons[0], /keep-threshold must be between 0 and 1/);
 });
 
+test('llm-max-output-tokens and llm-reasoning-effort reach runReviews', async () => {
+  setUp();
+  process.env['INPUT_LLM-MAX-OUTPUT-TOKENS'] = '16000';
+  process.env['INPUT_LLM-REASONING-EFFORT'] = 'low';
+  process.env['INPUT_LLM-TIMEOUT-SECONDS'] = '900';
+  const bundle = loadBundle();
+  const calls = [];
+  mock.method(bundle.runDeps, 'runReviews', async (opts) => {
+    calls.push(opts);
+    return reviewResult();
+  });
+  mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+
+  await bundle.runWithDeps(bundle.runDeps);
+
+  assert.equal(calls[0].maxOutputTokens, 16000);
+  assert.deepEqual(calls[0].llm.config.options, { reasoningEffort: 'low' });
+  assert.equal(calls[0].llm.config.timeoutMs, 900_000);
+});
+
+test('unset llm-max-output-tokens and llm-reasoning-effort leave the defaults', async () => {
+  setUp();
+  const bundle = loadBundle();
+  const calls = [];
+  mock.method(bundle.runDeps, 'runReviews', async (opts) => {
+    calls.push(opts);
+    return reviewResult();
+  });
+  mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+
+  await bundle.runWithDeps(bundle.runDeps);
+
+  assert.equal(calls[0].maxOutputTokens, undefined);
+  assert.equal(calls[0].llm.config.options, undefined);
+  assert.equal(calls[0].llm.config.timeoutMs, undefined);
+});
+
+test('llm-max-output-tokens: 1.5 -> postErrorComment names the input', async () => {
+  setUp();
+  process.env['INPUT_LLM-MAX-OUTPUT-TOKENS'] = '1.5';
+  const bundle = loadBundle();
+  const reasons = [];
+  mock.method(bundle.runDeps, 'runReviews', async () => {
+    throw new Error('runReviews must NOT be called when inputs are invalid');
+  });
+  mock.method(bundle.runDeps, 'postErrorComment', async (opts) => {
+    reasons.push(opts.reason);
+    return { commentUrl: '' };
+  });
+
+  await bundle.runWithDeps(bundle.runDeps);
+
+  assert.equal(reasons.length, 1);
+  assert.match(reasons[0], /llm-max-output-tokens must be a positive whole number/);
+});
+
 test('non-PR event + ok -> postCheckRun with check-conclusion', async () => {
   setUp();
   process.env.GITHUB_EVENT_NAME = 'push';

@@ -10,7 +10,21 @@ function optional(input: string, fallback: number): number {
   return value;
 }
 
+function positiveInteger(input: string): number | undefined {
+  const raw = core.getInput(input).trim();
+  if (!raw) {
+    return undefined;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${input} must be a positive whole number (received '${raw}')`);
+  }
+  return value;
+}
+
 function buildOptionsFromCore(): RunReviewsOptions {
+  const effort = core.getInput('llm-reasoning-effort').trim();
+  const timeoutSeconds = positiveInteger('llm-timeout-seconds');
   return {
     prompts: core.getInput('prompts', { required: true }),
     llm: {
@@ -19,6 +33,8 @@ function buildOptionsFromCore(): RunReviewsOptions {
         apiKey: core.getInput('llm-api-key', { required: true }),
         baseUrl: core.getInput('llm-base-url') || undefined,
         model: core.getInput('llm-model', { required: true }),
+        timeoutMs: timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
+        options: effort ? { reasoningEffort: effort } : undefined,
       },
     },
     decision: {
@@ -34,6 +50,7 @@ function buildOptionsFromCore(): RunReviewsOptions {
       drop: optional('drop-threshold', DEFAULT_THRESHOLDS.drop),
       severity: optional('severity-threshold', DEFAULT_THRESHOLDS.severity),
     },
+    maxOutputTokens: positiveInteger('llm-max-output-tokens'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN,
   };
 }

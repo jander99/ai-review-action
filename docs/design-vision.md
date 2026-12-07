@@ -31,7 +31,7 @@ There is no agent loop, no tool calling and no CLI harness. The reviewer sees th
 
 - **Provider adapters** take `{baseUrl?, apiKey, model, timeoutMs?, options?}`. They never read `process.env`, pass key and base URL explicitly to the SDK, redact secrets from errors, and use only the SDK's built-in retries. There is no fallback from the decision API to an LLM.
 - **Untrusted input:** PR content is fenced data; repo instructions come from the base SHA; judge state is JSON-encoded.
-- **Failure behavior:** decision API down, or any finding unjudged, fails the check with an error comment. A proposer that returns no valid findings after one retry posts "no findings produced", not a clean pass.
+- **Failure behavior:** decision API down, or any finding unjudged, fails the check with an error comment. A proposer that returns no valid findings (invalid output is retried once; hitting the output budget is not, since the same request would hit it again) posts "no findings produced", not a clean pass.
 - **Default posture:** a `COMMENT` review. `APPROVE` and `REQUEST_CHANGES` are opt-in and apply only to completed reviews.
 
 ## Release gate

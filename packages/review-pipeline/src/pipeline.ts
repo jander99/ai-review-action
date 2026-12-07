@@ -43,6 +43,8 @@ export interface ReviewPipelineDeps {
   readonly decisions: DecisionClient;
   readonly thresholds: PolicyThresholds;
   readonly log: (m: string) => void;
+  /** Proposer output budget, reasoning included. Defaults to PROPOSER_MAX_TOKENS. */
+  readonly maxOutputTokens?: number;
 }
 
 export type PipelineStatus = 'ok' | 'no_findings_produced' | 'failed';
@@ -133,7 +135,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
 
   let proposed;
   try {
-    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log);
+    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens);
   } catch (err) {
     return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
   }
@@ -143,7 +145,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       document: renderReview({
         title: input.title,
         triage: triage.line,
-        scope: ['The proposer returned no valid findings after one retry; this is not a clean pass.'],
+        scope: [`The proposer returned no valid findings (${proposed.reason}); this is not a clean pass.`],
         kept: [],
         uncertain: [],
         duplicates: 0,

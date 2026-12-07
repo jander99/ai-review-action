@@ -2,7 +2,7 @@
  * Shared conformance suite every LLM adapter must pass.
  *
  * Usage from an adapter test file:
- *   runLlmConformance(t, { name, create, fixtures: { ok, okWrongShape, okNotJson, refusal }, expectSeedInBody, forbidBodyKeys })
+ *   runLlmConformance(t, { name, create, fixtures: { ok, okWrongShape, okNotJson, refusal, truncatedAtCap }, expectSeedInBody, forbidBodyKeys })
  * where `create(config)` is `(c) => createLlmClient('<provider>', c)`.
  */
 
@@ -65,6 +65,23 @@ function runLlmConformance(t, { name, create, fixtures, expectSeedInBody, forbid
     try {
       await assert.rejects(create({ ...CONFIG, timeoutMs: 50, options: { maxRetries: 0 } }).complete(REQ), (err) => err.kind === 'transient');
       assert.ok(Date.now() - started < 2000);
+    } finally { f.restore(); }
+  });
+
+  register('a stream that goes silent after its headers is cut off at the deadline', async () => {
+    const f = installFakeFetch(['stall']);
+    const started = Date.now();
+    try {
+      await assert.rejects(create({ ...CONFIG, timeoutMs: 50, options: { maxRetries: 0 } }).complete(REQ), (err) => err.kind === 'transient');
+      assert.ok(Date.now() - started < 2000);
+    } finally { f.restore(); }
+  });
+
+  register('an answer cut off at the output cap maps to output_budget', async () => {
+    const f = installFakeFetch([{ status: 200, body: fixtures.truncatedAtCap }]);
+    try {
+      await assert.rejects(create({ ...CONFIG, options: { maxRetries: 0 } }).complete(REQ), (err) => err.kind === 'output_budget');
+      assert.equal(f.calls.length, 1);
     } finally { f.restore(); }
   });
 

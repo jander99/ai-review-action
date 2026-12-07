@@ -3,7 +3,9 @@
  *
  * Each script entry answers one call, in order; the last entry repeats.
  * `'hang'` never settles unless the caller aborts (via `init.signal`), which
- * is how the timeout case is exercised.
+ * is how the timeout case is exercised. `'stall'` sends headers, then a
+ * stream that stays silent until aborted. A string body that starts with
+ * `event:` or `data:` is served as `text/event-stream`.
  */
 
 function installFakeFetch(script) {
@@ -44,10 +46,24 @@ function installFakeFetch(script) {
         }
       });
     }
+    if (entry === 'stall') {
+      // Headers arrive, then the event stream goes silent until aborted.
+      const signal = init.signal;
+      const stream = new ReadableStream({
+        start(controller) {
+          const onAbort = () => controller.error(signal?.reason ?? new Error('aborted'));
+          if (signal?.aborted) onAbort();
+          else signal?.addEventListener('abort', onAbort, { once: true });
+        },
+      });
+      return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+    }
     const body = typeof entry.body === 'string' ? entry.body : JSON.stringify(entry.body);
+    // A string body written as server-sent events is served as a stream.
+    const sse = typeof entry.body === 'string' && /^(event|data):/.test(entry.body);
     return new Response(body, {
       status: entry.status,
-      headers: { 'content-type': 'application/json', ...(entry.headers ?? {}) },
+      headers: { 'content-type': sse ? 'text/event-stream' : 'application/json', ...(entry.headers ?? {}) },
     });
   };
   return {

@@ -115542,6 +115542,7 @@ function createDecisionClient(provider, config) {
 
 // packages/llm-clients/src/types.ts
 var DEFAULT_MAX_TOKENS = 4096;
+var DEFAULT_TIMEOUT_MS2 = 6e5;
 
 // packages/llm-clients/src/errors.ts
 var LlmError = class extends Error {
@@ -139835,6 +139836,9 @@ function mapError3(error2, apiKey) {
     const code = error2.code;
     return new LlmError(code === "context_length_exceeded" ? "context_too_long" : "other", message, provider, error2.status);
   }
+  if (error2 instanceof OpenAI.APIUserAbortError || error2 instanceof Error && (error2.name === "TimeoutError" || error2.name === "AbortError")) {
+    return new LlmError("transient", `openai request timed out: ${message}`, provider);
+  }
   if (error2 instanceof OpenAI.APIConnectionTimeoutError) {
     return new LlmError("transient", message, provider);
   }
@@ -139846,12 +139850,32 @@ function mapError3(error2, apiKey) {
   }
   return new LlmError("other", message, provider);
 }
+function hitCap(response, requested) {
+  const cap = response.max_output_tokens ?? requested;
+  return response.incomplete_details?.reason === "max_output_tokens" || (response.usage?.output_tokens ?? 0) >= cap;
+}
+function throwIfNoAnswer(response, requested) {
+  const reason = response.incomplete_details?.reason ?? null;
+  const cap = response.max_output_tokens ?? requested;
+  if (response.status === "incomplete" && reason && reason !== "max_output_tokens") {
+    const kind = reason === "content_filter" ? "refusal" : "invalid_output";
+    throw new LlmError(kind, `openai stopped before answering (${reason})`, "openai");
+  }
+  if (hitCap(response, requested)) {
+    throw new LlmError(
+      "output_budget",
+      `openai used the whole output budget (${cap} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
+      "openai"
+    );
+  }
+}
 function createOpenAiClient(config) {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
   const client = new OpenAI({
     apiKey: config.apiKey,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL3,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? 12e4
+    timeout: timeoutMs
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128e3);
   const effort = config.options?.reasoningEffort;
@@ -139860,32 +139884,69 @@ function createOpenAiClient(config) {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete(req) {
       try {
-        const response = await client.responses.create({
-          model: config.model,
-          instructions: req.system,
-          input: req.prompt,
-          max_output_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-          store: false,
-          ...effort ? { reasoning: { effort } } : {},
-          text: {
-            format: {
-              type: "json_schema",
-              name: "review_output",
-              schema: req.jsonSchema,
-              strict: true
+        const stream2 = await client.responses.create(
+          {
+            model: config.model,
+            instructions: req.system,
+            input: req.prompt,
+            max_output_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+            store: false,
+            stream: true,
+            ...effort ? { reasoning: { effort } } : {},
+            text: {
+              format: {
+                type: "json_schema",
+                name: "review_output",
+                schema: req.jsonSchema,
+                strict: true
+              }
             }
+          },
+          { signal: AbortSignal.timeout(timeoutMs) }
+        );
+        let response;
+        let deltas = "";
+        for await (const event of stream2) {
+          if (event.type === "response.output_text.delta") {
+            deltas += event.delta;
+          } else if (event.type === "response.completed" || event.type === "response.incomplete" || event.type === "response.failed") {
+            response = event.response;
+          } else if (event.type === "error") {
+            throw new LlmError("transient", `openai stream error: ${redactSecret(event.message, config.apiKey)}`, "openai");
           }
-        });
+        }
+        if (!response) {
+          throw new LlmError("transient", "openai stream ended without a final response", "openai");
+        }
+        if (response.status === "failed") {
+          throw new LlmError("transient", `openai response failed: ${redactSecret(response.error?.message ?? "unknown error", config.apiKey)}`, "openai");
+        }
+        let text = "";
         for (const item of response.output) {
           if (item.type === "message") {
             for (const part of item.content) {
               if (part.type === "refusal") {
                 throw new LlmError("refusal", "openai refused the request", "openai", void 0, part.refusal);
               }
+              if (part.type === "output_text") {
+                text += part.text;
+              }
             }
           }
         }
-        const value = parseAndCheck(response.output_text, req.jsonSchema, "openai");
+        text = text || deltas;
+        if (!text) {
+          throwIfNoAnswer(response, req.maxTokens ?? DEFAULT_MAX_TOKENS);
+        }
+        let value;
+        try {
+          value = parseAndCheck(text, req.jsonSchema, "openai");
+        } catch (error2) {
+          if (error2 instanceof LlmError && hitCap(response, req.maxTokens ?? DEFAULT_MAX_TOKENS)) {
+            throw new LlmError("output_budget", `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, "openai", void 0, error2.details);
+          }
+          throw error2;
+        }
         return {
           value,
           usage: {
@@ -139948,6 +140009,9 @@ function mapError4(error2, apiKey) {
     const tooLong = status === 413 || /prompt is too long|maximum context length|too many tokens/i.test(message);
     return new LlmError(tooLong ? "context_too_long" : "other", message, provider, status);
   }
+  if (error2 instanceof Anthropic.APIUserAbortError || error2 instanceof Error && (error2.name === "TimeoutError" || error2.name === "AbortError")) {
+    return new LlmError("transient", `anthropic request timed out: ${message}`, provider);
+  }
   if (error2 instanceof Anthropic.APIConnectionError) {
     return new LlmError("transient", message, provider);
   }
@@ -139959,13 +140023,17 @@ function mapError4(error2, apiKey) {
   }
   return new LlmError("other", message, provider);
 }
+function budgetError() {
+  return new LlmError("output_budget", "anthropic hit the output budget before a complete answer; raise llm-max-output-tokens", "anthropic");
+}
 function createAnthropicClient(config) {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
   const client = new Anthropic({
     apiKey: config.apiKey,
     authToken: null,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL4,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? 12e4
+    timeout: timeoutMs
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 2e5);
   return {
@@ -139973,15 +140041,30 @@ function createAnthropicClient(config) {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete(req) {
       try {
-        const response = await client.messages.parse({
-          model: config.model,
-          max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-          system: req.system,
-          messages: [{ role: "user", content: req.prompt }],
-          output_config: { format: jsonSchemaOutputFormat(req.jsonSchema) }
-        });
+        const stream2 = client.messages.stream(
+          {
+            model: config.model,
+            max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+            system: req.system,
+            messages: [{ role: "user", content: req.prompt }],
+            output_config: { format: jsonSchemaOutputFormat(req.jsonSchema) }
+          },
+          { signal: AbortSignal.timeout(timeoutMs) }
+        );
+        let response;
+        try {
+          response = await stream2.finalMessage();
+        } catch (error2) {
+          if (stream2.currentMessage?.stop_reason === "max_tokens") {
+            throw budgetError();
+          }
+          throw error2;
+        }
         if (response.stop_reason === "refusal") {
           throw new LlmError("refusal", "anthropic refused the request", "anthropic");
+        }
+        if ((response.parsed_output === null || response.parsed_output === void 0) && response.stop_reason === "max_tokens") {
+          throw budgetError();
         }
         if (response.parsed_output === null || response.parsed_output === void 0) {
           throw new LlmError("invalid_output", "anthropic returned no parsed output", "anthropic");
@@ -140046,7 +140129,7 @@ function createGeminiClient(config) {
     vertexai: false,
     httpOptions: {
       baseUrl: config.baseUrl ?? DEFAULT_BASE_URL5,
-      timeout: config.timeoutMs ?? 12e4,
+      timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS2,
       // The Gemini SDK has no maxRetries; `attempts` counts the original request.
       retryOptions: { attempts: Number(config.options?.maxRetries ?? 3) + 1 }
     }
@@ -140057,32 +140140,55 @@ function createGeminiClient(config) {
     capabilities: { supportsSeed: true, maxInputTokens },
     async complete(req) {
       try {
-        const timeoutMs = config.timeoutMs ?? 12e4;
-        const response = await withTimeout3(ai.models.generateContent({
-          model: config.model,
-          contents: req.prompt,
-          config: {
-            systemInstruction: req.system,
-            responseMimeType: "application/json",
-            responseJsonSchema: req.jsonSchema,
-            maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
-            temperature: 0,
-            ...req.seed === void 0 ? {} : { seed: req.seed }
+        const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
+        const controller = new AbortController();
+        const consume = async () => {
+          const stream2 = await ai.models.generateContentStream({
+            model: config.model,
+            contents: req.prompt,
+            config: {
+              systemInstruction: req.system,
+              responseMimeType: "application/json",
+              responseJsonSchema: req.jsonSchema,
+              maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
+              temperature: 0,
+              abortSignal: controller.signal,
+              ...req.seed === void 0 ? {} : { seed: req.seed }
+            }
+          });
+          let text = "";
+          let blockReason;
+          let finishReason;
+          let usage;
+          for await (const chunk of stream2) {
+            blockReason ??= chunk.promptFeedback?.blockReason;
+            finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
+            usage = chunk.usageMetadata ?? usage;
+            text += chunk.text ?? "";
           }
-        }), timeoutMs);
-        if (response.promptFeedback?.blockReason) {
-          throw new LlmError("refusal", "gemini blocked the prompt", "gemini", void 0, response.promptFeedback.blockReason);
+          return { text, blockReason, finishReason, usage };
+        };
+        const response = await withTimeout3(consume(), timeoutMs).finally(() => controller.abort());
+        if (response.blockReason) {
+          throw new LlmError("refusal", "gemini blocked the prompt", "gemini", void 0, response.blockReason);
         }
-        const candidate = response.candidates?.[0];
-        if (candidate?.finishReason === "SAFETY") {
+        if (response.finishReason === "SAFETY") {
           throw new LlmError("refusal", "gemini stopped on safety", "gemini");
         }
-        const value = parseAndCheck(response.text ?? "", req.jsonSchema, "gemini");
+        let value;
+        try {
+          value = parseAndCheck(response.text, req.jsonSchema, "gemini");
+        } catch (error2) {
+          if (error2 instanceof LlmError && response.finishReason === "MAX_TOKENS") {
+            throw new LlmError("output_budget", "gemini hit the output budget before a complete answer; raise llm-max-output-tokens", "gemini", void 0, error2.details);
+          }
+          throw error2;
+        }
         return {
           value,
           usage: {
-            inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
-            outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0
+            inputTokens: response.usage?.promptTokenCount ?? 0,
+            outputTokens: response.usage?.candidatesTokenCount ?? 0
           }
         };
       } catch (error2) {
@@ -140512,7 +140618,7 @@ function decideTriage(res, changedLines, hasIntent, t2) {
 // packages/review-pipeline/src/propose.ts
 var MAX_FINDINGS = 25;
 var LIGHT_MAX_FINDINGS = 5;
-var PROPOSER_MAX_TOKENS = 8192;
+var PROPOSER_MAX_TOKENS = 32768;
 var PROPOSER_SEED = 42;
 var DEPTH_INSTRUCTION = {
   light: `Report only blocker or major issues; at most ${LIGHT_MAX_FINDINGS} findings.`,
@@ -140538,13 +140644,13 @@ function asFindings(value) {
 function isLlmError(err) {
   return err instanceof Error && err.name === "LlmError" && typeof err.kind === "string";
 }
-async function proposeFindings(llm, prompt, diffFiles, depth, log) {
+async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = PROPOSER_MAX_TOKENS) {
   const usage = { inputTokens: 0, outputTokens: 0 };
   const request2 = (p) => ({
     system: PROPOSER_SYSTEM_PROMPT,
     prompt: p,
     jsonSchema: FINDINGS_JSON_SCHEMA,
-    maxTokens: PROPOSER_MAX_TOKENS,
+    maxTokens,
     ...llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}
   });
   const callOnce = async (p) => {
@@ -140557,6 +140663,9 @@ async function proposeFindings(llm, prompt, diffFiles, depth, log) {
   try {
     value = await callOnce(prompt);
   } catch (err) {
+    if (isLlmError(err) && err.kind === "output_budget") {
+      return { status: "invalid", reason: err.message, usage };
+    }
     if (!isLlmError(err) || err.kind !== "invalid_output") {
       throw err;
     }
@@ -140567,7 +140676,7 @@ async function proposeFindings(llm, prompt, diffFiles, depth, log) {
 Your previous reply failed schema validation: ${err.details ?? err.message}. Reply again with JSON matching the schema.`
       );
     } catch (retryErr) {
-      if (isLlmError(retryErr) && retryErr.kind === "invalid_output") {
+      if (isLlmError(retryErr) && (retryErr.kind === "invalid_output" || retryErr.kind === "output_budget")) {
         return { status: "invalid", reason: retryErr.message, usage };
       }
       throw retryErr;
@@ -140788,7 +140897,7 @@ async function runReviewPipeline(input, deps) {
   });
   let proposed;
   try {
-    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log);
+    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens);
   } catch (err) {
     return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
   }
@@ -140798,7 +140907,7 @@ async function runReviewPipeline(input, deps) {
       document: renderReview({
         title: input.title,
         triage: triage.line,
-        scope: ["The proposer returned no valid findings after one retry; this is not a clean pass."],
+        scope: [`The proposer returned no valid findings (${proposed.reason}); this is not a clean pass.`],
         kept: [],
         uncertain: [],
         duplicates: 0,
@@ -141127,7 +141236,7 @@ async function runReviews(options) {
       taskPrompt,
       priorFindings
     },
-    { llm, decisions, thresholds: options.thresholds, log: (m2) => console.log(m2) }
+    { llm, decisions, thresholds: options.thresholds, maxOutputTokens: options.maxOutputTokens, log: (m2) => console.log(m2) }
   );
   if (reviewOutputPath && result.document) {
     fs11.mkdirSync(path8.dirname(reviewOutputPath), { recursive: true });
@@ -141157,7 +141266,20 @@ function optional(input, fallback) {
   }
   return value;
 }
+function positiveInteger(input) {
+  const raw = getInput(input).trim();
+  if (!raw) {
+    return void 0;
+  }
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`${input} must be a positive whole number (received '${raw}')`);
+  }
+  return value;
+}
 function buildOptionsFromCore() {
+  const effort = getInput("llm-reasoning-effort").trim();
+  const timeoutSeconds = positiveInteger("llm-timeout-seconds");
   return {
     prompts: getInput("prompts", { required: true }),
     llm: {
@@ -141165,7 +141287,9 @@ function buildOptionsFromCore() {
       config: {
         apiKey: getInput("llm-api-key", { required: true }),
         baseUrl: getInput("llm-base-url") || void 0,
-        model: getInput("llm-model", { required: true })
+        model: getInput("llm-model", { required: true }),
+        timeoutMs: timeoutSeconds === void 0 ? void 0 : timeoutSeconds * 1e3,
+        options: effort ? { reasoningEffort: effort } : void 0
       }
     },
     decision: {
@@ -141181,6 +141305,7 @@ function buildOptionsFromCore() {
       drop: optional("drop-threshold", DEFAULT_THRESHOLDS.drop),
       severity: optional("severity-threshold", DEFAULT_THRESHOLDS.severity)
     },
+    maxOutputTokens: positiveInteger("llm-max-output-tokens"),
     githubToken: getInput("github-token") || process.env.GITHUB_TOKEN
   };
 }

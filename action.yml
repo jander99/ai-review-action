@@ -33,6 +33,24 @@ inputs:
   llm-api-key:
     description: 'API key for the proposing LLM.'
     required: true
+  llm-max-output-tokens:
+    description: >-
+      Output token budget for the proposing LLM, including any hidden
+      reasoning. Reasoning models can use most of it before answering.
+    required: false
+    default: '32768'
+  llm-timeout-seconds:
+    description: >-
+      Seconds one proposing-LLM request may take, start to finish. Replies
+      are streamed, so long silent reasoning is fine up to this limit.
+    required: false
+    default: '600'
+  llm-reasoning-effort:
+    description: >-
+      Reasoning effort for the proposing LLM (for example minimal, low,
+      medium, high). openai provider only; empty uses the model default.
+    required: false
+    default: ''
   decision-provider:
     description: 'Decision provider used to judge findings (see the README).'
     required: true
