@@ -71,7 +71,7 @@ jobs:
               console.error('action.yml must declare using: node24');
               process.exit(1);
             }
-            const inputs = ['github-token', 'prompts', 'llm-provider', 'llm-base-url', 'llm-model', 'llm-api-key', 'llm-max-output-tokens', 'llm-reasoning-effort', 'decision-provider', 'decision-base-url', 'decision-model', 'decision-api-key', 'keep-threshold', 'drop-threshold', 'severity-threshold', 'review-event', 'post-comment', 'post-check-run', 'max-comment-chars', 'check-name', 'check-conclusion', 'check-details-url'];
+            const inputs = ['github-token', 'prompts', 'llm-provider', 'llm-base-url', 'llm-model', 'llm-api-key', 'llm-max-output-tokens', 'llm-timeout-seconds', 'llm-reasoning-effort', 'decision-provider', 'decision-base-url', 'decision-model', 'decision-api-key', 'keep-threshold', 'drop-threshold', 'severity-threshold', 'review-event', 'post-comment', 'post-check-run', 'max-comment-chars', 'check-name', 'check-conclusion', 'check-details-url'];
             for (const name of inputs) {
               if (!action.includes(name + ':')) {
                 console.error('action.yml must declare input: ' + name);

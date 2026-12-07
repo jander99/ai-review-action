@@ -165,6 +165,7 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
 | `llm-api-key` | **Yes** | — | API key for the proposing LLM. |
 | `llm-max-output-tokens` | No | `32768` | Output token budget for the proposing LLM, including hidden reasoning. Reasoning models can spend most of it before answering; too low and replies come back empty. |
+| `llm-timeout-seconds` | No | `600` | Seconds to wait for one proposing-LLM request. Reasoning models can take several minutes on a large diff. |
 | `llm-reasoning-effort` | No | — | Reasoning effort for the proposing LLM (`minimal`, `low`, `medium`, `high`). `openai` provider only; empty uses the model default. |
 | `decision-provider` | **Yes** | — | Decision provider: `systemone` or `google`. |
 | `decision-base-url` | No | — | Override the decision provider base URL. |

@@ -115572,6 +115572,7 @@ function createDecisionClient(provider, config) {
 
 // packages/llm-clients/src/types.ts
 var DEFAULT_MAX_TOKENS = 4096;
+var DEFAULT_TIMEOUT_MS2 = 6e5;
 
 // packages/llm-clients/src/errors.ts
 var LlmError = class extends Error {
@@ -139881,7 +139882,7 @@ function createOpenAiClient(config) {
     apiKey: config.apiKey,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL3,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? 12e4
+    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS2
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128e3);
   const effort = config.options?.reasoningEffort;
@@ -140003,7 +140004,7 @@ function createAnthropicClient(config) {
     authToken: null,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL4,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? 12e4
+    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS2
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 2e5);
   return {
@@ -140084,7 +140085,7 @@ function createGeminiClient(config) {
     vertexai: false,
     httpOptions: {
       baseUrl: config.baseUrl ?? DEFAULT_BASE_URL5,
-      timeout: config.timeoutMs ?? 12e4,
+      timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS2,
       // The Gemini SDK has no maxRetries; `attempts` counts the original request.
       retryOptions: { attempts: Number(config.options?.maxRetries ?? 3) + 1 }
     }
@@ -140095,7 +140096,7 @@ function createGeminiClient(config) {
     capabilities: { supportsSeed: true, maxInputTokens },
     async complete(req) {
       try {
-        const timeoutMs = config.timeoutMs ?? 12e4;
+        const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
         const response = await withTimeout3(ai.models.generateContent({
           model: config.model,
           contents: req.prompt,
@@ -141405,6 +141406,10 @@ function positiveIntegerInput(name) {
   }
   return value;
 }
+function secondsInput(name) {
+  const seconds = positiveIntegerInput(name);
+  return seconds === void 0 ? void 0 : seconds * 1e3;
+}
 function llmOptionsInput() {
   const effort = getInput("llm-reasoning-effort").trim();
   return effort ? { reasoningEffort: effort } : void 0;
@@ -141448,6 +141453,7 @@ function readActionInputs() {
         baseUrl: getInput("llm-base-url") || void 0,
         apiKey: requiredInput("llm-api-key"),
         model: requiredInput("llm-model"),
+        timeoutMs: secondsInput("llm-timeout-seconds"),
         options: llmOptionsInput()
       }
     },

@@ -24,6 +24,7 @@ function positiveInteger(input: string): number | undefined {
 
 function buildOptionsFromCore(): RunReviewsOptions {
   const effort = core.getInput('llm-reasoning-effort').trim();
+  const timeoutSeconds = positiveInteger('llm-timeout-seconds');
   return {
     prompts: core.getInput('prompts', { required: true }),
     llm: {
@@ -32,6 +33,7 @@ function buildOptionsFromCore(): RunReviewsOptions {
         apiKey: core.getInput('llm-api-key', { required: true }),
         baseUrl: core.getInput('llm-base-url') || undefined,
         model: core.getInput('llm-model', { required: true }),
+        timeoutMs: timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
         options: effort ? { reasoningEffort: effort } : undefined,
       },
     },

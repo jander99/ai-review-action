@@ -10,7 +10,7 @@ import type { ProviderConfig } from '@jander99/ai-review-review-contract';
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { LlmError } from '../errors';
 import { parseAndCheck } from '../schema';
-import { DEFAULT_MAX_TOKENS } from '../types';
+import { DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_MS } from '../types';
 import type { LlmClient, LlmRequest, LlmResult } from '../types';
 
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
@@ -60,7 +60,7 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
     vertexai: false,
     httpOptions: {
       baseUrl: config.baseUrl ?? DEFAULT_BASE_URL,
-      timeout: config.timeoutMs ?? 120_000,
+      timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       // The Gemini SDK has no maxRetries; `attempts` counts the original request.
       retryOptions: { attempts: Number(config.options?.maxRetries ?? 3) + 1 },
     },
@@ -72,7 +72,7 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
     capabilities: { supportsSeed: true, maxInputTokens },
     async complete<T = unknown>(req: LlmRequest): Promise<LlmResult<T>> {
       try {
-        const timeoutMs = config.timeoutMs ?? 120_000;
+        const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
         // httpOptions.timeout does not abort a hanging fetch on its own, so the
         // timeout is enforced here by racing the call, as the google decision
         // adapter does.

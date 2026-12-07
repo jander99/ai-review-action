@@ -13,7 +13,7 @@ import type { ProviderConfig } from '@jander99/ai-review-review-contract';
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { LlmError } from '../errors';
 import { checkAgainstSchema } from '../schema';
-import { DEFAULT_MAX_TOKENS } from '../types';
+import { DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_MS } from '../types';
 import type { LlmClient, LlmRequest, LlmResult } from '../types';
 
 const DEFAULT_BASE_URL = 'https://api.anthropic.com';
@@ -55,7 +55,7 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
     authToken: null,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? 120_000,
+    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 200_000);
 

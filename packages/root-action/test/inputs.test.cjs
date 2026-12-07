@@ -49,6 +49,7 @@ const REQUIRED_INPUTS = [
   'llm-model',
   'llm-api-key',
   'llm-max-output-tokens',
+  'llm-timeout-seconds',
   'llm-reasoning-effort',
   'decision-provider',
   'decision-base-url',

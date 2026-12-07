@@ -39,6 +39,12 @@ inputs:
       reasoning. Reasoning models can use most of it before answering.
     required: false
     default: '32768'
+  llm-timeout-seconds:
+    description: >-
+      Seconds to wait for one proposing-LLM request. Reasoning models can
+      take several minutes on a large diff.
+    required: false
+    default: '600'
   llm-reasoning-effort:
     description: >-
       Reasoning effort for the proposing LLM (for example minimal, low,

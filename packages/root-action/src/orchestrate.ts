@@ -75,6 +75,11 @@ function positiveIntegerInput(name: string): number | undefined {
   return value;
 }
 
+function secondsInput(name: string): number | undefined {
+  const seconds = positiveIntegerInput(name);
+  return seconds === undefined ? undefined : seconds * 1000;
+}
+
 /** LLM adapter options from inputs; only set keys are passed. */
 function llmOptionsInput(): Record<string, unknown> | undefined {
   const effort = core.getInput('llm-reasoning-effort').trim();
@@ -128,6 +133,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
         baseUrl: core.getInput('llm-base-url') || undefined,
         apiKey: requiredInput('llm-api-key'),
         model: requiredInput('llm-model'),
+        timeoutMs: secondsInput('llm-timeout-seconds'),
         options: llmOptionsInput(),
       },
     },

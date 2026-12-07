@@ -10,7 +10,7 @@ import type { ProviderConfig } from '@jander99/ai-review-review-contract';
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { LlmError } from '../errors';
 import { parseAndCheck } from '../schema';
-import { DEFAULT_MAX_TOKENS } from '../types';
+import { DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_MS } from '../types';
 import type { LlmClient, LlmRequest, LlmResult } from '../types';
 
 const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
@@ -48,7 +48,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
     apiKey: config.apiKey,
     baseURL: config.baseUrl ?? DEFAULT_BASE_URL,
     maxRetries: Number(config.options?.maxRetries ?? 3),
-    timeout: config.timeoutMs ?? 120_000,
+    timeout: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128_000);
   const effort = config.options?.reasoningEffort as 'minimal' | 'low' | 'medium' | 'high' | undefined;

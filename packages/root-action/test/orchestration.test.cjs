@@ -214,6 +214,7 @@ test('llm-max-output-tokens and llm-reasoning-effort reach runReviews', async ()
   setUp();
   process.env['INPUT_LLM-MAX-OUTPUT-TOKENS'] = '16000';
   process.env['INPUT_LLM-REASONING-EFFORT'] = 'low';
+  process.env['INPUT_LLM-TIMEOUT-SECONDS'] = '900';
   const bundle = loadBundle();
   const calls = [];
   mock.method(bundle.runDeps, 'runReviews', async (opts) => {
@@ -226,6 +227,7 @@ test('llm-max-output-tokens and llm-reasoning-effort reach runReviews', async ()
 
   assert.equal(calls[0].maxOutputTokens, 16000);
   assert.deepEqual(calls[0].llm.config.options, { reasoningEffort: 'low' });
+  assert.equal(calls[0].llm.config.timeoutMs, 900_000);
 });
 
 test('unset llm-max-output-tokens and llm-reasoning-effort leave the defaults', async () => {
@@ -242,6 +244,7 @@ test('unset llm-max-output-tokens and llm-reasoning-effort leave the defaults', 
 
   assert.equal(calls[0].maxOutputTokens, undefined);
   assert.equal(calls[0].llm.config.options, undefined);
+  assert.equal(calls[0].llm.config.timeoutMs, undefined);
 });
 
 test('llm-max-output-tokens: 1.5 -> postErrorComment names the input', async () => {
