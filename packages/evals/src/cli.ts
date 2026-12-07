@@ -69,7 +69,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   const apiKey = env[side.apiKeyEnv];
   if (!apiKey) throw new Error(`${side.apiKeyEnv} is not set`);
-  return { apiKey, model: side.model, baseUrl: side.baseUrl, options: { maxRetries: 5, ...side.options } };
+  return { apiKey, model: side.model, baseUrl: side.baseUrl, options: { maxRetries: 2, ...side.options } };
 }
 
 async function main(): Promise<number> {
