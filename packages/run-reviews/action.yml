@@ -30,9 +30,9 @@ inputs:
     required: false
     default: '2400'
   llm-reasoning-effort:
-    description: 'Reasoning effort for the proposing LLM (openai provider only; empty uses the model default)'
+    description: 'Reasoning effort for the proposing LLM (openai provider only; low, medium, high; default sends no setting)'
     required: false
-    default: ''
+    default: 'low'
   decision-provider:
     description: 'Decision provider used to judge findings (systemone, google)'
     required: true

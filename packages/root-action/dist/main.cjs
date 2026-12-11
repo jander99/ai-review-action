@@ -141561,7 +141561,7 @@ function secondsInput(name) {
 }
 function llmOptionsInput() {
   const effort = getInput("llm-reasoning-effort").trim();
-  return effort ? { reasoningEffort: effort } : void 0;
+  return effort && effort !== "default" ? { reasoningEffort: effort } : void 0;
 }
 function booleanInput(name, fallback) {
   const raw = getInput(name).trim().toLowerCase();

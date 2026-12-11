@@ -6,7 +6,8 @@
         "provider": "openai",
         "model": "subq-savant-latest",
         "baseUrl": "https://api.subq.ai/v1",
-        "apiKeyEnv": "LLM_API_KEY"
+        "apiKeyEnv": "LLM_API_KEY",
+        "options": { "reasoningEffort": "low" }
       },
       "decision": {
         "provider": "systemone",

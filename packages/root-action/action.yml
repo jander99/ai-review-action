@@ -48,9 +48,11 @@ inputs:
   llm-reasoning-effort:
     description: >-
       Reasoning effort for the proposing LLM (for example minimal, low,
-      medium, high). openai provider only; empty uses the model default.
+      medium, high). openai provider only. Lower is faster and cheaper; higher
+      can use the whole output budget. Use 'default' to send no setting, for
+      models that do not reason.
     required: false
-    default: ''
+    default: 'low'
   decision-provider:
     description: 'Decision provider used to judge findings (see the README).'
     required: true

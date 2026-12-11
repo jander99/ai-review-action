@@ -141306,7 +141306,7 @@ function buildOptionsFromCore() {
         baseUrl: getInput("llm-base-url") || void 0,
         model: getInput("llm-model", { required: true }),
         timeoutMs: timeoutSeconds === void 0 ? void 0 : timeoutSeconds * 1e3,
-        options: effort ? { reasoningEffort: effort } : void 0
+        options: effort && effort !== "default" ? { reasoningEffort: effort } : void 0
       }
     },
     decision: {

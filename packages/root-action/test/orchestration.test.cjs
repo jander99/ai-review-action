@@ -247,6 +247,22 @@ test('unset llm-max-output-tokens and llm-reasoning-effort leave the defaults', 
   assert.equal(calls[0].llm.config.timeoutMs, undefined);
 });
 
+test("llm-reasoning-effort 'default' sends no setting", async () => {
+  setUp();
+  process.env['INPUT_LLM-REASONING-EFFORT'] = 'default';
+  const bundle = loadBundle();
+  const calls = [];
+  mock.method(bundle.runDeps, 'runReviews', async (opts) => {
+    calls.push(opts);
+    return reviewResult();
+  });
+  mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+
+  await bundle.runWithDeps(bundle.runDeps);
+
+  assert.equal(calls[0].llm.config.options, undefined);
+});
+
 test('llm-max-output-tokens: 1.5 -> postErrorComment names the input', async () => {
   setUp();
   process.env['INPUT_LLM-MAX-OUTPUT-TOKENS'] = '1.5';
