@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in the action misbehaved
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Action version or SHA
+      placeholder: jander99/ai-review-action@v2
+    validations:
+      required: true
+  - type: input
+    id: event
+    attributes:
+      label: Event type
+      placeholder: pull_request, push, workflow_dispatch
+    validations:
+      required: true
+  - type: input
+    id: providers
+    attributes:
+      label: Providers and models
+      placeholder: anthropic / claude-..., openai / gpt-...
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow snippet
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove all secrets, API keys and private code before pasting.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
