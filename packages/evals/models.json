@@ -1,16 +1,17 @@
 {
   "models": [
     {
-      "name": "subq-savant-1.4 + subq-snap-1.2",
+      "name": "subq-savant-latest + subq-snap-latest",
       "llm": {
         "provider": "openai",
-        "model": "subq-savant-1.4",
+        "model": "subq-savant-latest",
         "baseUrl": "https://api.subq.ai/v1",
-        "apiKeyEnv": "LLM_API_KEY"
+        "apiKeyEnv": "LLM_API_KEY",
+        "options": { "reasoningEffort": "low" }
       },
       "decision": {
         "provider": "systemone",
-        "model": "subq-snap-1.2",
+        "model": "subq-snap-latest",
         "baseUrl": "https://api.subq.ai",
         "apiKeyEnv": "DECISION_API_KEY"
       },

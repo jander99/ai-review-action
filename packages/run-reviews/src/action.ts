@@ -34,7 +34,7 @@ function buildOptionsFromCore(): RunReviewsOptions {
         baseUrl: core.getInput('llm-base-url') || undefined,
         model: core.getInput('llm-model', { required: true }),
         timeoutMs: timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
-        options: effort ? { reasoningEffort: effort } : undefined,
+        options: effort && effort !== 'default' ? { reasoningEffort: effort } : undefined,
       },
     },
     decision: {

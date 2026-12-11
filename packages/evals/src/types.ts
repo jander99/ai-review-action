@@ -52,6 +52,15 @@ export interface RunObservation {
   readonly tokens: { readonly llmIn: number; readonly llmOut: number; readonly decisionIn: number };
 }
 
+/** One provider call, kept verbatim so a run can be studied afterwards. */
+export interface CallRecord {
+  readonly type: 'llm' | 'decision';
+  readonly ms: number;
+  readonly request: unknown;
+  readonly response?: unknown;
+  readonly error?: unknown;
+}
+
 export interface CaseScore {
   readonly caseId: string;
   readonly kind: CaseKind;

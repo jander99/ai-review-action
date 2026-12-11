@@ -38,19 +38,21 @@ inputs:
       Output token budget for the proposing LLM, including any hidden
       reasoning. Reasoning models can use most of it before answering.
     required: false
-    default: '32768'
+    default: '64000'
   llm-timeout-seconds:
     description: >-
       Seconds one proposing-LLM request may take, start to finish. Replies
       are streamed, so long silent reasoning is fine up to this limit.
     required: false
-    default: '600'
+    default: '2400'
   llm-reasoning-effort:
     description: >-
       Reasoning effort for the proposing LLM (for example minimal, low,
-      medium, high). openai provider only; empty uses the model default.
+      medium, high). openai provider only. Lower is faster and cheaper; higher
+      can use the whole output budget. Use 'default' to send no setting, for
+      models that do not reason.
     required: false
-    default: ''
+    default: 'low'
   decision-provider:
     description: 'Decision provider used to judge findings (see the README).'
     required: true

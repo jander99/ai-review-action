@@ -16,7 +16,7 @@ export const DEFAULT_MAX_TOKENS = 4096;
  * models can think for many minutes before answering; at 120s most larger
  * reviews timed out in the evals.
  */
-export const DEFAULT_TIMEOUT_MS = 600_000;
+export const DEFAULT_TIMEOUT_MS = 2_400_000;
 
 export interface LlmRequest {
   readonly system: string;

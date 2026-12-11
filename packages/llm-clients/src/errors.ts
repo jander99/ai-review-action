@@ -27,6 +27,8 @@ export class LlmError extends Error {
     readonly provider: string,
     readonly status?: number,
     readonly details?: string,
+    /** Tokens billed for a reply that produced no usable answer. */
+    readonly usage?: { readonly inputTokens: number; readonly outputTokens: number },
   ) {
     super(message);
     this.name = 'LlmError';

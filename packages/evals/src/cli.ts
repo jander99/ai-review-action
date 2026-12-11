@@ -18,6 +18,7 @@ import { loadCases } from './cases';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { renderReport } from './report';
 import { runCases } from './run';
+import { createRunLog } from './log';
 import { scoreModel } from './score';
 import type { ModelScore, RunObservation } from './types';
 
@@ -32,6 +33,7 @@ interface Args {
   report?: string;
   gate: boolean;
   title: string;
+  logDir?: string;
 }
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
@@ -59,6 +61,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--out': args.out = value(); break;
       case '--report': args.report = value(); break;
       case '--title': args.title = value(); break;
+      case '--log-dir': args.logDir = value(); break;
       case '--gate': args.gate = true; break;
       default: throw new Error(`unknown option ${flag}`);
     }
@@ -89,8 +92,20 @@ async function main(): Promise<number> {
 
   const results: Array<{ model: string; score: ModelScore; observations: RunObservation[] }> = [];
   const violations: GateViolation[] = [];
+  const startedAt = new Date().toISOString();
+  const log = createRunLog(args.logDir ?? join(__dirname, '..', 'logs', startedAt.replace(/[:.]/g, '-')), {
+    startedAt,
+    args,
+    cases: cases.map((c) => c.id),
+    models, // holds key env var names, never keys
+  });
+  const progress = (m: string) => {
+    console.error(m);
+    log.line(m);
+  };
+  console.error(`logging to ${log.dir}`);
   for (const entry of models as ModelEntry[]) {
-    console.error(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs`);
+    progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs`);
     const llm = createLlmClient(entry.llm.provider, config(entry.llm, process.env));
     const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
     const observations = await runCases(cases, { llm, decisions }, {
@@ -98,7 +113,8 @@ async function main(): Promise<number> {
       concurrency: args.concurrency,
       thresholds: entry.thresholds,
       maxOutputTokens: entry.maxOutputTokens,
-      log: (m) => console.error(`  ${m}`),
+      log: (m) => progress(`  ${m}`),
+      onRun: (o, calls) => log.run(entry.name, o, calls),
     });
     const score = scoreModel(entry.name, cases, observations);
     results.push({ model: entry.name, score, observations });
@@ -106,11 +122,11 @@ async function main(): Promise<number> {
   }
 
   const report = renderReport({ title: args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate });
+  log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
-  if (args.out) {
-    const json = { generatedAt: new Date().toISOString(), runs: args.runs, cases: cases.map((c) => c.id), results, violations };
-    writeFileSync(args.out, JSON.stringify(json, null, 2) + '\n');
-  }
+  const json = JSON.stringify({ generatedAt: new Date().toISOString(), runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+  log.file('results.json', json);
+  if (args.out) writeFileSync(args.out, json);
   return args.gate && violations.length > 0 ? 1 : 0;
 }
 

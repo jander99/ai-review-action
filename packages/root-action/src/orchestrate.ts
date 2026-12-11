@@ -83,7 +83,7 @@ function secondsInput(name: string): number | undefined {
 /** LLM adapter options from inputs; only set keys are passed. */
 function llmOptionsInput(): Record<string, unknown> | undefined {
   const effort = core.getInput('llm-reasoning-effort').trim();
-  return effort ? { reasoningEffort: effort } : undefined;
+  return effort && effort !== 'default' ? { reasoningEffort: effort } : undefined;
 }
 
 function booleanInput(name: string, fallback: boolean): boolean {

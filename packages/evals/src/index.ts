@@ -4,3 +4,4 @@ export * from './config';
 export * from './cases';
 export * from './run';
 export * from './report';
+export * from './log';

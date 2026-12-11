@@ -8,7 +8,7 @@ import type { DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { runPool, runReviewPipeline } from '@jander99/ai-review-review-pipeline';
-import type { EvalCase, Loc, RunObservation } from './types';
+import type { CallRecord, EvalCase, Loc, RunObservation } from './types';
 
 export const TASK_PROMPT = 'Review this change for correctness bugs.';
 
@@ -18,9 +18,16 @@ export interface RunOptions {
   readonly thresholds?: PolicyThresholds;
   readonly maxOutputTokens?: number;
   readonly log?: (m: string) => void;
+  /** Called as each run finishes, with every provider call it made. */
+  readonly onRun?: (o: RunObservation, calls: ReadonlyArray<CallRecord>) => void;
 }
 
 const toLoc = (f: Loc): Loc => ({ file: f.file, startLine: f.startLine, endLine: f.endLine });
+
+const errorRecord = (err: unknown) => {
+  const e = err as { kind?: string; status?: number; details?: unknown; usage?: unknown };
+  return { message: err instanceof Error ? err.message : String(err), kind: e?.kind, status: e?.status, details: e?.details, usage: e?.usage };
+};
 
 export async function runCase(
   c: EvalCase,
@@ -28,22 +35,39 @@ export async function runCase(
   clients: { llm: LlmClient; decisions: DecisionClient },
   thresholds: PolicyThresholds,
   maxOutputTokens?: number,
+  calls: CallRecord[] = [],
 ): Promise<RunObservation> {
   let proposed: Loc[] = [];
   let llmCalls = 0;
   const base = clients.llm;
+  const record = async <R>(type: CallRecord['type'], request: unknown, call: () => Promise<R>): Promise<R> => {
+    const at = Date.now();
+    try {
+      const response = await call();
+      calls.push({ type, ms: Date.now() - at, request, response });
+      return response;
+    } catch (err) {
+      calls.push({ type, ms: Date.now() - at, request, error: errorRecord(err) });
+      throw err;
+    }
+  };
   const llm: LlmClient = {
     provider: base.provider,
     capabilities: base.capabilities,
     async complete<T>(req: Parameters<LlmClient['complete']>[0]) {
       llmCalls += 1;
-      const res = await base.complete<T>(req);
+      const res = await record('llm', req, () => base.complete<T>(req));
       const list = (res.value as { findings?: unknown })?.findings;
       if (Array.isArray(list)) {
         proposed = list.filter((f): f is Loc => typeof f?.file === 'string' && Number.isFinite(f.startLine) && Number.isFinite(f.endLine)).map(toLoc);
       }
       return res;
     },
+  };
+  const decisions: DecisionClient = {
+    provider: clients.decisions.provider,
+    capabilities: clients.decisions.capabilities,
+    decide: (req) => record('decision', req, () => clients.decisions.decide(req)),
   };
   const started = Date.now();
   const empty = { proposed: [], kept: [], uncertain: [], llmCalls, tokens: { llmIn: 0, llmOut: 0, decisionIn: 0 } };
@@ -58,7 +82,7 @@ export async function runCase(
         taskPrompt: TASK_PROMPT,
         priorFindings: [],
       },
-      { llm, decisions: clients.decisions, thresholds, maxOutputTokens, log: () => {} },
+      { llm, decisions, thresholds, maxOutputTokens, log: () => {} },
     );
     return {
       caseId: c.id,
@@ -85,7 +109,9 @@ export async function runCases(
 ): Promise<RunObservation[]> {
   const jobs = cases.flatMap((c) => Array.from({ length: opts.runs }, (_, run) => ({ c, run })));
   const settled = await runPool(jobs, Math.max(1, opts.concurrency), async ({ c, run }) => {
-    const o = await runCase(c, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens);
+    const calls: CallRecord[] = [];
+    const o = await runCase(c, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens, calls);
+    opts.onRun?.(o, calls);
     opts.log?.(`${c.id} run ${run + 1}/${opts.runs}: ${o.status}, proposed ${o.proposed.length}, kept ${o.kept.length}${o.error ? ` (${o.error})` : ''}`);
     return o;
   });

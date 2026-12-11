@@ -8,6 +8,7 @@ node_modules/
 # comment differs between local and CI builds. They must NOT be
 # committed.
 packages/*/dist-test/
+packages/evals/logs/
 
 .claude/worktrees
 .worktrees/
