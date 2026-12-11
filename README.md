@@ -1,5 +1,8 @@
 # AI Review Action
 
+[![CI](https://github.com/jander99/ai-review-action/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jander99/ai-review-action/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 AI Review Action reviews pull requests and pushes with a large language model, then judges every proposed finding through a decision API so only well-supported findings are published. One model proposes, a decision model scores each finding against a keep/uncertain/drop policy, and the action posts the result as a batched PR review or a check run.
 
 ## Prerequisites
@@ -27,7 +30,7 @@ jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -124,7 +127,7 @@ permissions:
   pull-requests: write   # checks: write for non-PR events
 
 steps:
-  - uses: actions/checkout@v6
+  - uses: actions/checkout@v7
     with:
       fetch-depth: 0     # required: the action resolves the base commit
   - uses: jander99/ai-review-action@v2
@@ -229,6 +232,18 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `opencode-config`, `permission`, `opencode-version`, `claude-version`, `debug`, `timeout-minutes`, `fail-on-error` | Removed |
 | `ANTHROPIC_API_KEY` etc. as the only credential path | `llm-api-key` / `decision-api-key` inputs (env vars are not read) |
 
+## Versioning
+
+Releases are tagged `vX.Y.Z`. The moving major tag (`@v2`) receives non-breaking updates only. For maximum supply-chain safety, pin a full commit SHA:
+
+```yaml
+- uses: jander99/ai-review-action@<sha> # v2.0.0
+```
+
 ## Sub-actions
 
 The root action is the consumer-facing entrypoint. The individual packages (`run-reviews`, `post-comment`, `post-check-run`, `post-error-comment`, `previous-reviews`, `review-contract`, `decisions`, `llm-clients`, `review-pipeline`) remain available as standalone sub-actions and libraries for callers who want fine-grained composition.
+
+## License
+
+[MIT](LICENSE)
