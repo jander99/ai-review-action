@@ -1,0 +1,5 @@
+name: ai-review-action CodeQL config
+# Committed bundles are build output; analyze the sources instead.
+paths-ignore:
+  - dist/**
+  - packages/*/dist/**

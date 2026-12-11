@@ -4,6 +4,9 @@ name: Dist sync
 # (CI skips the dist-drift check on renovate/* PRs). After a merge, rebuild
 # and commit any drift straight to main. Pushes made with GITHUB_TOKEN do not
 # trigger further workflow runs, so this cannot loop.
+#
+# NOTE: the direct push to main below will be rejected once branch protection
+# (required PRs / status checks) is enabled on main; revisit this workflow then.
 
 on:
   push:
@@ -29,7 +32,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '26'
+          node-version: '24'
 
       - name: Enable Corepack
         run: corepack enable
