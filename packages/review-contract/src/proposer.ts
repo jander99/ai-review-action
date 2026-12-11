@@ -45,9 +45,6 @@ How to decide:
 - Check each changed function's error paths, boundary inputs and what its callers will receive.
 - If you cannot fully confirm a high-impact defect (data loss, security, silent failure), report it and state in the claim exactly what is uncertain. For minor issues, report only what you can support.
 - Do not speculate about code you cannot see. Use the supplied file contents to check how changed code is used before you report it.
-- If a guard, validation or early return in the visible code already prevents the failure, it is not a finding.
-- Do not flag a symbol, import or type as missing because its definition is outside the diff. A hunk that ends at an opening brace is cut off by the diff, not incomplete code.
-- Do not claim a version, model name, API or release does not exist; your knowledge has a cutoff.
 
 Rules:
 - Each new-side diff line starts with its line number; removed lines have a blank gutter. The number and the +/- marker are not part of the code.
