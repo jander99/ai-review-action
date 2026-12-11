@@ -35,6 +35,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify tag does not exist
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git fetch --tags --force origin
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -75,16 +85,6 @@ jobs:
       - name: Test
         run: yarn nx run-many --target=test --skip-nx-cache
 
-      - name: Verify tag does not exist
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          git fetch --tags --force origin
-          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::Tag v$VERSION already exists."
-            exit 1
-          fi
-
       - name: Configure git
         run: |
           git config user.name 'github-actions[bot]'
@@ -98,13 +98,28 @@ jobs:
           MAJOR="v$(echo "$VERSION_NUM" | cut -d. -f1)"
           MINOR="v$(echo "$VERSION_NUM" | cut -d. -f1-2)"
 
-          git tag "$VERSION"
-          git tag -fa "$MAJOR" -m "Update $MAJOR to $VERSION"
-          git tag -fa "$MINOR" -m "Update $MINOR to $VERSION"
+          MAJOR_NUM="$(echo "$VERSION_NUM" | cut -d. -f1)"
+          MINOR_NUM="$(echo "$VERSION_NUM" | cut -d. -f2)"
 
+          git tag "$VERSION"
           git push origin "refs/tags/$VERSION"
-          git push --force origin "refs/tags/$MAJOR"
-          git push --force origin "refs/tags/$MINOR"
+
+          # Move major/minor tags only forward (new tag is already created locally).
+          HIGHEST_MAJOR="$(git tag -l "v$MAJOR_NUM.*.*" | grep -E "^v$MAJOR_NUM\.[0-9]+\.[0-9]+$" | sort -V | tail -1)"
+          if [ "$HIGHEST_MAJOR" = "$VERSION" ]; then
+            git tag -fa "$MAJOR" -m "Update $MAJOR to $VERSION"
+            git push --force origin "refs/tags/$MAJOR"
+          else
+            echo "Skipping $MAJOR: $HIGHEST_MAJOR is higher than $VERSION"
+          fi
+
+          HIGHEST_MINOR="$(git tag -l "v$MAJOR_NUM.$MINOR_NUM.*" | grep -E "^v$MAJOR_NUM\.$MINOR_NUM\.[0-9]+$" | sort -V | tail -1)"
+          if [ "$HIGHEST_MINOR" = "$VERSION" ]; then
+            git tag -fa "$MINOR" -m "Update $MINOR to $VERSION"
+            git push --force origin "refs/tags/$MINOR"
+          else
+            echo "Skipping $MINOR: $HIGHEST_MINOR is higher than $VERSION"
+          fi
 
       - name: Create GitHub Release
         # Note: --generate-notes with no prior tag covers full commit history (expected for first release)
