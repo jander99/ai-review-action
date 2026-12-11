@@ -13,7 +13,7 @@ body:
     id: event
     attributes:
       label: Event type
-      placeholder: pull_request, pull_request_target, workflow_dispatch
+      placeholder: pull_request, push, workflow_dispatch
     validations:
       required: true
   - type: input
