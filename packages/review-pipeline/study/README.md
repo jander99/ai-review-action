@@ -8,7 +8,7 @@ It is a release gate, not a CI job — it costs real decision-API calls.
 ```bash
 DECISION_PROVIDER=systemone \
 DECISION_API_KEY=... \
-DECISION_MODEL=subq-snap-1.2 \
+DECISION_MODEL=subq-snap-latest \
   yarn nx run review-pipeline:study -- --runs 20 --out study-report.json
 ```
 

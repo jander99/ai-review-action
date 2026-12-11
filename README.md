@@ -39,7 +39,7 @@ jobs:
           llm-model: claude-sonnet-4-6
           llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           decision-provider: systemone
-          decision-model: subq-snap-1.2
+          decision-model: subq-snap-latest
           decision-api-key: ${{ secrets.DECISION_API_KEY }}
           post-comment: true
 ```
@@ -63,7 +63,7 @@ llm-provider: openai
 llm-model: gpt-5
 llm-api-key: ${{ secrets.OPENAI_API_KEY }}
 decision-provider: systemone
-decision-model: subq-snap-1.2
+decision-model: subq-snap-latest
 decision-api-key: ${{ secrets.SUBQ_API_KEY }}
 ```
 
@@ -83,7 +83,7 @@ llm-provider: gemini
 llm-model: gemini-2.5-pro
 llm-api-key: ${{ secrets.GEMINI_API_KEY }}
 decision-provider: systemone
-decision-model: subq-snap-1.2
+decision-model: subq-snap-latest
 decision-api-key: ${{ secrets.DECISION_API_KEY }}
 ```
 
@@ -134,7 +134,7 @@ steps:
       llm-model: gpt-5
       llm-api-key: ${{ secrets.OPENAI_API_KEY }}
       decision-provider: systemone
-      decision-model: subq-snap-1.2
+      decision-model: subq-snap-latest
       decision-api-key: ${{ secrets.SUBQ_API_KEY }}
 ```
 
@@ -145,7 +145,7 @@ The pipeline's repeat-stability study uses environment variables rather than act
 ```bash
 DECISION_PROVIDER=systemone \
 DECISION_API_KEY=... \
-DECISION_MODEL=subq-snap-1.2 \
+DECISION_MODEL=subq-snap-latest \
 DECISION_BASE_URL=https://api.subq.ai \  # optional
   yarn nx run review-pipeline:study -- --runs 20
 ```

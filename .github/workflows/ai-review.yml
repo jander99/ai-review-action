@@ -38,10 +38,10 @@ jobs:
           # finding against the keep/drop policy.
           llm-provider: openai
           llm-base-url: https://api.subq.ai/v1
-          llm-model: subq-savant-1.4
+          llm-model: subq-savant-latest
           decision-provider: systemone
           decision-base-url: https://api.subq.ai
-          decision-model: subq-snap-1.2
+          decision-model: subq-snap-latest
           prompts: file:examples/prompts/code-review.md,file:examples/prompts/security-review.md
           post-comment: true
           github-token: ${{ github.token }}
