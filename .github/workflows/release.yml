@@ -21,6 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     steps:
+      - name: Validate version format
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! printf '%s\n' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo '::error::Version must be X.Y.Z format (no v prefix, no pre-release suffix)'
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -29,7 +38,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '26'
+          node-version: '24'
 
       - name: Enable Corepack
         run: corepack enable
@@ -38,14 +47,9 @@ jobs:
         run: yarn install --immutable
 
       - name: Build
-        run: yarn nx run-many --target=build --skip-nx-cache
-
-      - name: Validate version format
         run: |
-          echo '${{ inputs.version }}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || {
-            echo '::error::Version must be X.Y.Z format (no v prefix, no pre-release suffix)'
-            exit 1
-          }
+          yarn nx run-many --target=build --skip-nx-cache
+          yarn nx run repo-root:build --skip-nx-cache
 
       - name: Verify dist is current
         run: |
@@ -68,16 +72,31 @@ jobs:
             exit 1
           fi
 
+      - name: Test
+        run: yarn nx run-many --target=test --skip-nx-cache
+
+      - name: Verify tag does not exist
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git fetch --tags --force origin
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+
       - name: Configure git
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
       - name: Tag release
+        env:
+          VERSION_NUM: ${{ inputs.version }}
         run: |
-          VERSION="v${{ inputs.version }}"
-          MAJOR="v$(echo '${{ inputs.version }}' | cut -d. -f1)"
-          MINOR="v$(echo '${{ inputs.version }}' | cut -d. -f1-2)"
+          VERSION="v$VERSION_NUM"
+          MAJOR="v$(echo "$VERSION_NUM" | cut -d. -f1)"
+          MINOR="v$(echo "$VERSION_NUM" | cut -d. -f1-2)"
 
           git tag "$VERSION"
           git tag -fa "$MAJOR" -m "Update $MAJOR to $VERSION"
@@ -89,11 +108,19 @@ jobs:
 
       - name: Create GitHub Release
         # Note: --generate-notes with no prior tag covers full commit history (expected for first release)
-        # Note: --latest always set; multi-major latest logic is future work
-        run: |
-          gh release create "v${{ inputs.version }}" \
-            --title "v${{ inputs.version }}" \
-            --generate-notes \
-            --latest
+        # Mark latest only if this is the highest vX.Y.Z tag (the new tag is already created).
         env:
+          VERSION_NUM: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="v$VERSION_NUM"
+          HIGHEST="$(git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          if [ "$HIGHEST" = "$VERSION" ]; then
+            LATEST="--latest"
+          else
+            LATEST="--latest=false"
+          fi
+          gh release create "$VERSION" \
+            --title "$VERSION" \
+            --generate-notes \
+            "$LATEST"
