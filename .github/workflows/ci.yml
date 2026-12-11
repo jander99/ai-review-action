@@ -57,9 +57,9 @@ jobs:
 
       - name: Check dist is up to date
         # Renovate cannot rebuild bundles; dist-sync.yml rebuilds and
-        # commits them to main after a Renovate PR merges. head_ref is
-        # empty on push events, so the check always runs on pushes to main.
-        if: ${{ !startsWith(github.head_ref, 'renovate/') }}
+        # commits them to main after a Renovate PR merges, so dist-sync
+        # owns dist on main; this check only runs on pull requests.
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'renovate/') }}
         run: |
           set -euo pipefail
           # Phase 3: the root action is a single JS bundle under
