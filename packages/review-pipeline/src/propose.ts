@@ -24,9 +24,9 @@ export const LIGHT_MAX_FINDINGS = 5;
 /**
  * Default output budget for the proposer. Reasoning models spend it on hidden
  * reasoning before any answer: subq-savant-1.4 used 12-18k tokens per review
- * in the evals, so 8192 left most replies empty.
+ * on small reviews in the evals and more than 32k on large ones.
  */
-export const PROPOSER_MAX_TOKENS = 32768;
+export const PROPOSER_MAX_TOKENS = 64_000;
 export const PROPOSER_SEED = 42;
 
 const DEPTH_INSTRUCTION: Record<ReviewDepth, string> = {
@@ -86,11 +86,19 @@ export async function proposeFindings(
     ...(llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}),
   });
 
+  const count = (u?: LlmUsage) => {
+    usage.inputTokens += u?.inputTokens ?? 0;
+    usage.outputTokens += u?.outputTokens ?? 0;
+  };
   const callOnce = async (p: string) => {
-    const res = await llm.complete(request(p));
-    usage.inputTokens += res.usage.inputTokens;
-    usage.outputTokens += res.usage.outputTokens;
-    return res.value;
+    try {
+      const res = await llm.complete(request(p));
+      count(res.usage);
+      return res.value;
+    } catch (err) {
+      if (isLlmError(err)) count(err.usage);
+      throw err;
+    }
   };
 
   let value: unknown;

@@ -62,3 +62,20 @@ test('a provider error is recorded as a failed run, not thrown', async () => {
   assert.match(obs[0].error, /rate limited/);
   assert.equal(scoreModel('fake', [evalCase], obs).metrics.failureRate, 1);
 });
+
+test('each run is logged with every provider call, errors included', async () => {
+  const { mkdtempSync, readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const { createRunLog } = require('../dist-test/index.cjs');
+  const log = createRunLog(mkdtempSync(join(require('node:os').tmpdir(), 'eval-log-')), { runs: 1 });
+  const broken = {
+    provider: 'fake', capabilities: CAPS,
+    async complete() { throw Object.assign(new Error('cap'), { name: 'LlmError', kind: 'output_budget', usage: { inputTokens: 5, outputTokens: 64000 } }); },
+  };
+  const [o] = await runCases([evalCase], { llm: broken, decisions }, { runs: 1, concurrency: 1, onRun: (obs, calls) => log.run('a + b', obs, calls) });
+  assert.equal(o.tokens.llmOut, 64000);
+  const saved = JSON.parse(readFileSync(join(log.dir, 'runs', 'a_b', 'c1__1.json'), 'utf8'));
+  assert.deepEqual(saved.calls.map((c) => c.type), ['decision', 'llm']);
+  assert.equal(saved.calls[1].error.kind, 'output_budget');
+  assert.ok(saved.calls[1].request.prompt.length > 0);
+});

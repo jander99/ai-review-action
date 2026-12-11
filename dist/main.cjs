@@ -115601,16 +115601,17 @@ function createDecisionClient(provider, config) {
 
 // packages/llm-clients/src/types.ts
 var DEFAULT_MAX_TOKENS = 4096;
-var DEFAULT_TIMEOUT_MS2 = 6e5;
+var DEFAULT_TIMEOUT_MS2 = 24e5;
 
 // packages/llm-clients/src/errors.ts
 var LlmError = class extends Error {
-  constructor(kind, message, provider, status, details) {
+  constructor(kind, message, provider, status, details, usage) {
     super(message);
     this.kind = kind;
     this.provider = provider;
     this.status = status;
     this.details = details;
+    this.usage = usage;
     this.name = "LlmError";
   }
 };
@@ -139909,6 +139910,10 @@ function mapError3(error2, apiKey) {
   }
   return new LlmError("other", message, provider);
 }
+var billed = (response) => ({
+  inputTokens: response.usage?.input_tokens ?? 0,
+  outputTokens: response.usage?.output_tokens ?? 0
+});
 function hitCap(response, requested) {
   const cap = response.max_output_tokens ?? requested;
   return response.incomplete_details?.reason === "max_output_tokens" || (response.usage?.output_tokens ?? 0) >= cap;
@@ -139924,7 +139929,10 @@ function throwIfNoAnswer(response, requested) {
     throw new LlmError(
       "output_budget",
       `openai used the whole output budget (${cap} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
-      "openai"
+      "openai",
+      void 0,
+      void 0,
+      billed(response)
     );
   }
 }
@@ -139943,6 +139951,7 @@ function createOpenAiClient(config) {
     capabilities: { supportsSeed: false, maxInputTokens },
     async complete(req) {
       try {
+        const deadline = AbortSignal.timeout(timeoutMs);
         const stream2 = await client.responses.create(
           {
             model: config.model,
@@ -139961,7 +139970,7 @@ function createOpenAiClient(config) {
               }
             }
           },
-          { signal: AbortSignal.timeout(timeoutMs) }
+          { signal: deadline }
         );
         let response;
         let deltas = "";
@@ -139975,6 +139984,9 @@ function createOpenAiClient(config) {
           }
         }
         if (!response) {
+          if (deadline.aborted) {
+            throw new LlmError("transient", `openai request timed out after ${timeoutMs / 1e3}s; raise llm-timeout-seconds`, "openai");
+          }
           throw new LlmError("transient", "openai stream ended without a final response", "openai");
         }
         if (response.status === "failed") {
@@ -140002,7 +140014,7 @@ function createOpenAiClient(config) {
           value = parseAndCheck(text, req.jsonSchema, "openai");
         } catch (error2) {
           if (error2 instanceof LlmError && hitCap(response, req.maxTokens ?? DEFAULT_MAX_TOKENS)) {
-            throw new LlmError("output_budget", `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, "openai", void 0, error2.details);
+            throw new LlmError("output_budget", `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, "openai", void 0, error2.details, billed(response));
           }
           throw error2;
         }
@@ -140863,7 +140875,7 @@ function decideTriage(res, changedLines, hasIntent, t2) {
 // packages/review-pipeline/src/propose.ts
 var MAX_FINDINGS = 25;
 var LIGHT_MAX_FINDINGS = 5;
-var PROPOSER_MAX_TOKENS = 32768;
+var PROPOSER_MAX_TOKENS = 64e3;
 var PROPOSER_SEED = 42;
 var DEPTH_INSTRUCTION = {
   light: `Report only blocker or major issues; at most ${LIGHT_MAX_FINDINGS} findings.`,
@@ -140898,11 +140910,19 @@ async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = P
     maxTokens,
     ...llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}
   });
+  const count2 = (u) => {
+    usage.inputTokens += u?.inputTokens ?? 0;
+    usage.outputTokens += u?.outputTokens ?? 0;
+  };
   const callOnce = async (p) => {
-    const res = await llm.complete(request2(p));
-    usage.inputTokens += res.usage.inputTokens;
-    usage.outputTokens += res.usage.outputTokens;
-    return res.value;
+    try {
+      const res = await llm.complete(request2(p));
+      count2(res.usage);
+      return res.value;
+    } catch (err) {
+      if (isLlmError(err)) count2(err.usage);
+      throw err;
+    }
   };
   let value;
   try {

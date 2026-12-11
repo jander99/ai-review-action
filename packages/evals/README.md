@@ -23,10 +23,21 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
 | `--title <text>` | `AI review eval` | Report heading. |
+| `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
 
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
+
+## Logs
+
+Every invocation writes to its log directory (gitignored) as it goes:
+
+- `progress.log`: one line per finished run. Follow it with `tail -f`; Nx
+  holds back console output until the command ends.
+- `runs/<model>/<case>__<n>.json`: the outcome plus every proposer and judge
+  call, with request, reply or error, duration and tokens.
+- `meta.json`, `report.md`, `results.json`.
 
 ## Cases
 

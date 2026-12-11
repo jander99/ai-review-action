@@ -177,8 +177,8 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `llm-base-url` | No | — | Override the LLM provider base URL. |
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
 | `llm-api-key` | **Yes** | — | API key for the proposing LLM. |
-| `llm-max-output-tokens` | No | `32768` | Output token budget for the proposing LLM. Hidden reasoning counts toward it, so the visible answer gets whatever reasoning leaves; too low and replies come back empty. It must not exceed the model's own output limit, or the provider rejects the request: lower it for models with smaller limits. |
-| `llm-timeout-seconds` | No | `600` | Seconds one proposing-LLM request may take, start to finish. Replies are streamed, so a long silent reasoning phase is fine up to this limit. Reasoning models can take 15 minutes or more on a large diff. |
+| `llm-max-output-tokens` | No | `64000` | Output token budget for the proposing LLM. Hidden reasoning counts toward it, so the visible answer gets whatever reasoning leaves; too low and replies come back empty. It must not exceed the model's own output limit, or the provider rejects the request: lower it for models with smaller limits. |
+| `llm-timeout-seconds` | No | `2400` | Seconds one proposing-LLM request may take, start to finish. Replies are streamed, so a long silent reasoning phase is fine up to this limit. Reasoning models can take 30 minutes or more on a large diff. |
 | `llm-reasoning-effort` | No | — | Reasoning effort for the proposing LLM (`minimal`, `low`, `medium`, `high`). `openai` provider only; empty uses the model default. |
 | `decision-provider` | **Yes** | — | Decision provider: `systemone` or `google`. |
 | `decision-base-url` | No | — | Override the decision provider base URL. |

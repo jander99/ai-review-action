@@ -50,8 +50,13 @@ interface StopInfo {
   readonly status?: string | null;
   readonly incomplete_details?: { readonly reason?: string | null } | null;
   readonly max_output_tokens?: number | null;
-  readonly usage?: { readonly output_tokens?: number } | null;
+  readonly usage?: { readonly input_tokens?: number; readonly output_tokens?: number } | null;
 }
+
+const billed = (response: StopInfo) => ({
+  inputTokens: response.usage?.input_tokens ?? 0,
+  outputTokens: response.usage?.output_tokens ?? 0,
+});
 
 /** The reply stopped at the output cap: an explicit stop reason, or output at the cap. */
 function hitCap(response: StopInfo, requested: number): boolean {
@@ -77,6 +82,9 @@ function throwIfNoAnswer(response: StopInfo, requested: number): void {
       'output_budget',
       `openai used the whole output budget (${cap} tokens) before answering; raise llm-max-output-tokens or lower llm-reasoning-effort`,
       'openai',
+      undefined,
+      undefined,
+      billed(response),
     );
   }
 }
@@ -99,6 +107,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
       try {
         // Streamed so a long silent reasoning phase cannot hit fetch's
         // header timeout; the deadline below bounds the whole request.
+        const deadline = AbortSignal.timeout(timeoutMs);
         const stream = await client.responses.create(
           {
             model: config.model,
@@ -117,7 +126,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
               },
             },
           },
-          { signal: AbortSignal.timeout(timeoutMs) },
+          { signal: deadline },
         );
         let response: OpenAI.Responses.Response | undefined;
         let deltas = '';
@@ -131,6 +140,10 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
           }
         }
         if (!response) {
+          // The SDK ends an aborted stream quietly, so name the real cause.
+          if (deadline.aborted) {
+            throw new LlmError('transient', `openai request timed out after ${timeoutMs / 1000}s; raise llm-timeout-seconds`, 'openai');
+          }
           throw new LlmError('transient', 'openai stream ended without a final response', 'openai');
         }
         if (response.status === 'failed') {
@@ -160,7 +173,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
         } catch (error) {
           // Text cut off at the cap is truncated JSON, not a malformed answer.
           if (error instanceof LlmError && hitCap(response, req.maxTokens ?? DEFAULT_MAX_TOKENS)) {
-            throw new LlmError('output_budget', `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, 'openai', undefined, error.details);
+            throw new LlmError('output_budget', `openai hit the output budget mid-answer; raise llm-max-output-tokens or lower llm-reasoning-effort`, 'openai', undefined, error.details, billed(response));
           }
           throw error;
         }

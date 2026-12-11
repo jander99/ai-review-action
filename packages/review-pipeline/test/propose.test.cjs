@@ -111,7 +111,7 @@ test('truncation keeps the model-ordered findings, then sorts by path', async ()
 
 test('output budget defaults to PROPOSER_MAX_TOKENS and can be overridden', async () => {
   const { PROPOSER_MAX_TOKENS } = require('../dist-test/index.cjs');
-  assert.equal(PROPOSER_MAX_TOKENS, 32768);
+  assert.equal(PROPOSER_MAX_TOKENS, 64000);
   const byDefault = fake([ok([finding()])]);
   await proposeFindings(byDefault, 'PROMPT', diffFiles(), 'detailed', () => {});
   assert.equal(byDefault.calls[0].maxTokens, PROPOSER_MAX_TOKENS);

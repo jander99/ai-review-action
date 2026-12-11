@@ -24,11 +24,11 @@ inputs:
   llm-max-output-tokens:
     description: 'Output token budget for the proposing LLM, including hidden reasoning'
     required: false
-    default: '32768'
+    default: '64000'
   llm-timeout-seconds:
     description: 'Seconds one proposing-LLM request may take, start to finish'
     required: false
-    default: '600'
+    default: '2400'
   llm-reasoning-effort:
     description: 'Reasoning effort for the proposing LLM (openai provider only; empty uses the model default)'
     required: false
