@@ -10,10 +10,13 @@
 import {
   MAX_CHARS,
   applyPolicy,
+  DEFAULT_BLOCK_CATEGORIES,
+  isBlocking,
   countChangedLines,
   JUDGE_TO_CONTRACT_SEVERITY,
   parseUnifiedDiff,
   validateReviewDocument,
+  type FindingCategory,
   type PolicyThresholds,
   type PostableFinding,
   type PriorFinding,
@@ -42,6 +45,8 @@ export interface ReviewPipelineDeps {
   readonly llm: LlmClient;
   readonly decisions: DecisionClient;
   readonly thresholds: PolicyThresholds;
+  /** Categories that block a merge. Defaults to DEFAULT_BLOCK_CATEGORIES. */
+  readonly blockCategories?: ReadonlyArray<FindingCategory>;
   readonly log: (m: string) => void;
   /** Proposer output budget, reasoning included. Defaults to PROPOSER_MAX_TOKENS. */
   readonly maxOutputTokens?: number;
@@ -55,6 +60,8 @@ export interface ReviewPipelineResult {
   readonly triage: string;
   readonly kept: ReadonlyArray<PostableFinding>;
   readonly uncertain: ReadonlyArray<PostableFinding>;
+  /** Supported findings an earlier review already posted: not reposted, but still present. */
+  readonly repeated: ReadonlyArray<PostableFinding>;
   readonly counts: { kept: number; uncertain: number; dropped: number; duplicates: number; unjudged: number };
   readonly usage: { llmInputTokens: number; llmOutputTokens: number; decisionInputTokens: number };
   readonly failureReason: string;
@@ -69,6 +76,7 @@ function failure(reason: string, triage = '', usage = EMPTY_USAGE): ReviewPipeli
     triage,
     kept: [],
     uncertain: [],
+    repeated: [],
     counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
     usage,
     failureReason: reason,
@@ -103,6 +111,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       triage: '',
       kept: [],
       uncertain: [],
+      repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
       usage: EMPTY_USAGE,
       failureReason: '',
@@ -156,6 +165,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       triage: triage.line,
       kept: [],
       uncertain: [],
+      repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
       usage: { llmInputTokens: proposed.usage.inputTokens, llmOutputTokens: proposed.usage.outputTokens, decisionInputTokens },
       failureReason: proposed.reason,
@@ -181,6 +191,8 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
 
   const kept: PostableFinding[] = [];
   const uncertain: PostableFinding[] = [];
+  const repeated: PostableFinding[] = [];
+  const blockCategories = deps.blockCategories ?? DEFAULT_BLOCK_CATEGORIES;
   const counts = { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 };
 
   for (const { finding, judgement } of judged.judged) {
@@ -193,25 +205,26 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
         judgeSeverity: 'nit',
         pSupported: null,
         note: 'unjudged: too large',
+        blocking: false,
       });
       continue;
     }
     const outcome = applyPolicy(judgement, deps.thresholds);
     const severity = JUDGE_TO_CONTRACT_SEVERITY[outcome.severity];
+    const blocking = isBlocking(finding.category, outcome.severity, blockCategories);
+    const judgedFinding = { finding, severity, judgeSeverity: outcome.severity, pSupported: judgement.pSupported };
     if (outcome.verdict === 'keep') {
       counts.kept += 1;
-      kept.push({ finding, severity, judgeSeverity: outcome.severity, pSupported: judgement.pSupported, note: '' });
+      kept.push({ ...judgedFinding, note: blocking ? 'blocking' : '', blocking });
     } else if (outcome.verdict === 'uncertain') {
       counts.uncertain += 1;
-      uncertain.push({
-        finding,
-        severity,
-        judgeSeverity: outcome.severity,
-        pSupported: judgement.pSupported,
-        note: `P(supported)=${judgement.pSupported.toFixed(2)}`,
-      });
+      // Not established well enough to stop a merge.
+      uncertain.push({ ...judgedFinding, note: `P(supported)=${judgement.pSupported.toFixed(2)}`, blocking: false });
     } else if (outcome.verdict === 'duplicate') {
       counts.duplicates += 1;
+      if (judgement.pSupported >= deps.thresholds.keep) {
+        repeated.push({ ...judgedFinding, note: 'repeated', blocking });
+      }
     } else {
       counts.dropped += 1;
     }
@@ -238,5 +251,5 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     return failure(`internal: rendered review exceeds ${MAX_CHARS} chars`, triage.line, usage);
   }
 
-  return { status: 'ok', document, triage: triage.line, kept, uncertain, counts, usage, failureReason: '' };
+  return { status: 'ok', document, triage: triage.line, kept, uncertain, repeated, counts, usage, failureReason: '' };
 }

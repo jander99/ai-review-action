@@ -1,4 +1,5 @@
 import * as core from '@actions/core';
+import { parseBlockCategories } from '@jander99/ai-review-review-contract';
 import { DEFAULT_THRESHOLDS, runReviews, type RunReviewsOptions, type RunReviewsResult } from './main';
 
 function optional(input: string, fallback: number): number {
@@ -50,6 +51,7 @@ function buildOptionsFromCore(): RunReviewsOptions {
       drop: optional('drop-threshold', DEFAULT_THRESHOLDS.drop),
       severity: optional('severity-threshold', DEFAULT_THRESHOLDS.severity),
     },
+    blockCategories: parseBlockCategories(core.getInput('block-categories')),
     maxOutputTokens: positiveInteger('llm-max-output-tokens'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN,
   };

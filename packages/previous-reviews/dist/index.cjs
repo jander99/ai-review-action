@@ -24329,6 +24329,19 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
+// packages/review-contract/src/policy.ts
+var FINDING_CATEGORIES = [
+  "security",
+  "data-loss",
+  "correctness",
+  "error-handling",
+  "concurrency",
+  "breaking-change",
+  "configuration",
+  "performance",
+  "other"
+];
+
 // packages/review-contract/src/findings.ts
 var MARKER_RE = /<!--\s*ai-review-finding\s+id=(\S+?)(?:\s+file=(\S+))?(?:\s+line=(\d+))?\s*-->/;
 var TITLE_RE = /\*\*.*?\s—\s(.+?)\*\*/;
@@ -24353,6 +24366,34 @@ function parsePriorFindings(body, fallback) {
   }
   return out;
 }
+
+// packages/review-contract/src/proposer.ts
+var FINDINGS_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["findings"],
+  properties: {
+    findings: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["file", "relatedFiles", "startLine", "endLine", "title", "claim", "evidence", "suggestedFix", "category"],
+        properties: {
+          file: { type: "string" },
+          relatedFiles: { type: "array", items: { type: "string" } },
+          startLine: { type: "integer" },
+          endLine: { type: "integer" },
+          title: { type: "string" },
+          claim: { type: "string" },
+          evidence: { type: "string" },
+          suggestedFix: { anyOf: [{ type: "string" }, { type: "null" }] },
+          category: { type: "string", enum: [...FINDING_CATEGORIES] }
+        }
+      }
+    }
+  }
+};
 
 // packages/review-contract/src/index.ts
 var STATUSES = ["new", "unresolved", "resolved", "new variant"];

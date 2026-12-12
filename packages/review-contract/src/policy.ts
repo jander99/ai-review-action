@@ -47,6 +47,48 @@ export interface PolicyOutcome {
   readonly duplicateOf: string | null;
 }
 
+export const FINDING_CATEGORIES = [
+  'security',
+  'data-loss',
+  'correctness',
+  'error-handling',
+  'concurrency',
+  'breaking-change',
+  'configuration',
+  'performance',
+  'other',
+] as const;
+export type FindingCategory = typeof FINDING_CATEGORIES[number];
+
+/** Conservative: only the classes where a false pass is hardest to undo. */
+export const DEFAULT_BLOCK_CATEGORIES: ReadonlyArray<FindingCategory> = ['security', 'data-loss'];
+
+/**
+ * The `block-categories` setting: a comma- or newline-separated list that
+ * replaces the defaults. Empty keeps the defaults; `none` blocks no category.
+ */
+export function parseBlockCategories(raw: string): ReadonlyArray<FindingCategory> {
+  const names = raw.split(/[,\n]/).map((name) => name.trim().toLowerCase()).filter((name) => name !== '');
+  if (names.length === 0) return DEFAULT_BLOCK_CATEGORIES;
+  if (names.length === 1 && names[0] === 'none') return [];
+  return names.map((name) => {
+    const category = FINDING_CATEGORIES.find((candidate) => candidate === name);
+    if (!category) {
+      throw new Error(`block-categories must be 'none' or any of: ${FINDING_CATEGORIES.join(', ')} (received '${name}')`);
+    }
+    return category;
+  });
+}
+
+/** A blocker always blocks; otherwise the finding's category decides. */
+export function isBlocking(
+  category: FindingCategory,
+  severity: JudgeSeverity,
+  blockCategories: ReadonlyArray<FindingCategory>,
+): boolean {
+  return severity === 'blocker' || blockCategories.includes(category);
+}
+
 /**
  * Argmax severity, but a winner below `threshold` degrades one level
  * (blocker→major→minor→nit, nit stays nit). Ties go to the less severe level.

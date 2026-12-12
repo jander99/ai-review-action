@@ -61,6 +61,7 @@ const REQUIRED_INPUTS = [
   'review-event',
   'post-comment',
   'post-check-run',
+  'block-categories',
   'max-comment-chars',
   'check-name',
   'check-conclusion',

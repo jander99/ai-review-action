@@ -13,6 +13,7 @@ import {
   DEFAULT_THRESHOLDS,
   parseUnifiedDiff,
   validateThresholds,
+  type FindingCategory,
   type PolicyThresholds,
   type PostableFinding,
   type PriorFinding,
@@ -153,6 +154,8 @@ export interface RunReviewsOptions {
   llm: { provider: string; config: ProviderConfig };
   decision: { provider: string; config: ProviderConfig };
   thresholds: PolicyThresholds;
+  /** Categories that block a merge; the pipeline default when unset. */
+  blockCategories?: ReadonlyArray<FindingCategory>;
   /** Proposer output budget, reasoning included; the pipeline default when unset. */
   maxOutputTokens?: number;
   githubToken?: string;
@@ -167,6 +170,7 @@ export interface RunReviewsResult {
   triage: string;
   kept: ReadonlyArray<PostableFinding>;
   uncertain: ReadonlyArray<PostableFinding>;
+  repeated: ReadonlyArray<PostableFinding>;
   counts: ReviewPipelineResult['counts'];
   usage: ReviewPipelineResult['usage'];
   diff: string;
@@ -182,6 +186,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     triage: '',
     kept: [],
     uncertain: [],
+    repeated: [],
     counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
     usage: { llmInputTokens: 0, llmOutputTokens: 0, decisionInputTokens: 0 },
     diff: '',
@@ -243,7 +248,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       taskPrompt,
       priorFindings,
     },
-    { llm, decisions, thresholds: options.thresholds, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
+    { llm, decisions, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
   );
 
   if (reviewOutputPath && result.document) {
@@ -258,6 +263,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     triage: result.triage,
     kept: result.kept,
     uncertain: result.uncertain,
+    repeated: result.repeated,
     counts: result.counts,
     usage: result.usage,
     diff,

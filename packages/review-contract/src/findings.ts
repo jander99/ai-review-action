@@ -5,7 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import type { Severity } from './index';
-import type { JudgeSeverity } from './policy';
+import type { FindingCategory, JudgeSeverity } from './policy';
 
 export interface ProposedFinding {
   readonly id: string;
@@ -17,6 +17,7 @@ export interface ProposedFinding {
   readonly claim: string;
   readonly evidence: string;
   readonly suggestedFix: string | null;
+  readonly category: FindingCategory;
 }
 
 export interface PriorFinding {
@@ -32,6 +33,8 @@ export interface PostableFinding {
   readonly judgeSeverity: JudgeSeverity;
   readonly pSupported: number | null;
   readonly note: string;
+  /** Set by policy, never by a model: this finding should stop the merge. */
+  readonly blocking: boolean;
 }
 
 function normalizeKey(value: string): string {
@@ -65,7 +68,7 @@ export function renderFindingComment(p: PostableFinding, opts: { suggestion: boo
   const { finding } = p;
   const emoji = SEVERITY_EMOJI[p.severity] ?? '🟡';
   const parts = [
-    `**${emoji} ${p.severity} (${p.judgeSeverity}) — ${finding.title}**`,
+    `**${emoji} ${p.severity} (${p.judgeSeverity}${p.blocking ? ', blocking' : ''}) — ${finding.title}**`,
     finding.claim,
     `<details><summary>Evidence</summary>`,
     finding.evidence,
