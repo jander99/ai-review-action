@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
@@ -8,6 +11,9 @@ on:
       - opened
       - synchronize
       - reopened
+
+permissions:
+  contents: read
 
 jobs:
   build-check:
@@ -20,7 +26,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '26'
+          node-version: '24'
 
       - name: Enable Corepack
         run: corepack enable
@@ -51,8 +57,9 @@ jobs:
 
       - name: Check dist is up to date
         # Renovate cannot rebuild bundles; dist-sync.yml rebuilds and
-        # commits them to main after a Renovate PR merges.
-        if: ${{ !startsWith(github.head_ref, 'renovate/') }}
+        # commits them to main after a Renovate PR merges, so dist-sync
+        # owns dist on main; this check only runs on pull requests.
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'renovate/') }}
         run: |
           set -euo pipefail
           # Phase 3: the root action is a single JS bundle under
@@ -191,7 +198,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '26'
+          node-version: '24'
 
       - name: Enable Corepack
         run: corepack enable
