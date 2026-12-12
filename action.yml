@@ -121,11 +121,12 @@ inputs:
     default: 'ai-review'
   check-conclusion:
     description: >-
-      Conclusion of the check run. One of:
-      action_required, cancelled, failure, neutral, success, skipped,
-      stale, timed_out.
+      Override the check run conclusion. Empty (the default) derives it from
+      the findings: success, neutral (non-blocking findings) or failure
+      (blocking findings). One of: action_required, cancelled, failure,
+      neutral, success, skipped, stale, timed_out.
     required: false
-    default: 'neutral'
+    default: ''
   check-details-url:
     description: 'URL linked from the check run details.'
     required: false
