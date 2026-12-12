@@ -11,12 +11,6 @@ on:
       - opened
       - synchronize
       - reopened
-  # renovate-dist.yml dispatches CI on renovate/* branches after pushing a
-  # rebuilt-dist commit. Pushes made with GITHUB_TOKEN do not trigger
-  # pull_request runs, but workflow_dispatch is the documented exception.
-  # If dispatched runs do not satisfy required status checks, fall back to
-  # pushing with a GitHub App token instead of GITHUB_TOKEN.
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -62,10 +56,9 @@ jobs:
         run: yarn nx run run-reviews:build-tests --skip-nx-cache
 
       - name: Check dist is up to date
-        # Runs on pull requests and workflow_dispatch (renovate-dist.yml
-        # dispatches CI after pushing a rebuilt-dist commit), not on push
-        # to main.
-        if: ${{ github.event_name != 'push' }}
+        # Pull requests only. On renovate/* PRs, renovate-dist.yml pushes
+        # the rebuilt bundles, which re-runs this check on the new commit.
+        if: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
           # Phase 3: the root action is a single JS bundle under
