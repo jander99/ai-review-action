@@ -33,6 +33,8 @@ export interface PostCheckRunResult {
   checkRunUrl: string;
   /** Why the check run could not be published; publication never throws. */
   error?: string;
+  /** The token may not write checks, so no check run exists for it to leave stale. */
+  permissionDenied?: boolean;
 }
 
 export async function postCheckRun(
@@ -82,7 +84,8 @@ export async function postCheckRun(
         : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
     return { checkRunUrl: response.data.html_url ?? '' };
   } catch (error) {
-    return { checkRunUrl: '', error: error instanceof Error ? error.message : String(error) };
+    const message = error instanceof Error ? error.message : String(error);
+    return { checkRunUrl: '', error: message, permissionDenied: /not accessible by/i.test(message) };
   }
 }
 
