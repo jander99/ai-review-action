@@ -32,6 +32,7 @@ import {
   type PipelineStatus,
   type ReviewPipelineResult,
 } from '@jander99/ai-review-review-pipeline';
+import { readContextArtifacts } from './context-artifacts';
 import { getEventContext, titleOrRefForHeading } from './event-context';
 import { parsePrompts } from './prompt-composer';
 import type { EventContext } from './types';
@@ -165,6 +166,10 @@ export interface RunReviewsOptions {
   githubToken?: string;
   /** Also write the verdict JSON here (relative to the workspace). */
   verdictPath?: string;
+  /** Extra context files or directories to show the models (the `context-paths` input). */
+  contextPaths?: string;
+  contextPerFileChars?: number;
+  contextMaxChars?: number;
   /** Tests only: swap the real client factories. */
   clientFactories?: { llm: typeof createLlmClient; decision: typeof createDecisionClient };
 }
@@ -245,6 +250,11 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     .map((entry) => entry.content)
     .join('\n\n');
 
+  const artifacts = readContextArtifacts(workingDir, options.contextPaths ?? '', {
+    perFileChars: options.contextPerFileChars,
+    maxChars: options.contextMaxChars,
+  });
+
   const result = await runReviewPipeline(
     {
       title: titleOrRefForHeading(ctx),
@@ -256,6 +266,8 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       repoInstructions: readBaseInstructions(workingDir, ctx.baseSha ?? ctx.before),
       taskPrompt,
       priorFindings,
+      artifacts: artifacts.files,
+      artifactNotes: artifacts.notes,
     },
     { llm, decisions, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
   );

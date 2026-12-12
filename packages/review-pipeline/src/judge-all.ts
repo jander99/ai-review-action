@@ -39,6 +39,7 @@ export async function judgeAll(
     diffFiles: ReadonlyArray<DiffFile>;
     fileTexts: ReadonlyMap<string, string>;
     priorFindings: ReadonlyArray<PriorFinding>;
+    artifacts?: ReadonlyArray<{ path: string; text: string }>;
   },
 ): Promise<{ judged: JudgedFinding[]; failures: unknown[]; inputTokens: number }> {
   const texts = new Map(ctx.diffFiles.map((f) => [f.path, f.text]));
@@ -57,7 +58,7 @@ export async function judgeAll(
     const fileText = ctx.fileTexts.get(finding.file) ?? texts.get(finding.file) ?? '';
     const context = numberedSlice(fileText, finding.startLine, finding.endLine);
 
-    let input = { finding, hunks, context, priorFindings };
+    let input = { finding, hunks, context, priorFindings, artifacts: ctx.artifacts };
     if (estimateTokens(buildJudgeRequest(input).state) > maxInputTokens) {
       input = { ...input, context: '' };
     }

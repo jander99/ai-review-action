@@ -39,6 +39,9 @@ export interface PipelineInput {
   readonly repoInstructions: ReadonlyArray<ContextFile>;
   readonly taskPrompt: string;
   readonly priorFindings: ReadonlyArray<PriorFinding>;
+  /** Caller-supplied context, shown to the proposer and the judge. */
+  readonly artifacts?: ReadonlyArray<ContextFile>;
+  readonly artifactNotes?: ReadonlyArray<string>;
 }
 
 export interface ReviewPipelineDeps {
@@ -137,7 +140,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   const decisionInputTokens = triageRes.usage.inputTokens;
 
   const ctx = buildReviewContext(
-    { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files },
+    { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },
     deps.llm.capabilities.maxInputTokens,
   );
   const prompt = buildProposerPrompt(ctx, {
@@ -178,7 +181,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   }
 
   const fileTexts = new Map(input.files.map((file) => [file.path, file.text]));
-  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings });
+  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts });
 
   const usage = {
     llmInputTokens: proposed.usage.inputTokens,
@@ -238,7 +241,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   const document = renderReview({
     title: input.title,
     triage: triage.line,
-    scope: [...ctx.notes],
+    scope: [...ctx.notes, ...(input.artifactNotes ?? [])],
     kept,
     uncertain,
     duplicates: counts.duplicates,

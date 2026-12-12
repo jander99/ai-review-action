@@ -176,6 +176,9 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
     maxOutputTokens: positiveIntegerInput('llm-max-output-tokens'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN || undefined,
     verdictPath: core.getInput('verdict-path') || undefined,
+    contextPaths: core.getInput('context-paths') || undefined,
+    contextPerFileChars: positiveIntegerInput('context-per-file-chars'),
+    contextMaxChars: positiveIntegerInput('context-max-chars'),
     reviewEvent: reviewEventInput(),
   };
 }

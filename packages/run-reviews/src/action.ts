@@ -54,6 +54,9 @@ function buildOptionsFromCore(): RunReviewsOptions {
     blockCategories: parseBlockCategories(core.getInput('block-categories')),
     maxOutputTokens: positiveInteger('llm-max-output-tokens'),
     verdictPath: core.getInput('verdict-path') || undefined,
+    contextPaths: core.getInput('context-paths') || undefined,
+    contextPerFileChars: positiveInteger('context-per-file-chars'),
+    contextMaxChars: positiveInteger('context-max-chars'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN,
   };
 }
