@@ -11,6 +11,12 @@ on:
       - opened
       - synchronize
       - reopened
+  # renovate-dist.yml dispatches CI on renovate/* branches after pushing a
+  # rebuilt-dist commit. Pushes made with GITHUB_TOKEN do not trigger
+  # pull_request runs, but workflow_dispatch is the documented exception.
+  # If dispatched runs do not satisfy required status checks, fall back to
+  # pushing with a GitHub App token instead of GITHUB_TOKEN.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -56,10 +62,10 @@ jobs:
         run: yarn nx run run-reviews:build-tests --skip-nx-cache
 
       - name: Check dist is up to date
-        # Renovate cannot rebuild bundles; dist-sync.yml rebuilds and
-        # commits them to main after a Renovate PR merges, so dist-sync
-        # owns dist on main; this check only runs on pull requests.
-        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'renovate/') }}
+        # Runs on pull requests and workflow_dispatch (renovate-dist.yml
+        # dispatches CI after pushing a rebuilt-dist commit), not on push
+        # to main.
+        if: ${{ github.event_name != 'push' }}
         run: |
           set -euo pipefail
           # Phase 3: the root action is a single JS bundle under
@@ -79,6 +85,11 @@ jobs:
             "packages/post-error-comment/dist/main.cjs"
             "packages/review-contract/dist/index.cjs"
             "packages/previous-reviews/dist/index.cjs"
+            "dist/package.json"
+            "packages/post-error-comment/dist/package.json"
+            "packages/previous-reviews/dist/package.json"
+            "packages/review-contract/dist/package.json"
+            "packages/root-action/dist/package.json"
           )
           if ! git diff --exit-code "${tracked[@]}"; then
             echo "::error::dist/ is out of sync. Run 'yarn build' locally and commit the result."

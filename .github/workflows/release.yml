@@ -72,6 +72,11 @@ jobs:
             "packages/post-error-comment/dist/main.cjs"
             "packages/review-contract/dist/index.cjs"
             "packages/previous-reviews/dist/index.cjs"
+            "dist/package.json"
+            "packages/post-error-comment/dist/package.json"
+            "packages/previous-reviews/dist/package.json"
+            "packages/review-contract/dist/package.json"
+            "packages/root-action/dist/package.json"
           )
           if ! git diff --exit-code "${tracked[@]}"; then
             echo "::error::dist/ is out of sync. Rebuild locally and commit before releasing."
