@@ -9,6 +9,8 @@ on:
       - main
   schedule:
     - cron: '23 4 * * 1'
+  # renovate-dist.yml dispatches this after pushing a rebuilt-dist commit.
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -31,6 +31,17 @@
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "CI Node must match the action runtime (using: node24); raise together with action.yml",
+      "matchDepNames": ["node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "Nx minor/major updates need `nx migrate`, which Renovate cannot run; approve from the dashboard, then migrate by hand",
+      "matchPackageNames": ["nx", "@nx/**"],
+      "matchUpdateTypes": ["minor", "major"],
+      "dependencyDashboardApproval": true
     }
   ]
 }
