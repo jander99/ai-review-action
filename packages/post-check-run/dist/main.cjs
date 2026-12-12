@@ -20455,6 +20455,9 @@ function setFailed(message) {
 function error(message, properties = {}) {
   issueCommand("error", toCommandProperties(properties), message instanceof Error ? message.toString() : message);
 }
+function warning(message, properties = {}) {
+  issueCommand("warning", toCommandProperties(properties), message instanceof Error ? message.toString() : message);
+}
 
 // node_modules/@actions/github/lib/context.js
 var import_fs2 = require("fs");
@@ -24662,23 +24665,32 @@ async function postCheckRun(options, octokitFactory = (token) => getOctokit(toke
   }
   try {
     const octokit = octokitFactory(options.token);
-    const response = await octokit.rest.checks.create({
-      owner: options.owner,
-      repo: options.repo,
+    const externalId = `ai-review-action:${name}`;
+    const repo = { owner: options.owner, repo: options.repo };
+    const fields = {
+      ...repo,
       name,
-      head_sha: options.headSha,
       status: "completed",
       conclusion,
       details_url: detailsUrl,
-      output: {
-        title: name,
-        summary: summary2
-      }
-    });
-    const checkRunUrl = response.data.html_url ?? "";
-    return { checkRunUrl };
+      external_id: externalId,
+      output: { title: name, summary: summary2 }
+    };
+    const existingId = await findCheckRun(octokit, { ...repo, ref: options.headSha, check_name: name }, externalId);
+    const response = existingId === void 0 ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha }) : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
+    return { checkRunUrl: response.data.html_url ?? "" };
+  } catch (error2) {
+    return { checkRunUrl: "", error: error2 instanceof Error ? error2.message : String(error2) };
+  }
+}
+async function findCheckRun(octokit, query, externalId) {
+  try {
+    const { data } = await octokit.rest.checks.listForRef({ ...query, per_page: 100 });
+    return data.check_runs.find(
+      (run2) => run2.external_id === externalId
+    )?.id;
   } catch {
-    return { checkRunUrl: "" };
+    return void 0;
   }
 }
 
@@ -24701,6 +24713,9 @@ function writeOutputs(result) {
 async function run() {
   const options = buildOptionsFromCore();
   const result = await postCheckRun(options);
+  if (result.error) {
+    warning(`Check run was not published: ${result.error}`);
+  }
   writeOutputs(result);
 }
 if (require.main === module) {

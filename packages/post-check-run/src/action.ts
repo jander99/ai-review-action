@@ -22,6 +22,9 @@ function writeOutputs(result: PostCheckRunResult): void {
 async function run(): Promise<void> {
   const options = buildOptionsFromCore();
   const result = await postCheckRun(options);
+  if (result.error) {
+    core.warning(`Check run was not published: ${result.error}`);
+  }
   writeOutputs(result);
 }
 

@@ -114,7 +114,7 @@ Most LLM endpoints are OpenAI-shaped or Anthropic-shaped, so those two adapters 
 | Event | Permission needed | What it does |
 |---|---|---|
 | `pull_request` | `pull-requests: write` | Posts a batched PR review with inline comments. |
-| push / `workflow_dispatch` | `checks: write` | Creates a check run. |
+| all | `checks: write` | Publishes a check run on the reviewed commit. |
 | `contents: read` | always | Reads the diff and repository instructions from the base commit. |
 
 Without a token the review still runs and its outputs are still set — it just cannot publish, and the action emits a warning instead of failing.
@@ -124,7 +124,8 @@ Without a token the review still runs and its outputs are still set — it just 
 ```yaml
 permissions:
   contents: read
-  pull-requests: write   # checks: write for non-PR events
+  pull-requests: write
+  checks: write
 
 steps:
   - uses: actions/checkout@v7
@@ -140,6 +141,10 @@ steps:
       decision-model: subq-snap-latest
       decision-api-key: ${{ secrets.SUBQ_API_KEY }}
 ```
+
+### Check run
+
+Every event gets a check run named `check-name` on the reviewed commit (the PR head for `pull_request`), so branch protection can require it. A re-run for the same commit updates that check run instead of adding another. Give the workflow job a different name from `check-name`: GitHub lists the job as a check too, and two checks with one name are ambiguous to require. PRs from forks get a read-only token, so the action can only warn there.
 
 ### Running the stability study locally
 
@@ -174,7 +179,7 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 
 | Input | Required | Default | Description |
 |---|---:|---|---|
-| `github-token` | No | `github.token` | Token used to publish the review or check run. Needs `pull-requests: write` on PR events, `checks: write` otherwise. |
+| `github-token` | No | `github.token` | Token used to publish results. Needs `checks: write`, plus `pull-requests: write` on PR events. |
 | `prompts` | **Yes** | — | Comma-separated prompt sources, each prefixed `file:` or `text:`. |
 | `llm-provider` | **Yes** | — | Proposing LLM provider: `openai`, `anthropic`, or `gemini`. |
 | `llm-base-url` | No | — | Override the LLM provider base URL. |
@@ -192,9 +197,9 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `severity-threshold` | No | `0.5` | Judge severity below this is treated as a suggestion. |
 | `review-event` | No | `COMMENT` | PR review event: `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. |
 | `post-comment` | No | `true` | Post the review to the PR (PR events only). |
-| `post-check-run` | No | `true` | Post the review as a check run (non-PR events only). |
+| `post-check-run` | No | `true` | Publish the review as a check run (on PRs, in addition to the PR review). |
 | `max-comment-chars` | No | `65000` | Truncate the PR review body at this length (GitHub caps comments at 65536). |
-| `check-name` | No | `ai-review` | Check run name on non-PR events. |
+| `check-name` | No | `ai-review` | Check run name, the one to require in branch protection. |
 | `check-conclusion` | No | `neutral` | Check conclusion: `action_required`, `cancelled`, `failure`, `neutral`, `success`, `skipped`, `stale`, or `timed_out`. |
 | `check-details-url` | No | `https://github.com` | URL linked from the check run details. |
 

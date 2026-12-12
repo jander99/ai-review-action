@@ -145177,23 +145177,32 @@ async function postCheckRun(options, octokitFactory = (token) => getOctokit(toke
   }
   try {
     const octokit = octokitFactory(options.token);
-    const response = await octokit.rest.checks.create({
-      owner: options.owner,
-      repo: options.repo,
+    const externalId = `ai-review-action:${name}`;
+    const repo = { owner: options.owner, repo: options.repo };
+    const fields = {
+      ...repo,
       name,
-      head_sha: options.headSha,
       status: "completed",
       conclusion,
       details_url: detailsUrl,
-      output: {
-        title: name,
-        summary: summary2
-      }
-    });
-    const checkRunUrl = response.data.html_url ?? "";
-    return { checkRunUrl };
+      external_id: externalId,
+      output: { title: name, summary: summary2 }
+    };
+    const existingId = await findCheckRun(octokit, { ...repo, ref: options.headSha, check_name: name }, externalId);
+    const response = existingId === void 0 ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha }) : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
+    return { checkRunUrl: response.data.html_url ?? "" };
+  } catch (error2) {
+    return { checkRunUrl: "", error: error2 instanceof Error ? error2.message : String(error2) };
+  }
+}
+async function findCheckRun(octokit, query, externalId) {
+  try {
+    const { data } = await octokit.rest.checks.listForRef({ ...query, per_page: 100 });
+    return data.check_runs.find(
+      (run2) => run2.external_id === externalId
+    )?.id;
   } catch {
-    return { checkRunUrl: "" };
+    return void 0;
   }
 }
 
@@ -146518,8 +146527,14 @@ async function publishError(reason, deps, ctx) {
       owner: ctx.owner,
       repo: ctx.repo
     });
-    setOutput("check-run-url", result.checkRunUrl);
+    reportCheckRun(result);
   }
+}
+function reportCheckRun(result) {
+  if (result.error) {
+    warning(`Check run was not published (does the token have checks: write?): ${result.error}`);
+  }
+  setOutput("check-run-url", result.checkRunUrl);
 }
 function writeReviewOutputs(result) {
   setOutput("review", result.review);
@@ -146561,7 +146576,6 @@ async function publishReview(result, reviewEvent, deps, ctx) {
       { owner: ctx.owner, repo: ctx.repo, pullNumber: ctx.pullNumber }
     );
     setOutput("comment-url", review.reviewUrl);
-    return;
   }
   if (ctx.postCheckRun) {
     const check = await deps.postCheckRun({
@@ -146572,11 +146586,13 @@ async function publishReview(result, reviewEvent, deps, ctx) {
       // instead of claiming success for a review that produced nothing.
       conclusion: result.status === "no_findings_produced" ? "neutral" : ctx.checkConclusion,
       detailsUrl: ctx.checkDetailsUrl,
-      headSha: process.env.GITHUB_SHA ?? "",
+      // On a PR, GITHUB_SHA is the throwaway merge commit; the check must
+      // sit on the head commit to show up on the pull request.
+      headSha: ctx.eventName === "pull_request" ? result.headSha : process.env.GITHUB_SHA ?? "",
       owner: ctx.owner,
       repo: ctx.repo
     });
-    setOutput("check-run-url", check.checkRunUrl);
+    reportCheckRun(check);
   }
 }
 async function runWithDeps(deps) {

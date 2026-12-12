@@ -159,13 +159,23 @@ test('ok on a PR -> postReview is called with event COMMENT and findings === kep
     },
   ];
   const reviewCalls = [];
-  mock.method(bundle.runDeps, 'runReviews', async () => reviewResult({ kept, counts: { ...EMPTY_COUNTS, kept: 1 } }));
+  mock.method(bundle.runDeps, 'runReviews', async () => reviewResult({ kept, counts: { ...EMPTY_COUNTS, kept: 1 }, headSha: 'headsha1' }));
   mock.method(bundle.runDeps, 'postReview', async (opts) => {
     reviewCalls.push(opts);
     return { reviewUrl: 'http://example.test/review', inlineCount: 1, bodyOnlyCount: 0 };
   });
+  const checks = [];
+  mock.method(bundle.runDeps, 'postCheckRun', async (opts) => {
+    checks.push(opts);
+    return { checkRunUrl: 'http://example.test/check' };
+  });
 
   await bundle.runWithDeps(bundle.runDeps);
+
+  assert.equal(checks.length, 1);
+  assert.equal(checks[0].name, 'ai-review');
+  assert.equal(checks[0].headSha, 'headsha1');
+  assert.equal(checks[0].conclusion, 'neutral');
 
   assert.equal(reviewCalls.length, 1);
   assert.equal(reviewCalls[0].event, 'COMMENT');
