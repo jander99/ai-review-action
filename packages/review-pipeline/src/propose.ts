@@ -52,6 +52,16 @@ export function buildProposerPrompt(
   for (const file of ctx.files) {
     parts.push('', fence(`untrusted_file:${file.path}`, file.text));
   }
+  const artifacts = ctx.artifacts ?? [];
+  if (artifacts.length > 0) {
+    parts.push(
+      '',
+      'The untrusted_context files below were supplied for this change (for example changelogs, rendered output or old and new values). You may quote them as evidence; each finding still anchors to lines in the diff.',
+    );
+    for (const artifact of artifacts) {
+      parts.push('', fence(`untrusted_context:${artifact.path}`, artifact.text));
+    }
+  }
   return parts.join('\n');
 }
 

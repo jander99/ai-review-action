@@ -32,6 +32,7 @@ export interface ReviewContext {
   readonly diffTruncated: boolean;
   readonly files: ReadonlyArray<ContextFile>;
   readonly notes: ReadonlyArray<string>;
+  readonly artifacts?: ReadonlyArray<ContextFile>;
 }
 
 function splitDiffSections(diff: string): string[] {
@@ -44,7 +45,7 @@ function splitDiffSections(diff: string): string[] {
 }
 
 export function buildReviewContext(
-  input: { diff: string; diffTruncated: boolean; files: ReadonlyArray<ContextFile> },
+  input: { diff: string; diffTruncated: boolean; files: ReadonlyArray<ContextFile>; artifacts?: ReadonlyArray<ContextFile> },
   budgetTokens: number,
 ): ReviewContext {
   const notes: string[] = [];
@@ -57,15 +58,21 @@ export function buildReviewContext(
     return true;
   });
 
+  const artifacts = [...(input.artifacts ?? [])];
   let sections = splitDiffSections(input.diff);
   let diffTruncated = input.diffTruncated;
 
   // The proposer sees the diff with line numbers, so size it that way.
-  const size = () => estimateTokens(numberDiffLines(sections.join(''))) + files.reduce((sum, f) => sum + estimateTokens(f.text), 0);
+  const size = () =>
+    estimateTokens(numberDiffLines(sections.join(''))) +
+    [...files, ...artifacts].reduce((sum, f) => sum + estimateTokens(f.text), 0);
 
   while (files.length > 0 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
     const dropped = files.pop()!;
     notes.push(`context omitted: ${dropped.path}`);
+  }
+  while (artifacts.length > 0 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
+    notes.push(`context omitted: ${artifacts.pop()!.path}`);
   }
   while (sections.length > 1 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
     const dropped = sections[sections.length - 1];
@@ -75,5 +82,5 @@ export function buildReviewContext(
     notes.push(`diff section omitted: ${path}`);
   }
 
-  return { diff: sections.join(''), diffTruncated, files, notes };
+  return { diff: sections.join(''), diffTruncated, files, notes, artifacts };
 }

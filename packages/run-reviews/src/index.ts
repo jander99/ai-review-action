@@ -22,4 +22,5 @@ export type { RunReviewsOptions, RunReviewsResult } from './main';
 export { getEventContext, titleOrRefForHeading } from './event-context';
 export type { EventContext } from './types';
 
+export { readContextArtifacts, truncateContext } from './context-artifacts';
 export { parsePrompts } from './prompt-composer';

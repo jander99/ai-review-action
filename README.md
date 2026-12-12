@@ -185,6 +185,23 @@ A provider error, timeout, empty reply or publication error means the review did
 
 A token that cannot write checks only warns: no check run exists, so a required one stays unmet. If the job is killed before the action finishes, likewise no check is published.
 
+### Context files
+
+A version bump is often one line, and what matters is elsewhere. Generate it in earlier steps and pass the paths:
+
+```yaml
+  - run: |
+      mkdir -p review-context
+      helm show values repo/chart --version "$OLD" > review-context/values-old.yaml
+      helm show values repo/chart --version "$NEW" > review-context/values-new.yaml
+  - uses: jander99/ai-review-action@v2
+    with:
+      context-paths: review-context
+      # ...plus the usual inputs
+```
+
+Files are read in the order listed (directory contents by name), cut to the per-file and total budgets on a line boundary, and noted in the review when cut or left out. Paths must exist inside the workspace and outside `.git`; symlinks leading elsewhere are rejected, and symlinks inside a listed directory are skipped. Both models receive the content, and the judge receives it once per finding, which adds to decision token usage.
+
 ### Running the stability study locally
 
 The pipeline's repeat-stability study uses environment variables rather than action inputs:
@@ -212,7 +229,7 @@ See `packages/evals/README.md`.
 
 ## What gets sent where
 
-Your diff, file contents the pipeline reads for context, and the repository instruction files go to the proposing LLM provider. Each proposed finding, with its surrounding context, goes to the decision provider for judging. Both providers see review material; neither sees your other provider's credential.
+Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider. Each proposed finding, with its surrounding context, goes to the decision provider for judging. Both providers see review material; neither sees your other provider's credential.
 
 ## Inputs
 
@@ -235,6 +252,9 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `drop-threshold` | No | `0.3` | Maximum support probability to drop a finding; between the two thresholds it is uncertain. |
 | `severity-threshold` | No | `0.5` | Judge severity below this is treated as a suggestion. |
 | `block-categories` | No | `security,data-loss` | Finding categories that block a merge. See [Blocking policy](#blocking-policy). |
+| `context-paths` | No | — | Extra context files or directories. See [Context files](#context-files). |
+| `context-per-file-chars` | No | `40000` | Characters kept from each context file. |
+| `context-max-chars` | No | `120000` | Characters kept from all context files together. |
 | `verdict-path` | No | — | Also write the verdict JSON to this file, relative to the workspace. |
 | `review-event` | No | `COMMENT` | PR review event: `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. |
 | `post-comment` | No | `true` | Post the review to the PR (PR events only). |

@@ -1,6 +1,20 @@
 name: 'Run Reviews'
 description: 'Run AI reviews on the decision-API pipeline'
 inputs:
+  context-paths:
+    description: >-
+      Comma- or newline-separated files or directories inside the workspace,
+      shown to both models as untrusted context.
+    required: false
+    default: ''
+  context-per-file-chars:
+    description: 'Characters kept from each context file.'
+    required: false
+    default: '40000'
+  context-max-chars:
+    description: 'Characters kept from all context files together.'
+    required: false
+    default: '120000'
   verdict-path:
     description: 'Also write the verdict JSON to this file (relative to the workspace).'
     required: false
