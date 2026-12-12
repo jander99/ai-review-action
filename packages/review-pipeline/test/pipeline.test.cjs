@@ -134,3 +134,29 @@ test('a blank claim still renders a valid document', async () => {
   assert.equal(result.status, 'ok');
   assert.match(result.document, /- Description: a\.ts:2 returns early/);
 });
+
+test('blocking is set from category, and a repeated finding still counts', async () => {
+  const proposer = llm({
+    findings: [finding({ title: 'leak', category: 'security' }), finding({ title: 'old', category: 'data-loss' })],
+  });
+  const decisions = triageClient(async (req) => {
+    if (req.questions.risk) {
+      return { answers: { risk: { type: 'choice', probabilities: { low: 0.9 } } }, usage: { inputTokens: 2 } };
+    }
+    const repeat = JSON.parse(req.state).untrusted.finding.title === 'old';
+    return {
+      answers: {
+        supported: { type: 'noul', pTrue: 0.9 },
+        severity: { type: 'choice', probabilities: { minor: 0.9 } },
+        duplicate_of_prior: { type: 'choice', probabilities: repeat ? { F1: 0.9 } : { none: 1 } },
+      },
+      usage: { inputTokens: 1 },
+    };
+  });
+  const priorFindings = [{ id: 'F1', file: 'a.ts', line: 2, title: 'old' }];
+  const result = await runReviewPipeline(input({ priorFindings }), { llm: proposer, decisions, thresholds: THRESHOLDS, log: () => {} });
+
+  assert.deepEqual(result.kept.map((f) => [f.finding.title, f.blocking]), [['leak', true]]);
+  assert.deepEqual(result.repeated.map((f) => [f.finding.title, f.blocking]), [['old', true]]);
+  assert.match(result.document, /\(blocking\)/);
+});

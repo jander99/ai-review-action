@@ -78,6 +78,13 @@ inputs:
     description: 'Judge severity below this is treated as a suggestion rather than a warning.'
     required: false
     default: '0.5'
+  block-categories:
+    description: >-
+      Comma-separated finding categories that block a merge, replacing the
+      default 'security,data-loss'. 'none' blocks no category. A
+      blocker-severity finding always blocks. See the README for the list.
+    required: false
+    default: 'security,data-loss'
   review-event:
     description: >-
       Review event for PR events: COMMENT, REQUEST_CHANGES or APPROVE. Only

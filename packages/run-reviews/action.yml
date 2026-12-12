@@ -1,6 +1,13 @@
 name: 'Run Reviews'
 description: 'Run AI reviews on the decision-API pipeline'
 inputs:
+  block-categories:
+    description: >-
+      Comma-separated finding categories that block a merge, replacing the
+      default 'security,data-loss'. 'none' blocks no category. A
+      blocker-severity finding always blocks. See the README for the list.
+    required: false
+    default: 'security,data-loss'
   github-token:
     description: 'Token used to fetch prior AI review comments. Needs pull-requests: read.'
     required: false

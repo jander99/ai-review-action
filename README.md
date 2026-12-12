@@ -146,6 +146,10 @@ steps:
 
 Every event gets a check run named `check-name` on the reviewed commit (the PR head for `pull_request`), so branch protection can require it. A re-run for the same commit updates that check run instead of adding another. Give the workflow job a different name from `check-name`: GitHub lists the job as a check too, and two checks with one name are ambiguous to require. PRs from forks get a read-only token, so the action can only warn there.
 
+### Blocking policy
+
+Each finding carries a category chosen by the proposing LLM: `security`, `data-loss`, `correctness`, `error-handling`, `concurrency`, `breaking-change`, `configuration`, `performance` or `other`. A kept finding is **blocking** when its judged severity is `blocker`, or its category is in `block-categories`. The default blocks only `security` and `data-loss`; widen it for repositories where other classes must not merge, for example `security,data-loss,breaking-change,configuration`. Uncertain findings never block. A finding an earlier review already posted is not posted again, but still counts while it is supported.
+
 ### Running the stability study locally
 
 The pipeline's repeat-stability study uses environment variables rather than action inputs:
@@ -195,6 +199,7 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `keep-threshold` | No | `0.7` | Minimum support probability to keep a finding. |
 | `drop-threshold` | No | `0.3` | Maximum support probability to drop a finding; between the two thresholds it is uncertain. |
 | `severity-threshold` | No | `0.5` | Judge severity below this is treated as a suggestion. |
+| `block-categories` | No | `security,data-loss` | Finding categories that block a merge. See [Blocking policy](#blocking-policy). |
 | `review-event` | No | `COMMENT` | PR review event: `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. |
 | `post-comment` | No | `true` | Post the review to the PR (PR events only). |
 | `post-check-run` | No | `true` | Publish the review as a check run (on PRs, in addition to the PR review). |

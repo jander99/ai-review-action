@@ -9,6 +9,7 @@
 
 import {
   FINDINGS_JSON_SCHEMA,
+  FINDING_CATEGORIES,
   PROPOSER_SYSTEM_PROMPT,
   findingId,
   numberDiffLines,
@@ -139,6 +140,7 @@ export async function proposeFindings(
     kept.push({
       ...finding,
       id: findingId(finding.file, finding.title),
+      category: FINDING_CATEGORIES.includes(finding.category) ? finding.category : 'other',
       relatedFiles: finding.relatedFiles.filter((p) => byPath.has(p)),
     });
   }

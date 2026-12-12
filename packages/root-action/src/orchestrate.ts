@@ -12,6 +12,7 @@ import * as core from '@actions/core';
 import { context } from '@actions/github';
 import {
   DEFAULT_THRESHOLDS,
+  parseBlockCategories,
   validateThresholds,
   type PolicyThresholds,
 } from '@jander99/ai-review-review-contract';
@@ -146,6 +147,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
       },
     },
     thresholds,
+    blockCategories: parseBlockCategories(core.getInput('block-categories')),
     maxOutputTokens: positiveIntegerInput('llm-max-output-tokens'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN || undefined,
     reviewEvent: reviewEventInput(),

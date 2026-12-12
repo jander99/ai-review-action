@@ -38,3 +38,14 @@ test('findingId is stable and title-normalized', () => {
 test('redactSecret removes every occurrence', () => {
   assert.equal(redactSecret('k=sk-SECRET1 again sk-SECRET1', 'sk-SECRET1'), 'k=[REDACTED] again [REDACTED]');
 });
+
+test('block by category, by severity, and with an override', () => {
+  const { isBlocking, parseBlockCategories, DEFAULT_BLOCK_CATEGORIES } = require('../dist/index.cjs');
+  assert.equal(isBlocking('security', 'minor', DEFAULT_BLOCK_CATEGORIES), true);
+  assert.equal(isBlocking('performance', 'major', DEFAULT_BLOCK_CATEGORIES), false);
+  assert.equal(isBlocking('other', 'blocker', []), true);
+  assert.equal(isBlocking('security', 'major', parseBlockCategories('none')), false);
+  assert.equal(isBlocking('configuration', 'nit', parseBlockCategories('configuration, breaking-change')), true);
+  assert.deepEqual(parseBlockCategories('  '), DEFAULT_BLOCK_CATEGORIES);
+  assert.throws(() => parseBlockCategories('securty'), /block-categories must be/);
+});
