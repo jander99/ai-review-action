@@ -24581,7 +24581,7 @@ var require_p_retry = __commonJS({
       error2.retriesLeft = retriesLeft;
       return error2;
     };
-    var isNetworkError = (errorMessage2) => networkErrorMsgs.includes(errorMessage2);
+    var isNetworkError = (errorMessage3) => networkErrorMsgs.includes(errorMessage3);
     var pRetry2 = (input, options) => new Promise((resolve4, reject) => {
       options = {
         onFailedAttempt: () => {
@@ -91821,9 +91821,9 @@ var APIError3 = class _APIError extends GeminiNextGenAPIClientError {
   }
   static makeMessage(status, error2, message) {
     var _a7;
-    const errorMessage2 = error2 && isPlainObject$2(error2) && typeof error2["message"] === "string" ? error2["message"] : void 0;
+    const errorMessage3 = error2 && isPlainObject$2(error2) && typeof error2["message"] === "string" ? error2["message"] : void 0;
     const errorBody = stringifyErrorBody(error2);
-    const msg = (_a7 = errorMessage2 !== null && errorMessage2 !== void 0 ? errorMessage2 : message) !== null && _a7 !== void 0 ? _a7 : errorBody || "An error occurred";
+    const msg = (_a7 = errorMessage3 !== null && errorMessage3 !== void 0 ? errorMessage3 : message) !== null && _a7 !== void 0 ? _a7 : errorBody || "An error occurred";
     const statusText = status ? `${status} ` : "";
     return `${statusText}${msg}`;
   }
@@ -112824,10 +112824,10 @@ function throwIfStreamErrorChunk(chunkString) {
       const errorJson = chunkJson["error"];
       const status = errorJson["status"];
       const code = errorJson["code"];
-      const errorMessage2 = `got status: ${status}. ${JSON.stringify(chunkJson)}`;
+      const errorMessage3 = `got status: ${status}. ${JSON.stringify(chunkJson)}`;
       if (typeof code === "number" && code >= 400 && code < 600) {
         throw new ApiError({
-          message: errorMessage2,
+          message: errorMessage3,
           status: code
         });
       }
@@ -112858,15 +112858,15 @@ async function throwErrorIfNotOK(response) {
         }
       };
     }
-    const errorMessage2 = JSON.stringify(errorBody);
+    const errorMessage3 = JSON.stringify(errorBody);
     if (status >= 400 && status < 600) {
       const apiError = new ApiError({
-        message: errorMessage2,
+        message: errorMessage3,
         status
       });
       throw apiError;
     }
-    throw new Error(errorMessage2);
+    throw new Error(errorMessage3);
   }
 }
 function includeExtraBodyToRequestInit(requestInit, extraBody) {
@@ -145254,7 +145254,8 @@ async function postCheckRun(options, octokitFactory = (token) => getOctokit(toke
     const response = existingId === void 0 ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha }) : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
     return { checkRunUrl: response.data.html_url ?? "" };
   } catch (error2) {
-    return { checkRunUrl: "", error: error2 instanceof Error ? error2.message : String(error2) };
+    const message = error2 instanceof Error ? error2.message : String(error2);
+    return { checkRunUrl: "", error: message, permissionDenied: /not accessible by/i.test(message) };
   }
 }
 async function findCheckRun(octokit, query, externalId) {
@@ -146525,6 +146526,15 @@ function booleanInput(name, fallback) {
   throw new Error(`Input does not meet boolean specification for '${name}': '${raw}'. Expected true|false.`);
 }
 var CHECK_CONCLUSION_OVERRIDES = ["action_required", "cancelled", "failure", "neutral", "success", "skipped", "stale", "timed_out"];
+var FAILURE_POLICIES = ["fail-closed", "fail-open"];
+function failurePolicyInput() {
+  const raw = getInput("failure-policy").trim().toLowerCase() || "fail-closed";
+  const policy = FAILURE_POLICIES.find((candidate) => candidate === raw);
+  if (!policy) {
+    throw new Error(`failure-policy must be one of ${FAILURE_POLICIES.join(", ")} (received '${raw}')`);
+  }
+  return policy;
+}
 function checkConclusionInput() {
   const raw = getInput("check-conclusion").trim();
   if (raw && !CHECK_CONCLUSION_OVERRIDES.includes(raw)) {
@@ -146554,6 +146564,7 @@ function readActionInputs() {
   };
   validateThresholds(thresholds);
   checkConclusionInput();
+  failurePolicyInput();
   return {
     prompts: requiredInput("prompts"),
     llm: {
@@ -146596,44 +146607,67 @@ function publishContext(githubToken) {
     postCheckRun: booleanInput("post-check-run", true),
     checkName: getInput("check-name") || "ai-review",
     checkConclusion: getInput("check-conclusion").trim(),
-    checkDetailsUrl: getInput("check-details-url") || "https://github.com"
+    checkDetailsUrl: getInput("check-details-url") || "https://github.com",
+    // On a PR, GITHUB_SHA is the throwaway merge commit; the check must sit
+    // on the head commit to show up on the pull request.
+    headSha: process.env.GITHUB_EVENT_NAME === "pull_request" && context2.payload.pull_request?.head?.sha || process.env.GITHUB_SHA || "",
+    failClosed: getInput("failure-policy").trim().toLowerCase() !== "fail-open"
   };
 }
 var MISSING_TOKEN_WARNING = "github-token is not available; review and error comments/check-runs will not be published. Pass github-token: ${{ github.token }} to the action.";
-async function publishError(reason, deps, ctx) {
+function errorMessage2(error2) {
+  return error2 instanceof Error ? error2.message : String(error2);
+}
+async function publishError(reason, deps, ctx, failClosed) {
   setOutput("comment-url", "");
   setOutput("check-run-url", "");
-  if (!reason) {
-    return;
-  }
   if (!ctx.githubToken) {
     warning(MISSING_TOKEN_WARNING);
     return;
   }
-  if (ctx.eventName === "pull_request" && ctx.postComment) {
-    const result = await deps.postErrorComment(
-      {
+  if (ctx.postCheckRun) {
+    try {
+      const result = await deps.postCheckRun({
         token: ctx.githubToken,
-        reason,
-        postComment: ctx.postComment,
-        maxChars: ctx.maxCommentChars,
-        title: "AI review failed."
-      },
-      { owner: ctx.owner, repo: ctx.repo, issueNumber: ctx.issueNumber }
-    );
-    setOutput("comment-url", result.commentUrl);
-  } else if (ctx.eventName !== "pull_request" && ctx.postCheckRun) {
-    const result = await deps.postCheckRun({
-      token: ctx.githubToken,
-      review: reason,
-      name: ctx.checkName,
-      conclusion: "failure",
-      detailsUrl: ctx.checkDetailsUrl,
-      headSha: process.env.GITHUB_SHA ?? "",
-      owner: ctx.owner,
-      repo: ctx.repo
-    });
-    reportCheckRun(result);
+        review: reason,
+        name: ctx.checkName,
+        conclusion: failClosed ? "failure" : "neutral",
+        detailsUrl: ctx.checkDetailsUrl,
+        headSha: ctx.headSha,
+        owner: ctx.owner,
+        repo: ctx.repo
+      });
+      reportCheckRun(result);
+    } catch (error2) {
+      warning(`Failure check run was not published: ${errorMessage2(error2)}`);
+    }
+  }
+  if (ctx.eventName === "pull_request" && ctx.postComment) {
+    try {
+      const result = await deps.postErrorComment(
+        {
+          token: ctx.githubToken,
+          reason,
+          postComment: ctx.postComment,
+          maxChars: ctx.maxCommentChars,
+          title: "AI review failed."
+        },
+        { owner: ctx.owner, repo: ctx.repo, issueNumber: ctx.issueNumber }
+      );
+      setOutput("comment-url", result.commentUrl);
+    } catch (error2) {
+      warning(`Failure comment was not published: ${errorMessage2(error2)}`);
+    }
+  }
+}
+async function reportFailure(reason, deps, ctx, failClosed = ctx.failClosed) {
+  setOutput("failure-reason", reason);
+  setOutput("verdict", "");
+  await publishError(reason, deps, ctx, failClosed);
+  if (failClosed) {
+    setFailed(reason);
+  } else {
+    warning(reason);
   }
 }
 function reportCheckRun(result) {
@@ -146692,13 +146726,14 @@ async function publishReview(result, reviewEvent, deps, ctx) {
       // An override never turns a review that produced nothing into success.
       conclusion: result.status === "no_findings_produced" ? "neutral" : ctx.checkConclusion || verdictConclusion(result.verdict?.verdict ?? null),
       detailsUrl: ctx.checkDetailsUrl,
-      // On a PR, GITHUB_SHA is the throwaway merge commit; the check must
-      // sit on the head commit to show up on the pull request.
-      headSha: ctx.eventName === "pull_request" ? result.headSha : process.env.GITHUB_SHA ?? "",
+      headSha: ctx.eventName === "pull_request" ? result.headSha : ctx.headSha,
       owner: ctx.owner,
       repo: ctx.repo
     });
     reportCheckRun(check);
+    if (check.error && !check.permissionDenied) {
+      throw new Error(`check run was not published: ${check.error}`);
+    }
   }
 }
 async function runWithDeps(deps) {
@@ -146715,35 +146750,47 @@ async function runWithDeps(deps) {
   try {
     inputs = readActionInputs();
   } catch (error2) {
-    const reason = error2 instanceof Error ? error2.message : String(error2);
-    await publishError(reason, deps, ctx);
-    setFailed(reason);
+    await reportFailure(errorMessage2(error2), deps, ctx, true);
     return;
   }
   const { reviewEvent, ...reviewOptions } = inputs;
-  const result = await deps.runReviews(reviewOptions);
+  let result;
+  try {
+    result = await deps.runReviews(reviewOptions);
+  } catch (error2) {
+    await reportFailure(`Review failed: ${errorMessage2(error2)}`, deps, ctx);
+    return;
+  }
   writeReviewOutputs(result);
   if (result.status === "failed") {
-    await publishError(result.failureReason, deps, ctx);
-    setFailed(`Review failed: ${result.failureReason}`);
+    await reportFailure(result.failureReason || "Review failed", deps, ctx);
     return;
   }
   if (result.status === "no_findings_produced") {
-    warning(`No findings produced: ${result.failureReason || "the proposer returned no valid findings"}`);
+    const reason = `No findings produced: ${result.failureReason || "the proposer returned no valid findings"}`;
+    if (ctx.failClosed) {
+      await reportFailure(reason, deps, ctx);
+      return;
+    }
+    warning(reason);
   }
-  await publishReview(result, reviewEvent, deps, ctx);
+  try {
+    await publishReview(result, reviewEvent, deps, ctx);
+  } catch (error2) {
+    await reportFailure(`Publishing the review failed: ${errorMessage2(error2)}`, deps, ctx);
+  }
 }
 async function run() {
   try {
     await runWithDeps(runDeps);
   } catch (error2) {
-    const message = error2 instanceof Error ? error2.message : String(error2);
-    const reason = `Root action failed: ${message}`;
+    const reason = `Root action failed: ${errorMessage2(error2)}`;
     try {
-      await publishError(reason, runDeps, publishContext(getInput("github-token") || process.env.GITHUB_TOKEN || ""));
+      const token = getInput("github-token") || process.env.GITHUB_TOKEN || "";
+      await reportFailure(reason, runDeps, publishContext(token));
     } catch {
+      setFailed(reason);
     }
-    setFailed(reason);
   }
 }
 

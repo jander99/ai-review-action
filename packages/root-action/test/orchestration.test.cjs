@@ -129,7 +129,8 @@ test('failed -> postErrorComment called once and process.exitCode is 1', async (
   await bundle.runWithDeps(bundle.runDeps);
 
   assert.equal(errorCommentCalls.length, 1);
-  assert.equal(checks.length, 0, 'postCheckRun must NOT be called on PR events');
+  assert.equal(checks[0].conclusion, 'failure');
+  assert.match(checks[0].review, /provider exploded/);
   assert.match(errorCommentCalls[0].opts.reason, /provider exploded/);
   assert.equal(errorCommentCalls[0].ctx.owner, 'owner');
   assert.equal(errorCommentCalls[0].ctx.repo, 'repo');
@@ -315,6 +316,7 @@ test('no_findings_produced on a non-PR event -> neutral check conclusion', async
   setUp();
   process.env.GITHUB_EVENT_NAME = 'push';
   process.env['INPUT_CHECK-CONCLUSION'] = 'success';
+  process.env['INPUT_FAILURE-POLICY'] = 'fail-open';
   const bundle = loadBundle();
   const checks = [];
   mock.method(bundle.runDeps, 'runReviews', async () => reviewResult({ status: 'no_findings_produced' }));
@@ -370,4 +372,76 @@ test('a blocking verdict fails the check; check-conclusion overrides it', async 
     assert.equal(checks[0].conclusion, expected);
     mock.restoreAll();
   }
+});
+
+/** Run with stubbed publishers; returns the check runs that were posted. */
+async function runCapturingChecks({ runReviews, postReview, checkResult = { checkRunUrl: '' } }) {
+  const bundle = loadBundle();
+  const checks = [];
+  mock.method(bundle.runDeps, 'runReviews', runReviews);
+  mock.method(bundle.runDeps, 'postReview', postReview ?? (async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 })));
+  mock.method(bundle.runDeps, 'postErrorComment', async () => ({ commentUrl: '' }));
+  mock.method(bundle.runDeps, 'postCheckRun', async (opts) => {
+    checks.push(opts);
+    return checkResult;
+  });
+  await bundle.runWithDeps(bundle.runDeps);
+  return checks;
+}
+
+const failed = (failureReason) => async () => reviewResult({ status: 'failed', review: '', verdict: null, failureReason });
+
+for (const [label, runReviews, reason] of [
+  ['provider timeout', failed('LLM provider failed: timeout'), /timeout/],
+  ['provider 500', failed('LLM provider failed: api: 500'), /500/],
+  ['empty reply', async () => reviewResult({ status: 'no_findings_produced', failureReason: 'empty reply' }), /empty reply/],
+  ['a thrown error', async () => { throw new Error('git diff failed'); }, /git diff failed/],
+]) {
+  test(`fail-closed: ${label} -> failing check run with the reason`, async () => {
+    setUp();
+    process.env['INPUT_CHECK-CONCLUSION'] = 'success';
+    const checks = await runCapturingChecks({ runReviews });
+
+    assert.equal(checks.length, 1);
+    assert.equal(checks[0].conclusion, 'failure');
+    assert.match(checks[0].review, reason);
+    assert.equal(process.exitCode, 1);
+  });
+}
+
+test('fail-closed: a publication error -> failing check run', async () => {
+  setUp();
+  const checks = await runCapturingChecks({
+    runReviews: async () => reviewResult(),
+    postReview: async () => { throw new Error('502 from GitHub'); },
+  });
+
+  assert.equal(checks.at(-1).conclusion, 'failure');
+  assert.match(checks.at(-1).review, /502 from GitHub/);
+  assert.equal(process.exitCode, 1);
+});
+
+test('a check publication error fails the step; a missing permission only warns', async () => {
+  for (const [permissionDenied, exitCode] of [[false, 1], [true, undefined]]) {
+    setUp();
+    process.exitCode = undefined;
+    await runCapturingChecks({
+      runReviews: async () => reviewResult(),
+      checkResult: { checkRunUrl: '', error: 'nope', permissionDenied },
+    });
+
+    assert.equal(process.exitCode, exitCode);
+    mock.restoreAll();
+  }
+  process.exitCode = 0;
+});
+
+test('fail-open: a failed review -> neutral check run, step not failed', async () => {
+  setUp();
+  process.exitCode = undefined;
+  process.env['INPUT_FAILURE-POLICY'] = 'fail-open';
+  const checks = await runCapturingChecks({ runReviews: failed('boom') });
+
+  assert.equal(checks[0].conclusion, 'neutral');
+  assert.equal(process.exitCode, undefined);
 });

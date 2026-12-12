@@ -100,6 +100,18 @@ function booleanInput(name: string, fallback: boolean): boolean {
 
 const CHECK_CONCLUSION_OVERRIDES = ['action_required', 'cancelled', 'failure', 'neutral', 'success', 'skipped', 'stale', 'timed_out'];
 
+const FAILURE_POLICIES = ['fail-closed', 'fail-open'] as const;
+type FailurePolicy = typeof FAILURE_POLICIES[number];
+
+function failurePolicyInput(): FailurePolicy {
+  const raw = core.getInput('failure-policy').trim().toLowerCase() || 'fail-closed';
+  const policy = FAILURE_POLICIES.find((candidate) => candidate === raw);
+  if (!policy) {
+    throw new Error(`failure-policy must be one of ${FAILURE_POLICIES.join(', ')} (received '${raw}')`);
+  }
+  return policy;
+}
+
 /** Rejected here: an unknown value would otherwise publish as `neutral`, which passes a gate. */
 function checkConclusionInput(): void {
   const raw = core.getInput('check-conclusion').trim();
@@ -137,6 +149,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
   };
   validateThresholds(thresholds);
   checkConclusionInput();
+  failurePolicyInput();
 
   return {
     prompts: requiredInput('prompts'),
@@ -180,6 +193,10 @@ interface PublishContext {
   readonly checkName: string;
   readonly checkConclusion: string;
   readonly checkDetailsUrl: string;
+  /** The commit the check run is attached to. */
+  readonly headSha: string;
+  /** Anything but an explicit fail-open is closed, including an invalid value. */
+  readonly failClosed: boolean;
 }
 
 function publishContext(githubToken: string): PublishContext {
@@ -197,51 +214,86 @@ function publishContext(githubToken: string): PublishContext {
     checkName: core.getInput('check-name') || 'ai-review',
     checkConclusion: core.getInput('check-conclusion').trim(),
     checkDetailsUrl: core.getInput('check-details-url') || 'https://github.com',
+    // On a PR, GITHUB_SHA is the throwaway merge commit; the check must sit
+    // on the head commit to show up on the pull request.
+    headSha:
+      (process.env.GITHUB_EVENT_NAME === 'pull_request' && context.payload.pull_request?.head?.sha) ||
+      process.env.GITHUB_SHA ||
+      '',
+    failClosed: core.getInput('failure-policy').trim().toLowerCase() !== 'fail-open',
   };
 }
 
 const MISSING_TOKEN_WARNING =
   'github-token is not available; review and error comments/check-runs will not be published. Pass github-token: ${{ github.token }} to the action.';
 
-/** Post a failure through the channel the event supports: PR comment, else check run. */
-async function publishError(reason: string, deps: RunDeps, ctx: PublishContext): Promise<void> {
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Post a failure as a check run and, on a PR, an error comment. Each is
+ * attempted on its own: one failing must not cost the other.
+ */
+async function publishError(reason: string, deps: RunDeps, ctx: PublishContext, failClosed: boolean): Promise<void> {
   core.setOutput('comment-url', '');
   core.setOutput('check-run-url', '');
-  if (!reason) {
-    return;
-  }
   if (!ctx.githubToken) {
     core.warning(MISSING_TOKEN_WARNING);
     return;
   }
-  if (ctx.eventName === 'pull_request' && ctx.postComment) {
-    const result = await deps.postErrorComment(
-      {
+  if (ctx.postCheckRun) {
+    try {
+      const result = await deps.postCheckRun({
         token: ctx.githubToken,
-        reason,
-        postComment: ctx.postComment,
-        maxChars: ctx.maxCommentChars,
-        title: 'AI review failed.',
-      },
-      { owner: ctx.owner, repo: ctx.repo, issueNumber: ctx.issueNumber },
-    );
-    core.setOutput('comment-url', result.commentUrl);
-  } else if (ctx.eventName !== 'pull_request' && ctx.postCheckRun) {
-    const result = await deps.postCheckRun({
-      token: ctx.githubToken,
-      review: reason,
-      name: ctx.checkName,
-      conclusion: 'failure',
-      detailsUrl: ctx.checkDetailsUrl,
-      headSha: process.env.GITHUB_SHA ?? '',
-      owner: ctx.owner,
-      repo: ctx.repo,
-    });
-    reportCheckRun(result);
+        review: reason,
+        name: ctx.checkName,
+        conclusion: failClosed ? 'failure' : 'neutral',
+        detailsUrl: ctx.checkDetailsUrl,
+        headSha: ctx.headSha,
+        owner: ctx.owner,
+        repo: ctx.repo,
+      });
+      reportCheckRun(result);
+    } catch (error) {
+      core.warning(`Failure check run was not published: ${errorMessage(error)}`);
+    }
+  }
+  if (ctx.eventName === 'pull_request' && ctx.postComment) {
+    try {
+      const result = await deps.postErrorComment(
+        {
+          token: ctx.githubToken,
+          reason,
+          postComment: ctx.postComment,
+          maxChars: ctx.maxCommentChars,
+          title: 'AI review failed.',
+        },
+        { owner: ctx.owner, repo: ctx.repo, issueNumber: ctx.issueNumber },
+      );
+      core.setOutput('comment-url', result.commentUrl);
+    } catch (error) {
+      core.warning(`Failure comment was not published: ${errorMessage(error)}`);
+    }
   }
 }
 
-/** Expose the check run URL; a publication problem is a warning, not a failure. */
+/**
+ * The one way a review that did not complete ends: reported, with no verdict,
+ * and the job failed unless the workflow chose fail-open.
+ */
+async function reportFailure(reason: string, deps: RunDeps, ctx: PublishContext, failClosed = ctx.failClosed): Promise<void> {
+  core.setOutput('failure-reason', reason);
+  core.setOutput('verdict', '');
+  await publishError(reason, deps, ctx, failClosed);
+  if (failClosed) {
+    core.setFailed(reason);
+  } else {
+    core.warning(reason);
+  }
+}
+
+/** Expose the check run URL; a publication problem is warned about here. */
 function reportCheckRun(result: PostCheckRunResult): void {
   if (result.error) {
     core.warning(`Check run was not published (does the token have checks: write?): ${result.error}`);
@@ -309,13 +361,17 @@ async function publishReview(
           ? 'neutral'
           : ctx.checkConclusion || verdictConclusion(result.verdict?.verdict ?? null),
       detailsUrl: ctx.checkDetailsUrl,
-      // On a PR, GITHUB_SHA is the throwaway merge commit; the check must
-      // sit on the head commit to show up on the pull request.
-      headSha: ctx.eventName === 'pull_request' ? result.headSha : process.env.GITHUB_SHA ?? '',
+      headSha: ctx.eventName === 'pull_request' ? result.headSha : ctx.headSha,
       owner: ctx.owner,
       repo: ctx.repo,
     });
     reportCheckRun(check);
+    // A missing permission only warns: no check exists, so a required one
+    // stays unmet. Any other error may leave an earlier attempt's result
+    // standing, so it counts as a failure.
+    if (check.error && !check.permissionDenied) {
+      throw new Error(`check run was not published: ${check.error}`);
+    }
   }
 }
 
@@ -337,42 +393,55 @@ export async function runWithDeps(deps: RunDeps): Promise<void> {
   try {
     inputs = readActionInputs();
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    await publishError(reason, deps, ctx);
-    core.setFailed(reason);
+    // A misconfigured workflow fails whatever the policy says.
+    await reportFailure(errorMessage(error), deps, ctx, true);
     return;
   }
   const { reviewEvent, ...reviewOptions } = inputs;
 
-  const result = await deps.runReviews(reviewOptions);
+  let result: RunReviewsResult;
+  try {
+    result = await deps.runReviews(reviewOptions);
+  } catch (error) {
+    await reportFailure(`Review failed: ${errorMessage(error)}`, deps, ctx);
+    return;
+  }
   writeReviewOutputs(result);
 
   if (result.status === 'failed') {
-    await publishError(result.failureReason, deps, ctx);
-    core.setFailed(`Review failed: ${result.failureReason}`);
+    await reportFailure(result.failureReason || 'Review failed', deps, ctx);
     return;
   }
 
   if (result.status === 'no_findings_produced') {
-    core.warning(`No findings produced: ${result.failureReason || 'the proposer returned no valid findings'}`);
+    const reason = `No findings produced: ${result.failureReason || 'the proposer returned no valid findings'}`;
+    if (ctx.failClosed) {
+      await reportFailure(reason, deps, ctx);
+      return;
+    }
+    core.warning(reason);
   }
 
-  await publishReview(result, reviewEvent, deps, ctx);
+  try {
+    await publishReview(result, reviewEvent, deps, ctx);
+  } catch (error) {
+    await reportFailure(`Publishing the review failed: ${errorMessage(error)}`, deps, ctx);
+  }
 }
 
 export async function run(): Promise<void> {
   try {
     await runWithDeps(runDeps);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const reason = `Root action failed: ${message}`;
+    const reason = `Root action failed: ${errorMessage(error)}`;
     // Final backstop: a throw outside runWithDeps's own handling still
-    // reaches the PR as an error comment / failing check run.
+    // reaches the PR as a failing check run and an error comment.
     try {
-      await publishError(reason, runDeps, publishContext(core.getInput('github-token') || process.env.GITHUB_TOKEN || ''));
+      const token = core.getInput('github-token') || process.env.GITHUB_TOKEN || '';
+      await reportFailure(reason, runDeps, publishContext(token));
     } catch {
-      // Publication is best effort; setFailed below is the authoritative signal.
+      // The context itself could not be read; setFailed is what is left.
+      core.setFailed(reason);
     }
-    core.setFailed(reason);
   }
 }

@@ -127,6 +127,13 @@ inputs:
       neutral, success, skipped, stale, timed_out.
     required: false
     default: ''
+  failure-policy:
+    description: >-
+      What a review that cannot complete does. fail-closed (default): failing
+      check run and failed step. fail-open: neutral check run and a warning;
+      advisory use only, never for gating.
+    required: false
+    default: 'fail-closed'
   check-details-url:
     description: 'URL linked from the check run details.'
     required: false

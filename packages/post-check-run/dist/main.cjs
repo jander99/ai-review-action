@@ -24680,7 +24680,8 @@ async function postCheckRun(options, octokitFactory = (token) => getOctokit(toke
     const response = existingId === void 0 ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha }) : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
     return { checkRunUrl: response.data.html_url ?? "" };
   } catch (error2) {
-    return { checkRunUrl: "", error: error2 instanceof Error ? error2.message : String(error2) };
+    const message = error2 instanceof Error ? error2.message : String(error2);
+    return { checkRunUrl: "", error: message, permissionDenied: /not accessible by/i.test(message) };
   }
 }
 async function findCheckRun(octokit, query, externalId) {

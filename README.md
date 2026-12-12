@@ -151,8 +151,8 @@ Every event gets a check run named `check-name` on the reviewed commit (the PR h
 | Verdict `pass` | `success` |
 | Verdict `warn` (non-blocking or uncertain findings) | `neutral` |
 | Verdict `block` | `failure` |
-| Nothing produced (`no_findings_produced`) | `neutral` |
-| Review could not complete | `failure` |
+| Nothing produced (`no_findings_produced`) | `failure` (`neutral` with `fail-open`) |
+| Review could not complete | `failure` (`neutral` with `fail-open`) |
 
 GitHub treats `neutral` as passing a required check.
 
@@ -178,6 +178,12 @@ The `verdict` output is what to gate on:
 ```
 
 `block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or no valid reply from the proposer). Otherwise `pass`. `status` is `kept`, `repeated` (posted by an earlier review) or `uncertain`. Read the value through an environment variable in shell steps, never by interpolating it into the script.
+
+### Failures
+
+A provider error, timeout, empty reply or publication error means the review did not complete. With the default `failure-policy: fail-closed` the check run concludes `failure` with the reason in its summary, `verdict` is empty, and the step fails. `fail-open` concludes `neutral` and only warns. **`fail-open` is for advisory use; never use it for a required check.** An invalid input fails the step under either policy.
+
+A token that cannot write checks only warns: no check run exists, so a required one stays unmet. If the job is killed before the action finishes, likewise no check is published.
 
 ### Running the stability study locally
 
@@ -236,6 +242,7 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `max-comment-chars` | No | `65000` | Truncate the PR review body at this length (GitHub caps comments at 65536). |
 | `check-name` | No | `ai-review` | Check run name, the one to require in branch protection. |
 | `check-conclusion` | No | — | Override the check conclusion (`action_required`, `cancelled`, `failure`, `neutral`, `success`, `skipped`, `stale`, `timed_out`). Empty derives it from the [verdict](#check-run). |
+| `failure-policy` | No | `fail-closed` | `fail-closed` or `fail-open`. See [Failures](#failures). |
 | `check-details-url` | No | `https://github.com` | URL linked from the check run details. |
 
 ## Outputs
