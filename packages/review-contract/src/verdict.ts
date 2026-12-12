@@ -77,6 +77,19 @@ export function buildVerdict(input: VerdictInput): ReviewVerdict {
   };
 }
 
+export type VerdictConclusion = 'success' | 'neutral' | 'failure';
+
+/**
+ * The check run conclusion for a completed review. A review that produced
+ * nothing is already `warn` (it is incomplete), so it is never `success`;
+ * a review that failed has no verdict at all.
+ */
+export function verdictConclusion(verdict: Verdict | null): VerdictConclusion {
+  if (verdict === 'pass') return 'success';
+  if (verdict === 'warn') return 'neutral';
+  return 'failure';
+}
+
 /** Every way `value` departs from the verdict shape; empty when it conforms. */
 export function validateVerdict(value: unknown): string[] {
   const errors: string[] = [];

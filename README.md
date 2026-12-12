@@ -146,6 +146,16 @@ steps:
 
 Every event gets a check run named `check-name` on the reviewed commit (the PR head for `pull_request`), so branch protection can require it. A re-run for the same commit updates that check run instead of adding another. Give the workflow job a different name from `check-name`: GitHub lists the job as a check too, and two checks with one name are ambiguous to require. PRs from forks get a read-only token, so the action can only warn there.
 
+| Outcome | Conclusion |
+|---|---|
+| Verdict `pass` | `success` |
+| Verdict `warn` (non-blocking or uncertain findings) | `neutral` |
+| Verdict `block` | `failure` |
+| Nothing produced (`no_findings_produced`) | `neutral` |
+| Review could not complete | `failure` |
+
+GitHub treats `neutral` as passing a required check.
+
 ### Blocking policy
 
 Each finding carries a category chosen by the proposing LLM: `security`, `data-loss`, `correctness`, `error-handling`, `concurrency`, `breaking-change`, `configuration`, `performance` or `other`. A kept finding is **blocking** when its judged severity is `blocker`, or its category is in `block-categories`. The default blocks only `security` and `data-loss`; widen it for repositories where other classes must not merge, for example `security,data-loss,breaking-change,configuration`. Uncertain findings never block. A finding an earlier review already posted is not posted again, but still counts while it is supported.
@@ -225,7 +235,7 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `post-check-run` | No | `true` | Publish the review as a check run (on PRs, in addition to the PR review). |
 | `max-comment-chars` | No | `65000` | Truncate the PR review body at this length (GitHub caps comments at 65536). |
 | `check-name` | No | `ai-review` | Check run name, the one to require in branch protection. |
-| `check-conclusion` | No | `neutral` | Check conclusion: `action_required`, `cancelled`, `failure`, `neutral`, `success`, `skipped`, `stale`, or `timed_out`. |
+| `check-conclusion` | No | — | Override the check conclusion (`action_required`, `cancelled`, `failure`, `neutral`, `success`, `skipped`, `stale`, `timed_out`). Empty derives it from the [verdict](#check-run). |
 | `check-details-url` | No | `https://github.com` | URL linked from the check run details. |
 
 ## Outputs

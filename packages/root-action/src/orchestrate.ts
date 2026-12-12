@@ -14,6 +14,7 @@ import {
   DEFAULT_THRESHOLDS,
   parseBlockCategories,
   validateThresholds,
+  verdictConclusion,
   type PolicyThresholds,
 } from '@jander99/ai-review-review-contract';
 import { listDecisionProviders } from '@jander99/ai-review-decisions';
@@ -97,6 +98,16 @@ function booleanInput(name: string, fallback: boolean): boolean {
   throw new Error(`Input does not meet boolean specification for '${name}': '${raw}'. Expected true|false.`);
 }
 
+const CHECK_CONCLUSION_OVERRIDES = ['action_required', 'cancelled', 'failure', 'neutral', 'success', 'skipped', 'stale', 'timed_out'];
+
+/** Rejected here: an unknown value would otherwise publish as `neutral`, which passes a gate. */
+function checkConclusionInput(): void {
+  const raw = core.getInput('check-conclusion').trim();
+  if (raw && !CHECK_CONCLUSION_OVERRIDES.includes(raw)) {
+    throw new Error(`check-conclusion must be empty or one of: ${CHECK_CONCLUSION_OVERRIDES.join(', ')} (received '${raw}')`);
+  }
+}
+
 function reviewEventInput(): ReviewEvent {
   const raw = (core.getInput('review-event') || 'COMMENT').trim().toUpperCase();
   const event = REVIEW_EVENTS.find((candidate) => candidate === raw);
@@ -125,6 +136,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
       severity: numberInput('severity-threshold', DEFAULT_THRESHOLDS.severity),
   };
   validateThresholds(thresholds);
+  checkConclusionInput();
 
   return {
     prompts: requiredInput('prompts'),
@@ -183,7 +195,7 @@ function publishContext(githubToken: string): PublishContext {
     postComment: booleanInput('post-comment', true),
     postCheckRun: booleanInput('post-check-run', true),
     checkName: core.getInput('check-name') || 'ai-review',
-    checkConclusion: core.getInput('check-conclusion') || 'neutral',
+    checkConclusion: core.getInput('check-conclusion').trim(),
     checkDetailsUrl: core.getInput('check-details-url') || 'https://github.com',
   };
 }
@@ -291,9 +303,11 @@ async function publishReview(
       token: ctx.githubToken,
       review: result.review,
       name: ctx.checkName,
-      // Nothing was found: a neutral conclusion keeps the check honest
-      // instead of claiming success for a review that produced nothing.
-      conclusion: result.status === 'no_findings_produced' ? 'neutral' : ctx.checkConclusion,
+      // An override never turns a review that produced nothing into success.
+      conclusion:
+        result.status === 'no_findings_produced'
+          ? 'neutral'
+          : ctx.checkConclusion || verdictConclusion(result.verdict?.verdict ?? null),
       detailsUrl: ctx.checkDetailsUrl,
       // On a PR, GITHUB_SHA is the throwaway merge commit; the check must
       // sit on the head commit to show up on the pull request.

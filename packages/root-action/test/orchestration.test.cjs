@@ -100,7 +100,7 @@ function reviewResult(overrides = {}) {
     usage: EMPTY_USAGE,
     diff: 'diff --git a/a.ts b/a.ts\n',
     headSha: '',
-    verdict: null,
+    verdict: { verdict: 'pass' },
     failureReason: '',
     ...overrides,
   };
@@ -176,7 +176,7 @@ test('ok on a PR -> postReview is called with event COMMENT and findings === kep
   assert.equal(checks.length, 1);
   assert.equal(checks[0].name, 'ai-review');
   assert.equal(checks[0].headSha, 'headsha1');
-  assert.equal(checks[0].conclusion, 'neutral');
+  assert.equal(checks[0].conclusion, 'success');
 
   assert.equal(reviewCalls.length, 1);
   assert.equal(reviewCalls[0].event, 'COMMENT');
@@ -349,5 +349,25 @@ test('missing github-token -> warning is emitted and no review is published', as
     assert.match(captured.join(''), /github-token is not available/);
   } finally {
     process.stdout.write = originalWrite;
+  }
+});
+
+test('a blocking verdict fails the check; check-conclusion overrides it', async () => {
+  for (const [override, expected] of [['', 'failure'], ['neutral', 'neutral']]) {
+    setUp();
+    process.env['INPUT_CHECK-CONCLUSION'] = override;
+    const bundle = loadBundle();
+    const checks = [];
+    mock.method(bundle.runDeps, 'runReviews', async () => reviewResult({ verdict: { verdict: 'block' } }));
+    mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+    mock.method(bundle.runDeps, 'postCheckRun', async (opts) => {
+      checks.push(opts);
+      return { checkRunUrl: '' };
+    });
+
+    await bundle.runWithDeps(bundle.runDeps);
+
+    assert.equal(checks[0].conclusion, expected);
+    mock.restoreAll();
   }
 });

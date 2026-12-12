@@ -64,7 +64,8 @@ __export(index_exports, {
   suggestionFence: () => suggestionFence,
   validateReviewDocument: () => validateReviewDocument,
   validateThresholds: () => validateThresholds,
-  validateVerdict: () => validateVerdict
+  validateVerdict: () => validateVerdict,
+  verdictConclusion: () => verdictConclusion
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -238,6 +239,11 @@ function buildVerdict(input) {
     counts: { kept: input.kept.length, uncertain: input.uncertain.length, dropped: input.dropped, blocking },
     provenance: input.provenance
   };
+}
+function verdictConclusion(verdict) {
+  if (verdict === "pass") return "success";
+  if (verdict === "warn") return "neutral";
+  return "failure";
 }
 function validateVerdict(value) {
   const errors = [];
@@ -1284,5 +1290,6 @@ function normalizeTitleForHeading(titleOrRef) {
   suggestionFence,
   validateReviewDocument,
   validateThresholds,
-  validateVerdict
+  validateVerdict,
+  verdictConclusion
 });

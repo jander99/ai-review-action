@@ -31,3 +31,13 @@ test('the validator reports a malformed document', () => {
   assert.ok(errors.some((e) => e.startsWith('verdict must be')));
   assert.ok(errors.some((e) => e.startsWith('findings[0].file')));
 });
+
+test('each outcome maps to its check conclusion', () => {
+  const { verdictConclusion } = require('../dist/index.cjs');
+  const conclusion = (over) => verdictConclusion(build(over).verdict);
+  assert.equal(conclusion(), 'success'); // no blocking findings
+  assert.equal(conclusion({ kept: [finding()] }), 'neutral'); // only warnings/suggestions
+  assert.equal(conclusion({ kept: [finding({ blocking: true })] }), 'failure');
+  assert.equal(conclusion({ incomplete: true }), 'neutral'); // nothing produced
+  assert.equal(verdictConclusion(null), 'failure'); // could not complete
+});
