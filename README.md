@@ -146,9 +146,38 @@ steps:
 
 Every event gets a check run named `check-name` on the reviewed commit (the PR head for `pull_request`), so branch protection can require it. A re-run for the same commit updates that check run instead of adding another. Give the workflow job a different name from `check-name`: GitHub lists the job as a check too, and two checks with one name are ambiguous to require. PRs from forks get a read-only token, so the action can only warn there.
 
+| Outcome | Conclusion |
+|---|---|
+| Verdict `pass` | `success` |
+| Verdict `warn` (non-blocking or uncertain findings) | `neutral` |
+| Verdict `block` | `failure` |
+| Nothing produced (`no_findings_produced`) | `neutral` |
+| Review could not complete | `failure` |
+
+GitHub treats `neutral` as passing a required check.
+
 ### Blocking policy
 
 Each finding carries a category chosen by the proposing LLM: `security`, `data-loss`, `correctness`, `error-handling`, `concurrency`, `breaking-change`, `configuration`, `performance` or `other`. A kept finding is **blocking** when its judged severity is `blocker`, or its category is in `block-categories`. The default blocks only `security` and `data-loss`; widen it for repositories where other classes must not merge, for example `security,data-loss,breaking-change,configuration`. Uncertain findings never block. A finding an earlier review already posted is not posted again, but still counts while it is supported.
+
+### Verdict
+
+The `verdict` output is what to gate on:
+
+```json
+{
+  "schemaVersion": 1,
+  "verdict": "block",
+  "findings": [
+    { "file": "k3s/app.yaml", "line": 12, "severity": "major", "category": "data-loss",
+      "blocking": true, "status": "kept", "summary": "...", "evidence": "..." }
+  ],
+  "counts": { "kept": 1, "uncertain": 0, "dropped": 2, "blocking": 1 },
+  "provenance": { "llmModel": "...", "decisionModel": "...", "promptHash": "...", "actionVersion": "v2" }
+}
+```
+
+`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or no valid reply from the proposer). Otherwise `pass`. `status` is `kept`, `repeated` (posted by an earlier review) or `uncertain`. Read the value through an environment variable in shell steps, never by interpolating it into the script.
 
 ### Running the stability study locally
 
@@ -200,12 +229,13 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | `drop-threshold` | No | `0.3` | Maximum support probability to drop a finding; between the two thresholds it is uncertain. |
 | `severity-threshold` | No | `0.5` | Judge severity below this is treated as a suggestion. |
 | `block-categories` | No | `security,data-loss` | Finding categories that block a merge. See [Blocking policy](#blocking-policy). |
+| `verdict-path` | No | — | Also write the verdict JSON to this file, relative to the workspace. |
 | `review-event` | No | `COMMENT` | PR review event: `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. |
 | `post-comment` | No | `true` | Post the review to the PR (PR events only). |
 | `post-check-run` | No | `true` | Publish the review as a check run (on PRs, in addition to the PR review). |
 | `max-comment-chars` | No | `65000` | Truncate the PR review body at this length (GitHub caps comments at 65536). |
 | `check-name` | No | `ai-review` | Check run name, the one to require in branch protection. |
-| `check-conclusion` | No | `neutral` | Check conclusion: `action_required`, `cancelled`, `failure`, `neutral`, `success`, `skipped`, `stale`, or `timed_out`. |
+| `check-conclusion` | No | — | Override the check conclusion (`action_required`, `cancelled`, `failure`, `neutral`, `success`, `skipped`, `stale`, `timed_out`). Empty derives it from the [verdict](#check-run). |
 | `check-details-url` | No | `https://github.com` | URL linked from the check run details. |
 
 ## Outputs
@@ -213,6 +243,7 @@ Your diff, file contents the pipeline reads for context, and the repository inst
 | Output | Description |
 |---|---|
 | `review` | The rendered review document (markdown). Empty when there was nothing to review. |
+| `verdict` | [Verdict JSON](#verdict). Empty on failure. |
 | `triage` | One-line triage of the PR (empty when triage was skipped). |
 | `comment-url` | URL of the posted PR review. |
 | `check-run-url` | URL of the created check run. |

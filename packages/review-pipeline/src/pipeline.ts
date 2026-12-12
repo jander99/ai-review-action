@@ -64,6 +64,8 @@ export interface ReviewPipelineResult {
   readonly repeated: ReadonlyArray<PostableFinding>;
   readonly counts: { kept: number; uncertain: number; dropped: number; duplicates: number; unjudged: number };
   readonly usage: { llmInputTokens: number; llmOutputTokens: number; decisionInputTokens: number };
+  /** Part of the change was never shown to the proposer. */
+  readonly incomplete: boolean;
   readonly failureReason: string;
 }
 
@@ -79,6 +81,7 @@ function failure(reason: string, triage = '', usage = EMPTY_USAGE): ReviewPipeli
     repeated: [],
     counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
     usage,
+    incomplete: true,
     failureReason: reason,
   };
 }
@@ -114,6 +117,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
       usage: EMPTY_USAGE,
+      incomplete: input.diffTruncated,
       failureReason: '',
     };
   }
@@ -168,6 +172,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
       usage: { llmInputTokens: proposed.usage.inputTokens, llmOutputTokens: proposed.usage.outputTokens, decisionInputTokens },
+      incomplete: true,
       failureReason: proposed.reason,
     };
   }
@@ -251,5 +256,5 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     return failure(`internal: rendered review exceeds ${MAX_CHARS} chars`, triage.line, usage);
   }
 
-  return { status: 'ok', document, triage: triage.line, kept, uncertain, repeated, counts, usage, failureReason: '' };
+  return { status: 'ok', document, triage: triage.line, kept, uncertain, repeated, counts, usage, incomplete: ctx.diffTruncated, failureReason: '' };
 }

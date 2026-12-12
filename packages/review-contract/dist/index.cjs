@@ -39,7 +39,11 @@ __export(index_exports, {
   STATUS_COUNTS_AS_NEW: () => STATUS_COUNTS_AS_NEW,
   STATUS_VALUES_SET: () => STATUS_VALUES_SET,
   VALIDATOR_AGENT_PROMPT_TEMPLATE: () => VALIDATOR_AGENT_PROMPT_TEMPLATE,
+  VERDICTS: () => VERDICTS,
+  VERDICT_FINDING_STATUSES: () => VERDICT_FINDING_STATUSES,
+  VERDICT_SCHEMA_VERSION: () => VERDICT_SCHEMA_VERSION,
   applyPolicy: () => applyPolicy,
+  buildVerdict: () => buildVerdict,
   countChangedLines: () => countChangedLines,
   findAnchorHunk: () => findAnchorHunk,
   findingId: () => findingId,
@@ -59,7 +63,9 @@ __export(index_exports, {
   resolveSeverity: () => resolveSeverity,
   suggestionFence: () => suggestionFence,
   validateReviewDocument: () => validateReviewDocument,
-  validateThresholds: () => validateThresholds
+  validateThresholds: () => validateThresholds,
+  validateVerdict: () => validateVerdict,
+  verdictConclusion: () => verdictConclusion
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -203,6 +209,77 @@ function parsePriorFindings(body, fallback) {
     });
   }
   return out;
+}
+
+// packages/review-contract/src/verdict.ts
+var VERDICT_SCHEMA_VERSION = 1;
+var VERDICTS = ["pass", "warn", "block"];
+var VERDICT_FINDING_STATUSES = ["kept", "repeated", "uncertain"];
+function buildVerdict(input) {
+  const entries = (list, status) => list.map((p) => ({
+    file: p.finding.file,
+    line: p.finding.startLine,
+    severity: p.judgeSeverity,
+    category: p.finding.category,
+    blocking: p.blocking,
+    status,
+    summary: p.finding.title,
+    evidence: p.finding.evidence
+  }));
+  const findings = [
+    ...entries(input.kept, "kept"),
+    ...entries(input.repeated, "repeated"),
+    ...entries(input.uncertain, "uncertain")
+  ];
+  const blocking = findings.filter((f) => f.blocking).length;
+  return {
+    schemaVersion: VERDICT_SCHEMA_VERSION,
+    verdict: blocking > 0 ? "block" : findings.length > 0 || input.incomplete ? "warn" : "pass",
+    findings,
+    counts: { kept: input.kept.length, uncertain: input.uncertain.length, dropped: input.dropped, blocking },
+    provenance: input.provenance
+  };
+}
+function verdictConclusion(verdict) {
+  if (verdict === "pass") return "success";
+  if (verdict === "warn") return "neutral";
+  return "failure";
+}
+function validateVerdict(value) {
+  const errors = [];
+  const object = (v, at) => {
+    if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
+    errors.push(`${at} must be an object`);
+    return {};
+  };
+  const oneOf = (v, allowed, at) => {
+    if (!allowed.includes(v)) errors.push(`${at} must be one of: ${allowed.join(", ")}`);
+  };
+  const string = (v, at) => {
+    if (typeof v !== "string") errors.push(`${at} must be a string`);
+  };
+  const count = (v, at) => {
+    if (!Number.isInteger(v) || v < 0) errors.push(`${at} must be a non-negative integer`);
+  };
+  const root = object(value, "verdict document");
+  oneOf(root.schemaVersion, [VERDICT_SCHEMA_VERSION], "schemaVersion");
+  oneOf(root.verdict, VERDICTS, "verdict");
+  if (!Array.isArray(root.findings)) errors.push("findings must be an array");
+  for (const [i, entry] of (Array.isArray(root.findings) ? root.findings : []).entries()) {
+    const at = `findings[${i}]`;
+    const f = object(entry, at);
+    for (const key of ["file", "summary", "evidence"]) string(f[key], `${at}.${key}`);
+    count(f.line, `${at}.line`);
+    oneOf(f.severity, JUDGE_SEVERITIES, `${at}.severity`);
+    oneOf(f.category, FINDING_CATEGORIES, `${at}.category`);
+    oneOf(f.status, VERDICT_FINDING_STATUSES, `${at}.status`);
+    oneOf(f.blocking, [true, false], `${at}.blocking`);
+  }
+  const counts = object(root.counts, "counts");
+  for (const key of ["kept", "uncertain", "dropped", "blocking"]) count(counts[key], `counts.${key}`);
+  const provenance = object(root.provenance, "provenance");
+  for (const key of ["llmModel", "decisionModel", "promptHash", "actionVersion"]) string(provenance[key], `provenance.${key}`);
+  return errors;
 }
 
 // packages/review-contract/src/diff.ts
@@ -1188,7 +1265,11 @@ function normalizeTitleForHeading(titleOrRef) {
   STATUS_COUNTS_AS_NEW,
   STATUS_VALUES_SET,
   VALIDATOR_AGENT_PROMPT_TEMPLATE,
+  VERDICTS,
+  VERDICT_FINDING_STATUSES,
+  VERDICT_SCHEMA_VERSION,
   applyPolicy,
+  buildVerdict,
   countChangedLines,
   findAnchorHunk,
   findingId,
@@ -1208,5 +1289,7 @@ function normalizeTitleForHeading(titleOrRef) {
   resolveSeverity,
   suggestionFence,
   validateReviewDocument,
-  validateThresholds
+  validateThresholds,
+  validateVerdict,
+  verdictConclusion
 });

@@ -7,10 +7,13 @@
  */
 
 import { spawnSync } from 'child_process';
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
   DEFAULT_THRESHOLDS,
+  PROPOSER_SYSTEM_PROMPT,
+  buildVerdict,
   parseUnifiedDiff,
   validateThresholds,
   type FindingCategory,
@@ -18,6 +21,7 @@ import {
   type PostableFinding,
   type PriorFinding,
   type ProviderConfig,
+  type ReviewVerdict,
 } from '@jander99/ai-review-review-contract';
 import { createDecisionClient, type DecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, type LlmClient } from '@jander99/ai-review-llm-clients';
@@ -159,6 +163,8 @@ export interface RunReviewsOptions {
   /** Proposer output budget, reasoning included; the pipeline default when unset. */
   maxOutputTokens?: number;
   githubToken?: string;
+  /** Also write the verdict JSON here (relative to the workspace). */
+  verdictPath?: string;
   /** Tests only: swap the real client factories. */
   clientFactories?: { llm: typeof createLlmClient; decision: typeof createDecisionClient };
 }
@@ -175,6 +181,8 @@ export interface RunReviewsResult {
   usage: ReviewPipelineResult['usage'];
   diff: string;
   headSha: string;
+  /** null when the review failed: there is no verdict to gate on. */
+  verdict: ReviewVerdict | null;
   failureReason: string;
 }
 
@@ -191,6 +199,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     usage: { llmInputTokens: 0, llmOutputTokens: 0, decisionInputTokens: 0 },
     diff: '',
     headSha: '',
+    verdict: null,
     failureReason: '',
   };
 
@@ -256,8 +265,31 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     fs.writeFileSync(reviewOutputPath, result.document, { encoding: 'utf8', mode: 0o600 });
   }
 
+  const verdict =
+    result.status === 'failed'
+      ? null
+      : buildVerdict({
+          kept: result.kept,
+          uncertain: result.uncertain,
+          repeated: result.repeated,
+          dropped: result.counts.dropped,
+          incomplete: result.incomplete,
+          provenance: {
+            llmModel: options.llm.config.model,
+            decisionModel: options.decision.config.model,
+            promptHash: createHash('sha256').update(`${PROPOSER_SYSTEM_PROMPT}\n${taskPrompt}`).digest('hex'),
+            actionVersion: process.env.GITHUB_ACTION_REF ?? '',
+          },
+        });
+  if (verdict && options.verdictPath) {
+    const target = path.resolve(workingDir, options.verdictPath);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, `${JSON.stringify(verdict, null, 2)}\n`, 'utf8');
+  }
+
   return {
     status: result.status,
+    verdict,
     review: result.document,
     reviewOutputPath,
     triage: result.triage,

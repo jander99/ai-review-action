@@ -53,12 +53,14 @@ function buildOptionsFromCore(): RunReviewsOptions {
     },
     blockCategories: parseBlockCategories(core.getInput('block-categories')),
     maxOutputTokens: positiveInteger('llm-max-output-tokens'),
+    verdictPath: core.getInput('verdict-path') || undefined,
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN,
   };
 }
 
 function writeOutputs(result: RunReviewsResult): void {
   core.setOutput('review', result.review);
+  core.setOutput('verdict', result.verdict ? JSON.stringify(result.verdict) : '');
   core.setOutput('triage', result.triage);
   core.setOutput('review-output-path', result.reviewOutputPath);
   core.setOutput('findings-kept', result.counts.kept);

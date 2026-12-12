@@ -1,6 +1,10 @@
 name: 'Run Reviews'
 description: 'Run AI reviews on the decision-API pipeline'
 inputs:
+  verdict-path:
+    description: 'Also write the verdict JSON to this file (relative to the workspace).'
+    required: false
+    default: ''
   block-categories:
     description: >-
       Comma-separated finding categories that block a merge, replacing the
@@ -66,6 +70,8 @@ inputs:
     required: false
     default: '0.5'
 outputs:
+  verdict:
+    description: 'Structured verdict JSON; empty on failure.'
   review:
     description: 'The rendered review document (markdown)'
   triage:
