@@ -4,7 +4,7 @@
   "main": "dist/index.cjs",
   "private": true,
   "dependencies": {
-    "@google/genai": "3.6.1",
+    "@google/genai": "3.8.0",
     "@typesafe-ai/sdk": "0.7.0"
   }
 }
