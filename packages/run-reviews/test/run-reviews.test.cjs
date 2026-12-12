@@ -114,9 +114,13 @@ test('a dist-only change is a clean ok with no client calls', async () => {
       decision: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
       thresholds: THRESHOLDS,
       githubToken: 'tok',
+      verdictPath: 'out/verdict.json',
       clientFactories: { llm: () => llm.client, decision: () => decision.client },
     });
     assert.equal(result.status, 'ok');
+    assert.equal(result.verdict.verdict, 'pass');
+    assert.equal(result.verdict.provenance.llmModel, 'm');
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'verdict.json'), 'utf8')), result.verdict);
     assert.match(result.review, /No reviewable changes/);
     assert.equal(result.kept.length, 0);
     assert.equal(llmRecord.length + decisionRecord.length, 0);

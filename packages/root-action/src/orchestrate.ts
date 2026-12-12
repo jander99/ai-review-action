@@ -150,6 +150,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
     blockCategories: parseBlockCategories(core.getInput('block-categories')),
     maxOutputTokens: positiveIntegerInput('llm-max-output-tokens'),
     githubToken: core.getInput('github-token') || process.env.GITHUB_TOKEN || undefined,
+    verdictPath: core.getInput('verdict-path') || undefined,
     reviewEvent: reviewEventInput(),
   };
 }
@@ -238,6 +239,7 @@ function reportCheckRun(result: PostCheckRunResult): void {
 
 function writeReviewOutputs(result: RunReviewsResult): void {
   core.setOutput('review', result.review);
+  core.setOutput('verdict', result.verdict ? JSON.stringify(result.verdict) : '');
   core.setOutput('triage', result.triage);
   core.setOutput('review-output-path', result.reviewOutputPath);
   core.setOutput('findings-kept', result.counts.kept);

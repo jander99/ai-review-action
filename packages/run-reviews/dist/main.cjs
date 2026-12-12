@@ -2168,9 +2168,9 @@ var require_dispatcher_base = __commonJS({
       }
       close(callback) {
         if (callback === void 0) {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject) => {
             this.close((err, data) => {
-              return err ? reject(err) : resolve3(data);
+              return err ? reject(err) : resolve4(data);
             });
           });
         }
@@ -2208,12 +2208,12 @@ var require_dispatcher_base = __commonJS({
           err = null;
         }
         if (callback === void 0) {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject) => {
             this.destroy(err, (err2, data) => {
               return err2 ? (
                 /* istanbul ignore next: should never error */
                 reject(err2)
-              ) : resolve3(data);
+              ) : resolve4(data);
             });
           });
         }
@@ -4480,8 +4480,8 @@ var require_util2 = __commonJS({
     function createDeferredPromise() {
       let res;
       let rej;
-      const promise = new Promise((resolve3, reject) => {
-        res = resolve3;
+      const promise = new Promise((resolve4, reject) => {
+        res = resolve4;
         rej = reject;
       });
       return { promise, resolve: res, reject: rej };
@@ -6744,12 +6744,12 @@ upgrade: ${upgrade}\r
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve3, reject) => {
+      const waitForDrain = () => new Promise((resolve4, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve3;
+          callback = resolve4;
         }
       });
       socket.on("close", onDrain).on("drain", onDrain);
@@ -7419,12 +7419,12 @@ var require_client_h2 = __commonJS({
           cb();
         }
       }
-      const waitForDrain = () => new Promise((resolve3, reject) => {
+      const waitForDrain = () => new Promise((resolve4, reject) => {
         assert(callback === null);
         if (socket[kError]) {
           reject(socket[kError]);
         } else {
-          callback = resolve3;
+          callback = resolve4;
         }
       });
       h2stream.on("close", onDrain).on("drain", onDrain);
@@ -7907,16 +7907,16 @@ var require_client = __commonJS({
         return this[kNeedDrain] < 2;
       }
       async [kClose]() {
-        return new Promise((resolve3) => {
+        return new Promise((resolve4) => {
           if (this[kSize]) {
-            this[kClosedResolve] = resolve3;
+            this[kClosedResolve] = resolve4;
           } else {
-            resolve3(null);
+            resolve4(null);
           }
         });
       }
       async [kDestroy](err) {
-        return new Promise((resolve3) => {
+        return new Promise((resolve4) => {
           const requests = this[kQueue].splice(this[kPendingIdx]);
           for (let i2 = 0; i2 < requests.length; i2++) {
             const request2 = requests[i2];
@@ -7927,7 +7927,7 @@ var require_client = __commonJS({
               this[kClosedResolve]();
               this[kClosedResolve] = null;
             }
-            resolve3(null);
+            resolve4(null);
           };
           if (this[kHTTPContext]) {
             this[kHTTPContext].destroy(err, callback);
@@ -7978,7 +7978,7 @@ var require_client = __commonJS({
         });
       }
       try {
-        const socket = await new Promise((resolve3, reject) => {
+        const socket = await new Promise((resolve4, reject) => {
           client[kConnector]({
             host,
             hostname,
@@ -7990,7 +7990,7 @@ var require_client = __commonJS({
             if (err) {
               reject(err);
             } else {
-              resolve3(socket2);
+              resolve4(socket2);
             }
           });
         });
@@ -8327,8 +8327,8 @@ var require_pool_base = __commonJS({
         if (this[kQueue].isEmpty()) {
           await Promise.all(this[kClients].map((c) => c.close()));
         } else {
-          await new Promise((resolve3) => {
-            this[kClosedResolve] = resolve3;
+          await new Promise((resolve4) => {
+            this[kClosedResolve] = resolve4;
           });
         }
       }
@@ -9603,7 +9603,7 @@ var require_readable = __commonJS({
         if (this._readableState.closeEmitted) {
           return null;
         }
-        return await new Promise((resolve3, reject) => {
+        return await new Promise((resolve4, reject) => {
           if (this[kContentLength] > limit3) {
             this.destroy(new AbortError2());
           }
@@ -9616,7 +9616,7 @@ var require_readable = __commonJS({
             if (signal?.aborted) {
               reject(signal.reason ?? new AbortError2());
             } else {
-              resolve3(null);
+              resolve4(null);
             }
           }).on("error", noop6).on("data", function(chunk) {
             limit3 -= chunk.length;
@@ -9635,7 +9635,7 @@ var require_readable = __commonJS({
     }
     async function consume(stream2, type) {
       assert(!stream2[kConsume]);
-      return new Promise((resolve3, reject) => {
+      return new Promise((resolve4, reject) => {
         if (isUnusable(stream2)) {
           const rState = stream2._readableState;
           if (rState.destroyed && rState.closeEmitted === false) {
@@ -9652,7 +9652,7 @@ var require_readable = __commonJS({
             stream2[kConsume] = {
               type,
               stream: stream2,
-              resolve: resolve3,
+              resolve: resolve4,
               reject,
               length: 0,
               body: []
@@ -9722,18 +9722,18 @@ var require_readable = __commonJS({
       return buffer;
     }
     function consumeEnd(consume2) {
-      const { type, body, resolve: resolve3, stream: stream2, length } = consume2;
+      const { type, body, resolve: resolve4, stream: stream2, length } = consume2;
       try {
         if (type === "text") {
-          resolve3(chunksDecode(body, length));
+          resolve4(chunksDecode(body, length));
         } else if (type === "json") {
-          resolve3(JSON.parse(chunksDecode(body, length)));
+          resolve4(JSON.parse(chunksDecode(body, length)));
         } else if (type === "arrayBuffer") {
-          resolve3(chunksConcat(body, length).buffer);
+          resolve4(chunksConcat(body, length).buffer);
         } else if (type === "blob") {
-          resolve3(new Blob(body, { type: stream2[kContentType] }));
+          resolve4(new Blob(body, { type: stream2[kContentType] }));
         } else if (type === "bytes") {
-          resolve3(chunksConcat(body, length));
+          resolve4(chunksConcat(body, length));
         }
         consumeFinish(consume2);
       } catch (err) {
@@ -9991,9 +9991,9 @@ var require_api_request = __commonJS({
     };
     function request2(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           request2.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject(err) : resolve4(data);
           });
         });
       }
@@ -10221,9 +10221,9 @@ var require_api_stream = __commonJS({
     };
     function stream2(opts, factory, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           stream2.call(this, opts, factory, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject(err) : resolve4(data);
           });
         });
       }
@@ -10508,9 +10508,9 @@ var require_api_upgrade = __commonJS({
     };
     function upgrade(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           upgrade.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject(err) : resolve4(data);
           });
         });
       }
@@ -10602,9 +10602,9 @@ var require_api_connect = __commonJS({
     };
     function connect(opts, callback) {
       if (callback === void 0) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           connect.call(this, opts, (err, data) => {
-            return err ? reject(err) : resolve3(data);
+            return err ? reject(err) : resolve4(data);
           });
         });
       }
@@ -14476,7 +14476,7 @@ var require_fetch = __commonJS({
       function dispatch({ body }) {
         const url = requestCurrentURL(request2);
         const agent = fetchParams.controller.dispatcher;
-        return new Promise((resolve3, reject) => agent.dispatch(
+        return new Promise((resolve4, reject) => agent.dispatch(
           {
             path: url.pathname + url.search,
             origin: url.origin,
@@ -14552,7 +14552,7 @@ var require_fetch = __commonJS({
               }
               this.body = new Readable2({ read: resume });
               const onError = this.onError.bind(this);
-              resolve3({
+              resolve4({
                 status,
                 statusText,
                 headersList,
@@ -14595,7 +14595,7 @@ var require_fetch = __commonJS({
               for (let i2 = 0; i2 < rawHeaders.length; i2 += 2) {
                 headersList.append(bufferToLowerCasedHeaderName(rawHeaders[i2]), rawHeaders[i2 + 1].toString("latin1"), true);
               }
-              resolve3({
+              resolve4({
                 status,
                 statusText: STATUS_CODES[status],
                 headersList,
@@ -18348,8 +18348,8 @@ var require_util8 = __commonJS({
       return true;
     }
     function delay2(ms) {
-      return new Promise((resolve3) => {
-        setTimeout(resolve3, ms).unref();
+      return new Promise((resolve4) => {
+        setTimeout(resolve4, ms).unref();
       });
     }
     module2.exports = {
@@ -19474,7 +19474,7 @@ var require_p_retry = __commonJS({
       return error2;
     };
     var isNetworkError = (errorMessage2) => networkErrorMsgs.includes(errorMessage2);
-    var pRetry2 = (input, options) => new Promise((resolve3, reject) => {
+    var pRetry2 = (input, options) => new Promise((resolve4, reject) => {
       options = {
         onFailedAttempt: () => {
         },
@@ -19484,7 +19484,7 @@ var require_p_retry = __commonJS({
       const operation = retry2.operation(options);
       operation.attempt(async (attemptNumber) => {
         try {
-          resolve3(await input(attemptNumber));
+          resolve4(await input(attemptNumber));
         } catch (error2) {
           if (!(error2 instanceof Error)) {
             reject(new TypeError(`Non-error was thrown: "${error2}". You should only throw errors.`));
@@ -20018,8 +20018,8 @@ var require_retry4 = __commonJS({
       }
       const delay2 = getNextRetryDelay(config);
       err.config.retryConfig.currentRetryAttempt += 1;
-      const backoff3 = config.retryBackoff ? config.retryBackoff(err, delay2) : new Promise((resolve3) => {
-        setTimeout(resolve3, delay2);
+      const backoff3 = config.retryBackoff ? config.retryBackoff(err, delay2) : new Promise((resolve4) => {
+        setTimeout(resolve4, delay2);
       });
       if (config.onRetryAttempt) {
         await config.onRetryAttempt(err);
@@ -20915,8 +20915,8 @@ var require_helpers = __commonJS({
     function req(url, opts = {}) {
       const href = typeof url === "string" ? url : url.href;
       const req2 = (href.startsWith("https:") ? https2 : http3).request(url, opts);
-      const promise = new Promise((resolve3, reject) => {
-        req2.once("response", resolve3).once("error", reject).end();
+      const promise = new Promise((resolve4, reject) => {
+        req2.once("response", resolve4).once("error", reject).end();
       });
       req2.then = promise.then.bind(promise);
       return req2;
@@ -21093,7 +21093,7 @@ var require_parse_proxy_response = __commonJS({
     var debug_1 = __importDefault(require_src());
     var debug2 = (0, debug_1.default)("https-proxy-agent:parse-proxy-response");
     function parseProxyResponse(socket) {
-      return new Promise((resolve3, reject) => {
+      return new Promise((resolve4, reject) => {
         let buffersLength = 0;
         const buffers = [];
         function read() {
@@ -21159,7 +21159,7 @@ var require_parse_proxy_response = __commonJS({
           }
           debug2("got proxy server response: %o %o", firstLine, headers);
           cleanup();
-          resolve3({
+          resolve4({
             connect: {
               statusCode,
               statusText,
@@ -21403,7 +21403,7 @@ var require_ponyfill_es2018 = __commonJS({
         return new originalPromise(executor);
       }
       function promiseResolvedWith(value) {
-        return newPromise((resolve3) => resolve3(value));
+        return newPromise((resolve4) => resolve4(value));
       }
       function promiseRejectedWith(reason) {
         return originalPromiseReject(reason);
@@ -21573,8 +21573,8 @@ var require_ponyfill_es2018 = __commonJS({
         return new TypeError("Cannot " + name + " a stream using a released reader");
       }
       function defaultReaderClosedPromiseInitialize(reader) {
-        reader._closedPromise = newPromise((resolve3, reject) => {
-          reader._closedPromise_resolve = resolve3;
+        reader._closedPromise = newPromise((resolve4, reject) => {
+          reader._closedPromise_resolve = resolve4;
           reader._closedPromise_reject = reject;
         });
       }
@@ -21748,8 +21748,8 @@ var require_ponyfill_es2018 = __commonJS({
           }
           let resolvePromise;
           let rejectPromise;
-          const promise = newPromise((resolve3, reject) => {
-            resolvePromise = resolve3;
+          const promise = newPromise((resolve4, reject) => {
+            resolvePromise = resolve4;
             rejectPromise = reject;
           });
           const readRequest = {
@@ -21854,8 +21854,8 @@ var require_ponyfill_es2018 = __commonJS({
           const reader = this._reader;
           let resolvePromise;
           let rejectPromise;
-          const promise = newPromise((resolve3, reject) => {
-            resolvePromise = resolve3;
+          const promise = newPromise((resolve4, reject) => {
+            resolvePromise = resolve4;
             rejectPromise = reject;
           });
           const readRequest = {
@@ -22874,8 +22874,8 @@ var require_ponyfill_es2018 = __commonJS({
           }
           let resolvePromise;
           let rejectPromise;
-          const promise = newPromise((resolve3, reject) => {
-            resolvePromise = resolve3;
+          const promise = newPromise((resolve4, reject) => {
+            resolvePromise = resolve4;
             rejectPromise = reject;
           });
           const readIntoRequest = {
@@ -23187,10 +23187,10 @@ var require_ponyfill_es2018 = __commonJS({
           wasAlreadyErroring = true;
           reason = void 0;
         }
-        const promise = newPromise((resolve3, reject) => {
+        const promise = newPromise((resolve4, reject) => {
           stream2._pendingAbortRequest = {
             _promise: void 0,
-            _resolve: resolve3,
+            _resolve: resolve4,
             _reject: reject,
             _reason: reason,
             _wasAlreadyErroring: wasAlreadyErroring
@@ -23207,9 +23207,9 @@ var require_ponyfill_es2018 = __commonJS({
         if (state2 === "closed" || state2 === "errored") {
           return promiseRejectedWith(new TypeError(`The stream (in ${state2} state) is not in the writable state and cannot be closed`));
         }
-        const promise = newPromise((resolve3, reject) => {
+        const promise = newPromise((resolve4, reject) => {
           const closeRequest = {
-            _resolve: resolve3,
+            _resolve: resolve4,
             _reject: reject
           };
           stream2._closeRequest = closeRequest;
@@ -23222,9 +23222,9 @@ var require_ponyfill_es2018 = __commonJS({
         return promise;
       }
       function WritableStreamAddWriteRequest(stream2) {
-        const promise = newPromise((resolve3, reject) => {
+        const promise = newPromise((resolve4, reject) => {
           const writeRequest = {
-            _resolve: resolve3,
+            _resolve: resolve4,
             _reject: reject
           };
           stream2._writeRequests.push(writeRequest);
@@ -23840,8 +23840,8 @@ var require_ponyfill_es2018 = __commonJS({
         return new TypeError("Cannot " + name + " a stream using a released writer");
       }
       function defaultWriterClosedPromiseInitialize(writer) {
-        writer._closedPromise = newPromise((resolve3, reject) => {
-          writer._closedPromise_resolve = resolve3;
+        writer._closedPromise = newPromise((resolve4, reject) => {
+          writer._closedPromise_resolve = resolve4;
           writer._closedPromise_reject = reject;
           writer._closedPromiseState = "pending";
         });
@@ -23877,8 +23877,8 @@ var require_ponyfill_es2018 = __commonJS({
         writer._closedPromiseState = "resolved";
       }
       function defaultWriterReadyPromiseInitialize(writer) {
-        writer._readyPromise = newPromise((resolve3, reject) => {
-          writer._readyPromise_resolve = resolve3;
+        writer._readyPromise = newPromise((resolve4, reject) => {
+          writer._readyPromise_resolve = resolve4;
           writer._readyPromise_reject = reject;
         });
         writer._readyPromiseState = "pending";
@@ -23965,7 +23965,7 @@ var require_ponyfill_es2018 = __commonJS({
         source._disturbed = true;
         let shuttingDown = false;
         let currentWrite = promiseResolvedWith(void 0);
-        return newPromise((resolve3, reject) => {
+        return newPromise((resolve4, reject) => {
           let abortAlgorithm;
           if (signal !== void 0) {
             abortAlgorithm = () => {
@@ -24110,7 +24110,7 @@ var require_ponyfill_es2018 = __commonJS({
             if (isError) {
               reject(error2);
             } else {
-              resolve3(void 0);
+              resolve4(void 0);
             }
             return null;
           }
@@ -24391,8 +24391,8 @@ var require_ponyfill_es2018 = __commonJS({
         let branch1;
         let branch2;
         let resolveCancelPromise;
-        const cancelPromise = newPromise((resolve3) => {
-          resolveCancelPromise = resolve3;
+        const cancelPromise = newPromise((resolve4) => {
+          resolveCancelPromise = resolve4;
         });
         function pullAlgorithm() {
           if (reading) {
@@ -24483,8 +24483,8 @@ var require_ponyfill_es2018 = __commonJS({
         let branch1;
         let branch2;
         let resolveCancelPromise;
-        const cancelPromise = newPromise((resolve3) => {
-          resolveCancelPromise = resolve3;
+        const cancelPromise = newPromise((resolve4) => {
+          resolveCancelPromise = resolve4;
         });
         function forwardReaderError(thisReader) {
           uponRejection(thisReader._closedPromise, (r2) => {
@@ -25264,8 +25264,8 @@ var require_ponyfill_es2018 = __commonJS({
           const writableHighWaterMark = ExtractHighWaterMark(writableStrategy, 1);
           const writableSizeAlgorithm = ExtractSizeAlgorithm(writableStrategy);
           let startPromise_resolve;
-          const startPromise = newPromise((resolve3) => {
-            startPromise_resolve = resolve3;
+          const startPromise = newPromise((resolve4) => {
+            startPromise_resolve = resolve4;
           });
           InitializeTransformStream(this, startPromise, writableHighWaterMark, writableSizeAlgorithm, readableHighWaterMark, readableSizeAlgorithm);
           SetUpTransformStreamDefaultControllerFromTransformer(this, transformer);
@@ -25358,8 +25358,8 @@ var require_ponyfill_es2018 = __commonJS({
         if (stream2._backpressureChangePromise !== void 0) {
           stream2._backpressureChangePromise_resolve();
         }
-        stream2._backpressureChangePromise = newPromise((resolve3) => {
-          stream2._backpressureChangePromise_resolve = resolve3;
+        stream2._backpressureChangePromise = newPromise((resolve4) => {
+          stream2._backpressureChangePromise_resolve = resolve4;
         });
         stream2._backpressure = backpressure;
       }
@@ -25527,8 +25527,8 @@ var require_ponyfill_es2018 = __commonJS({
           return controller._finishPromise;
         }
         const readable = stream2._readable;
-        controller._finishPromise = newPromise((resolve3, reject) => {
-          controller._finishPromise_resolve = resolve3;
+        controller._finishPromise = newPromise((resolve4, reject) => {
+          controller._finishPromise_resolve = resolve4;
           controller._finishPromise_reject = reject;
         });
         const cancelPromise = controller._cancelAlgorithm(reason);
@@ -25554,8 +25554,8 @@ var require_ponyfill_es2018 = __commonJS({
           return controller._finishPromise;
         }
         const readable = stream2._readable;
-        controller._finishPromise = newPromise((resolve3, reject) => {
-          controller._finishPromise_resolve = resolve3;
+        controller._finishPromise = newPromise((resolve4, reject) => {
+          controller._finishPromise_resolve = resolve4;
           controller._finishPromise_reject = reject;
         });
         const flushPromise = controller._flushAlgorithm();
@@ -25585,8 +25585,8 @@ var require_ponyfill_es2018 = __commonJS({
           return controller._finishPromise;
         }
         const writable = stream2._writable;
-        controller._finishPromise = newPromise((resolve3, reject) => {
-          controller._finishPromise_resolve = resolve3;
+        controller._finishPromise = newPromise((resolve4, reject) => {
+          controller._finishPromise_resolve = resolve4;
           controller._finishPromise_reject = reject;
         });
         const cancelPromise = controller._cancelAlgorithm(reason);
@@ -27550,7 +27550,7 @@ __export(src_exports, {
   isRedirect: () => isRedirect
 });
 async function fetch2(url, options_) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     const request2 = new Request2(url, options_);
     const { parsedURL, options } = getNodeRequestOptions(request2);
     if (!supportedSchemas.has(parsedURL.protocol)) {
@@ -27559,7 +27559,7 @@ async function fetch2(url, options_) {
     if (parsedURL.protocol === "data:") {
       const data = dist_default(request2.url);
       const response2 = new Response2(data, { headers: { "Content-Type": data.typeFull } });
-      resolve3(response2);
+      resolve4(response2);
       return;
     }
     const send = (parsedURL.protocol === "https:" ? import_node_https.default : import_node_http2.default).request;
@@ -27681,7 +27681,7 @@ async function fetch2(url, options_) {
             if (responseReferrerPolicy) {
               requestOptions.referrerPolicy = responseReferrerPolicy;
             }
-            resolve3(fetch2(new Request2(locationURL, requestOptions)));
+            resolve4(fetch2(new Request2(locationURL, requestOptions)));
             finalize();
             return;
           }
@@ -27714,7 +27714,7 @@ async function fetch2(url, options_) {
       const codings = headers.get("Content-Encoding");
       if (!request2.compress || request2.method === "HEAD" || codings === null || response_.statusCode === 204 || response_.statusCode === 304) {
         response = new Response2(body, responseOptions);
-        resolve3(response);
+        resolve4(response);
         return;
       }
       const zlibOptions = {
@@ -27728,7 +27728,7 @@ async function fetch2(url, options_) {
           }
         });
         response = new Response2(body, responseOptions);
-        resolve3(response);
+        resolve4(response);
         return;
       }
       if (codings === "deflate" || codings === "x-deflate") {
@@ -27752,12 +27752,12 @@ async function fetch2(url, options_) {
             });
           }
           response = new Response2(body, responseOptions);
-          resolve3(response);
+          resolve4(response);
         });
         raw.once("end", () => {
           if (!response) {
             response = new Response2(body, responseOptions);
-            resolve3(response);
+            resolve4(response);
           }
         });
         return;
@@ -27769,11 +27769,11 @@ async function fetch2(url, options_) {
           }
         });
         response = new Response2(body, responseOptions);
-        resolve3(response);
+        resolve4(response);
         return;
       }
       response = new Response2(body, responseOptions);
-      resolve3(response);
+      resolve4(response);
     });
     writeToStream(request_, request2).catch(reject);
   });
@@ -34244,7 +34244,7 @@ var require_jwtaccess = __commonJS({
         }
       }
       fromStreamAsync(inputStream) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           if (!inputStream) {
             reject(new Error("Must pass in a stream containing the service account auth settings."));
           }
@@ -34253,7 +34253,7 @@ var require_jwtaccess = __commonJS({
             try {
               const data = JSON.parse(s2);
               this.fromJSON(data);
-              resolve3();
+              resolve4();
             } catch (err) {
               reject(err);
             }
@@ -34492,7 +34492,7 @@ var require_jwtclient = __commonJS({
         }
       }
       fromStreamAsync(inputStream) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           if (!inputStream) {
             throw new Error("Must pass in a stream containing the service account auth settings.");
           }
@@ -34501,7 +34501,7 @@ var require_jwtclient = __commonJS({
             try {
               const data = JSON.parse(s2);
               this.fromJSON(data);
-              resolve3();
+              resolve4();
             } catch (e2) {
               reject(e2);
             }
@@ -34634,7 +34634,7 @@ var require_refreshclient = __commonJS({
         }
       }
       async fromStreamAsync(inputStream) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           if (!inputStream) {
             return reject(new Error("Must pass in a stream containing the user refresh token."));
           }
@@ -34643,7 +34643,7 @@ var require_refreshclient = __commonJS({
             try {
               const data = JSON.parse(s2);
               this.fromJSON(data);
-              return resolve3();
+              return resolve4();
             } catch (err) {
               return reject(err);
             }
@@ -36476,7 +36476,7 @@ var require_pluggable_auth_handler = __commonJS({
        * @return A promise that resolves with the executable response.
        */
       retrieveResponseFromExecutable(envMap) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           const child = childProcess.spawn(this.commandComponents[0], this.commandComponents.slice(1), {
             env: { ...process.env, ...Object.fromEntries(envMap) }
           });
@@ -36498,7 +36498,7 @@ var require_pluggable_auth_handler = __commonJS({
               try {
                 const responseJson = JSON.parse(output);
                 const response = new executable_response_1.ExecutableResponse(responseJson);
-                return resolve3(response);
+                return resolve4(response);
               } catch (error2) {
                 if (error2 instanceof executable_response_1.ExecutableResponseError) {
                   return reject(error2);
@@ -37690,7 +37690,7 @@ var require_googleauth = __commonJS({
         }
       }
       fromStreamAsync(inputStream, options) {
-        return new Promise((resolve3, reject) => {
+        return new Promise((resolve4, reject) => {
           if (!inputStream) {
             throw new Error("Must pass in a stream containing the Google auth settings.");
           }
@@ -37700,7 +37700,7 @@ var require_googleauth = __commonJS({
               try {
                 const data = JSON.parse(chunks.join(""));
                 const r2 = this._cacheClientFromJSON(data, options);
-                return resolve3(r2);
+                return resolve4(r2);
               } catch (err) {
                 if (!this.keyFilename)
                   throw err;
@@ -37710,7 +37710,7 @@ var require_googleauth = __commonJS({
                 });
                 this.cachedCredential = client;
                 this.setGapicJWTValues(client);
-                return resolve3(client);
+                return resolve4(client);
               }
             } catch (err) {
               return reject(err);
@@ -37746,17 +37746,17 @@ var require_googleauth = __commonJS({
        * Run the Google Cloud SDK command that prints the default project ID
        */
       async getDefaultServiceProjectId() {
-        return new Promise((resolve3) => {
+        return new Promise((resolve4) => {
           (0, child_process_1.exec)("gcloud config config-helper --format json", (err, stdout) => {
             if (!err && stdout) {
               try {
                 const projectId = JSON.parse(stdout).configuration.properties.core.project;
-                resolve3(projectId);
+                resolve4(projectId);
                 return;
               } catch (e2) {
               }
             }
-            resolve3(null);
+            resolve4(null);
           });
         });
       }
@@ -40732,7 +40732,7 @@ var require_websocket2 = __commonJS({
     var net = require("net");
     var querystring = require("querystring");
     var tls = require("tls");
-    var { randomBytes, createHash: createHash2 } = require("crypto");
+    var { randomBytes, createHash: createHash3 } = require("crypto");
     var { Duplex, Readable: Readable2 } = require("stream");
     var { URL: URL2 } = require("url");
     var PerMessageDeflate2 = require_permessage_deflate2();
@@ -41429,7 +41429,7 @@ var require_websocket2 = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest = createHash2("sha1").update(key + GUID).digest("base64");
+        const digest = createHash3("sha1").update(key + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -41814,7 +41814,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = require("events");
     var http3 = require("http");
     var { Duplex } = require("stream");
-    var { createHash: createHash2 } = require("crypto");
+    var { createHash: createHash3 } = require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate2();
     var subprotocol2 = require_subprotocol();
@@ -42124,7 +42124,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING) return abortHandshake(socket, 503);
-        const digest = createHash2("sha1").update(key + GUID).digest("base64");
+        const digest = createHash3("sha1").update(key + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -45162,7 +45162,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve3.call(this, root, ref);
+      let _sch = resolve4.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a7 = root.localRefs) === null || _a7 === void 0 ? void 0 : _a7[ref];
         const { schemaId } = this.opts;
@@ -45189,7 +45189,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve3(root, ref) {
+    function resolve4(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -46053,7 +46053,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve3(baseURI, relativeURI, options) {
+    function resolve4(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -46444,7 +46444,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve3,
+      resolve: resolve4,
       resolveComponent,
       equal,
       serialize: serialize2,
@@ -49575,16 +49575,16 @@ var sleep4;
 var init_sleep = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/sleep.mjs"() {
     "use strict";
-    sleep4 = (ms, signal) => new Promise((resolve3) => {
+    sleep4 = (ms, signal) => new Promise((resolve4) => {
       if (signal?.aborted)
-        return resolve3();
+        return resolve4();
       const onAbort = () => {
         clearTimeout(timer);
-        resolve3();
+        resolve4();
       };
       const timer = setTimeout(() => {
         signal?.removeEventListener("abort", onAbort);
-        resolve3();
+        resolve4();
       }, ms);
       signal?.addEventListener("abort", onAbort, { once: true });
     });
@@ -53579,8 +53579,8 @@ var init_api_promise = __esm({
     APIPromise5 = /* @__PURE__ */ (() => {
       class APIPromise6 extends Promise {
         constructor(client, responsePromise, parseResponse2 = defaultParseResponse2) {
-          super((resolve3) => {
-            resolve3(null);
+          super((resolve4) => {
+            resolve4(null);
           });
           this.responsePromise = responsePromise;
           this.parseResponse = parseResponse2;
@@ -56562,13 +56562,13 @@ var init_uuid = __esm({
 
 // node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
 function promiseWithResolvers() {
-  let resolve3;
+  let resolve4;
   let reject;
   const promise = new Promise((res, rej) => {
-    resolve3 = res;
+    resolve4 = res;
     reject = rej;
   });
-  return { promise, resolve: resolve3, reject };
+  return { promise, resolve: resolve4, reject };
 }
 var init_promise = __esm({
   "node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs"() {
@@ -56610,8 +56610,8 @@ async function settledOrAborted(p, signal) {
     await p;
     return;
   }
-  const { promise: aborted, resolve: resolve3 } = promiseWithResolvers();
-  const onAbort = () => resolve3();
+  const { promise: aborted, resolve: resolve4 } = promiseWithResolvers();
+  const onAbort = () => resolve4();
   if (signal.aborted)
     onAbort();
   signal.addEventListener("abort", onAbort, { once: true });
@@ -57024,16 +57024,16 @@ var init_async_queue = __esm({
           if (__classPrivateFieldGet2(this, _AsyncQueue_closed, "f") || signal?.aborted) {
             return Promise.resolve({ done: true, value: void 0 });
           }
-          return new Promise((resolve3) => {
+          return new Promise((resolve4) => {
             const waiter = (r2) => {
               signal?.removeEventListener("abort", onAbort);
-              resolve3(r2);
+              resolve4(r2);
             };
             const onAbort = () => {
               const idx = __classPrivateFieldGet2(this, _AsyncQueue_waiters, "f").indexOf(waiter);
               if (idx >= 0)
                 __classPrivateFieldGet2(this, _AsyncQueue_waiters, "f").splice(idx, 1);
-              resolve3({ done: true, value: void 0 });
+              resolve4({ done: true, value: void 0 });
             };
             __classPrivateFieldGet2(this, _AsyncQueue_waiters, "f").push(waiter);
             signal?.addEventListener("abort", onAbort, { once: true });
@@ -58422,18 +58422,18 @@ async function findExecutable(name, notInside = [], searchPath = readEnv3("PATH"
   return null;
 }
 async function searchPathOutside(notInside, helpers) {
-  const resolve3 = (p) => fs5.promises.realpath(p).catch(() => void 0);
+  const resolve4 = (p) => fs5.promises.realpath(p).catch(() => void 0);
   const isInside2 = async (real, contains = isWithinFolded) => await containingRoot(notInside, real, contains) !== void 0;
   let outside = null;
   nextEntry: for (const dir of absolutePathEntries(readEnv3("PATH") ?? "")) {
-    const real = await resolve3(dir);
+    const real = await resolve4(dir);
     if (await isInside2(real ?? await canonicalize(dir).catch(() => dir), isWithin))
       continue;
     outside ?? (outside = []);
     if (real === void 0 || real.includes(path4.delimiter) || await isInside2(real))
       continue;
     for (const name of helpers) {
-      const helper = await resolve3(path4.join(real, name));
+      const helper = await resolve4(path4.join(real, name));
       if (helper !== void 0 && await isInside2(helper))
         continue nextEntry;
     }
@@ -58641,7 +58641,7 @@ async function runArchiveTool(cmd, args, notInside) {
   const env2 = scrubbedShellEnv();
   if (searchPath !== null)
     env2["PATH"] = searchPath;
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     const proc = child_process.spawn(file, args, {
       // A link called `tar` may lead to a program that goes by the name it was started under.
       argv0: cmd,
@@ -58669,7 +58669,7 @@ async function runArchiveTool(cmd, args, notInside) {
       } else if (code !== 0) {
         reject(new AnthropicError(`\`${cmd}\` failed (${signal ?? `exit ${code}`}): ${output.stderr.trim()}`));
       } else {
-        resolve3(output.stdout);
+        resolve4(output.stdout);
       }
     });
   });
@@ -60636,7 +60636,7 @@ function betaGrepTool(ctx) {
   });
 }
 function runRipgrep(rg, pattern, searchPath, signal) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     const proc = cp.spawn(rg, ["--no-config", "-n", "--no-heading", "-e", pattern, "--", searchPath], {
       // A link called `rg` may lead to a program that goes by the name it was started under.
       argv0: "rg",
@@ -60668,12 +60668,12 @@ function runRipgrep(rg, pattern, searchPath, signal) {
       if (signal?.aborted)
         return reject(new ToolError("grep: aborted"));
       if (truncated)
-        return resolve3(out + `
+        return resolve4(out + `
 [output truncated at ${GREP_OUTPUT_LIMIT} bytes]`);
       if (code === 0)
-        return resolve3(out);
+        return resolve4(out);
       if (code === 1)
-        return resolve3("no matches");
+        return resolve4("no matches");
       reject(new ToolError(`grep: rg failed: ${errOut || `exit ${code}`}`));
     });
   });
@@ -61013,7 +61013,7 @@ var init_node2 = __esm({
           await sleep4(timeoutMs, wake.signal);
           for (const cleanup of unlink2)
             cleanup();
-          await new Promise((resolve3) => setImmediate(resolve3));
+          await new Promise((resolve4) => setImmediate(resolve4));
           const interrupted = !running.done.signal.aborted;
           const aborted = interrupted && wake.signal.aborted;
           if (interrupted) {
@@ -63718,12 +63718,12 @@ var init_BetaMessageStream = __esm({
             }
             return this._emit("error", new AnthropicError(String(error2)));
           });
-          __classPrivateFieldSet2(this, _BetaMessageStream_connectedPromise, new Promise((resolve3, reject) => {
-            __classPrivateFieldSet2(this, _BetaMessageStream_resolveConnectedPromise, resolve3, "f");
+          __classPrivateFieldSet2(this, _BetaMessageStream_connectedPromise, new Promise((resolve4, reject) => {
+            __classPrivateFieldSet2(this, _BetaMessageStream_resolveConnectedPromise, resolve4, "f");
             __classPrivateFieldSet2(this, _BetaMessageStream_rejectConnectedPromise, reject, "f");
           }), "f");
-          __classPrivateFieldSet2(this, _BetaMessageStream_endPromise, new Promise((resolve3, reject) => {
-            __classPrivateFieldSet2(this, _BetaMessageStream_resolveEndPromise, resolve3, "f");
+          __classPrivateFieldSet2(this, _BetaMessageStream_endPromise, new Promise((resolve4, reject) => {
+            __classPrivateFieldSet2(this, _BetaMessageStream_resolveEndPromise, resolve4, "f");
             __classPrivateFieldSet2(this, _BetaMessageStream_rejectEndPromise, reject, "f");
           }), "f");
           __classPrivateFieldGet2(this, _BetaMessageStream_connectedPromise, "f").catch(() => {
@@ -63936,11 +63936,11 @@ var init_BetaMessageStream = __esm({
          *   const message = await stream.emitted('message') // rejects if the stream errors
          */
         emitted(event) {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject) => {
             __classPrivateFieldSet2(this, _BetaMessageStream_catchingPromiseCreated, true, "f");
             if (event !== "error")
               this.once("error", reject);
-            this.once(event, resolve3);
+            this.once(event, resolve4);
           });
         }
         async done() {
@@ -64328,7 +64328,7 @@ var init_BetaMessageStream = __esm({
                 if (done) {
                   return { value: void 0, done: true };
                 }
-                return new Promise((resolve3, reject) => readQueue.push({ resolve: resolve3, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
+                return new Promise((resolve4, reject) => readQueue.push({ resolve: resolve4, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
               }
               const chunk = pushQueue.shift();
               return { value: chunk, done: false };
@@ -76973,12 +76973,12 @@ var init_MessageStream = __esm({
             }
             return this._emit("error", new AnthropicError(String(error2)));
           });
-          __classPrivateFieldSet2(this, _MessageStream_connectedPromise, new Promise((resolve3, reject) => {
-            __classPrivateFieldSet2(this, _MessageStream_resolveConnectedPromise, resolve3, "f");
+          __classPrivateFieldSet2(this, _MessageStream_connectedPromise, new Promise((resolve4, reject) => {
+            __classPrivateFieldSet2(this, _MessageStream_resolveConnectedPromise, resolve4, "f");
             __classPrivateFieldSet2(this, _MessageStream_rejectConnectedPromise, reject, "f");
           }), "f");
-          __classPrivateFieldSet2(this, _MessageStream_endPromise, new Promise((resolve3, reject) => {
-            __classPrivateFieldSet2(this, _MessageStream_resolveEndPromise, resolve3, "f");
+          __classPrivateFieldSet2(this, _MessageStream_endPromise, new Promise((resolve4, reject) => {
+            __classPrivateFieldSet2(this, _MessageStream_resolveEndPromise, resolve4, "f");
             __classPrivateFieldSet2(this, _MessageStream_rejectEndPromise, reject, "f");
           }), "f");
           __classPrivateFieldGet2(this, _MessageStream_connectedPromise, "f").catch(() => {
@@ -77170,11 +77170,11 @@ var init_MessageStream = __esm({
          *   const message = await stream.emitted('message') // rejects if the stream errors
          */
         emitted(event) {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject) => {
             __classPrivateFieldSet2(this, _MessageStream_catchingPromiseCreated, true, "f");
             if (event !== "error")
               this.once("error", reject);
-            this.once(event, resolve3);
+            this.once(event, resolve4);
           });
         }
         async done() {
@@ -77509,7 +77509,7 @@ var init_MessageStream = __esm({
                 if (done) {
                   return { value: void 0, done: true };
                 }
-                return new Promise((resolve3, reject) => readQueue.push({ resolve: resolve3, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
+                return new Promise((resolve4, reject) => readQueue.push({ resolve: resolve4, reject })).then((chunk2) => chunk2 ? { value: chunk2, done: false } : { value: void 0, done: true });
               }
               const chunk = pushQueue.shift();
               return { value: chunk, done: false };
@@ -83774,7 +83774,7 @@ var init_client = __esm({
           });
           const retries = retriesRemaining;
           let resend;
-          const resent = new Promise((resolve3) => resend = resolve3).then(() => {
+          const resent = new Promise((resolve4) => resend = resolve4).then(() => {
             loggerFor2(this).info(`[${requestLogID}] connection failed while reading the response - retrying, ${retries} attempts remaining`);
             const request2 = () => this.retryRequest(options, retries, retryOfRequestLogID ?? requestLogID, span);
             return span ? this.insideCallSpan(span, options, request2) : request2();
@@ -84347,11 +84347,11 @@ var require_lib = __commonJS({
     })();
     var __awaiter3 = exports2 && exports2.__awaiter || function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve3) {
-          resolve3(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve3, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -84367,7 +84367,7 @@ var require_lib = __commonJS({
           }
         }
         function step(result) {
-          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -84454,26 +84454,26 @@ var require_lib = __commonJS({
       }
       readBody() {
         return __awaiter3(this, void 0, void 0, function* () {
-          return new Promise((resolve3) => __awaiter3(this, void 0, void 0, function* () {
+          return new Promise((resolve4) => __awaiter3(this, void 0, void 0, function* () {
             let output = Buffer.alloc(0);
             this.message.on("data", (chunk) => {
               output = Buffer.concat([output, chunk]);
             });
             this.message.on("end", () => {
-              resolve3(output.toString());
+              resolve4(output.toString());
             });
           }));
         });
       }
       readBodyBuffer() {
         return __awaiter3(this, void 0, void 0, function* () {
-          return new Promise((resolve3) => __awaiter3(this, void 0, void 0, function* () {
+          return new Promise((resolve4) => __awaiter3(this, void 0, void 0, function* () {
             const chunks = [];
             this.message.on("data", (chunk) => {
               chunks.push(chunk);
             });
             this.message.on("end", () => {
-              resolve3(Buffer.concat(chunks));
+              resolve4(Buffer.concat(chunks));
             });
           }));
         });
@@ -84681,14 +84681,14 @@ var require_lib = __commonJS({
        */
       requestRaw(info, data) {
         return __awaiter3(this, void 0, void 0, function* () {
-          return new Promise((resolve3, reject) => {
+          return new Promise((resolve4, reject) => {
             function callbackForResult(err, res) {
               if (err) {
                 reject(err);
               } else if (!res) {
                 reject(new Error("Unknown error"));
               } else {
-                resolve3(res);
+                resolve4(res);
               }
             }
             this.requestRawWithCallback(info, data, callbackForResult);
@@ -84932,12 +84932,12 @@ var require_lib = __commonJS({
         return __awaiter3(this, void 0, void 0, function* () {
           retryNumber = Math.min(ExponentialBackoffCeiling, retryNumber);
           const ms = ExponentialBackoffTimeSlice * Math.pow(2, retryNumber);
-          return new Promise((resolve3) => setTimeout(() => resolve3(), ms));
+          return new Promise((resolve4) => setTimeout(() => resolve4(), ms));
         });
       }
       _processResponse(res, options) {
         return __awaiter3(this, void 0, void 0, function* () {
-          return new Promise((resolve3, reject) => __awaiter3(this, void 0, void 0, function* () {
+          return new Promise((resolve4, reject) => __awaiter3(this, void 0, void 0, function* () {
             const statusCode = res.message.statusCode || 0;
             const response = {
               statusCode,
@@ -84945,7 +84945,7 @@ var require_lib = __commonJS({
               headers: {}
             };
             if (statusCode === HttpCodes2.NotFound) {
-              resolve3(response);
+              resolve4(response);
             }
             function dateTimeDeserializer(key, value) {
               if (typeof value === "string") {
@@ -84984,7 +84984,7 @@ var require_lib = __commonJS({
               err.result = response.result;
               reject(err);
             } else {
-              resolve3(response);
+              resolve4(response);
             }
           }));
         });
@@ -85043,11 +85043,11 @@ var init_utils4 = __esm({
     import_undici2 = __toESM(require_undici(), 1);
     __awaiter2 = function(thisArg, _arguments, P, generator) {
       function adopt(value) {
-        return value instanceof P ? value : new P(function(resolve3) {
-          resolve3(value);
+        return value instanceof P ? value : new P(function(resolve4) {
+          resolve4(value);
         });
       }
-      return new (P || (P = Promise))(function(resolve3, reject) {
+      return new (P || (P = Promise))(function(resolve4, reject) {
         function fulfilled(value) {
           try {
             step(generator.next(value));
@@ -85063,7 +85063,7 @@ var init_utils4 = __esm({
           }
         }
         function step(result) {
-          result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+          result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
         }
         step((generator = generator.apply(thisArg, _arguments || [])).next());
       });
@@ -89435,11 +89435,11 @@ var import_os = require("os");
 var import_fs = require("fs");
 var __awaiter = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -89455,7 +89455,7 @@ var __awaiter = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -89877,6 +89877,34 @@ function parsePriorFindings(body, fallback) {
     });
   }
   return out;
+}
+
+// packages/review-contract/src/verdict.ts
+var VERDICT_SCHEMA_VERSION = 1;
+function buildVerdict(input) {
+  const entries = (list, status) => list.map((p) => ({
+    file: p.finding.file,
+    line: p.finding.startLine,
+    severity: p.judgeSeverity,
+    category: p.finding.category,
+    blocking: p.blocking,
+    status,
+    summary: p.finding.title,
+    evidence: p.finding.evidence
+  }));
+  const findings = [
+    ...entries(input.kept, "kept"),
+    ...entries(input.repeated, "repeated"),
+    ...entries(input.uncertain, "uncertain")
+  ];
+  const blocking = findings.filter((f3) => f3.blocking).length;
+  return {
+    schemaVersion: VERDICT_SCHEMA_VERSION,
+    verdict: blocking > 0 ? "block" : findings.length > 0 || input.incomplete ? "warn" : "pass",
+    findings,
+    counts: { kept: input.kept.length, uncertain: input.uncertain.length, dropped: input.dropped, blocking },
+    provenance: input.provenance
+  };
 }
 
 // packages/review-contract/src/diff.ts
@@ -90647,6 +90675,7 @@ function renderDocument(document2) {
 
 // packages/run-reviews/src/main.ts
 var import_child_process = require("child_process");
+var import_crypto = require("crypto");
 var fs10 = __toESM(require("fs"));
 var path8 = __toESM(require("path"));
 
@@ -90668,7 +90697,7 @@ var APIPromise = class APIPromise2 extends Promise {
   #parseResponse;
   #parsed;
   constructor(responsePromise, parseResponse2) {
-    super((resolve3) => resolve3(void 0));
+    super((resolve4) => resolve4(void 0));
     this.#responsePromise = responsePromise;
     this.#parseResponse = parseResponse2;
   }
@@ -90745,7 +90774,7 @@ var retryDelayMs = (attempt, headers, policy = DEFAULT_RETRY_POLICY, random = Ma
   const exponential = Math.min(policy.backoffInitialMs * 2 ** attempt, policy.backoffMaxMs);
   return Math.round(exponential * (1 - random() * policy.backoffJitter));
 };
-var sleep = (ms, signal) => new Promise((resolve3, reject) => {
+var sleep = (ms, signal) => new Promise((resolve4, reject) => {
   if (signal?.aborted) return reject(signal.reason);
   const onAbort = () => {
     clearTimeout(timer);
@@ -90753,7 +90782,7 @@ var sleep = (ms, signal) => new Promise((resolve3, reject) => {
   };
   const timer = setTimeout(() => {
     signal?.removeEventListener("abort", onAbort);
-    resolve3();
+    resolve4();
   }, ms);
   signal?.addEventListener("abort", onAbort, { once: true });
 });
@@ -91085,8 +91114,8 @@ var resolveCompression = (compression) => {
 };
 var zstd = async (body) => {
   const data = new Uint8Array(await body.arrayBuffer());
-  const compressed = await new Promise((resolve3, reject) => {
-    zlib()?.zstdCompress?.(data, (err, result) => err ? reject(err) : resolve3(result));
+  const compressed = await new Promise((resolve4, reject) => {
+    zlib()?.zstdCompress?.(data, (err, result) => err ? reject(err) : resolve4(result));
   });
   return new Uint8Array(compressed);
 };
@@ -91308,13 +91337,13 @@ var bufferResponse = async (response, signal) => {
 };
 var untilAborted = (start, signal) => {
   if (signal === void 0) return start();
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     if (signal.aborted) return reject(signal.reason);
     const onAbort = () => reject(signal.reason);
     signal.addEventListener("abort", onAbort, { once: true });
     start().then((value) => {
       signal.removeEventListener("abort", onAbort);
-      resolve3(value);
+      resolve4(value);
     }, (err) => {
       signal.removeEventListener("abort", onAbort);
       reject(err);
@@ -91840,14 +91869,14 @@ function __asyncValues(o) {
   }, i2);
   function verb(n) {
     i2[n] = o[n] && function(v) {
-      return new Promise(function(resolve3, reject) {
-        v = o[n](v), settle(resolve3, reject, v.done, v.value);
+      return new Promise(function(resolve4, reject) {
+        v = o[n](v), settle(resolve4, reject, v.done, v.value);
       });
     };
   }
-  function settle(resolve3, reject, d, v) {
+  function settle(resolve4, reject, d, v) {
     Promise.resolve(v).then(function(v2) {
-      resolve3({ value: v2, done: d });
+      resolve4({ value: v2, done: d });
     }, reject);
   }
 }
@@ -91951,8 +91980,8 @@ var AsyncQueue = class {
     if (this.ended) {
       return Promise.resolve({ done: true, value: void 0 });
     }
-    return new Promise((resolve3, reject) => {
-      this.readers.push({ resolve: resolve3, reject });
+    return new Promise((resolve4, reject) => {
+      this.readers.push({ resolve: resolve4, reject });
     });
   }
 };
@@ -92345,7 +92374,7 @@ async function connectWebSocketInteraction$1(parentClient, webSocketFactory, id,
     });
   }
   const connection = new InteractionWebSocketConnection$1(id);
-  await new Promise((resolve3, reject) => {
+  await new Promise((resolve4, reject) => {
     let opened = false;
     let settled = false;
     let openTimer;
@@ -92372,7 +92401,7 @@ async function connectWebSocketInteraction$1(parentClient, webSocketFactory, id,
         opened = true;
         settled = true;
         clearOpenTimer();
-        resolve3();
+        resolve4();
       },
       onerror: (event) => {
         if (!opened) {
@@ -92436,10 +92465,10 @@ async function waitForDataChannelFlush(channel) {
     return;
   const deadline = Date.now() + 500;
   while (Number(channel.bufferedAmount) > 0 && isChannelOpen(channel) && Date.now() < deadline) {
-    await new Promise((resolve3) => setTimeout(resolve3, 10));
+    await new Promise((resolve4) => setTimeout(resolve4, 10));
   }
   if (isChannelOpen(channel)) {
-    await new Promise((resolve3) => setTimeout(resolve3, 50));
+    await new Promise((resolve4) => setTimeout(resolve4, 50));
   }
 }
 var InteractionWebRTCConnection$1 = class InteractionWebRTCConnection extends InteractionBaseConnection {
@@ -92729,8 +92758,8 @@ var InteractionWebRTCTransport = class {
     let channelSettled = false;
     let resolveChannelOpen;
     let rejectChannelOpen;
-    const channelOpenPromise = new Promise((resolve3, reject) => {
-      resolveChannelOpen = resolve3;
+    const channelOpenPromise = new Promise((resolve4, reject) => {
+      resolveChannelOpen = resolve4;
       rejectChannelOpen = reject;
     });
     void channelOpenPromise.catch(() => {
@@ -93044,7 +93073,7 @@ var InteractionWebRTCTransport = class {
       }
       if (!channelOpened) {
         const remainingForChannel = Math.max(1, deadline - Date.now());
-        await new Promise((resolve3, reject) => {
+        await new Promise((resolve4, reject) => {
           const timer = setTimeout(() => {
             if (!channelSettled) {
               channelSettled = true;
@@ -93056,7 +93085,7 @@ var InteractionWebRTCTransport = class {
           }, remainingForChannel);
           channelOpenPromise.then(() => {
             clearTimeout(timer);
-            resolve3();
+            resolve4();
           }, (err) => {
             clearTimeout(timer);
             reject(err);
@@ -101238,7 +101267,7 @@ function retryIntervalFromResponse(res) {
   return 0;
 }
 async function delay(delay2) {
-  return new Promise((resolve3) => setTimeout(resolve3, delay2));
+  return new Promise((resolve4) => setTimeout(resolve4, delay2));
 }
 function encodePath(pathPattern, params) {
   try {
@@ -113006,8 +113035,8 @@ var LiveMusic = class {
     const url = `${websocketBaseUrl}/ws/google.ai.generativelanguage.${apiVersion}.GenerativeService.BidiGenerateMusic?key=${apiKey}`;
     let onopenResolve = () => {
     };
-    const onopenPromise = new Promise((resolve3) => {
-      onopenResolve = resolve3;
+    const onopenPromise = new Promise((resolve4) => {
+      onopenResolve = resolve4;
     });
     const callbacks = params.callbacks;
     const onopenAwaitedCallback = function() {
@@ -113249,8 +113278,8 @@ var Live = class {
     };
     let onopenReject = () => {
     };
-    const onopenPromise = new Promise((resolve3, reject) => {
-      onopenResolve = resolve3;
+    const onopenPromise = new Promise((resolve4, reject) => {
+      onopenResolve = resolve4;
       onopenReject = reject;
     });
     void onopenPromise.catch(() => {
@@ -113268,8 +113297,8 @@ var Live = class {
     };
     let setupCompleteReject = () => {
     };
-    const setupCompletePromise = new Promise((resolve3, reject) => {
-      setupCompleteResolve = resolve3;
+    const setupCompletePromise = new Promise((resolve4, reject) => {
+      setupCompleteResolve = resolve4;
       setupCompleteReject = reject;
     });
     void setupCompletePromise.catch(() => {
@@ -119651,7 +119680,7 @@ var safeJSON = (text) => {
 };
 
 // node_modules/openai/internal/utils/sleep.mjs
-var sleep3 = (ms, ...signals) => new Promise((resolve3, reject) => {
+var sleep3 = (ms, ...signals) => new Promise((resolve4, reject) => {
   const activeSignals = [...new Set(signals.filter((signal) => signal != null))];
   let timeout;
   let settled = false;
@@ -119683,7 +119712,7 @@ var sleep3 = (ms, ...signals) => new Promise((resolve3, reject) => {
     return;
   }
   timeout = setTimeout(() => {
-    settle(resolve3);
+    settle(resolve4);
   }, ms);
   for (const signal of activeSignals) {
     if (settled) {
@@ -120481,8 +120510,8 @@ function createAbortableSSESource(body, signal) {
   let interrupt;
   const waitForAbort = () => (
     // oxlint-disable-next-line promise/avoid-new -- AbortSignal callbacks need a portable Promise bridge.
-    new Promise((resolve3) => {
-      interrupt = resolve3;
+    new Promise((resolve4) => {
+      interrupt = resolve4;
     })
   );
   const cancel = () => {
@@ -121419,8 +121448,8 @@ function resolveDataResidency(options) {
 var _APIPromise_client;
 var APIPromise4 = class _APIPromise extends Promise {
   constructor(client, responsePromise, parseResponse2 = defaultParseResponse) {
-    super((resolve3) => {
-      resolve3(null);
+    super((resolve4) => {
+      resolve4(null);
     });
     this.responsePromise = responsePromise;
     this.parseResponse = parseResponse2;
@@ -124478,12 +124507,12 @@ var EventStream = class {
     _EventStream_aborted.set(this, false);
     _EventStream_catchingPromiseCreated.set(this, false);
     _EventStream_terminalFailure.set(this, void 0);
-    __classPrivateFieldSet(this, _EventStream_connectedPromise, new Promise((resolve3, reject) => {
-      __classPrivateFieldSet(this, _EventStream_resolveConnectedPromise, resolve3, "f");
+    __classPrivateFieldSet(this, _EventStream_connectedPromise, new Promise((resolve4, reject) => {
+      __classPrivateFieldSet(this, _EventStream_resolveConnectedPromise, resolve4, "f");
       __classPrivateFieldSet(this, _EventStream_rejectConnectedPromise, reject, "f");
     }), "f");
-    __classPrivateFieldSet(this, _EventStream_endPromise, new Promise((resolve3, reject) => {
-      __classPrivateFieldSet(this, _EventStream_resolveEndPromise, resolve3, "f");
+    __classPrivateFieldSet(this, _EventStream_endPromise, new Promise((resolve4, reject) => {
+      __classPrivateFieldSet(this, _EventStream_resolveEndPromise, resolve4, "f");
       __classPrivateFieldSet(this, _EventStream_rejectEndPromise, reject, "f");
     }), "f");
     __classPrivateFieldGet(this, _EventStream_connectedPromise, "f").catch(() => void 0);
@@ -124621,7 +124650,7 @@ var EventStream = class {
    *   const message = await stream.emitted('message') // rejects if the stream errors
    */
   emitted(event) {
-    return new Promise((resolve3, reject) => {
+    return new Promise((resolve4, reject) => {
       __classPrivateFieldSet(this, _EventStream_catchingPromiseCreated, true, "f");
       const onError = (error2) => {
         this.off(event, onEvent);
@@ -124631,7 +124660,7 @@ var EventStream = class {
         if (event !== "error") {
           this.off("error", onError);
         }
-        resolve3(values.length > 1 ? values : values[0]);
+        resolve4(values.length > 1 ? values : values[0]);
       };
       if (event !== "error") {
         __classPrivateFieldGet(this, _EventStream_instances, "m", _EventStream_onceForEmitted).call(this, "error", onError);
@@ -124847,8 +124876,8 @@ var EventStream = class {
         if (ended) {
           return Promise.resolve(doneResult());
         }
-        return new Promise((resolve3, reject) => {
-          readQueue.enqueue({ resolve: resolve3, reject });
+        return new Promise((resolve4, reject) => {
+          readQueue.enqueue({ resolve: resolve4, reject });
         });
       },
       return: () => {
@@ -134584,8 +134613,8 @@ _AgentToolDispatcher_handlers = /* @__PURE__ */ new WeakMap(), _AgentToolDispatc
     try {
       await __classPrivateFieldGet(this, _AgentToolDispatcher_instances, "m", _AgentToolDispatcher_wait).call(this, () => (
         // oxlint-disable-next-line promise/avoid-new -- Own the registration timer so cancellation clears it promptly.
-        new Promise((resolve3) => {
-          timer = setTimeout(resolve3, delay2);
+        new Promise((resolve4) => {
+          timer = setTimeout(resolve4, delay2);
         })
       ));
     } finally {
@@ -136383,7 +136412,7 @@ var Steps = class extends APIResource {
 
 // node_modules/openai/lib/polling.mjs
 function sleepUntilAborted(milliseconds, signal) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     let timer;
     let registered2;
     let settled = false;
@@ -136432,7 +136461,7 @@ function sleepUntilAborted(milliseconds, signal) {
       }
       settled = true;
       cleanup();
-      resolve3();
+      resolve4();
     }, milliseconds);
     registered2 = abort;
     try {
@@ -145735,6 +145764,7 @@ function failure(reason, triage = "", usage = EMPTY_USAGE) {
     repeated: [],
     counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
     usage,
+    incomplete: true,
     failureReason: reason
   };
 }
@@ -145767,6 +145797,7 @@ async function runReviewPipeline(input, deps) {
       repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
       usage: EMPTY_USAGE,
+      incomplete: input.diffTruncated,
       failureReason: ""
     };
   }
@@ -145817,6 +145848,7 @@ async function runReviewPipeline(input, deps) {
       repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
       usage: { llmInputTokens: proposed.usage.inputTokens, llmOutputTokens: proposed.usage.outputTokens, decisionInputTokens },
+      incomplete: true,
       failureReason: proposed.reason
     };
   }
@@ -145892,7 +145924,7 @@ ${document2}`);
   if (document2.length > MAX_CHARS) {
     return failure(`internal: rendered review exceeds ${MAX_CHARS} chars`, triage.line, usage);
   }
-  return { status: "ok", document: document2, triage: triage.line, kept, uncertain, repeated, counts, usage, failureReason: "" };
+  return { status: "ok", document: document2, triage: triage.line, kept, uncertain, repeated, counts, usage, incomplete: ctx.diffTruncated, failureReason: "" };
 }
 
 // packages/run-reviews/src/event-context.ts
@@ -146087,6 +146119,7 @@ async function runReviews(options) {
     usage: { llmInputTokens: 0, llmOutputTokens: 0, decisionInputTokens: 0 },
     diff: "",
     headSha: "",
+    verdict: null,
     failureReason: ""
   };
   try {
@@ -146142,8 +146175,29 @@ async function runReviews(options) {
     fs10.mkdirSync(path8.dirname(reviewOutputPath), { recursive: true });
     fs10.writeFileSync(reviewOutputPath, result.document, { encoding: "utf8", mode: 384 });
   }
+  const verdict = result.status === "failed" ? null : buildVerdict({
+    kept: result.kept,
+    uncertain: result.uncertain,
+    repeated: result.repeated,
+    dropped: result.counts.dropped,
+    incomplete: result.incomplete,
+    provenance: {
+      llmModel: options.llm.config.model,
+      decisionModel: options.decision.config.model,
+      promptHash: (0, import_crypto.createHash)("sha256").update(`${PROPOSER_SYSTEM_PROMPT}
+${taskPrompt}`).digest("hex"),
+      actionVersion: process.env.GITHUB_ACTION_REF ?? ""
+    }
+  });
+  if (verdict && options.verdictPath) {
+    const target = path8.resolve(workingDir, options.verdictPath);
+    fs10.mkdirSync(path8.dirname(target), { recursive: true });
+    fs10.writeFileSync(target, `${JSON.stringify(verdict, null, 2)}
+`, "utf8");
+  }
   return {
     status: result.status,
+    verdict,
     review: result.document,
     reviewOutputPath,
     triage: result.triage,
@@ -146208,11 +146262,13 @@ function buildOptionsFromCore() {
     },
     blockCategories: parseBlockCategories(getInput("block-categories")),
     maxOutputTokens: positiveInteger("llm-max-output-tokens"),
+    verdictPath: getInput("verdict-path") || void 0,
     githubToken: getInput("github-token") || process.env.GITHUB_TOKEN
   };
 }
 function writeOutputs(result) {
   setOutput("review", result.review);
+  setOutput("verdict", result.verdict ? JSON.stringify(result.verdict) : "");
   setOutput("triage", result.triage);
   setOutput("review-output-path", result.reviewOutputPath);
   setOutput("findings-kept", result.counts.kept);

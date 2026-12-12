@@ -100,6 +100,7 @@ function reviewResult(overrides = {}) {
     usage: EMPTY_USAGE,
     diff: 'diff --git a/a.ts b/a.ts\n',
     headSha: '',
+    verdict: null,
     failureReason: '',
     ...overrides,
   };

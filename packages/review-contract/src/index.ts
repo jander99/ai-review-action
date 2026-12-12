@@ -16,6 +16,7 @@ export const SCHEMA_VERSION = '1';
 export * from './policy';
 export * from './providers';
 export * from './findings';
+export * from './verdict';
 
 export const MAX_CHARS = 256_000;
 
