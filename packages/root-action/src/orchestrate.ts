@@ -222,8 +222,16 @@ async function publishError(reason: string, deps: RunDeps, ctx: PublishContext):
       owner: ctx.owner,
       repo: ctx.repo,
     });
-    core.setOutput('check-run-url', result.checkRunUrl);
+    reportCheckRun(result);
   }
+}
+
+/** Expose the check run URL; a publication problem is a warning, not a failure. */
+function reportCheckRun(result: PostCheckRunResult): void {
+  if (result.error) {
+    core.warning(`Check run was not published (does the token have checks: write?): ${result.error}`);
+  }
+  core.setOutput('check-run-url', result.checkRunUrl);
 }
 
 function writeReviewOutputs(result: RunReviewsResult): void {
@@ -244,7 +252,7 @@ function writeReviewOutputs(result: RunReviewsResult): void {
   core.setOutput('failure-reason', result.failureReason);
 }
 
-/** Publish a successful review: inline review on a PR, check run otherwise. */
+/** Publish a successful review: a check run, plus an inline review on a PR. */
 async function publishReview(
   result: RunReviewsResult,
   reviewEvent: ReviewEvent,
@@ -273,7 +281,6 @@ async function publishReview(
       { owner: ctx.owner, repo: ctx.repo, pullNumber: ctx.pullNumber },
     );
     core.setOutput('comment-url', review.reviewUrl);
-    return;
   }
   if (ctx.postCheckRun) {
     const check = await deps.postCheckRun({
@@ -284,11 +291,13 @@ async function publishReview(
       // instead of claiming success for a review that produced nothing.
       conclusion: result.status === 'no_findings_produced' ? 'neutral' : ctx.checkConclusion,
       detailsUrl: ctx.checkDetailsUrl,
-      headSha: process.env.GITHUB_SHA ?? '',
+      // On a PR, GITHUB_SHA is the throwaway merge commit; the check must
+      // sit on the head commit to show up on the pull request.
+      headSha: ctx.eventName === 'pull_request' ? result.headSha : process.env.GITHUB_SHA ?? '',
       owner: ctx.owner,
       repo: ctx.repo,
     });
-    core.setOutput('check-run-url', check.checkRunUrl);
+    reportCheckRun(check);
   }
 }
 

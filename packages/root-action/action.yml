@@ -3,7 +3,7 @@ description: >-
   AI-powered repository reviews. An LLM proposes findings from the diff and a
   decision-API judge scores each one, so only supported findings are kept.
   Requires `pull-requests: write` for pull_request events and `checks: write`
-  for non-PR events (push, workflow_dispatch).
+  for the check run published on every event.
 author: 'jander99'
 
 branding:
@@ -15,7 +15,7 @@ inputs:
     description: >-
       GITHUB_TOKEN or fine-grained PAT for posting results (falls back to
       github.token when omitted). Requires `pull-requests: write` for
-      pull_request events and `checks: write` for non-PR events.
+      pull_request events and `checks: write` for the check run.
     required: false
   prompts:
     description: 'Comma-separated prompt sources using file: or text: prefixes.'
@@ -93,8 +93,9 @@ inputs:
     default: 'true'
   post-check-run:
     description: >-
-      Post the review as a check run (non-PR events only). Set to false to
-      only expose outputs.
+      Publish the review as a check run (on pull_request events, in addition
+      to the PR review). Without `checks: write` the action warns and carries
+      on.
     required: false
     default: 'true'
   max-comment-chars:
@@ -104,18 +105,18 @@ inputs:
     required: false
     default: '65000'
   check-name:
-    description: 'Name of the check run created on non-PR events.'
+    description: 'Name of the check run. Do not reuse the workflow job name.'
     required: false
     default: 'ai-review'
   check-conclusion:
     description: >-
-      Conclusion of the check run created on non-PR events. One of:
+      Conclusion of the check run. One of:
       action_required, cancelled, failure, neutral, success, skipped,
       stale, timed_out.
     required: false
     default: 'neutral'
   check-details-url:
-    description: 'URL linked from the check run details on non-PR events.'
+    description: 'URL linked from the check run details.'
     required: false
     default: 'https://github.com'
 
@@ -132,8 +133,8 @@ outputs:
       post-comment is false, on non-PR events, or when publication failed.
   check-run-url:
     description: >-
-      URL of the created check run (non-PR events). Empty on pull_request
-      events or when post-check-run is false.
+      URL of the published check run. Empty when post-check-run is false or
+      publication failed.
   review-output-path:
     description: 'Runner-local path to the review document written by the action.'
   findings-kept:

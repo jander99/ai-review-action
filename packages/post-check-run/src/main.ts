@@ -31,6 +31,8 @@ export interface PostCheckRunOptions {
 
 export interface PostCheckRunResult {
   checkRunUrl: string;
+  /** Why the check run could not be published; publication never throws. */
+  error?: string;
 }
 
 export async function postCheckRun(
@@ -60,22 +62,43 @@ export async function postCheckRun(
 
   try {
     const octokit = octokitFactory(options.token);
-    const response = await octokit.rest.checks.create({
-      owner: options.owner,
-      repo: options.repo,
+    // Marks runs this action created, so a re-run never takes over another
+    // check of the same name (a workflow job, or another app).
+    const externalId = `ai-review-action:${name}`;
+    const repo = { owner: options.owner, repo: options.repo };
+    const fields = {
+      ...repo,
       name,
-      head_sha: options.headSha,
-      status: 'completed',
+      status: 'completed' as const,
       conclusion: conclusion as CheckConclusion,
       details_url: detailsUrl,
-      output: {
-        title: name,
-        summary,
-      },
-    });
-    const checkRunUrl = response.data.html_url ?? '';
-    return { checkRunUrl };
+      external_id: externalId,
+      output: { title: name, summary },
+    };
+    const existingId = await findCheckRun(octokit, { ...repo, ref: options.headSha, check_name: name }, externalId);
+    const response =
+      existingId === undefined
+        ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha })
+        : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
+    return { checkRunUrl: response.data.html_url ?? '' };
+  } catch (error) {
+    return { checkRunUrl: '', error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** The check run a previous attempt created for this commit, if it can be listed. */
+async function findCheckRun(
+  octokit: Octokit,
+  query: { owner: string; repo: string; ref: string; check_name: string },
+  externalId: string,
+): Promise<number | undefined> {
+  try {
+    const { data } = await octokit.rest.checks.listForRef({ ...query, per_page: 100 });
+    return data.check_runs.find(
+      (run: { id: number; external_id: string | null }) => run.external_id === externalId,
+    )?.id;
   } catch {
-    return { checkRunUrl: '' };
+    // Listing is only for de-duplication; creating still works without it.
+    return undefined;
   }
 }
