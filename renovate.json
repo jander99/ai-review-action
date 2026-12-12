@@ -33,8 +33,8 @@
       "enabled": false
     },
     {
-      "description": "CI Node must match the action runtime (using: node24); raise together with action.yml",
-      "matchDepNames": ["node"],
+      "description": "CI Node and @types/node must match the action runtime (using: node24); raise together with action.yml",
+      "matchDepNames": ["node", "@types/node"],
       "allowedVersions": "<25"
     },
     {
