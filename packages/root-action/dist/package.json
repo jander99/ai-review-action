@@ -1,6 +1,6 @@
 {
   "name": "@jander99/ai-review-root-action",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "main": "dist/main.cjs",
   "private": true,
   "dependencies": {
