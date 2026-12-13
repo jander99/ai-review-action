@@ -18,8 +18,10 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--model <a,b>` | all | Run only these entries (by `name`). |
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
-| `--runs <n>` | 3 | Runs per case. The proposer is not deterministic. |
+| `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
 | `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. |
+| `--stages <n>` | 1 | Reviews per trajectory. More than 1 turns on the staged loop. |
+| `--fix <mode>` | `reported` | Staged fixer: `reported` fixes what the review kept, `all` fixes every remaining bug, `none` re-reviews the same input. |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
 | `--title <text>` | `AI review eval` | Report heading. |
@@ -59,6 +61,51 @@ node packages/evals/scripts/generate-cases.cjs
 
 A finding **hits** a bug when it is in the same file and its lines overlap a
 ground-truth range, with 3 lines of slack either side.
+
+## Staged evals
+
+A normal PR is not reviewed once: an engineer fixes what the review found,
+pushes a commit, and the changed diff is reviewed again. `--stages > 1`
+models that loop. A case becomes a trajectory:
+
+1. Review the current snapshot (stage 0 is the case as committed).
+2. The fixer applies per-bug text edits for the bugs it selects.
+3. The next snapshot is rebuilt: new file texts, a base-to-current unified
+diff, and ground-truth ranges remapped through the line shifts.
+4. Repeat until every bug is fixed, no progress is made, the stage cap is
+reached, or a review fails.
+
+Fixes are generated from the same git history as the cases: a seeded case
+reverses its mutation, and a mined case attributes the real fix hunks to the
+anchored bug ranges. A hunk shared by several bugs fixes them together.
+
+Fixer modes:
+
+- `reported` (default): fix only bugs a kept finding hit. This is the
+  realistic loop, and it shows the cost of a miss: if the review misses the
+  bug, no fix is pushed and the trajectory stops.
+- `all`: fix every remaining bug each stage. An oracle upper bound: how does
+  recall change as the diff shrinks?
+- `none`: never fix; re-review the same snapshot up to `--stages`. A control
+  for run-to-run variance with no input change.
+
+`--runs` repeats whole trajectories, so non-determinism is sampled across
+independent loops rather than inside one.
+
+Staged metrics:
+
+| Metric | Meaning |
+|---|---|
+| `baseRecall` | Bugs kept at stage 0, over all trajectory slots. |
+| `cumulativeRecall` | Bugs kept at any stage. The headline for the loop. |
+| `gainedRecall` | Bugs first kept after stage 0: what re-review bought. |
+| `cleanPassRate` | Clean-case stages with no kept findings. |
+| `falsePositivesPerStage` | Kept findings that hit no remaining bug, per reviewed stage. Re-flagging fixed code lands here. |
+| `meanStages` | Reviews per trajectory. |
+| `failureRate` | Failed reviews over all reviews. |
+
+`--gate` is rejected with `--stages > 1`: the gate is defined on the
+single-stage metrics.
 
 ## Metrics
 

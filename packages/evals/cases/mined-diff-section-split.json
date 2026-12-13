@@ -27,5 +27,24 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "diff-section-split": [
+      {
+        "file": "packages/review-pipeline/src/context.ts",
+        "before": "import { parseUnifiedDiff } from '@jander99/ai-review-review-contract';",
+        "after": ""
+      },
+      {
+        "file": "packages/review-pipeline/src/context.ts",
+        "before": "  // parseUnifiedDiff knows what a section is; reuse it to find boundaries.\n  const files = parseUnifiedDiff(diff);\n  if (files.length === 0) {\n    return diff.trim() === '' ? [] : [diff];",
+        "after": "  // Split on the raw `diff --git` headers: renames, quoted paths and git's\n  // byte-order file order all stay correct because no path is re-derived.\n  if (diff.trim() === '') {\n    return [];"
+      },
+      {
+        "file": "packages/review-pipeline/src/context.ts",
+        "before": "  const sections: string[] = [];\n  let rest = diff;\n  for (const file of files) {\n    const marker = `diff --git a/${file.path} b/${file.path}`;\n    const idx = rest.indexOf(marker);\n    if (idx === -1) {\n      continue;\n    }\n    const next = files[files.indexOf(file) + 1];\n    const end = next ? rest.indexOf(`diff --git a/${next.path} b/${next.path}`, idx + marker.length) : rest.length;\n    sections.push(rest.slice(idx, end === -1 ? rest.length : end));\n    rest = rest.slice(0, idx) + rest.slice(end === -1 ? rest.length : end);\n  }\n  return sections;",
+        "after": "  return diff.split(/^(?=diff --git )/m).filter((section) => section.trim() !== '');"
+      }
+    ]
+  }
 }

@@ -26,6 +26,13 @@ export interface KnownBug {
  */
 export type CaseKind = 'mined' | 'seeded' | 'clean';
 
+/** One exact, line-aligned text replacement that fixes (part of) a bug. */
+export interface FileEdit {
+  readonly file: string;
+  readonly before: string;
+  readonly after: string;
+}
+
 export interface EvalCase {
   readonly id: string;
   readonly kind: CaseKind;
@@ -34,6 +41,72 @@ export interface EvalCase {
   readonly diff: string;
   readonly files: Readonly<Record<string, string>>;
   readonly bugs: ReadonlyArray<KnownBug>;
+  /**
+   * Bug id -> edits that fix it, used by the staged runner. Absent when the
+   * case has no staged form; a shared edit may appear under several bugs.
+   */
+  readonly fixes?: Readonly<Record<string, ReadonlyArray<FileEdit>>>;
+}
+
+/** A case rewritten after some bugs were fixed: the diff is base -> current. */
+export interface StageSnapshot {
+  readonly diff: string;
+  readonly files: Readonly<Record<string, string>>;
+  readonly bugs: ReadonlyArray<KnownBug>;
+}
+
+/** One review of one snapshot inside a trajectory. */
+export interface StageObservation {
+  readonly stage: number;
+  readonly fixedBefore: ReadonlyArray<string>;
+  readonly remaining: ReadonlyArray<string>;
+  /** Remaining bugs a kept finding hit at this stage. */
+  readonly found: ReadonlyArray<string>;
+  readonly observation: RunObservation;
+}
+
+export type StopReason = 'all_fixed' | 'no_progress' | 'max_stages' | 'failed';
+
+/** One review -> fix -> review loop. */
+export interface TrajectoryObservation {
+  readonly caseId: string;
+  readonly run: number;
+  readonly stages: ReadonlyArray<StageObservation>;
+  readonly stopped: StopReason;
+}
+
+export interface StagedMetrics {
+  readonly trajectories: number;
+  readonly bugSlots: number;
+  /** Bugs kept at stage 0, over every trajectory slot. */
+  readonly baseRecall: number | null;
+  /** Bugs kept at any stage, over every trajectory slot. */
+  readonly cumulativeRecall: number | null;
+  /** Bugs first kept after stage 0: what re-review bought. */
+  readonly gainedRecall: number | null;
+  readonly cleanPassRate: number | null;
+  /** Kept findings that hit no remaining bug, per reviewed stage. */
+  readonly falsePositivesPerStage: number;
+  readonly meanStages: number;
+  readonly failureRate: number;
+  readonly latency: { readonly p50Ms: number; readonly p95Ms: number };
+  readonly meanTokens: { readonly llmIn: number; readonly llmOut: number; readonly decisionIn: number };
+}
+
+export interface StagedCaseScore {
+  readonly caseId: string;
+  readonly kind: CaseKind;
+  readonly trajectories: number;
+  readonly bugs: number;
+  readonly baseHitRate: number | null;
+  readonly cumulativeHitRate: number | null;
+  readonly meanStages: number;
+}
+
+export interface StagedScore {
+  readonly model: string;
+  readonly metrics: StagedMetrics;
+  readonly cases: ReadonlyArray<StagedCaseScore>;
 }
 
 export type RunStatus = 'ok' | 'no_findings_produced' | 'failed';

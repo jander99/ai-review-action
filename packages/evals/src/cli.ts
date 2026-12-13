@@ -18,9 +18,10 @@ import { loadCases } from './cases';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { renderReport } from './report';
 import { runCases } from './run';
+import { runTrajectories, type FixerMode } from './stage';
+import { scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
-import { scoreModel } from './score';
-import type { ModelScore, RunObservation } from './types';
+import type { ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
   models: string;
@@ -29,6 +30,8 @@ interface Args {
   kind?: string;
   runs: number;
   concurrency: number;
+  stages: number;
+  fix: FixerMode;
   out?: string;
   report?: string;
   gate: boolean;
@@ -38,7 +41,7 @@ interface Args {
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, gate: false, title: 'AI review eval' };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review eval' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -58,6 +61,13 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--kind': args.kind = value(); break;
       case '--runs': args.runs = int(); break;
       case '--concurrency': args.concurrency = int(); break;
+      case '--stages': args.stages = int(); break;
+      case '--fix': {
+        const v = value();
+        if (v !== 'reported' && v !== 'all' && v !== 'none') throw new Error('--fix must be reported, all or none');
+        args.fix = v;
+        break;
+      }
       case '--out': args.out = value(); break;
       case '--report': args.report = value(); break;
       case '--title': args.title = value(); break;
@@ -83,6 +93,8 @@ function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
 
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
+  const staged = args.stages > 1;
+  if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');
   const matrix = parseMatrix(JSON.parse(readFileSync(args.models, 'utf8')));
   const models = args.only.length ? matrix.models.filter((m) => args.only.includes(m.name)) : matrix.models;
   const unknown = args.only.filter((n) => !matrix.models.some((m) => m.name === n));
@@ -90,7 +102,8 @@ async function main(): Promise<number> {
   const cases = loadCases(join(__dirname, '..', 'cases'), (c) => (!args.cases || c.id.includes(args.cases)) && (!args.kind || c.kind === args.kind));
   if (cases.length === 0) throw new Error('no cases selected');
 
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[] }> = [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[] }> = [];
+  const stagedScores: StagedScore[] = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
   const log = createRunLog(args.logDir ?? join(__dirname, '..', 'logs', startedAt.replace(/[:.]/g, '-')), {
@@ -105,9 +118,26 @@ async function main(): Promise<number> {
   };
   console.error(`logging to ${log.dir}`);
   for (const entry of models as ModelEntry[]) {
-    progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs`);
+    progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs${staged ? ` x up to ${args.stages} stages (fix ${args.fix})` : ''}`);
     const llm = createLlmClient(entry.llm.provider, config(entry.llm, process.env));
     const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
+    if (staged) {
+      const trajectories = await runTrajectories(cases, { llm, decisions }, {
+        runs: args.runs,
+        concurrency: args.concurrency,
+        maxStages: args.stages,
+        fix: args.fix,
+        thresholds: entry.thresholds,
+        maxOutputTokens: entry.maxOutputTokens,
+        log: (m) => progress(`  ${m}`),
+        onStage: (caseId, s, calls) => log.run(entry.name, { ...s.observation, caseId: `${caseId}@${s.stage}` }, calls),
+      });
+      const score = scoreStaged(entry.name, cases, trajectories);
+      stagedScores.push(score);
+      const stage0 = trajectories.flatMap((t) => (t.stages[0] ? [t.stages[0].observation] : []));
+      results.push({ model: entry.name, score: scoreModel(entry.name, cases, stage0), observations: stage0, staged: score, trajectories });
+      continue;
+    }
     const observations = await runCases(cases, { llm, decisions }, {
       runs: args.runs,
       concurrency: args.concurrency,
@@ -121,7 +151,7 @@ async function main(): Promise<number> {
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
-  const report = renderReport({ title: args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate });
+  const report = renderReport({ title: args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, ...(staged ? { staged: stagedScores } : {}) });
   log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
   const json = JSON.stringify({ generatedAt: new Date().toISOString(), runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';

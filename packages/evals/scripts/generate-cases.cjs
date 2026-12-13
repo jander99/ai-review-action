@@ -76,6 +76,61 @@ const SEEDED = [
 const EXCLUDES = [':(exclude)dist/**', ':(exclude)packages/*/dist*/**', ':(exclude)yarn.lock', ':(exclude)**/*.md', ':(exclude).yarn/**'];
 const MAX_FILES = 12;
 
+const countOccurrences = (text, sub) => (sub ? text.split(sub).length - 1 : 0);
+
+/**
+ * A whole-line edit at `startLine` (0-based), grown with context until the
+ * `before` text occurs exactly once so a snapshot can apply it unambiguously.
+ */
+function uniqueLineEdit(text, startLine, oldLines, newLines) {
+  const lines = text.split('\n');
+  const lo = Math.max(0, startLine);
+  const oldEnd = Math.min(lines.length, startLine + oldLines.length);
+  for (let pad = 0; pad <= 50; pad++) {
+    const a = Math.max(0, lo - pad);
+    const b = Math.min(lines.length, Math.max(oldEnd, lo + 1) + pad);
+    const before = lines.slice(a, b).join('\n');
+    if (!before || countOccurrences(text, before) !== 1) continue;
+    const after = [...lines.slice(a, lo), ...newLines, ...lines.slice(oldEnd, b)].join('\n');
+    if (after !== before) return { before, after };
+  }
+  throw new Error(`could not make the edit at line ${startLine + 1} unique`);
+}
+
+/** Hunks of the forward fix, with -U0 so old lines are exactly the changed ones. */
+function forwardHunks(sha, file) {
+  let raw;
+  try { raw = git(['diff', '-U0', `${sha}~1`, sha, '--', file]); } catch (err) { raw = err.stdout || ''; }
+  const hunks = [];
+  let cur = null;
+  for (const line of raw.split('\n')) {
+    const h = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (h) { cur = { oldStart: Number(h[1]) - 1, oldLines: [], newLines: [] }; hunks.push(cur); continue; }
+    if (!cur) continue;
+    if (line.startsWith('-')) cur.oldLines.push(line.slice(1));
+    else if (line.startsWith('+')) cur.newLines.push(line.slice(1));
+  }
+  return hunks.filter((h) => h.oldLines.length || h.newLines.length);
+}
+
+/** Fail loudly if two different fixes for one bug overlap, or are ambiguous. */
+function checkFixes(c) {
+  if (!c.fixes) return;
+  for (const bug of c.bugs) {
+    const unique = new Map();
+    for (const e of c.fixes[bug.id] ?? []) unique.set(`${e.file}\0${e.before}`, e);
+    const ranges = [...unique.values()].map((e) => {
+      const text = c.files[e.file];
+      const at = text.indexOf(e.before);
+      if (at < 0 || text.indexOf(e.before, at + 1) >= 0) throw new Error(`${c.id}/${bug.id}: edit is not unique in ${e.file}`);
+      return { start: at, end: at + e.before.length };
+    }).sort((a, b) => a.start - b.start);
+    for (let i = 1; i < ranges.length; i++) {
+      if (ranges[i].start < ranges[i - 1].end) throw new Error(`${c.id}/${bug.id}: fix edits overlap`);
+    }
+  }
+}
+
 /** Drop the removed side of every hunk and recompute hunk counts. */
 function stripRemovedSide(diff) {
   const out = [];
@@ -156,7 +211,16 @@ function mined(m) {
   const bugs = m.bugs
     ? m.bugs.map((b) => ({ id: b.id, file: m.file, description: b.description, ranges: anchorRanges(text, b.anchors, added, `${m.id}/${b.id}`) }))
     : [{ id: m.id, file: m.file, description: m.description, ranges: added }];
-  return { id: `mined-${m.id}`, kind: 'mined', source: `reverse of ${m.fix}`, title: `Change to ${m.file}`, diff, files: { [m.file]: text }, bugs };
+  const hunks = forwardHunks(m.fix, m.file);
+  const fixes = {};
+  for (const bug of bugs) {
+    const own = hunks.filter((h) => bug.ranges.some((r) => h.oldStart + 1 <= r.endLine && h.oldStart + h.oldLines.length >= r.startLine));
+    if (own.length === 0) throw new Error(`${m.id}/${bug.id}: no fix hunk overlaps the bug range`);
+    fixes[bug.id] = own.map((h) => ({ file: m.file, ...uniqueLineEdit(text, h.oldStart, h.oldLines, h.newLines) }));
+  }
+  const c = { id: `mined-${m.id}`, kind: 'mined', source: `reverse of ${m.fix}`, title: `Change to ${m.file}`, diff, files: { [m.file]: text }, bugs, fixes };
+  checkFixes(c);
+  return c;
 }
 
 function commitCase(sha, mutate) {
@@ -173,6 +237,12 @@ function commitCase(sha, mutate) {
       after = after.slice(0, at) + mutate.replace + after.slice(at + mutate.find.length);
       const startLine = after.slice(0, at).split('\n').length;
       mutate.range = { startLine, endLine: startLine + mutate.replace.split('\n').length - 1 };
+      const startLine0 = startLine - 1;
+      const endLine0 = after.slice(0, at + mutate.replace.length).split('\n').length - 1;
+      const block = after.split('\n').slice(startLine0, endLine0 + 1).join('\n');
+      const pos = at - (after.lastIndexOf('\n', at - 1) + 1);
+      const reverted = block.slice(0, pos) + mutate.find + block.slice(pos + mutate.replace.length);
+      mutate.edit = { file: p, ...uniqueLineEdit(after, startLine0, block.split('\n'), reverted.split('\n')) };
       parts.push(textDiff(p, show(`${sha}~1`, p), after));
     } else {
       parts.push(git(['diff', '-U3', `${sha}~1`, sha, '--', p]));
@@ -190,7 +260,9 @@ function clean(c) {
 function seeded(s) {
   const m = { ...s };
   const { diff, files, subject } = commitCase(s.sha, m);
-  return { id: `seeded-${s.id}`, kind: 'seeded', source: `${s.sha} + mutation`, title: subject, diff, files, bugs: [{ id: s.id, file: s.file, description: s.description, ranges: [m.range] }] };
+  const c = { id: `seeded-${s.id}`, kind: 'seeded', source: `${s.sha} + mutation`, title: subject, diff, files, bugs: [{ id: s.id, file: s.file, description: s.description, ranges: [m.range] }], fixes: { [s.id]: [m.edit] } };
+  checkFixes(c);
+  return c;
 }
 
 const OUT = join(__dirname, '..', 'cases');
@@ -198,5 +270,5 @@ mkdirSync(OUT, { recursive: true });
 for (const f of readdirSync(OUT)) if (f.endsWith('.json')) rmSync(join(OUT, f));
 for (const c of [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded)]) {
   writeFileSync(join(OUT, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
-  console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}`);
+  console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}, fixes ${Object.keys(c.fixes ?? {}).length}`);
 }

@@ -4,7 +4,7 @@
  */
 
 import type { GateViolation } from './config';
-import type { EvalCase, ModelScore } from './types';
+import type { EvalCase, ModelScore, StagedScore } from './types';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 const num = (v: number) => (Math.round(v * 100) / 100).toString();
@@ -15,6 +15,8 @@ export interface ReportInput {
   readonly runs: number;
   readonly cases: ReadonlyArray<EvalCase>;
   readonly scores: ReadonlyArray<ModelScore>;
+  /** Present when the run used more than one stage. */
+  readonly staged?: ReadonlyArray<StagedScore>;
   readonly violations: ReadonlyArray<GateViolation>;
   readonly gated: boolean;
 }
@@ -37,6 +39,32 @@ export function renderReport(r: ReportInput): string {
     );
   }
   out.push('');
+  if (r.staged?.length) {
+    out.push(
+      '### Staged loop',
+      '',
+      '| Model | Base recall | Cumulative | Gained | Clean pass | FP/stage | Mean stages | Failed | p95 | Tokens in/out |',
+      '|---|---|---|---|---|---|---|---|---|---|',
+    );
+    for (const s of r.staged) {
+      const m = s.metrics;
+      out.push(
+        `| ${s.model} | ${pct(m.baseRecall)} | ${pct(m.cumulativeRecall)} | ${pct(m.gainedRecall)} | ${pct(m.cleanPassRate)} | ${num(m.falsePositivesPerStage)} | ${num(m.meanStages)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
+      );
+    }
+    out.push(
+      '',
+      'Base recall is stage 0. Cumulative counts a bug kept at any stage; gained counts bugs first kept after a fix. FP/stage counts kept findings that hit no remaining bug, so re-flagging fixed code lands there.',
+      '',
+    );
+    for (const s of r.staged) {
+      out.push(`<details><summary>${s.model}: per case (staged)</summary>`, '', '| Case | Kind | Trajectories | Bugs | Base hit | Cumulative | Mean stages |', '|---|---|---|---|---|---|---|');
+      for (const c of s.cases) {
+        out.push(`| ${c.caseId} | ${c.kind} | ${c.trajectories} | ${c.bugs} | ${pct(c.baseHitRate)} | ${pct(c.cumulativeHitRate)} | ${num(c.meanStages)} |`);
+      }
+      out.push('', '</details>', '');
+    }
+  }
   if (r.gated) {
     if (r.violations.length === 0) {
       out.push('**Gate: passed.**');

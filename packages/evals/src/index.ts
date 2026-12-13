@@ -3,5 +3,7 @@ export * from './score';
 export * from './config';
 export * from './cases';
 export * from './run';
+export * from './snapshot';
+export * from './stage';
 export * from './report';
 export * from './log';

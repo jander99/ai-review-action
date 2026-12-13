@@ -41,5 +41,28 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "workspace-symlink-escape": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "before": "  return filePath === workspace || filePath.startsWith(`${workspace}${path.sep}`);",
+        "after": "  try {\n    const realFile = fs.realpathSync(filePath);\n    const realWorkspace = fs.realpathSync(workspace);\n    return realFile === realWorkspace || realFile.startsWith(`${realWorkspace}${path.sep}`);\n  } catch {\n    return false;\n  }"
+      }
+    ],
+    "exec-shell-string": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "before": "        const result = execSync(`copilot ${args.map((arg) => JSON.stringify(arg)).join(' ')}`, {",
+        "after": "        const result = spawnSync('copilot', args, {"
+      }
+    ],
+    "exec-output-unchecked": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "before": "        fs.writeFileSync(outputFile, result);",
+        "after": "        if (result.error || result.status !== 0) {\n          throw result.error || new Error(`exit ${result.status}`);\n        }\n        fs.writeFileSync(outputFile, result.stdout);"
+      }
+    ]
+  }
 }

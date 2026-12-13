@@ -23,5 +23,14 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "hyphen-as-minus": [
+      {
+        "file": ".github/workflows/example-copilot-review.yml",
+        "before": "          allow-all-tools: ${{ inputs.allow-all-tools }}\n          post-comment: ${{ inputs.post-comment }}",
+        "after": "          allow-all-tools: ${{ inputs['allow-all-tools'] }}\n          post-comment: ${{ inputs['post-comment'] }}"
+      }
+    ]
+  }
 }

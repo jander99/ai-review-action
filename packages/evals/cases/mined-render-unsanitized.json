@@ -27,5 +27,24 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "render-unsanitized": [
+      {
+        "file": "packages/review-pipeline/src/render.ts",
+        "before": "  return startLine === endLine ? `${file}:${startLine}` : `${file}:${startLine}-${endLine}`;",
+        "after": "  const path = file.replace(/[\\s,]+/g, '_');\n  return startLine === endLine ? `${path}:${startLine}` : `${path}:${startLine}-${endLine}`;"
+      },
+      {
+        "file": "packages/review-pipeline/src/render.ts",
+        "before": "  return finding.note ? `${claim} (${finding.note})` : claim;",
+        "after": "  return oneLine(finding.note ? `${claim} (${finding.note})` : claim);"
+      },
+      {
+        "file": "packages/review-pipeline/src/render.ts",
+        "before": "    title: finding.finding.title,",
+        "after": "    title: oneLine(finding.finding.title, 150),"
+      }
+    ]
+  }
 }

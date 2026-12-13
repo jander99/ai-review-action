@@ -27,5 +27,24 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "git-diff-failure-silent": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "before": " * The filtered diff for this event, or `''` when none is available. An empty\n * diff is a real state (nothing to review), so no placeholder is invented.",
+        "after": " * The filtered diff for this event. An empty diff is a real state (nothing to\n * review), so no placeholder is invented; a failing `git diff` throws instead\n * of masquerading as one."
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "before": "  if (result.error || result.status !== 0) {\n    return { diff: '', truncated: false };\n  }",
+        "after": "  if (result.error || result.status !== 0) {\n    const detail = result.error?.message ?? String(result.stderr ?? '').trim();\n    throw new Error(`git diff ${range} failed${detail ? `: ${detail}` : ''}. Is the base commit fetched (fetch-depth: 0)?`);\n  }"
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "before": "  const stdout = typeof result.stdout === 'string' ? result.stdout : '';",
+        "after": ""
+      }
+    ]
+  }
 }
