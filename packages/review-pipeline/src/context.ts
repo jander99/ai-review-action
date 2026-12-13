@@ -50,7 +50,7 @@ export function buildReviewContext(
 ): ReviewContext {
   const notes: string[] = [];
 
-  let files = [...input.files].sort((a, b) => a.path.localeCompare(b.path)).filter((file) => {
+  const files = [...input.files].sort((a, b) => a.path.localeCompare(b.path)).filter((file) => {
     if (file.text.length > CONTEXT_MAX_BYTES) {
       notes.push(`context omitted: ${file.path}`);
       return false;

@@ -136,7 +136,7 @@ test('computeReviewDiff filters out dist/** paths from a pull_request diff', () 
 });
 
 test('computeReviewDiff filters out packages/*/dist*/** paths', () => {
-  const { repo, baseSha, headSha } = buildFixtureRepo();
+  const { repo, baseSha } = buildFixtureRepo();
   try {
     // Add a second per-package dist layout that the second glob
     // pattern must also catch. Both the package-dist layout and a

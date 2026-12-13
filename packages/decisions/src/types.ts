@@ -5,7 +5,7 @@
  * pipeline only ever sees this shape.
  */
 
-import type { ProviderCapabilities } from '@jander99/ai-review-review-contract';
+import type { ProviderCapabilities, ProviderConfig } from '@jander99/ai-review-review-contract';
 
 export type DecisionQuestion =
   | { readonly type: 'noul'; readonly text: string }
@@ -33,4 +33,4 @@ export interface DecisionClient {
   decide(req: DecideRequest): Promise<DecideResult>;
 }
 
-export type DecisionClientFactory = (config: import('@jander99/ai-review-review-contract').ProviderConfig) => DecisionClient;
+export type DecisionClientFactory = (config: ProviderConfig) => DecisionClient;

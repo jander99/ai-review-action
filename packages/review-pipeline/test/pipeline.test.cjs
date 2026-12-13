@@ -73,7 +73,6 @@ test('one decide rejection fails the run without a document', async () => {
 });
 
 test('proposer invalid twice is not a clean pass', async () => {
-  const { LlmError } = require('node:module') && {};
   const proposer = {
     provider: 'fake', capabilities: CAPS,
     async complete() {

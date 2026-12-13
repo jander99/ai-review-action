@@ -24551,7 +24551,7 @@ async function fetchPriorReviews(options) {
   const paginateAll = async (fn, params) => {
     if (!fn) return [];
     const request2 = fn;
-    if (octokit.paginate) return octokit.paginate(fn, params);
+    if (octokit.paginate) return await octokit.paginate(fn, params);
     return (await request2(params)).data;
   };
   try {
