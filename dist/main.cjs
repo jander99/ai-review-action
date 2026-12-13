@@ -145603,6 +145603,8 @@ function buildJudgeRequest(input) {
         hunks,
         context: context4,
         ...artifacts && artifacts.length > 0 ? { artifacts } : {},
+        // Advisory only: a match is recorded for the summary, never for
+        // blocking or the verdict (see issue #113).
         priorFindings
       }
     },
@@ -145623,7 +145625,7 @@ function buildJudgeRequest(input) {
   if (priorFindings.length > 0) {
     questions.duplicate_of_prior = {
       type: "choice",
-      text: "Does this repeat one of the prior findings? Pick its id, or none.",
+      text: "Does this repeat one of the prior findings? Pick its id, or none. Advisory only: this never changes whether the finding is kept or blocks.",
       options: [...priorFindings.map((p) => p.id), "none"]
     };
   }
@@ -146167,17 +146169,17 @@ async function runReviewPipeline(input, deps) {
     const severity = JUDGE_TO_CONTRACT_SEVERITY[outcome.severity];
     const blocking = isBlocking(finding.category, outcome.severity, blockCategories);
     const judgedFinding = { finding, severity, judgeSeverity: outcome.severity, pSupported: judgement.pSupported };
-    if (outcome.verdict === "keep") {
-      counts.kept += 1;
-      kept.push({ ...judgedFinding, note: blocking ? "blocking" : "", blocking });
-    } else if (outcome.verdict === "uncertain") {
-      counts.uncertain += 1;
-      uncertain.push({ ...judgedFinding, note: `P(supported)=${judgement.pSupported.toFixed(2)}`, blocking: false });
-    } else if (outcome.verdict === "duplicate") {
+    if (outcome.verdict === "duplicate") {
       counts.duplicates += 1;
-      if (judgement.pSupported >= deps.thresholds.keep) {
-        repeated.push({ ...judgedFinding, note: "repeated", blocking });
-      }
+    }
+    const verdict = outcome.verdict === "duplicate" ? judgement.pSupported >= deps.thresholds.keep ? "keep" : "uncertain" : outcome.verdict;
+    const repeatNote = outcome.duplicateOf ? `repeats prior ${outcome.duplicateOf}` : "";
+    if (verdict === "keep") {
+      counts.kept += 1;
+      kept.push({ ...judgedFinding, note: [blocking ? "blocking" : "", repeatNote].filter(Boolean).join("; "), blocking });
+    } else if (verdict === "uncertain") {
+      counts.uncertain += 1;
+      uncertain.push({ ...judgedFinding, note: [`P(supported)=${judgement.pSupported.toFixed(2)}`, repeatNote].filter(Boolean).join("; "), blocking: false });
     } else {
       counts.dropped += 1;
     }
@@ -146519,7 +146521,7 @@ async function runReviews(options) {
   const headSha = ctx.headSha ?? ctx.after ?? "";
   const reviewOutputPath = ctx.reviewOutputPath ?? "";
   let priorFindings = [];
-  if (ctx.eventName === "pull_request" && ctx.prNumber && ctx.repository) {
+  if (options.priorReviews && ctx.eventName === "pull_request" && ctx.prNumber && ctx.repository) {
     const [owner, ...rest] = ctx.repository.split("/");
     try {
       const prior = await fetchPriorReviews({
@@ -146713,6 +146715,7 @@ function readActionInputs() {
     contextPaths: getInput("context-paths") || void 0,
     contextPerFileChars: positiveIntegerInput("context-per-file-chars"),
     contextMaxChars: positiveIntegerInput("context-max-chars"),
+    priorReviews: booleanInput("prior-reviews", false),
     reviewEvent: reviewEventInput()
   };
 }

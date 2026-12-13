@@ -92,6 +92,14 @@ inputs:
     description: 'Characters kept from all context files together.'
     required: false
     default: '120000'
+  prior-reviews:
+    description: >-
+      Feed findings from earlier bot reviews of this PR to the judge as
+      advisory context (pull_request events only). Default false: each run is
+      stateless, so two runs on the same commit reach the same verdict. Prior
+      context never changes blocking or the verdict, even when enabled.
+    required: false
+    default: 'false'
   verdict-path:
     description: 'Also write the verdict JSON to this file (relative to the workspace).'
     required: false

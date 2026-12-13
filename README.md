@@ -158,7 +158,13 @@ GitHub treats `neutral` as passing a required check.
 
 ### Blocking policy
 
-Each finding carries a category chosen by the proposing LLM: `security`, `data-loss`, `correctness`, `error-handling`, `concurrency`, `breaking-change`, `configuration`, `performance` or `other`. A kept finding is **blocking** when its judged severity is `blocker`, or its category is in `block-categories`. The default blocks only `security` and `data-loss`; widen it for repositories where other classes must not merge, for example `security,data-loss,breaking-change,configuration`. Uncertain findings never block. A finding an earlier review already posted is not posted again, but still counts while it is supported.
+Each finding carries a category chosen by the proposing LLM: `security`, `data-loss`, `correctness`, `error-handling`, `concurrency`, `breaking-change`, `configuration`, `performance` or `other`. A kept finding is **blocking** when its judged severity is `blocker`, or its category is in `block-categories`. The default blocks only `security` and `data-loss`; widen it for repositories where other classes must not merge, for example `security,data-loss,breaking-change,configuration`. Uncertain findings never block.
+
+### Prior reviews
+
+By default each run is **stateless**: prior review comments are never fetched, so two runs on the same commit produce the same verdict. This is what makes the review safe as a required check: an earlier false positive cannot keep the check red, and an earlier "resolved" cannot hide a regression.
+
+Set `prior-reviews: true` to pass earlier bot findings to the judge as advisory context. Even then, prior state never changes `blocking` or the verdict: a finding the judge matches to an earlier one is still kept, dropped or uncertain on its own merits, and the review's `Unresolved from prior review` count is informational only. The trade-off is that the verdict is no longer a pure function of the commit: the judge sees extra context and may answer differently.
 
 ### Verdict
 
@@ -177,7 +183,7 @@ The `verdict` output is what to gate on:
 }
 ```
 
-`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or no valid reply from the proposer). Otherwise `pass`. `status` is `kept`, `repeated` (posted by an earlier review) or `uncertain`. Read the value through an environment variable in shell steps, never by interpolating it into the script.
+`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or no valid reply from the proposer). Otherwise `pass`. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
 
 ### Failures
 
@@ -255,6 +261,7 @@ Your diff, file contents the pipeline reads for context, any `context-paths` fil
 | `context-paths` | No | — | Extra context files or directories. See [Context files](#context-files). |
 | `context-per-file-chars` | No | `40000` | Characters kept from each context file. |
 | `context-max-chars` | No | `120000` | Characters kept from all context files together. |
+| `prior-reviews` | No | `false` | Feed earlier bot review findings to the judge as advisory context (PR events only). See [Prior reviews](#prior-reviews). |
 | `verdict-path` | No | — | Also write the verdict JSON to this file, relative to the workspace. |
 | `review-event` | No | `COMMENT` | PR review event: `COMMENT`, `REQUEST_CHANGES`, or `APPROVE`. |
 | `post-comment` | No | `true` | Post the review to the PR (PR events only). |

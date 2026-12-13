@@ -179,6 +179,7 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
     contextPaths: core.getInput('context-paths') || undefined,
     contextPerFileChars: positiveIntegerInput('context-per-file-chars'),
     contextMaxChars: positiveIntegerInput('context-max-chars'),
+    priorReviews: booleanInput('prior-reviews', false),
     reviewEvent: reviewEventInput(),
   };
 }
