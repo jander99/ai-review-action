@@ -5,7 +5,7 @@
  * consumer (and the tests) can hold the JSON to.
  */
 
-import { FINDING_CATEGORIES, JUDGE_SEVERITIES, type FindingCategory, type JudgeSeverity } from './policy';
+import { FINDING_CATEGORIES, JUDGE_SEVERITIES, type FindingCategory, type JudgeSeverity, type PolicyThresholds } from './policy';
 import type { PostableFinding } from './findings';
 
 export const VERDICT_SCHEMA_VERSION = 1;
@@ -26,10 +26,31 @@ export interface VerdictFinding {
 }
 
 export interface VerdictProvenance {
+  readonly llmProvider: string;
   readonly llmModel: string;
+  readonly decisionProvider: string;
   readonly decisionModel: string;
+  /** Prompt sources as configured: a workspace-relative `file:` path, or a `text:` hash. */
+  readonly prompts: ReadonlyArray<string>;
   readonly promptHash: string;
+  /** sha256 of each context artifact, sorted by path. */
+  readonly contextHashes: ReadonlyArray<{ readonly path: string; readonly sha256: string }>;
+  readonly prTitleHash: string;
+  readonly prBodyHash: string;
+  /** Moving ref (e.g. `v2`); it is not a commit. */
   readonly actionVersion: string;
+  /** Commit of the action when known; empty otherwise. */
+  readonly actionCommit: string;
+  /** sha256 of the running bundle: identifies the exact code when the ref moves. */
+  readonly bundleHash: string;
+  readonly baseSha: string;
+  readonly headSha: string;
+  readonly thresholds: PolicyThresholds;
+  readonly blockCategories: ReadonlyArray<FindingCategory>;
+  readonly reasoningEffort: string;
+  readonly maxOutputTokens: number | null;
+  readonly contextPerFileChars: number | null;
+  readonly contextMaxChars: number | null;
 }
 
 export interface ReviewVerdict {
@@ -80,6 +101,37 @@ export function buildVerdict(input: VerdictInput): ReviewVerdict {
 export type VerdictConclusion = 'success' | 'neutral' | 'failure';
 
 /**
+ * First line of the provenance footer. Review cleanup only touches bodies
+ * carrying an `ai-review` marker, never every comment from the bot.
+ */
+export const PROVENANCE_MARKER = '<!-- ai-review-provenance -->';
+
+const shortHash = (hash: string): string => (hash ? hash.slice(0, 12) : 'unknown');
+
+/**
+ * The audit footer appended to the posted review. It carries no secrets and
+ * no base URLs, only models, hashes, refs and thresholds. The posting code
+ * appends it after truncation so it always survives.
+ */
+export function renderProvenanceFooter(p: VerdictProvenance): string {
+  const context = p.contextHashes.length === 0
+    ? 'none'
+    : p.contextHashes.map((c) => `${c.path} (${shortHash(c.sha256)})`).join(', ');
+  return [
+    PROVENANCE_MARKER,
+    '<sub>',
+    `AI Review · proposer ${p.llmProvider}/${p.llmModel} · judge ${p.decisionProvider}/${p.decisionModel}`,
+    `prompts ${p.prompts.join(', ') || 'none'} · promptHash ${shortHash(p.promptHash)}`,
+    `context ${context}`,
+    `PR title ${shortHash(p.prTitleHash)} · PR body ${shortHash(p.prBodyHash)}`,
+    `action ${p.actionVersion || 'unknown'}${p.actionCommit ? `@${shortHash(p.actionCommit)}` : ''} · bundle ${shortHash(p.bundleHash)}`,
+    `base ${shortHash(p.baseSha)} → head ${shortHash(p.headSha)}`,
+    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} · block ${p.blockCategories.join(', ') || 'none'} · reasoning ${p.reasoningEffort || 'default'} · max output ${p.maxOutputTokens ?? 'default'} · context ${p.contextPerFileChars ?? 'default'}/${p.contextMaxChars ?? 'default'} chars per file/total`,
+    '</sub>',
+  ].join('\n');
+}
+
+/**
  * The check run conclusion for a completed review. A review that produced
  * nothing is already `warn` (it is incomplete), so it is never `success`;
  * a review that failed has no verdict at all.
@@ -125,6 +177,32 @@ export function validateVerdict(value: unknown): string[] {
   const counts = object(root.counts, 'counts');
   for (const key of ['kept', 'uncertain', 'dropped', 'blocking']) count(counts[key], `counts.${key}`);
   const provenance = object(root.provenance, 'provenance');
-  for (const key of ['llmModel', 'decisionModel', 'promptHash', 'actionVersion']) string(provenance[key], `provenance.${key}`);
+  for (const key of [
+    'llmProvider', 'llmModel', 'decisionProvider', 'decisionModel', 'promptHash',
+    'prTitleHash', 'prBodyHash', 'actionVersion', 'actionCommit', 'bundleHash',
+    'baseSha', 'headSha', 'reasoningEffort',
+  ]) string(provenance[key], `provenance.${key}`);
+  if (!Array.isArray(provenance.prompts)) errors.push('provenance.prompts must be an array');
+  else for (const [i, entry] of provenance.prompts.entries()) string(entry, `provenance.prompts[${i}]`);
+  if (!Array.isArray(provenance.contextHashes)) errors.push('provenance.contextHashes must be an array');
+  else for (const [i, entry] of provenance.contextHashes.entries()) {
+    const at = `provenance.contextHashes[${i}]`;
+    const c = object(entry, at);
+    string(c.path, `${at}.path`);
+    string(c.sha256, `${at}.sha256`);
+  }
+  const thresholds = object(provenance.thresholds, 'provenance.thresholds');
+  for (const key of ['keep', 'drop', 'severity']) {
+    const value = thresholds[key];
+    if (typeof value !== 'number' || value < 0 || value > 1) errors.push(`provenance.thresholds.${key} must be a number between 0 and 1`);
+  }
+  if (!Array.isArray(provenance.blockCategories)) errors.push('provenance.blockCategories must be an array');
+  else for (const [i, entry] of provenance.blockCategories.entries()) oneOf(entry, FINDING_CATEGORIES, `provenance.blockCategories[${i}]`);
+  for (const key of ['maxOutputTokens', 'contextPerFileChars', 'contextMaxChars']) {
+    const value = provenance[key];
+    if (value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1)) {
+      errors.push(`provenance.${key} must be null or a positive integer`);
+    }
+  }
   return errors;
 }

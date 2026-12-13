@@ -11,6 +11,7 @@ import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  DEFAULT_BLOCK_CATEGORIES,
   DEFAULT_THRESHOLDS,
   PROPOSER_SYSTEM_PROMPT,
   buildVerdict,
@@ -39,6 +40,24 @@ import type { EventContext } from './types';
 
 export { DEFAULT_THRESHOLDS };
 export { titleOrRefForHeading };
+
+/** Hex sha256 of a string or buffer: the only identity used in provenance. */
+function sha256(value: string | Buffer): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+/**
+ * sha256 of the running bundle. `GITHUB_ACTION_REF` is a moving tag, so this
+ * is what actually identifies the code that produced a verdict.
+ */
+function bundleHash(): string {
+  try {
+    const entry = process.argv[1];
+    return entry ? sha256(fs.readFileSync(entry)) : '';
+  } catch {
+    return '';
+  }
+}
 
 /** Excludes for the diff the reviewer (and the pipeline) sees: generated bundles are not reviewable. */
 export const REVIEW_DIFF_EXCLUDE_PATHSPECS: ReadonlyArray<string> = [
@@ -251,7 +270,8 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     }
   }
 
-  const taskPrompt = parsePrompts(options.prompts)
+  const promptEntries = parsePrompts(options.prompts);
+  const taskPrompt = promptEntries
     .map((entry) => entry.content)
     .join('\n\n');
 
@@ -292,10 +312,32 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
           dropped: result.counts.dropped,
           incomplete: result.incomplete,
           provenance: {
+            llmProvider: options.llm.provider,
             llmModel: options.llm.config.model,
+            decisionProvider: options.decision.provider,
             decisionModel: options.decision.config.model,
-            promptHash: createHash('sha256').update(`${PROPOSER_SYSTEM_PROMPT}\n${taskPrompt}`).digest('hex'),
+            prompts: promptEntries.map((entry) => entry.type === 'file'
+              ? `file:${path.relative(workingDir, entry.source) || entry.source}`
+              : `text:${sha256(entry.content).slice(0, 12)}`),
+            promptHash: sha256(`${PROPOSER_SYSTEM_PROMPT}\n${taskPrompt}`),
+            contextHashes: artifacts.files
+              .map((file) => ({ path: file.path, sha256: sha256(file.text) }))
+              .sort((left, right) => left.path.localeCompare(right.path)),
+            prTitleHash: sha256(ctx.prTitle ?? ''),
+            prBodyHash: sha256(ctx.prBody ?? ''),
             actionVersion: process.env.GITHUB_ACTION_REF ?? '',
+            actionCommit: '',
+            bundleHash: bundleHash(),
+            baseSha: ctx.baseSha ?? ctx.before ?? '',
+            headSha,
+            thresholds: options.thresholds,
+            blockCategories: options.blockCategories ?? DEFAULT_BLOCK_CATEGORIES,
+            reasoningEffort: typeof options.llm.config.options?.reasoningEffort === 'string'
+              ? options.llm.config.options.reasoningEffort
+              : '',
+            maxOutputTokens: options.maxOutputTokens ?? null,
+            contextPerFileChars: options.contextPerFileChars ?? null,
+            contextMaxChars: options.contextMaxChars ?? null,
           },
         });
   if (verdict && options.verdictPath) {

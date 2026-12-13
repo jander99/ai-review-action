@@ -74,6 +74,11 @@ export interface PostReviewOptions {
   commitSha: string;
   event: ReviewEvent;
   maxChars: number;
+  /**
+   * Appended after truncation, so audit provenance always survives a body
+   * that is cut from the end.
+   */
+  footer?: string;
 }
 
 export interface PostReviewResult {
@@ -82,13 +87,16 @@ export interface PostReviewResult {
   bodyOnlyCount: number;
 }
 
-function truncateBody(body: string, maxChars: number): string {
-  if (body.length <= maxChars) {
-    return body;
+function truncateBody(body: string, maxChars: number, footer = ''): string {
+  const suffix = footer ? `\n\n${footer}` : '';
+  if (body.length + suffix.length <= maxChars) {
+    return body + suffix;
   }
   const truncationMarker = `\n\n---\n*Review truncated at ${maxChars} characters.*`;
-  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length);
-  return body.slice(0, effectiveLimit) + truncationMarker;
+  // Reserve room for both the marker and the footer: truncation cuts from the
+  // end, so the footer is only guaranteed to survive if it is budgeted first.
+  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length - suffix.length);
+  return body.slice(0, effectiveLimit) + truncationMarker + suffix;
 }
 
 function withBodyOnlySection(body: string, bodyOnly: ReadonlyArray<PostableFinding>): string {
@@ -117,7 +125,7 @@ export async function postReview(
     commit_id: options.commitSha,
     event: options.event,
   };
-  const body = truncateBody(withBodyOnlySection(options.body, bodyOnly), options.maxChars);
+  const body = truncateBody(withBodyOnlySection(options.body, bodyOnly), options.maxChars, options.footer);
 
   try {
     const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline });
@@ -128,7 +136,7 @@ export async function postReview(
     }
     // The inline anchors were rejected: keep the content by posting every
     // finding in the body instead of losing the review.
-    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars);
+    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars, options.footer);
     const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });
     return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };
   }

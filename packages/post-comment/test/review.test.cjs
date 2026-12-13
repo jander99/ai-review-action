@@ -101,3 +101,27 @@ test('postComment false makes no API call', async () => {
   );
   assert.equal(calls.length, 0);
 });
+
+test('the provenance footer survives body truncation', async () => {
+  const calls = [];
+  const footer = '<!-- ai-review-provenance -->\n<sub>provenance</sub>';
+  await postReview(
+    { token: 't', postComment: true, body: 'x'.repeat(1000), findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 400, footer },
+    { owner: 'o', repo: 'r', pullNumber: 1 },
+    () => ({ rest: { pulls: { createReview: async (params) => { calls.push(params); return { data: { html_url: 'u' } }; } } } }),
+  );
+  const body = calls[0].body;
+  assert.ok(body.endsWith(footer), 'footer must survive truncation');
+  assert.match(body, /Review truncated at 400 characters/);
+  assert.ok(body.length <= 400);
+});
+
+test('the footer is appended without truncation when the body fits', async () => {
+  const calls = [];
+  await postReview(
+    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000, footer: 'FOOTER' },
+    { owner: 'o', repo: 'r', pullNumber: 1 },
+    () => ({ rest: { pulls: { createReview: async (params) => { calls.push(params); return { data: { html_url: 'u' } }; } } } }),
+  );
+  assert.equal(calls[0].body, 'summary\n\nFOOTER');
+});
