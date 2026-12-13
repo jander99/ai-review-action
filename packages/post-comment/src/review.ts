@@ -14,6 +14,7 @@ import {
   findAnchorHunk,
   parseUnifiedDiff,
   renderFindingComment,
+  PROVENANCE_MARKER,
   type PostableFinding,
 } from '@jander99/ai-review-review-contract';
 
@@ -148,7 +149,9 @@ const emptySupersede = (): SupersedeOutcome => ({
 });
 
 function isAiReviewBody(body: unknown): boolean {
-  return typeof body === 'string' && body.includes(REVIEW_BODY_MARKER);
+  // Either marker identifies this action's own review body: the provenance
+  // footer (older posts) or the body marker (every post since).
+  return typeof body === 'string' && (body.includes(PROVENANCE_MARKER) || body.includes(REVIEW_BODY_MARKER));
 }
 
 function errorMessage(error: unknown): string {

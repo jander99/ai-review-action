@@ -145400,7 +145400,7 @@ var emptySupersede = () => ({
   cleanupWarnings: []
 });
 function isAiReviewBody(body) {
-  return typeof body === "string" && body.includes(REVIEW_BODY_MARKER);
+  return typeof body === "string" && (body.includes(PROVENANCE_MARKER) || body.includes(REVIEW_BODY_MARKER));
 }
 function errorMessage(error2) {
   return error2 instanceof Error ? error2.message : String(error2);
