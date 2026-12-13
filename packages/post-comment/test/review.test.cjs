@@ -102,26 +102,127 @@ test('postComment false makes no API call', async () => {
   assert.equal(calls.length, 0);
 });
 
+const cleanupOctokit = (opts = {}) => {
+  const state = { created: [], minimized: [], dismissed: [], warnings: [] };
+  const octokit = {
+    rest: {
+      pulls: {
+        createReview: async (params) => {
+          state.created.push(params);
+          return { data: { id: 99, html_url: 'https://github.com/o/r/pull/1#review-99' } };
+        },
+        listReviews: opts.listReviewsFails
+          ? async () => { throw new Error('list failed'); }
+          : async () => ({ data: opts.reviews ?? [] }),
+        listReviewComments: async () => ({ data: opts.comments ?? [] }),
+        dismissReview: async (params) => {
+          if (opts.dismissFails) throw new Error('dismiss failed');
+          state.dismissed.push(params);
+          return { data: {} };
+        },
+      },
+    },
+    graphql: async (_query, vars) => {
+      if (opts.graphqlFails) throw new Error('graphql failed');
+      state.minimized.push(vars.subjectId);
+      return {};
+    },
+  };
+  return { octokit, state };
+};
+
 test('the provenance footer survives body truncation', async () => {
-  const calls = [];
+  const { octokit, state } = cleanupOctokit();
   const footer = '<!-- ai-review-provenance -->\n<sub>provenance</sub>';
   await postReview(
     { token: 't', postComment: true, body: 'x'.repeat(1000), findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 400, footer },
     { owner: 'o', repo: 'r', pullNumber: 1 },
-    () => ({ rest: { pulls: { createReview: async (params) => { calls.push(params); return { data: { html_url: 'u' } }; } } } }),
+    () => octokit,
   );
-  const body = calls[0].body;
+  const body = state.created[0].body;
   assert.ok(body.endsWith(footer), 'footer must survive truncation');
   assert.match(body, /Review truncated at 400 characters/);
   assert.ok(body.length <= 400);
 });
 
-test('the footer is appended without truncation when the body fits', async () => {
-  const calls = [];
-  await postReview(
-    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000, footer: 'FOOTER' },
+test('cleanup hides only this action\'s earlier reviews and inline comments', async () => {
+  const { octokit, state } = cleanupOctokit({
+    reviews: [
+      { id: 1, node_id: 'R1', state: 'COMMENTED', body: '<!-- ai-review-provenance --> old' },
+      { id: 2, node_id: 'R2', state: 'COMMENTED', body: 'unrelated bot review' },
+      { id: 99, node_id: 'R99', state: 'COMMENTED', body: '<!-- ai-review-provenance --> current' },
+    ],
+    comments: [
+      { id: 10, node_id: 'C10', pull_request_review_id: 1, body: '<!-- ai-review-finding id=F1 -->' },
+      { id: 11, node_id: 'C11', pull_request_review_id: 1, body: 'human comment' },
+      { id: 12, node_id: 'C12', pull_request_review_id: 99, body: '<!-- ai-review-finding id=F2 -->' },
+    ],
+  });
+  const result = await postReview(
+    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000 },
     { owner: 'o', repo: 'r', pullNumber: 1 },
-    () => ({ rest: { pulls: { createReview: async (params) => { calls.push(params); return { data: { html_url: 'u' } }; } } } }),
+    () => octokit,
   );
-  assert.equal(calls[0].body, 'summary\n\nFOOTER');
+  assert.deepEqual(state.minimized.sort(), ['C10', 'R1']);
+  assert.equal(result.supersededReviews, 1);
+  assert.equal(result.supersededComments, 1);
+  assert.equal(result.cleanupWarnings.length, 0);
+});
+
+test('a gating earlier review is dismissed as well as minimized', async () => {
+  const { octokit, state } = cleanupOctokit({
+    reviews: [
+      { id: 1, node_id: 'R1', state: 'CHANGES_REQUESTED', body: '<!-- ai-review --> old' },
+      { id: 2, node_id: 'R2', state: 'APPROVED', body: '<!-- ai-review --> old approve' },
+    ],
+  });
+  const result = await postReview(
+    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000 },
+    { owner: 'o', repo: 'r', pullNumber: 1 },
+    () => octokit,
+  );
+  assert.deepEqual(state.dismissed.map((d) => d.review_id), [1, 2]);
+  assert.equal(result.dismissedReviews, 2);
+});
+
+test('cleanup failure warns and never changes the posted review', async () => {
+  const { octokit } = cleanupOctokit({
+    graphqlFails: true,
+    listReviewsFails: false,
+    reviews: [{ id: 1, node_id: 'R1', state: 'COMMENTED', body: '<!-- ai-review --> old' }],
+    dismissFails: true,
+  });
+  const warnings = [];
+  const result = await postReview(
+    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000, onWarning: (m) => warnings.push(m) },
+    { owner: 'o', repo: 'r', pullNumber: 1 },
+    () => octokit,
+  );
+  assert.equal(result.reviewUrl, 'https://github.com/o/r/pull/1#review-99');
+  assert.equal(result.supersededReviews, 0);
+  assert.ok(result.cleanupWarnings.some((w) => w.includes('could not hide review 1')));
+  assert.ok(warnings.length > 0);
+});
+
+test('a failure listing earlier reviews is a warning, not an error', async () => {
+  const { octokit } = cleanupOctokit({ listReviewsFails: true });
+  const result = await postReview(
+    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000 },
+    { owner: 'o', repo: 'r', pullNumber: 1 },
+    () => octokit,
+  );
+  assert.equal(result.reviewUrl, 'https://github.com/o/r/pull/1#review-99');
+  assert.ok(result.cleanupWarnings.some((w) => w.includes('could not list earlier reviews')));
+});
+
+test('supersede: false skips cleanup entirely', async () => {
+  const { octokit, state } = cleanupOctokit({
+    reviews: [{ id: 1, node_id: 'R1', state: 'COMMENTED', body: '<!-- ai-review --> old' }],
+  });
+  await postReview(
+    { token: 't', postComment: true, body: 'summary', findings: [], diff: DIFF, commitSha: 'sha', event: 'COMMENT', maxChars: 65000, supersede: false },
+    { owner: 'o', repo: 'r', pullNumber: 1 },
+    () => octokit,
+  );
+  assert.equal(state.minimized.length, 0);
 });

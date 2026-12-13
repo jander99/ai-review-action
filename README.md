@@ -306,7 +306,8 @@ Your diff, file contents the pipeline reads for context, any `context-paths` fil
 2. The proposer asks the LLM for findings as a schema-validated JSON document.
 3. Each finding is judged by the decision API in a small worker pool. Support probability above `keep-threshold` keeps it, below `drop-threshold` drops it, and anything between is uncertain.
 4. Kept findings are rendered into the canonical review document with inline comments anchored to the diff. Findings that cannot be anchored inline (deleted files, off-diff lines, cross-hunk ranges) go in the review body instead.
-5. A rejected review document is never published: PR events get an error comment, other events get a failing check run.
+5. After a successful post, earlier reviews and inline comments carrying this action's markers are hidden as outdated (and gating `APPROVE`/`REQUEST_CHANGES` reviews are dismissed), so repeated pushes do not stack overlapping reviews. Cleanup is best effort: a failure warns and never changes the verdict.
+6. A rejected review document is never published: PR events get an error comment, other events get a failing check run.
 
 ## Migration from v1
 

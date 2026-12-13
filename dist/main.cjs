@@ -24581,7 +24581,7 @@ var require_p_retry = __commonJS({
       error2.retriesLeft = retriesLeft;
       return error2;
     };
-    var isNetworkError = (errorMessage3) => networkErrorMsgs.includes(errorMessage3);
+    var isNetworkError = (errorMessage4) => networkErrorMsgs.includes(errorMessage4);
     var pRetry2 = (input, options) => new Promise((resolve5, reject) => {
       options = {
         onFailedAttempt: () => {
@@ -91838,9 +91838,9 @@ var APIError3 = class _APIError extends GeminiNextGenAPIClientError {
   }
   static makeMessage(status, error2, message) {
     var _a7;
-    const errorMessage3 = error2 && isPlainObject$2(error2) && typeof error2["message"] === "string" ? error2["message"] : void 0;
+    const errorMessage4 = error2 && isPlainObject$2(error2) && typeof error2["message"] === "string" ? error2["message"] : void 0;
     const errorBody = stringifyErrorBody(error2);
-    const msg = (_a7 = errorMessage3 !== null && errorMessage3 !== void 0 ? errorMessage3 : message) !== null && _a7 !== void 0 ? _a7 : errorBody || "An error occurred";
+    const msg = (_a7 = errorMessage4 !== null && errorMessage4 !== void 0 ? errorMessage4 : message) !== null && _a7 !== void 0 ? _a7 : errorBody || "An error occurred";
     const statusText = status ? `${status} ` : "";
     return `${statusText}${msg}`;
   }
@@ -112841,10 +112841,10 @@ function throwIfStreamErrorChunk(chunkString) {
       const errorJson = chunkJson["error"];
       const status = errorJson["status"];
       const code = errorJson["code"];
-      const errorMessage3 = `got status: ${status}. ${JSON.stringify(chunkJson)}`;
+      const errorMessage4 = `got status: ${status}. ${JSON.stringify(chunkJson)}`;
       if (typeof code === "number" && code >= 400 && code < 600) {
         throw new ApiError({
-          message: errorMessage3,
+          message: errorMessage4,
           status: code
         });
       }
@@ -112875,15 +112875,15 @@ async function throwErrorIfNotOK(response) {
         }
       };
     }
-    const errorMessage3 = JSON.stringify(errorBody);
+    const errorMessage4 = JSON.stringify(errorBody);
     if (status >= 400 && status < 600) {
       const apiError = new ApiError({
-        message: errorMessage3,
+        message: errorMessage4,
         status
       });
       throw apiError;
     }
-    throw new Error(errorMessage3);
+    throw new Error(errorMessage4);
   }
 }
 function includeExtraBodyToRequestInit(requestInit, extraBody) {
@@ -145333,6 +145333,14 @@ init_github();
 
 // packages/post-comment/src/review.ts
 init_github();
+var REVIEW_BODY_MARKER = "<!-- ai-review -->";
+var FINDING_MARKER = "ai-review-finding";
+var SUPERSEDE_CLASSIFIER = "OUTDATED";
+var MINIMIZE_COMMENT = `mutation Minimize($subjectId: ID!) {
+  minimizeComment(input: {subjectId: $subjectId, classifier: ${SUPERSEDE_CLASSIFIER}}) {
+    minimizedComment { isMinimized }
+  }
+}`;
 var INLINE_BODY_MAX_CHARS = 65e3;
 var BODY_ONLY_HEADING = "## Findings not on changed lines";
 var ANCHOR_FAILURE_STATUS = 422;
@@ -145385,10 +145393,76 @@ ${BODY_ONLY_HEADING}
 
 ${rendered}`;
 }
+var emptySupersede = () => ({
+  supersededReviews: 0,
+  dismissedReviews: 0,
+  supersededComments: 0,
+  cleanupWarnings: []
+});
+function isAiReviewBody(body) {
+  return typeof body === "string" && body.includes(REVIEW_BODY_MARKER);
+}
+function errorMessage(error2) {
+  return error2 instanceof Error ? error2.message : String(error2);
+}
+async function paginateAll(octokit, fn, params) {
+  if (!fn) return [];
+  if (octokit.paginate) return octokit.paginate(fn, params);
+  return (await fn(params)).data;
+}
+async function supersedePreviousReviews(octokit, ctx, currentReviewId, onWarning) {
+  const outcome = emptySupersede();
+  const warn = (message) => {
+    outcome.cleanupWarnings.push(message);
+    onWarning(message);
+  };
+  const minimize = async (nodeId, what) => {
+    if (typeof nodeId !== "string" || !nodeId) {
+      warn(`could not hide ${what}: no node id`);
+      return false;
+    }
+    try {
+      await octokit.graphql(MINIMIZE_COMMENT, { subjectId: nodeId });
+      return true;
+    } catch (error2) {
+      warn(`could not hide ${what}: ${errorMessage(error2)}`);
+      return false;
+    }
+  };
+  const base = { owner: ctx.owner, repo: ctx.repo, pull_number: ctx.pullNumber };
+  try {
+    const reviews = await paginateAll(octokit, octokit.rest.pulls.listReviews, { ...base, per_page: 100 });
+    for (const review of reviews) {
+      if (!review || review.id === currentReviewId || review.state === "PENDING") continue;
+      if (!isAiReviewBody(review.body)) continue;
+      if (await minimize(review.node_id, `review ${review.id}`)) outcome.supersededReviews += 1;
+      if (review.state !== "APPROVED" && review.state !== "CHANGES_REQUESTED") continue;
+      try {
+        await octokit.rest.pulls.dismissReview({ ...base, review_id: review.id, message: "Superseded by a newer AI review." });
+        outcome.dismissedReviews += 1;
+      } catch (error2) {
+        warn(`could not dismiss review ${review.id}: ${errorMessage(error2)}`);
+      }
+    }
+  } catch (error2) {
+    warn(`could not list earlier reviews: ${errorMessage(error2)}`);
+  }
+  try {
+    const comments = await paginateAll(octokit, octokit.rest.pulls.listReviewComments, { ...base, per_page: 100 });
+    for (const comment of comments) {
+      if (!comment || comment.pull_request_review_id === currentReviewId) continue;
+      if (typeof comment.body !== "string" || !comment.body.includes(FINDING_MARKER)) continue;
+      if (await minimize(comment.node_id, `comment ${comment.id}`)) outcome.supersededComments += 1;
+    }
+  } catch (error2) {
+    warn(`could not list earlier inline comments: ${errorMessage(error2)}`);
+  }
+  return outcome;
+}
 async function postReview(options, ctx, octokitFactory = (token) => getOctokit(token ?? "")) {
   const { inline, bodyOnly } = planReviewComments(options.findings, options.diff);
   if (!options.postComment) {
-    return { reviewUrl: "", inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };
+    return { reviewUrl: "", inlineCount: inline.length, bodyOnlyCount: bodyOnly.length, ...emptySupersede() };
   }
   const octokit = octokitFactory(options.token);
   const base = {
@@ -145398,17 +145472,33 @@ async function postReview(options, ctx, octokitFactory = (token) => getOctokit(t
     commit_id: options.commitSha,
     event: options.event
   };
-  const body = truncateBody(withBodyOnlySection(options.body, bodyOnly), options.maxChars, options.footer);
+  const onWarning = options.onWarning ?? (() => {
+  });
+  const markedBody = `${REVIEW_BODY_MARKER}
+
+${options.body}`;
+  const body = truncateBody(withBodyOnlySection(markedBody, bodyOnly), options.maxChars, options.footer);
+  const cleanup = async (reviewId) => options.supersede === false ? emptySupersede() : supersedePreviousReviews(octokit, ctx, reviewId, onWarning);
   try {
     const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline });
-    return { reviewUrl: response.data.html_url ?? "", inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };
+    return {
+      reviewUrl: response.data.html_url ?? "",
+      inlineCount: inline.length,
+      bodyOnlyCount: bodyOnly.length,
+      ...await cleanup(response.data.id)
+    };
   } catch (err) {
     if (err.status !== ANCHOR_FAILURE_STATUS) {
       throw err;
     }
-    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars, options.footer);
+    const fallback = truncateBody(withBodyOnlySection(markedBody, options.findings), options.maxChars, options.footer);
     const retry2 = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });
-    return { reviewUrl: retry2.data.html_url ?? "", inlineCount: 0, bodyOnlyCount: options.findings.length };
+    return {
+      reviewUrl: retry2.data.html_url ?? "",
+      inlineCount: 0,
+      bodyOnlyCount: options.findings.length,
+      ...await cleanup(retry2.data.id)
+    };
   }
 }
 
@@ -145537,7 +145627,7 @@ async function fetchPriorReviews(options) {
   const octokit = options.octokit ?? (await Promise.resolve().then(() => (init_github(), github_exports))).getOctokit(options.token);
   const base = { owner: options.owner, repo: options.repo };
   const perPage = { ...base, per_page: 100 };
-  const paginateAll = async (fn, params) => {
+  const paginateAll2 = async (fn, params) => {
     if (!fn) return [];
     const request2 = fn;
     if (octokit.paginate) return octokit.paginate(fn, params);
@@ -145545,7 +145635,7 @@ async function fetchPriorReviews(options) {
   };
   try {
     const raw = [];
-    const issueComments = await paginateAll(octokit.rest.issues.listComments, {
+    const issueComments = await paginateAll2(octokit.rest.issues.listComments, {
       ...perPage,
       issue_number: options.issueNumber
     });
@@ -145553,7 +145643,7 @@ async function fetchPriorReviews(options) {
       if (comment.user?.login !== PRIOR_REVIEW_BOT_LOGIN) continue;
       raw.push({ id: comment.id, createdAt: comment.created_at, body: comment.body ?? "" });
     }
-    const reviewComments = await paginateAll(octokit.rest.pulls?.listReviewComments, {
+    const reviewComments = await paginateAll2(octokit.rest.pulls?.listReviewComments, {
       ...perPage,
       pull_number: options.issueNumber
     });
@@ -145567,7 +145657,7 @@ async function fetchPriorReviews(options) {
         line: comment.line ?? comment.original_line ?? null
       });
     }
-    const reviews = await paginateAll(octokit.rest.pulls?.listReviews, {
+    const reviews = await paginateAll2(octokit.rest.pulls?.listReviews, {
       ...perPage,
       pull_number: options.issueNumber
     });
@@ -146072,7 +146162,7 @@ function errorKind(err) {
   const kind = err?.kind;
   return typeof kind === "string" ? kind : "other";
 }
-function errorMessage(err) {
+function errorMessage2(err) {
   return err instanceof Error ? err.message : String(err);
 }
 async function runReviewPipeline(input, deps) {
@@ -146109,7 +146199,7 @@ async function runReviewPipeline(input, deps) {
       buildTriageRequest({ prTitle: input.prTitle, prBody: input.prBody, diff: input.diff }, deps.decisions.capabilities.maxInputTokens)
     );
   } catch (err) {
-    return failure(`Decision API failed during triage: ${errorKind(err)}: ${errorMessage(err)}`);
+    return failure(`Decision API failed during triage: ${errorKind(err)}: ${errorMessage2(err)}`);
   }
   const triage = decideTriage(triageRes, changedLines, hasIntent, deps.thresholds);
   const decisionInputTokens = triageRes.usage.inputTokens;
@@ -146126,7 +146216,7 @@ async function runReviewPipeline(input, deps) {
   try {
     proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens);
   } catch (err) {
-    return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
+    return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage2(err)}`, triage.line);
   }
   if (proposed.status === "invalid") {
     return {
@@ -146161,7 +146251,7 @@ async function runReviewPipeline(input, deps) {
   };
   if (judged.failures.length > 0) {
     return failure(
-      `Decision API failed for ${judged.failures.length} of ${proposed.findings.length} findings; not posting a partial review: ${errorMessage(judged.failures[0])}`,
+      `Decision API failed for ${judged.failures.length} of ${proposed.findings.length} findings; not posting a partial review: ${errorMessage2(judged.failures[0])}`,
       triage.line,
       usage
     );
@@ -146789,7 +146879,7 @@ function publishContext(githubToken) {
   };
 }
 var MISSING_TOKEN_WARNING = "github-token is not available; review and error comments/check-runs will not be published. Pass github-token: ${{ github.token }} to the action.";
-function errorMessage2(error2) {
+function errorMessage3(error2) {
   return error2 instanceof Error ? error2.message : String(error2);
 }
 async function publishError(reason, deps, ctx, failClosed) {
@@ -146813,7 +146903,7 @@ async function publishError(reason, deps, ctx, failClosed) {
       });
       reportCheckRun(result);
     } catch (error2) {
-      warning(`Failure check run was not published: ${errorMessage2(error2)}`);
+      warning(`Failure check run was not published: ${errorMessage3(error2)}`);
     }
   }
   if (ctx.eventName === "pull_request" && ctx.postComment) {
@@ -146830,7 +146920,7 @@ async function publishError(reason, deps, ctx, failClosed) {
       );
       setOutput("comment-url", result.commentUrl);
     } catch (error2) {
-      warning(`Failure comment was not published: ${errorMessage2(error2)}`);
+      warning(`Failure comment was not published: ${errorMessage3(error2)}`);
     }
   }
 }
@@ -146888,7 +146978,9 @@ async function publishReview(result, reviewEvent, deps, ctx) {
         event: result.status === "ok" ? reviewEvent : "COMMENT",
         maxChars: ctx.maxCommentChars,
         // Appended after truncation by post-comment, so it always survives.
-        footer: result.verdict?.provenance ? renderProvenanceFooter(result.verdict.provenance) : ""
+        footer: result.verdict?.provenance ? renderProvenanceFooter(result.verdict.provenance) : "",
+        // Cleanup is best effort: a failure warns and never changes the verdict.
+        onWarning: (message) => warning(message)
       },
       { owner: ctx.owner, repo: ctx.repo, pullNumber: ctx.pullNumber }
     );
@@ -146926,7 +147018,7 @@ async function runWithDeps(deps) {
   try {
     inputs = readActionInputs();
   } catch (error2) {
-    await reportFailure(errorMessage2(error2), deps, ctx, true);
+    await reportFailure(errorMessage3(error2), deps, ctx, true);
     return;
   }
   const { reviewEvent, ...reviewOptions } = inputs;
@@ -146934,7 +147026,7 @@ async function runWithDeps(deps) {
   try {
     result = await deps.runReviews(reviewOptions);
   } catch (error2) {
-    await reportFailure(`Review failed: ${errorMessage2(error2)}`, deps, ctx);
+    await reportFailure(`Review failed: ${errorMessage3(error2)}`, deps, ctx);
     return;
   }
   writeReviewOutputs(result);
@@ -146953,14 +147045,14 @@ async function runWithDeps(deps) {
   try {
     await publishReview(result, reviewEvent, deps, ctx);
   } catch (error2) {
-    await reportFailure(`Publishing the review failed: ${errorMessage2(error2)}`, deps, ctx);
+    await reportFailure(`Publishing the review failed: ${errorMessage3(error2)}`, deps, ctx);
   }
 }
 async function run() {
   try {
     await runWithDeps(runDeps);
   } catch (error2) {
-    const reason = `Root action failed: ${errorMessage2(error2)}`;
+    const reason = `Root action failed: ${errorMessage3(error2)}`;
     try {
       const token = getInput("github-token") || process.env.GITHUB_TOKEN || "";
       await reportFailure(reason, runDeps, publishContext(token));
