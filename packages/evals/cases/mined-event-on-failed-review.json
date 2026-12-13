@@ -24,8 +24,14 @@
     "event-on-failed-review": [
       {
         "file": "packages/root-action/src/orchestrate.ts",
-        "before": "        event: reviewEvent,",
-        "after": "        // Only a completed review may approve or request changes.\n        event: result.status === 'ok' ? reviewEvent : 'COMMENT',"
+        "line": 242,
+        "before": [
+          "        event: reviewEvent,"
+        ],
+        "after": [
+          "        // Only a completed review may approve or request changes.",
+          "        event: result.status === 'ok' ? reviewEvent : 'COMMENT',"
+        ]
       }
     ]
   }

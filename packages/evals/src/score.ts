@@ -98,6 +98,9 @@ export function scoreModel(model: string, cases: ReadonlyArray<EvalCase>, observ
  */
 export function scoreStaged(model: string, cases: ReadonlyArray<EvalCase>, trajectories: ReadonlyArray<TrajectoryObservation>): StagedScore {
   const byId = new Map(cases.map((c) => [c.id, c]));
+  let bugRuns = 0;
+  let successes = 0;
+  const positions: Array<{ reviews: number; completed: number; newBugs: number; keptFalse: number }> = [];
   let bugSlots = 0;
   let baseHits = 0;
   let cumulativeHits = 0;
@@ -112,6 +115,19 @@ export function scoreStaged(model: string, cases: ReadonlyArray<EvalCase>, traje
 
   for (const t of trajectories) {
     const c = byId.get(t.caseId);
+    if (c?.bugs.length) {
+      bugRuns += 1;
+      if (t.stages.some((s) => s.found.length > 0)) successes += 1;
+    }
+    const seen = new Set<string>();
+    for (const s of t.stages) {
+      const at = (positions[s.stage] ??= { reviews: 0, completed: 0, newBugs: 0, keptFalse: 0 });
+      at.reviews += 1;
+      for (const id of s.found) {
+        if (!seen.has(id)) at.newBugs += 1;
+        seen.add(id);
+      }
+    }
     if (c) {
       for (const bug of c.bugs) {
         bugSlots += 1;
@@ -134,7 +150,10 @@ export function scoreStaged(model: string, cases: ReadonlyArray<EvalCase>, traje
       tokens.llmOut += o.tokens.llmOut;
       tokens.decisionIn += o.tokens.decisionIn;
       const remaining = (c?.bugs ?? []).filter((b) => s.remaining.includes(b.id));
-      keptFalse += o.kept.filter((f) => !remaining.some((b) => matchesBug(f, b))).length;
+      const misses = o.kept.filter((f) => !remaining.some((b) => matchesBug(f, b))).length;
+      keptFalse += misses;
+      positions[s.stage].completed += 1;
+      positions[s.stage].keptFalse += misses;
       if (c?.kind === 'clean') {
         cleanStages += 1;
         if (o.kept.length === 0) cleanPasses += 1;
@@ -147,6 +166,8 @@ export function scoreStaged(model: string, cases: ReadonlyArray<EvalCase>, traje
   const metrics: StagedMetrics = {
     trajectories: trajectories.length,
     bugSlots,
+    successRate: ratio(successes, bugRuns),
+    byStage: positions.map((p) => ({ reviews: p.reviews, newBugs: p.newBugs, falsePositivesPerReview: p.completed ? p.keptFalse / p.completed : 0 })),
     baseRecall: ratio(baseHits, bugSlots),
     cumulativeRecall: ratio(cumulativeHits, bugSlots),
     gainedRecall: ratio(gainedHits, bugSlots),

@@ -20,8 +20,8 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
 | `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. |
-| `--stages <n>` | 1 | Reviews per trajectory. More than 1 turns on the staged loop. |
-| `--fix <mode>` | `reported` | Staged fixer: `reported` fixes what the review kept, `all` fixes every remaining bug, `none` re-reviews the same input. |
+| `--stages <n>` | 1 | Reviews per trajectory, at most 3. More than 1 turns on the staged loop; `--staged` means 3. |
+| `--fix <mode>` | `reported` | Staged: `reported` fixes what each review detected, `none` re-reviews the same input. |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
 | `--title <text>` | `AI review eval` | Report heading. |
@@ -54,7 +54,8 @@ node packages/evals/scripts/generate-cases.cjs
   fix side is stripped so the diff cannot leak the answer. Ground truth is
   the lines the fix replaced, or the lines matching `anchors` when one fix
   covered several bugs.
-- **seeded**: a clean commit plus one find/replace mutation. It scales
+- **seeded**: a clean commit plus one or more independent find/replace
+  mutations. It scales
   better than mining, but the bugs are less realistic.
 - **clean**: a commit with no known bug. Any kept finding counts as a false
   positive.
@@ -64,47 +65,46 @@ ground-truth range, with 3 lines of slack either side.
 
 ## Staged evals
 
-A normal PR is not reviewed once: an engineer fixes what the review found,
-pushes a commit, and the changed diff is reviewed again. `--stages > 1`
-models that loop. A case becomes a trajectory:
+A PR is often reviewed more than once: the author fixes what was found,
+pushes, and asks again. `--staged` models that. A case becomes a trajectory:
 
-1. Review the current snapshot (stage 0 is the case as committed).
-2. The fixer applies per-bug text edits for the bugs it selects.
-3. The next snapshot is rebuilt: new file texts, a base-to-current unified
-diff, and ground-truth ranges remapped through the line shifts.
-4. Repeat until every bug is fixed, no progress is made, the stage cap is
-reached, or a review fails.
+1. Review the current snapshot (the first review is the case as committed).
+2. Apply the stored fix for each known bug that review detected.
+3. Rebuild the whole change (original base to the new head, every file) and
+   review it afresh, with no memory of earlier findings.
 
-Fixes are generated from the same git history as the cases: a seeded case
-reverses its mutation, and a mined case attributes the real fix hunks to the
-anchored bug ranges. A hunk shared by several bugs fixes them together.
+At most **3** reviews. The loop ends early if no review has detected any known
+bug, or after the one review that follows the last fix. Once a bug has been
+detected, a later review that finds nothing new does not end the loop.
 
-Fixer modes:
+No model writes a fix. Fixes come from git history: a seeded case reverses its
+mutations, and a mined case uses the real fix commit's hunks (bugs that depend
+on the same hunks are fixed together). The generator fails unless applying
+every fix reproduces the file in git, and the tests check that every partial
+combination parses and declares what it uses.
 
-- `reported` (default): fix only bugs a kept finding hit. This is the
-  realistic loop, and it shows the cost of a miss: if the review misses the
-  bug, no fix is pushed and the trajectory stops.
-- `all`: fix every remaining bug each stage. An oracle upper bound: how does
-  recall change as the diff shrinks?
-- `none`: never fix; re-review the same snapshot up to `--stages`. A control
-  for run-to-run variance with no input change.
+A bug counts as detected when a kept finding overlaps its lines, even if the
+finding describes a different problem.
 
-`--runs` repeats whole trajectories, so non-determinism is sampled across
-independent loops rather than inside one.
-
-Staged metrics:
+| Option | Meaning |
+|---|---|
+| `--staged` | Same as `--stages 3`. |
+| `--stages <n>` | Reviews per trajectory, 1 to 3. |
+| `--fix reported` | Default. Fix what each review detected. |
+| `--fix none` | Control: never fix, review the same input every time. Shows what re-running alone finds. |
+| `--runs <n>` | Whole trajectories per case. |
 
 | Metric | Meaning |
 |---|---|
-| `baseRecall` | Bugs kept at stage 0, over all trajectory slots. |
-| `cumulativeRecall` | Bugs kept at any stage. The headline for the loop. |
-| `gainedRecall` | Bugs first kept after stage 0: what re-review bought. |
-| `cleanPassRate` | Clean-case stages with no kept findings. |
-| `falsePositivesPerStage` | Kept findings that hit no remaining bug, per reviewed stage. Re-flagging fixed code lands here. |
-| `meanStages` | Reviews per trajectory. |
+| `successRate` | Trajectories on bug cases that detected at least one known bug. |
+| `baseRecall` | Bugs detected by the first review, over all trajectory slots. |
+| `cumulativeRecall` | Bugs detected by any review, so success does not hide misses. |
+| `gainedRecall` | Bugs first detected after the first review. |
+| `byStage` | Per review: reviews run, newly detected bugs, false positives. |
+| `cleanPassRate` | Clean-case reviews with no kept findings. |
 | `failureRate` | Failed reviews over all reviews. |
 
-`--gate` is rejected with `--stages > 1`: the gate is defined on the
+`--gate` is rejected with more than one stage: the gate is defined on the
 single-stage metrics.
 
 ## Metrics

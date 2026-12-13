@@ -26,11 +26,15 @@ export interface KnownBug {
  */
 export type CaseKind = 'mined' | 'seeded' | 'clean';
 
-/** One exact, line-aligned text replacement that fixes (part of) a bug. */
+/**
+ * One whole-line replacement that fixes (part of) a bug: the `before` lines
+ * starting at `line` become `after`. An empty `before` inserts ahead of `line`.
+ */
 export interface FileEdit {
   readonly file: string;
-  readonly before: string;
-  readonly after: string;
+  readonly line: number;
+  readonly before: ReadonlyArray<string>;
+  readonly after: ReadonlyArray<string>;
 }
 
 export interface EvalCase {
@@ -65,7 +69,7 @@ export interface StageObservation {
   readonly observation: RunObservation;
 }
 
-export type StopReason = 'all_fixed' | 'no_progress' | 'max_stages' | 'failed';
+export type StopReason = 'all_fixed' | 'no_detection' | 'max_stages' | 'failed';
 
 /** One review -> fix -> review loop. */
 export interface TrajectoryObservation {
@@ -75,9 +79,18 @@ export interface TrajectoryObservation {
   readonly stopped: StopReason;
 }
 
+export interface StageTotals {
+  readonly reviews: number;
+  /** Known bugs first detected at this review. */
+  readonly newBugs: number;
+  readonly falsePositivesPerReview: number;
+}
+
 export interface StagedMetrics {
   readonly trajectories: number;
   readonly bugSlots: number;
+  /** Share of trajectories on bug cases that detected at least one known bug. */
+  readonly successRate: number | null;
   /** Bugs kept at stage 0, over every trajectory slot. */
   readonly baseRecall: number | null;
   /** Bugs kept at any stage, over every trajectory slot. */
@@ -89,6 +102,8 @@ export interface StagedMetrics {
   readonly falsePositivesPerStage: number;
   readonly meanStages: number;
   readonly failureRate: number;
+  /** One entry per review position: the first review, the second, ... */
+  readonly byStage: ReadonlyArray<StageTotals>;
   readonly latency: { readonly p50Ms: number; readonly p95Ms: number };
   readonly meanTokens: { readonly llmIn: number; readonly llmOut: number; readonly decisionIn: number };
 }

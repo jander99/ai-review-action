@@ -28,13 +28,29 @@
     "post-review-swallowed-error": [
       {
         "file": "packages/post-comment/src/review.ts",
-        "before": "    if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) {\n      return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };\n    }",
-        "after": "    if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) {\n      throw err;\n    }"
+        "line": 125,
+        "before": [
+          "      return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };"
+        ],
+        "after": [
+          "      throw err;"
+        ]
       },
       {
         "file": "packages/post-comment/src/review.ts",
-        "before": "    try {\n      const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });\n      return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };\n    } catch {\n      return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };\n    }",
-        "after": "    const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });\n    return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };"
+        "line": 130,
+        "before": [
+          "    try {",
+          "      const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });",
+          "      return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };",
+          "    } catch {",
+          "      return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };",
+          "    }"
+        ],
+        "after": [
+          "    const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });",
+          "    return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };"
+        ]
       }
     ]
   }

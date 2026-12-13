@@ -10,7 +10,7 @@ const evalCase = {
   diff: DIFF,
   files: { 'a.ts': 'one\ntwo\nthree\n' },
   bugs: [{ id: 'b1', file: 'a.ts', description: 'd', ranges: [{ startLine: 2, endLine: 2 }] }],
-  fixes: { b1: [{ file: 'a.ts', before: 'two', after: 'TWO' }] },
+  fixes: { b1: [{ file: 'a.ts', line: 2, before: ['two'], after: ['TWO'] }] },
 };
 const finding = (over) => ({ file: 'a.ts', relatedFiles: [], startLine: 2, endLine: 2, title: 't', claim: 'c', evidence: 'e', suggestedFix: null, ...over });
 
@@ -43,7 +43,8 @@ test('buildSnapshot applies a fix, regenerates a parseable diff and drops the bu
   assert.equal(snap.bugs.length, 0);
   assert.equal(snap.files['a.ts'], 'one\nTWO\nthree\n');
   assert.match(snap.diff, /\+TWO/);
-  assert.match(snap.diff, /-two/);
+  assert.match(snap.diff, /-old/, 'the diff stays base -> head');
+  assert.doesNotMatch(snap.diff, /-two/, 'not the fix commit on its own');
   const parsed = parseUnifiedDiff(snap.diff);
   assert.equal(parsed.length, 1);
   assert.equal(parsed[0].path, 'a.ts');
@@ -57,8 +58,8 @@ test('buildSnapshot remaps the remaining ranges when another bug is fixed', () =
       { id: 'b2', file: 'a.ts', description: 'd', ranges: [{ startLine: 3, endLine: 3 }] },
     ],
     fixes: {
-      b1: [{ file: 'a.ts', before: 'one', after: 'ONE\nONE2' }],
-      b2: [{ file: 'a.ts', before: 'three', after: 'THREE' }],
+      b1: [{ file: 'a.ts', line: 1, before: ['one'], after: ['ONE', 'ONE2'] }],
+      b2: [{ file: 'a.ts', line: 3, before: ['three'], after: ['THREE'] }],
     },
   };
   const snap = buildSnapshot(two, new Set(['b1']));
@@ -87,6 +88,57 @@ test('a miss at stage 0 is recovered by re-review: gainedRecall counts it', asyn
   assert.equal(m.baseRecall, 0);
   assert.equal(m.cumulativeRecall, 1);
   assert.equal(m.gainedRecall, 1);
+});
+
+const twoBugs = {
+  ...evalCase,
+  bugs: [
+    { id: 'b1', file: 'a.ts', description: 'd', ranges: [{ startLine: 2, endLine: 2 }] },
+    { id: 'b2', file: 'a.ts', description: 'd', ranges: [{ startLine: 12, endLine: 12 }] },
+  ],
+  diff: ['diff --git a/a.ts b/a.ts', '--- /dev/null', '+++ b/a.ts', '@@ -0,0 +1,12 @@', ...Array.from({ length: 12 }, (_, i) => `+l${i + 1}`)].join('\n'),
+  files: { 'a.ts': Array.from({ length: 12 }, (_, i) => `l${i + 1}`).join('\n') },
+  fixes: {
+    b1: [{ file: 'a.ts', line: 2, before: ['l2'], after: ['L2'] }],
+    b2: [{ file: 'a.ts', line: 12, before: ['l12'], after: ['L12'] }],
+  },
+};
+
+/** A proposer that reports the given lines on each successive review. */
+const scripted = (...reviews) => {
+  let calls = 0;
+  return {
+    provider: 'fake', capabilities: CAPS,
+    async complete() {
+      const lines = reviews[calls++] ?? [];
+      return { value: { findings: lines.map((n) => finding({ startLine: n, endLine: n })) }, usage: { inputTokens: 1, outputTokens: 1 } };
+    },
+  };
+};
+const reported = { runs: 1, concurrency: 1, maxStages: 3, fix: 'reported' };
+
+test('no known bug detected ends the loop after that review', async () => {
+  const [t] = await runTrajectories([twoBugs], { llm: scripted([]), decisions }, reported);
+  assert.equal(t.stages.length, 1);
+  assert.equal(t.stopped, 'no_detection');
+  assert.equal(scoreStaged('fake', [twoBugs], [t]).metrics.successRate, 0);
+});
+
+test('after one detection, an empty review does not end the loop', async () => {
+  const [t] = await runTrajectories([twoBugs], { llm: scripted([2], [], [12]), decisions }, reported);
+  assert.equal(t.stages.length, 3);
+  assert.equal(t.stopped, 'all_fixed');
+  const m = scoreStaged('fake', [twoBugs], [t]).metrics;
+  assert.equal(m.successRate, 1);
+  assert.equal(m.baseRecall, 0.5);
+  assert.equal(m.cumulativeRecall, 1);
+  assert.deepEqual(m.byStage.map((s) => s.newBugs), [1, 0, 1]);
+});
+
+test('reviews never exceed the cap', async () => {
+  const [t] = await runTrajectories([twoBugs], { llm: scripted([2], [], [], [12]), decisions }, { ...reported, maxStages: 10 });
+  assert.equal(t.stages.length, 3);
+  assert.equal(t.stopped, 'max_stages');
 });
 
 test('a failed stage stops the trajectory and counts as a failure', async () => {

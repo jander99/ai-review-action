@@ -43,20 +43,25 @@ export function renderReport(r: ReportInput): string {
     out.push(
       '### Staged loop',
       '',
-      '| Model | Base recall | Cumulative | Gained | Clean pass | FP/stage | Mean stages | Failed | p95 | Tokens in/out |',
-      '|---|---|---|---|---|---|---|---|---|---|',
+      '| Model | Success | Base recall | Cumulative | Gained | Clean pass | FP/stage | Mean stages | Failed | p95 | Tokens in/out |',
+      '|---|---|---|---|---|---|---|---|---|---|---|',
     );
     for (const s of r.staged) {
       const m = s.metrics;
       out.push(
-        `| ${s.model} | ${pct(m.baseRecall)} | ${pct(m.cumulativeRecall)} | ${pct(m.gainedRecall)} | ${pct(m.cleanPassRate)} | ${num(m.falsePositivesPerStage)} | ${num(m.meanStages)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
+        `| ${s.model} | ${pct(m.successRate)} | ${pct(m.baseRecall)} | ${pct(m.cumulativeRecall)} | ${pct(m.gainedRecall)} | ${pct(m.cleanPassRate)} | ${num(m.falsePositivesPerStage)} | ${num(m.meanStages)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
       );
     }
     out.push(
       '',
-      'Base recall is stage 0. Cumulative counts a bug kept at any stage; gained counts bugs first kept after a fix. FP/stage counts kept findings that hit no remaining bug, so re-flagging fixed code lands there.',
+      'Success is the share of runs on bug cases that detected at least one known bug. Base recall is stage 0. Cumulative counts a bug kept at any stage; gained counts bugs first kept after a fix. FP/stage counts kept findings that hit no remaining bug, so re-flagging fixed code lands there.',
       '',
     );
+    out.push('| Model | Review | Reviews run | New bugs | FP/review |', '|---|---|---|---|---|');
+    for (const s of r.staged) {
+      s.metrics.byStage.forEach((t, i) => out.push(`| ${s.model} | ${i + 1} | ${t.reviews} | ${t.newBugs} | ${num(t.falsePositivesPerReview)} |`));
+    }
+    out.push('');
     for (const s of r.staged) {
       out.push(`<details><summary>${s.model}: per case (staged)</summary>`, '', '| Case | Kind | Trajectories | Bugs | Base hit | Cumulative | Mean stages |', '|---|---|---|---|---|---|---|');
       for (const c of s.cases) {

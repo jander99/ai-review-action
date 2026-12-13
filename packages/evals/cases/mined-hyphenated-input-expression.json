@@ -28,8 +28,25 @@
     "hyphen-as-minus": [
       {
         "file": ".github/workflows/example-copilot-review.yml",
-        "before": "          allow-all-tools: ${{ inputs.allow-all-tools }}\n          post-comment: ${{ inputs.post-comment }}",
-        "after": "          allow-all-tools: ${{ inputs['allow-all-tools'] }}\n          post-comment: ${{ inputs['post-comment'] }}"
+        "line": 24,
+        "before": [
+          "        default: true"
+        ],
+        "after": [
+          "        default: false"
+        ]
+      },
+      {
+        "file": ".github/workflows/example-copilot-review.yml",
+        "line": 49,
+        "before": [
+          "          allow-all-tools: ${{ inputs.allow-all-tools }}",
+          "          post-comment: ${{ inputs.post-comment }}"
+        ],
+        "after": [
+          "          allow-all-tools: ${{ inputs['allow-all-tools'] }}",
+          "          post-comment: ${{ inputs['post-comment'] }}"
+        ]
       }
     ]
   }

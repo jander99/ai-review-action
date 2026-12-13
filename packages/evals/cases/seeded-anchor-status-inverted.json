@@ -32,8 +32,13 @@
     "anchor-status-inverted": [
       {
         "file": "packages/post-comment/src/review.ts",
-        "before": "    if ((err as { status?: number }).status === ANCHOR_FAILURE_STATUS) {",
-        "after": "    if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) {"
+        "line": 126,
+        "before": [
+          "    if ((err as { status?: number }).status === ANCHOR_FAILURE_STATUS) {"
+        ],
+        "after": [
+          "    if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) {"
+        ]
       }
     ]
   }

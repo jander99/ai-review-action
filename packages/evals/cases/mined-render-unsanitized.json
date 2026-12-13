@@ -32,18 +32,49 @@
     "render-unsanitized": [
       {
         "file": "packages/review-pipeline/src/render.ts",
-        "before": "  return startLine === endLine ? `${file}:${startLine}` : `${file}:${startLine}-${endLine}`;",
-        "after": "  const path = file.replace(/[\\s,]+/g, '_');\n  return startLine === endLine ? `${path}:${startLine}` : `${path}:${startLine}-${endLine}`;"
+        "line": 30,
+        "before": [],
+        "after": [
+          "const MAX_FIELD_CHARS = 400;",
+          "",
+          "/** One line, no markdown block syntax at the start, bounded length. */",
+          "function oneLine(text: string, max = MAX_FIELD_CHARS): string {",
+          "  const flat = text.replace(/\\s+/g, ' ').trim();",
+          "  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;",
+          "}",
+          ""
+        ]
       },
       {
         "file": "packages/review-pipeline/src/render.ts",
-        "before": "  return finding.note ? `${claim} (${finding.note})` : claim;",
-        "after": "  return oneLine(finding.note ? `${claim} (${finding.note})` : claim);"
+        "line": 32,
+        "before": [
+          "  return startLine === endLine ? `${file}:${startLine}` : `${file}:${startLine}-${endLine}`;"
+        ],
+        "after": [
+          "  const path = file.replace(/[\\s,]+/g, '_');",
+          "  return startLine === endLine ? `${path}:${startLine}` : `${path}:${startLine}-${endLine}`;"
+        ]
       },
       {
         "file": "packages/review-pipeline/src/render.ts",
-        "before": "    title: finding.finding.title,",
-        "after": "    title: oneLine(finding.finding.title, 150),"
+        "line": 37,
+        "before": [
+          "  return finding.note ? `${claim} (${finding.note})` : claim;"
+        ],
+        "after": [
+          "  return oneLine(finding.note ? `${claim} (${finding.note})` : claim);"
+        ]
+      },
+      {
+        "file": "packages/review-pipeline/src/render.ts",
+        "line": 52,
+        "before": [
+          "    title: finding.finding.title,"
+        ],
+        "after": [
+          "    title: oneLine(finding.finding.title, 150),"
+        ]
       }
     ]
   }

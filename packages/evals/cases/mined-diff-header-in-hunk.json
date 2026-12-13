@@ -28,13 +28,23 @@
     "diff-header-in-hunk": [
       {
         "file": "packages/review-contract/src/diff.ts",
-        "before": "    if (line.startsWith('+++')) {",
-        "after": "    if (!hunkHeader && line.startsWith('+++')) {"
+        "line": 99,
+        "before": [
+          "    if (line.startsWith('+++')) {"
+        ],
+        "after": [
+          "    if (!hunkHeader && line.startsWith('+++')) {"
+        ]
       },
       {
         "file": "packages/review-contract/src/diff.ts",
-        "before": "    if (line.startsWith('---')) {",
-        "after": "    if (!hunkHeader && line.startsWith('---')) {"
+        "line": 105,
+        "before": [
+          "    if (line.startsWith('---')) {"
+        ],
+        "after": [
+          "    if (!hunkHeader && line.startsWith('---')) {"
+        ]
       }
     ]
   }

@@ -33,8 +33,13 @@
     "duplicate-threshold-drop": [
       {
         "file": "packages/review-contract/src/policy.ts",
-        "before": "  if (j.duplicate && j.duplicate.p >= t.drop) {",
-        "after": "  if (j.duplicate && j.duplicate.p >= t.keep) {"
+        "line": 78,
+        "before": [
+          "  if (j.duplicate && j.duplicate.p >= t.drop) {"
+        ],
+        "after": [
+          "  if (j.duplicate && j.duplicate.p >= t.keep) {"
+        ]
       }
     ]
   }

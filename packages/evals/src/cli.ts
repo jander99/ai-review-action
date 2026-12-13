@@ -5,7 +5,8 @@
  *   yarn nx run evals:eval -- --runs 3 --report report.md --out results.json [--gate]
  *
  * Options: --models <file>, --model <name,...>, --cases <id-substring>,
- * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>.
+ * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
+ * --staged, --stages <n>, --fix <reported|none>.
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
@@ -18,7 +19,7 @@ import { loadCases } from './cases';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { renderReport } from './report';
 import { runCases } from './run';
-import { runTrajectories, type FixerMode } from './stage';
+import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
 import { scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
 import type { ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
@@ -61,10 +62,14 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--kind': args.kind = value(); break;
       case '--runs': args.runs = int(); break;
       case '--concurrency': args.concurrency = int(); break;
-      case '--stages': args.stages = int(); break;
+      case '--staged': args.stages = MAX_STAGES; break;
+      case '--stages':
+        args.stages = int();
+        if (args.stages > MAX_STAGES) throw new Error(`--stages is capped at ${MAX_STAGES}`);
+        break;
       case '--fix': {
         const v = value();
-        if (v !== 'reported' && v !== 'all' && v !== 'none') throw new Error('--fix must be reported, all or none');
+        if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
         args.fix = v;
         break;
       }

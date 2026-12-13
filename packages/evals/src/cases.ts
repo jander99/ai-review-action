@@ -44,17 +44,15 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
       const edits: ReadonlyArray<FileEdit> = fixes[bug.id] ?? [];
       if (edits.length === 0) fail(`bug ${bug.id}: needs at least one fix edit`);
       for (const e of edits) {
-        if (typeof e?.file !== 'string' || typeof e.before !== 'string' || typeof e.after !== 'string' || !e.before) {
-          fail(`bug ${bug.id}: each edit needs file, before and after`);
+        const lines = (v: unknown): v is string[] => Array.isArray(v) && v.every((l) => typeof l === 'string');
+        if (typeof e?.file !== 'string' || !Number.isInteger(e.line) || e.line < 1 || !lines(e.before) || !lines(e.after)) {
+          fail(`bug ${bug.id}: each edit needs file, line, before and after`);
         }
         const text = c.files[e.file];
         if (text === undefined) fail(`bug ${bug.id}: fix edit for ${e.file}, which the case does not carry`);
-        const at = text.indexOf(e.before);
-        if (at < 0) fail(`bug ${bug.id}: fix edit text not found in ${e.file}`);
-        if (text.indexOf(e.before, at + 1) >= 0) fail(`bug ${bug.id}: fix edit text is not unique in ${e.file}`);
-        const end = at + e.before.length;
-        if (at > 0 && text[at - 1] !== '\n') fail(`bug ${bug.id}: fix edit must start at a line boundary in ${e.file}`);
-        if (end < text.length && text[end] !== '\n') fail(`bug ${bug.id}: fix edit must end at a line boundary in ${e.file}`);
+        if (text.split('\n').slice(e.line - 1, e.line - 1 + e.before.length).join('\n') !== e.before.join('\n')) {
+          fail(`bug ${bug.id}: fix edit does not match ${e.file}:${e.line}`);
+        }
       }
     }
   }
