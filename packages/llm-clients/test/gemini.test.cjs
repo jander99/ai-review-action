@@ -24,6 +24,6 @@ test('gemini: body carries the json schema config', async () => {
     const body = JSON.parse(f.calls[0].body);
     assert.equal(body.generationConfig.responseMimeType, 'application/json');
     assert.equal(body.generationConfig.responseJsonSchema.type, 'object');
-    assert.ok(f.calls[0].url.startsWith('https://generativelanguage.googleapis.com'));
+    assert.equal(new URL(f.calls[0].url).origin, 'https://generativelanguage.googleapis.com');
   } finally { f.restore(); }
 });

@@ -28,6 +28,16 @@ function stripDiffPath(raw: string): string {
   return withoutPrefix === '/dev/null' ? '' : withoutPrefix;
 }
 
+/**
+ * The `b/` path of a `diff --git a/x b/y` header, or '' when it is not one.
+ * Plain string search: a regex here backtracks badly on crafted file names.
+ */
+function newPath(header: string): string {
+  const prefix = 'diff --git a/';
+  const at = header.lastIndexOf(' b/', header.length - 4);
+  return header.startsWith(prefix) && at > prefix.length ? header.slice(at + 3) : '';
+}
+
 export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
   const files: DiffFile[] = [];
   const lines = diff.split('\n');
@@ -64,8 +74,7 @@ export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
   for (const line of lines) {
     if (line.startsWith('diff --git ')) {
       flushFile();
-      const match = line.match(/^diff --git a\/(.+) b\/(.+)$/);
-      path = match ? match[2] : '';
+      path = newPath(line);
       fileLines = [line];
       continue;
     }
