@@ -79,9 +79,9 @@ function parseDiff(diff: string): FileDiff[] {
   const files: FileDiff[] = [];
   const lines = diff.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const git = /^diff --git a\/.+ b\/(.+)$/.exec(lines[i]);
-    if (git) {
-      files.push({ header: [lines[i]], path: git[1], hunks: [] });
+    // Plain string search: a regex for this header backtracks badly on crafted names.
+    if (lines[i].startsWith('diff --git a/')) {
+      files.push({ header: [lines[i]], path: lines[i].slice(lines[i].lastIndexOf(' b/') + 3), hunks: [] });
       continue;
     }
     const file = files[files.length - 1];
