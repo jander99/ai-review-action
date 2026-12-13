@@ -37,6 +37,56 @@ test('empty diff makes no client calls', async () => {
   assert.equal(complete + decide, 0);
 });
 
+test('a nonempty unparseable section fails before any provider call', async () => {
+  const bad = 'diff --git a/bad.ts "b/bad.ts\n--- a/bad.ts\n+++ b/bad.ts\n';
+  for (const diff of [bad, `${DIFF}\n${bad}`, 'not a Git diff']) {
+    const calls = { n: 0 };
+    const result = await runReviewPipeline(input({ diff }), {
+      llm: llm({ findings: [] }, calls),
+      decisions: triageClient(async () => { calls.n += 1; throw new Error('unexpected'); }),
+      thresholds: THRESHOLDS,
+      log: () => {},
+    });
+    assert.equal(result.status, 'failed');
+    assert.match(result.failureReason, /parse all file sections/);
+    assert.equal(calls.n, 0);
+  }
+});
+
+test('a quoted Git path reaches the judge under its decoded name', async () => {
+  const quoted = String.raw`caf\303\251.ts`;
+  const diff = DIFF.replaceAll('a/a.ts', `"a/${quoted}"`).replaceAll('b/a.ts', `"b/${quoted}"`);
+  const decide = async (req) => {
+    if (req.questions.risk) return healthyTriage().decide(req);
+    assert.equal(JSON.parse(req.state).untrusted.finding.file, 'café.ts');
+    return {
+      answers: { supported: { type: 'noul', pTrue: 0.95 }, severity: { type: 'choice', probabilities: { major: 1 } } },
+      usage: { inputTokens: 1 },
+    };
+  };
+  const result = await runReviewPipeline(input({ diff }), {
+    llm: llm({ findings: [finding({ file: 'café.ts' })] }),
+    decisions: triageClient(decide), thresholds: THRESHOLDS, log: () => {},
+  });
+  assert.equal(result.status, 'ok');
+  assert.equal(result.kept[0].finding.file, 'café.ts');
+});
+
+test('an explicit empty proposal is clean, but rejecting every candidate is not', async () => {
+  for (const [value, status] of [
+    [{ findings: [] }, 'ok'],
+    [{ findings: [finding({ file: 'not-changed.ts' }), finding({ startLine: 3, endLine: 2 })] }, 'no_findings_produced'],
+    [{}, 'no_findings_produced'],
+  ]) {
+    const result = await runReviewPipeline(input(), {
+      llm: llm(value), decisions: healthyTriage(), thresholds: THRESHOLDS, log: () => {},
+    });
+    assert.equal(result.status, status);
+    assert.equal(result.incomplete, status !== 'ok');
+    if (status !== 'ok') assert.match(result.document, /not a clean pass/);
+  }
+});
+
 test('happy path: keep, uncertain and drop are counted and rendered', async () => {
   const proposer = llm({ findings: [finding({ title: 'kept one' }), finding({ title: 'uncertain one' }), finding({ title: 'dropped one' })] });
   const decisions = triageClient(async (req) => {

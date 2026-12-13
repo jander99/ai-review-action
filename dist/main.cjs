@@ -89988,20 +89988,64 @@ function verdictConclusion(verdict) {
 
 // packages/review-contract/src/diff.ts
 var HUNK_HEADER = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
-function stripDiffPath(raw) {
-  const path10 = raw.trim().split("	")[0];
-  const withoutPrefix = path10.replace(/^[ab]\//, "");
-  return withoutPrefix === "/dev/null" ? "" : withoutPrefix;
+var FILE_HEADER = "diff --git ";
+var PATH_ESCAPES = new Map(Object.entries({ a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, "\\": 92 }));
+function decodePath(raw) {
+  if (!raw.startsWith('"')) return raw.includes('"') ? "" : raw;
+  if (raw.length < 2 || !raw.endsWith('"')) return "";
+  const bytes = Buffer.from(raw.slice(1, -1));
+  let length = 0;
+  for (let i2 = 0; i2 < bytes.length; i2++) {
+    const byte = bytes[i2];
+    if (byte === 34) return "";
+    if (byte !== 92) {
+      bytes[length++] = byte;
+      continue;
+    }
+    const first = bytes[++i2];
+    const escape2 = PATH_ESCAPES.get(String.fromCharCode(first));
+    if (escape2 !== void 0) {
+      bytes[length++] = escape2;
+      continue;
+    }
+    const second = bytes[++i2];
+    const third = bytes[++i2];
+    if (!(first >= 48 && first <= 51 && second >= 48 && second <= 55 && third >= 48 && third <= 55)) return "";
+    bytes[length++] = (first - 48) * 64 + (second - 48) * 8 + third - 48;
+  }
+  const decoded = bytes.subarray(0, length);
+  const path10 = decoded.toString("utf8");
+  return !path10.includes("\0") && Buffer.from(path10).equals(decoded) ? path10 : "";
+}
+function rightPath(raw) {
+  const path10 = decodePath(raw);
+  return path10.startsWith("b/") ? path10.slice(2) : "";
 }
 function newPath(header) {
-  const prefix = "diff --git a/";
-  const at = header.lastIndexOf(" b/", header.length - 4);
-  return header.startsWith(prefix) && at > prefix.length ? header.slice(at + 3) : "";
+  const raw = header.slice(FILE_HEADER.length);
+  if (raw.startsWith('"a/')) {
+    for (let i2 = 3; i2 < raw.length; i2++) {
+      if (raw[i2] === "\\") i2++;
+      else if (raw[i2] === '"') {
+        return raw[i2 + 1] === " " && decodePath(raw.slice(0, i2 + 1)).length > 2 ? rightPath(raw.slice(i2 + 2)) : "";
+      }
+    }
+    return "";
+  }
+  if (!raw.startsWith("a/")) return "";
+  const middle = (raw.length - 1) / 2;
+  if (Number.isInteger(middle) && raw.startsWith(" b/", middle) && raw.slice(2, middle) === raw.slice(middle + 3)) {
+    return rightPath(raw.slice(middle + 1));
+  }
+  const quoted = raw.indexOf(' "b/');
+  const at = quoted === -1 ? raw.lastIndexOf(" b/", raw.length - 4) : quoted;
+  return at > 2 ? rightPath(raw.slice(at + 1)) : "";
 }
-function parseUnifiedDiff(diff) {
+function parseUnifiedDiffResult(diff) {
   const files = [];
   const lines = diff.split("\n");
   let path10 = "";
+  let unparsed = false;
   let status = "modified";
   let fileLines = [];
   let hunks = [];
@@ -90022,6 +90066,8 @@ function parseUnifiedDiff(diff) {
     flushHunk();
     if (path10) {
       files.push({ path: path10, status, text: fileLines.join("\n"), hunks });
+    } else if (fileLines.length > 0) {
+      unparsed = true;
     }
     path10 = "";
     status = "modified";
@@ -90029,13 +90075,14 @@ function parseUnifiedDiff(diff) {
     hunks = [];
   };
   for (const line of lines) {
-    if (line.startsWith("diff --git ")) {
+    if (line.startsWith(FILE_HEADER)) {
       flushFile();
       path10 = newPath(line);
       fileLines = [line];
       continue;
     }
-    if (!path10 && line.trim() === "") {
+    if (fileLines.length === 0) {
+      if (line.trim() !== "") unparsed = true;
       continue;
     }
     fileLines.push(line);
@@ -90061,13 +90108,14 @@ function parseUnifiedDiff(diff) {
       status = "renamed";
       continue;
     }
-    if (!hunkHeader && line.startsWith("+++")) {
-      if (stripDiffPath(line.slice(4)) === "") {
-        status = "deleted";
-      }
+    if (path10 && !hunkHeader && (line.startsWith("rename to ") || line.startsWith("copy to "))) {
+      path10 = decodePath(line.slice(line.indexOf(" to ") + 4));
       continue;
     }
-    if (!hunkHeader && line.startsWith("---")) {
+    if (path10 && !hunkHeader && line.startsWith("+++ ")) {
+      const target = line.slice(4).split("	", 1)[0];
+      if (target === "/dev/null") status = "deleted";
+      else path10 = rightPath(target);
       continue;
     }
     if (!hunkHeader) {
@@ -90085,7 +90133,10 @@ function parseUnifiedDiff(diff) {
     }
   }
   flushFile();
-  return files.sort((a, b) => a.path.localeCompare(b.path));
+  return { files: files.sort((a, b) => a.path.localeCompare(b.path)), unparsed };
+}
+function parseUnifiedDiff(diff) {
+  return parseUnifiedDiffResult(diff).files;
 }
 var NUMBER_WIDTH = 5;
 function numberDiffLines(diff) {
@@ -145960,7 +146011,7 @@ ${f3.text}`).join("\n\n")));
 }
 function asFindings(value) {
   const raw = value?.findings;
-  return Array.isArray(raw) ? raw : [];
+  return Array.isArray(raw) ? raw : void 0;
 }
 function isLlmError(err) {
   return err instanceof Error && err.name === "LlmError" && typeof err.kind === "string";
@@ -146011,9 +146062,11 @@ Your previous reply failed schema validation: ${err.details ?? err.message}. Rep
       throw retryErr;
     }
   }
+  const candidates = asFindings(value);
+  if (!candidates) return { status: "invalid", reason: "missing findings array", usage };
   const byPath = new Map(diffFiles.filter((f3) => f3.status !== "deleted").map((f3) => [f3.path, f3]));
   const kept = [];
-  for (const finding of asFindings(value)) {
+  for (const finding of candidates) {
     if (!byPath.has(finding.file)) {
       log(`dropped finding: ${finding.file} is not a changed file`);
       continue;
@@ -146028,6 +146081,9 @@ Your previous reply failed schema validation: ${err.details ?? err.message}. Rep
       category: FINDING_CATEGORIES.includes(finding.category) ? finding.category : "other",
       relatedFiles: finding.relatedFiles.filter((p) => byPath.has(p))
     });
+  }
+  if (candidates.length > 0 && kept.length === 0) {
+    return { status: "invalid", reason: "all proposed findings had invalid file paths or line ranges", usage };
   }
   const seen = /* @__PURE__ */ new Set();
   const unique = kept.filter((f3) => {
@@ -146183,7 +146239,10 @@ function errorMessage2(err) {
   return err instanceof Error ? err.message : String(err);
 }
 async function runReviewPipeline(input, deps) {
-  const diffFiles = parseUnifiedDiff(input.diff);
+  const { files: diffFiles, unparsed } = parseUnifiedDiffResult(input.diff);
+  if (unparsed) {
+    return failure("Could not parse all file sections in the review diff");
+  }
   if (diffFiles.length === 0) {
     return {
       status: "ok",

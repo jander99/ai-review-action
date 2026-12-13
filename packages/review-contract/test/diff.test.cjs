@@ -1,6 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { parseUnifiedDiff, findAnchorHunk, countChangedLines, numberDiffLines } = require('../dist/index.cjs');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { parseUnifiedDiff, parseUnifiedDiffResult, findAnchorHunk, countChangedLines, numberDiffLines } = require('../dist/index.cjs');
 
 const TWO_HUNKS = [
   'diff --git a/a.ts b/a.ts',
@@ -40,6 +44,41 @@ test('deleted files keep the a/ path and have no right lines', () => {
 test('files come back sorted by path', () => {
   const diff = ['diff --git a/z.ts b/z.ts', '--- a/z.ts', '+++ b/z.ts', '@@ -1 +1 @@', '-a', '+b', 'diff --git a/m.ts b/m.ts', '--- a/m.ts', '+++ b/m.ts', '@@ -1 +1 @@', '-a', '+b'].join('\n');
   assert.deepEqual(parseUnifiedDiff(diff).map((f) => f.path), ['m.ts', 'z.ts']);
+});
+
+test('parses real Git patches with quoted paths, mixed-quoting renames and spaces', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'review-diff-paths-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', [
+    '-C', dir, '-c', 'core.quotePath=true', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args,
+  ], { encoding: 'utf8' });
+  git('init', '-q');
+  const unicode = 'café😀.ts';
+  const quoted = 'renamed-雪\twith"quote.ts';
+  const plain = 'plain b/file.ts';
+  fs.mkdirSync(path.join(dir, 'plain b'));
+  fs.writeFileSync(path.join(dir, unicode), 'old\n');
+  fs.writeFileSync(path.join(dir, plain), 'first rename\n');
+  fs.writeFileSync(path.join(dir, 'avant-é.ts'), 'second rename\n');
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  fs.writeFileSync(path.join(dir, unicode), 'new\n');
+  git('mv', plain, quoted);
+  git('mv', 'avant-é.ts', 'after b-file.ts');
+  git('add', '.');
+
+  const { files, unparsed } = parseUnifiedDiffResult(git('diff', '--cached', '--find-renames'));
+  assert.equal(unparsed, false);
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  assert.equal(byPath.size, 3);
+  assert.equal(byPath.get(quoted).status, 'renamed');
+  assert.equal(byPath.get('after b-file.ts').status, 'renamed');
+  assert.ok(findAnchorHunk(byPath.get(unicode), 1, 1));
+});
+
+test('an unquoted path may include the diff header separator', () => {
+  const [file] = parseUnifiedDiff('diff --git a/dir b/sub/f b/dir b/sub/f\nold mode 100644\nnew mode 100755\n');
+  assert.equal(file.path, 'dir b/sub/f');
 });
 
 test('countChangedLines excludes headers and context', () => {
