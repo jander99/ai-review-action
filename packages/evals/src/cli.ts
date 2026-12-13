@@ -6,7 +6,7 @@
  *
  * Options: --models <file>, --model <name,...>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
- * --staged, --stages <n>, --fix <reported|none>.
+ * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>.
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
@@ -33,6 +33,7 @@ interface Args {
   concurrency: number;
   stages: number;
   fix: FixerMode;
+  maxFindings?: number;
   out?: string;
   report?: string;
   gate: boolean;
@@ -67,6 +68,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
         args.stages = int();
         if (args.stages > MAX_STAGES) throw new Error(`--stages is capped at ${MAX_STAGES}`);
         break;
+      case '--max-findings': args.maxFindings = int(); break;
       case '--fix': {
         const v = value();
         if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
@@ -134,6 +136,7 @@ async function main(): Promise<number> {
         fix: args.fix,
         thresholds: entry.thresholds,
         maxOutputTokens: entry.maxOutputTokens,
+        maxFindings: args.maxFindings,
         log: (m) => progress(`  ${m}`),
         onStage: (caseId, s, calls) => log.run(entry.name, { ...s.observation, caseId: `${caseId}@${s.stage}` }, calls),
       });
@@ -148,6 +151,7 @@ async function main(): Promise<number> {
       concurrency: args.concurrency,
       thresholds: entry.thresholds,
       maxOutputTokens: entry.maxOutputTokens,
+      maxFindings: args.maxFindings,
       log: (m) => progress(`  ${m}`),
       onRun: (o, calls) => log.run(entry.name, o, calls),
     });
@@ -156,7 +160,7 @@ async function main(): Promise<number> {
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
-  const report = renderReport({ title: args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, ...(staged ? { staged: stagedScores } : {}) });
+  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, ...(staged ? { staged: stagedScores } : {}) });
   log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
   const json = JSON.stringify({ generatedAt: new Date().toISOString(), runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';

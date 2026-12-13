@@ -22,6 +22,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. |
 | `--stages <n>` | 1 | Reviews per trajectory, at most 3. More than 1 turns on the staged loop; `--staged` means 3. |
 | `--fix <mode>` | `reported` | Staged: `reported` fixes what each review detected, `none` re-reviews the same input. |
+| `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). Use 1 or 2 with `--staged` to make later reviews matter. |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
 | `--title <text>` | `AI review eval` | Report heading. |

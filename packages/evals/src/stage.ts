@@ -29,6 +29,8 @@ export interface StageOptions {
   readonly fix: FixerMode;
   readonly thresholds?: PolicyThresholds;
   readonly maxOutputTokens?: number;
+  /** Cap on the findings one review may propose. */
+  readonly maxFindings?: number;
   readonly log?: (m: string) => void;
   /** Called after every reviewed stage, with the provider calls it made. */
   readonly onStage?: (caseId: string, stage: StageObservation, calls: ReadonlyArray<CallRecord>) => void;
@@ -62,7 +64,7 @@ export async function runTrajectory(
       bugs: snapshot.bugs,
     };
     const calls: CallRecord[] = [];
-    const observation = await runCase(view, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens, calls);
+    const observation = await runCase(view, run, clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens, calls, opts.maxFindings);
     const found = snapshot.bugs.filter((b) => observation.kept.some((f) => matchesBug(f, b))).map((b) => b.id);
     const stageObservation: StageObservation = {
       stage,

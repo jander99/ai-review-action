@@ -148,3 +148,19 @@ test('a failed stage stops the trajectory and counts as a failure', async () => 
   assert.equal(ts[0].stages.length, 1);
   assert.equal(scoreStaged('fake', [evalCase], ts).metrics.failureRate, 1);
 });
+
+test('maxFindings caps what a review proposes and says so in the prompt', async () => {
+  const prompts = [];
+  const spy = {
+    provider: 'fake', capabilities: CAPS,
+    async complete(req) {
+      prompts.push(req.prompt);
+      return { value: { findings: [finding({ startLine: 2, endLine: 2, title: 'a' }), finding({ startLine: 12, endLine: 12, title: 'b' })] }, usage: { inputTokens: 1, outputTokens: 1 } };
+    },
+  };
+  const [t] = await runTrajectories([twoBugs], { llm: spy, decisions }, { ...reported, maxFindings: 1 });
+  assert.match(prompts[0], /at most 1 finding, the most severe one\./);
+  assert.equal(t.stages[0].observation.kept.length, 1);
+  assert.deepEqual(t.stages[0].found, ['b1']);
+  assert.deepEqual(t.stages[1].remaining, ['b2']);
+});
