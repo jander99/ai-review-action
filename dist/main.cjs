@@ -51197,50 +51197,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize2(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative2, options, skipNormalization) {
+    function resolveComponent(base, relative3, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize2(base, options), options);
-        relative2 = parse3(serialize2(relative2, options), options);
+        relative3 = parse3(serialize2(relative3, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative2.scheme) {
-        target.scheme = relative2.scheme;
-        target.userinfo = relative2.userinfo;
-        target.host = relative2.host;
-        target.port = relative2.port;
-        target.path = removeDotSegments(relative2.path || "");
-        target.query = relative2.query;
+      if (!options.tolerant && relative3.scheme) {
+        target.scheme = relative3.scheme;
+        target.userinfo = relative3.userinfo;
+        target.host = relative3.host;
+        target.port = relative3.port;
+        target.path = removeDotSegments(relative3.path || "");
+        target.query = relative3.query;
       } else {
-        if (relative2.userinfo !== void 0 || relative2.host !== void 0 || relative2.port !== void 0) {
-          target.userinfo = relative2.userinfo;
-          target.host = relative2.host;
-          target.port = relative2.port;
-          target.path = removeDotSegments(relative2.path || "");
-          target.query = relative2.query;
+        if (relative3.userinfo !== void 0 || relative3.host !== void 0 || relative3.port !== void 0) {
+          target.userinfo = relative3.userinfo;
+          target.host = relative3.host;
+          target.port = relative3.port;
+          target.path = removeDotSegments(relative3.path || "");
+          target.query = relative3.query;
         } else {
-          if (!relative2.path) {
+          if (!relative3.path) {
             target.path = base.path;
-            if (relative2.query !== void 0) {
-              target.query = relative2.query;
+            if (relative3.query !== void 0) {
+              target.query = relative3.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative2.path[0] === "/") {
-              target.path = removeDotSegments(relative2.path);
+            if (relative3.path[0] === "/") {
+              target.path = removeDotSegments(relative3.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative2.path;
+                target.path = "/" + relative3.path;
               } else if (!base.path) {
-                target.path = relative2.path;
+                target.path = relative3.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative2.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative3.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative2.query;
+            target.query = relative3.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -51248,7 +51248,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative2.fragment;
+      target.fragment = relative3.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -60487,18 +60487,18 @@ var require_sha256 = __commonJS({
     (function(root, factory) {
       var exports3 = {};
       factory(exports3);
-      var sha2562 = exports3["default"];
+      var sha2563 = exports3["default"];
       for (var k in exports3) {
-        sha2562[k] = exports3[k];
+        sha2563[k] = exports3[k];
       }
       if (typeof module2 === "object" && typeof module2.exports === "object") {
-        module2.exports = sha2562;
+        module2.exports = sha2563;
       } else if (typeof define === "function" && define.amd) {
         define(function() {
-          return sha2562;
+          return sha2563;
         });
       } else {
-        root.sha256 = sha2562;
+        root.sha256 = sha2563;
       }
     })(exports2, function(exports3) {
       "use strict";
@@ -60946,7 +60946,7 @@ var require_dist3 = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.Webhook = exports2.WebhookVerificationError = void 0;
     var base64 = require_base64();
-    var sha2562 = require_sha256();
+    var sha2563 = require_sha256();
     var timing_safe_equal_1 = require_timing_safe_equal();
     var WEBHOOK_TOLERANCE_IN_SECONDS = 5 * 60;
     var ExtendableError = class _ExtendableError extends Error {
@@ -61032,13 +61032,13 @@ var require_dist3 = __commonJS({
         const toSign = new Uint8Array(prefix.length + bytes.length);
         toSign.set(prefix);
         toSign.set(bytes, prefix.length);
-        const expectedSignature = base64.encode(sha2562.hmac(this.key, toSign));
+        const expectedSignature = base64.encode(sha2563.hmac(this.key, toSign));
         return `v1,${expectedSignature}`;
       }
       endpointVerificationResponse(challenge) {
         const encoder = new TextEncoder();
-        const verificationKey = sha2562.hmac(this.key, encoder.encode("wev-v1"));
-        const signature = base64.encode(sha2562.hmac(verificationKey, encoder.encode(challenge)));
+        const verificationKey = sha2563.hmac(this.key, encoder.encode("wev-v1"));
+        const signature = base64.encode(sha2563.hmac(verificationKey, encoder.encode(challenge)));
         return `v1,${signature}`;
       }
       verifyEndpointVerificationResponse(challenge, header) {
@@ -89954,6 +89954,23 @@ function buildVerdict(input) {
     counts: { kept: input.kept.length, uncertain: input.uncertain.length, dropped: input.dropped, blocking },
     provenance: input.provenance
   };
+}
+var PROVENANCE_MARKER = "<!-- ai-review-provenance -->";
+var shortHash = (hash) => hash ? hash.slice(0, 12) : "unknown";
+function renderProvenanceFooter(p) {
+  const context4 = p.contextHashes.length === 0 ? "none" : p.contextHashes.map((c) => `${c.path} (${shortHash(c.sha256)})`).join(", ");
+  return [
+    PROVENANCE_MARKER,
+    "<sub>",
+    `AI Review \xB7 proposer ${p.llmProvider}/${p.llmModel} \xB7 judge ${p.decisionProvider}/${p.decisionModel}`,
+    `prompts ${p.prompts.join(", ") || "none"} \xB7 promptHash ${shortHash(p.promptHash)}`,
+    `context ${context4}`,
+    `PR title ${shortHash(p.prTitleHash)} \xB7 PR body ${shortHash(p.prBodyHash)}`,
+    `action ${p.actionVersion || "unknown"}${p.actionCommit ? `@${shortHash(p.actionCommit)}` : ""} \xB7 bundle ${shortHash(p.bundleHash)}`,
+    `base ${shortHash(p.baseSha)} \u2192 head ${shortHash(p.headSha)}`,
+    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} \xB7 block ${p.blockCategories.join(", ") || "none"} \xB7 reasoning ${p.reasoningEffort || "default"} \xB7 max output ${p.maxOutputTokens ?? "default"} \xB7 context ${p.contextPerFileChars ?? "default"}/${p.contextMaxChars ?? "default"} chars per file/total`,
+    "</sub>"
+  ].join("\n");
 }
 function verdictConclusion(verdict) {
   if (verdict === "pass") return "success";
@@ -145343,16 +145360,19 @@ function planReviewComments(findings, diff) {
   }
   return { inline, bodyOnly };
 }
-function truncateBody(body, maxChars) {
-  if (body.length <= maxChars) {
-    return body;
+function truncateBody(body, maxChars, footer = "") {
+  const suffix = footer ? `
+
+${footer}` : "";
+  if (body.length + suffix.length <= maxChars) {
+    return body + suffix;
   }
   const truncationMarker = `
 
 ---
 *Review truncated at ${maxChars} characters.*`;
-  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length);
-  return body.slice(0, effectiveLimit) + truncationMarker;
+  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length - suffix.length);
+  return body.slice(0, effectiveLimit) + truncationMarker + suffix;
 }
 function withBodyOnlySection(body, bodyOnly) {
   if (bodyOnly.length === 0) {
@@ -145378,7 +145398,7 @@ async function postReview(options, ctx, octokitFactory = (token) => getOctokit(t
     commit_id: options.commitSha,
     event: options.event
   };
-  const body = truncateBody(withBodyOnlySection(options.body, bodyOnly), options.maxChars);
+  const body = truncateBody(withBodyOnlySection(options.body, bodyOnly), options.maxChars, options.footer);
   try {
     const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline });
     return { reviewUrl: response.data.html_url ?? "", inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };
@@ -145386,7 +145406,7 @@ async function postReview(options, ctx, octokitFactory = (token) => getOctokit(t
     if (err.status !== ANCHOR_FAILURE_STATUS) {
       throw err;
     }
-    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars);
+    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars, options.footer);
     const retry2 = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });
     return { reviewUrl: retry2.data.html_url ?? "", inlineCount: 0, bodyOnlyCount: options.findings.length };
   }
@@ -146215,10 +146235,10 @@ var CONTEXT_MAX_CHARS = 12e4;
 var CONTEXT_MAX_FILES = 200;
 var TRUNCATION_MARKER2 = "[truncated]";
 function allowed(root, target) {
-  const relative2 = path6.relative(root, target);
-  if (relative2 === "") return true;
-  const segments = relative2.split(path6.sep);
-  return segments[0] !== ".." && !path6.isAbsolute(relative2) && !segments.includes(".git");
+  const relative3 = path6.relative(root, target);
+  if (relative3 === "") return true;
+  const segments = relative3.split(path6.sep);
+  return segments[0] !== ".." && !path6.isAbsolute(relative3) && !segments.includes(".git");
 }
 function walk3(directory, out) {
   const entries = fs8.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1);
@@ -146394,6 +146414,17 @@ function parsePrompts(input) {
 }
 
 // packages/run-reviews/src/main.ts
+function sha2562(value) {
+  return (0, import_crypto.createHash)("sha256").update(value).digest("hex");
+}
+function bundleHash() {
+  try {
+    const entry = process.argv[1];
+    return entry ? sha2562(fs11.readFileSync(entry)) : "";
+  } catch {
+    return "";
+  }
+}
 var REVIEW_DIFF_EXCLUDE_PATHSPECS = [
   ":(exclude)dist/**",
   ":(exclude)packages/*/dist*/**"
@@ -146535,7 +146566,8 @@ async function runReviews(options) {
       console.warn(`Prior review fetch failed; proceeding without prior findings: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  const taskPrompt = parsePrompts(options.prompts).map((entry) => entry.content).join("\n\n");
+  const promptEntries = parsePrompts(options.prompts);
+  const taskPrompt = promptEntries.map((entry) => entry.content).join("\n\n");
   const artifacts = readContextArtifacts(workingDir, options.contextPaths ?? "", {
     perFileChars: options.contextPerFileChars,
     maxChars: options.contextMaxChars
@@ -146567,11 +146599,27 @@ async function runReviews(options) {
     dropped: result.counts.dropped,
     incomplete: result.incomplete,
     provenance: {
+      llmProvider: options.llm.provider,
       llmModel: options.llm.config.model,
+      decisionProvider: options.decision.provider,
       decisionModel: options.decision.config.model,
-      promptHash: (0, import_crypto.createHash)("sha256").update(`${PROPOSER_SYSTEM_PROMPT}
-${taskPrompt}`).digest("hex"),
-      actionVersion: process.env.GITHUB_ACTION_REF ?? ""
+      prompts: promptEntries.map((entry) => entry.type === "file" ? `file:${path9.relative(workingDir, entry.source) || entry.source}` : `text:${sha2562(entry.content).slice(0, 12)}`),
+      promptHash: sha2562(`${PROPOSER_SYSTEM_PROMPT}
+${taskPrompt}`),
+      contextHashes: artifacts.files.map((file) => ({ path: file.path, sha256: sha2562(file.text) })).sort((left, right) => left.path.localeCompare(right.path)),
+      prTitleHash: sha2562(ctx.prTitle ?? ""),
+      prBodyHash: sha2562(ctx.prBody ?? ""),
+      actionVersion: process.env.GITHUB_ACTION_REF ?? "",
+      actionCommit: "",
+      bundleHash: bundleHash(),
+      baseSha: ctx.baseSha ?? ctx.before ?? "",
+      headSha,
+      thresholds: options.thresholds,
+      blockCategories: options.blockCategories ?? DEFAULT_BLOCK_CATEGORIES,
+      reasoningEffort: typeof options.llm.config.options?.reasoningEffort === "string" ? options.llm.config.options.reasoningEffort : "",
+      maxOutputTokens: options.maxOutputTokens ?? null,
+      contextPerFileChars: options.contextPerFileChars ?? null,
+      contextMaxChars: options.contextMaxChars ?? null
     }
   });
   if (verdict && options.verdictPath) {
@@ -146838,7 +146886,9 @@ async function publishReview(result, reviewEvent, deps, ctx) {
         commitSha: result.headSha,
         // Only a completed review may approve or request changes.
         event: result.status === "ok" ? reviewEvent : "COMMENT",
-        maxChars: ctx.maxCommentChars
+        maxChars: ctx.maxCommentChars,
+        // Appended after truncation by post-comment, so it always survives.
+        footer: result.verdict?.provenance ? renderProvenanceFooter(result.verdict.provenance) : ""
       },
       { owner: ctx.owner, repo: ctx.repo, pullNumber: ctx.pullNumber }
     );

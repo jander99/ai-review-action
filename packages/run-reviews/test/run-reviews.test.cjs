@@ -120,6 +120,20 @@ test('a dist-only change is a clean ok with no client calls', async () => {
     assert.equal(result.status, 'ok');
     assert.equal(result.verdict.verdict, 'pass');
     assert.equal(result.verdict.provenance.llmModel, 'm');
+    // Provenance records the inputs the verdict is a function of (#106).
+    const provenance = result.verdict.provenance;
+    assert.deepEqual([provenance.llmProvider, provenance.decisionProvider], ['fake', 'fake']);
+    assert.equal(provenance.prompts.length, 1);
+    assert.match(provenance.prompts[0], /^text:[0-9a-f]{12}$/);
+    assert.match(provenance.promptHash, /^[0-9a-f]{64}$/);
+    assert.deepEqual(provenance.contextHashes, []);
+    assert.match(provenance.prTitleHash, /^[0-9a-f]{64}$/);
+    assert.match(provenance.prBodyHash, /^[0-9a-f]{64}$/);
+    assert.equal(provenance.baseSha, head);
+    assert.equal(provenance.headSha, distHead);
+    assert.deepEqual(provenance.thresholds, THRESHOLDS);
+    assert.ok(provenance.bundleHash.length > 0);
+    assert.doesNotMatch(JSON.stringify(provenance), /apiKey|https?:\/\//);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'verdict.json'), 'utf8')), result.verdict);
     assert.match(result.review, /No reviewable changes/);
     assert.equal(result.kept.length, 0);

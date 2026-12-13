@@ -30,6 +30,7 @@ __export(index_exports, {
   JUDGE_TO_CONTRACT_SEVERITY: () => JUDGE_TO_CONTRACT_SEVERITY,
   MAX_CHARS: () => MAX_CHARS,
   PROPOSER_SYSTEM_PROMPT: () => PROPOSER_SYSTEM_PROMPT,
+  PROVENANCE_MARKER: () => PROVENANCE_MARKER,
   REVIEW_AGENT_PROMPT_TEMPLATE: () => REVIEW_AGENT_PROMPT_TEMPLATE,
   REVIEW_DONE_SENTINEL: () => REVIEW_DONE_SENTINEL,
   SCHEMA_VERSION: () => SCHEMA_VERSION,
@@ -60,6 +61,7 @@ __export(index_exports, {
   renderDocument: () => renderDocument,
   renderFinding: () => renderFinding,
   renderFindingComment: () => renderFindingComment,
+  renderProvenanceFooter: () => renderProvenanceFooter,
   resolveSeverity: () => resolveSeverity,
   suggestionFence: () => suggestionFence,
   validateReviewDocument: () => validateReviewDocument,
@@ -240,6 +242,23 @@ function buildVerdict(input) {
     provenance: input.provenance
   };
 }
+var PROVENANCE_MARKER = "<!-- ai-review-provenance -->";
+var shortHash = (hash) => hash ? hash.slice(0, 12) : "unknown";
+function renderProvenanceFooter(p) {
+  const context = p.contextHashes.length === 0 ? "none" : p.contextHashes.map((c) => `${c.path} (${shortHash(c.sha256)})`).join(", ");
+  return [
+    PROVENANCE_MARKER,
+    "<sub>",
+    `AI Review \xB7 proposer ${p.llmProvider}/${p.llmModel} \xB7 judge ${p.decisionProvider}/${p.decisionModel}`,
+    `prompts ${p.prompts.join(", ") || "none"} \xB7 promptHash ${shortHash(p.promptHash)}`,
+    `context ${context}`,
+    `PR title ${shortHash(p.prTitleHash)} \xB7 PR body ${shortHash(p.prBodyHash)}`,
+    `action ${p.actionVersion || "unknown"}${p.actionCommit ? `@${shortHash(p.actionCommit)}` : ""} \xB7 bundle ${shortHash(p.bundleHash)}`,
+    `base ${shortHash(p.baseSha)} \u2192 head ${shortHash(p.headSha)}`,
+    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} \xB7 block ${p.blockCategories.join(", ") || "none"} \xB7 reasoning ${p.reasoningEffort || "default"} \xB7 max output ${p.maxOutputTokens ?? "default"} \xB7 context ${p.contextPerFileChars ?? "default"}/${p.contextMaxChars ?? "default"} chars per file/total`,
+    "</sub>"
+  ].join("\n");
+}
 function verdictConclusion(verdict) {
   if (verdict === "pass") return "success";
   if (verdict === "warn") return "neutral";
@@ -278,7 +297,43 @@ function validateVerdict(value) {
   const counts = object(root.counts, "counts");
   for (const key of ["kept", "uncertain", "dropped", "blocking"]) count(counts[key], `counts.${key}`);
   const provenance = object(root.provenance, "provenance");
-  for (const key of ["llmModel", "decisionModel", "promptHash", "actionVersion"]) string(provenance[key], `provenance.${key}`);
+  for (const key of [
+    "llmProvider",
+    "llmModel",
+    "decisionProvider",
+    "decisionModel",
+    "promptHash",
+    "prTitleHash",
+    "prBodyHash",
+    "actionVersion",
+    "actionCommit",
+    "bundleHash",
+    "baseSha",
+    "headSha",
+    "reasoningEffort"
+  ]) string(provenance[key], `provenance.${key}`);
+  if (!Array.isArray(provenance.prompts)) errors.push("provenance.prompts must be an array");
+  else for (const [i, entry] of provenance.prompts.entries()) string(entry, `provenance.prompts[${i}]`);
+  if (!Array.isArray(provenance.contextHashes)) errors.push("provenance.contextHashes must be an array");
+  else for (const [i, entry] of provenance.contextHashes.entries()) {
+    const at = `provenance.contextHashes[${i}]`;
+    const c = object(entry, at);
+    string(c.path, `${at}.path`);
+    string(c.sha256, `${at}.sha256`);
+  }
+  const thresholds = object(provenance.thresholds, "provenance.thresholds");
+  for (const key of ["keep", "drop", "severity"]) {
+    const value2 = thresholds[key];
+    if (typeof value2 !== "number" || value2 < 0 || value2 > 1) errors.push(`provenance.thresholds.${key} must be a number between 0 and 1`);
+  }
+  if (!Array.isArray(provenance.blockCategories)) errors.push("provenance.blockCategories must be an array");
+  else for (const [i, entry] of provenance.blockCategories.entries()) oneOf(entry, FINDING_CATEGORIES, `provenance.blockCategories[${i}]`);
+  for (const key of ["maxOutputTokens", "contextPerFileChars", "contextMaxChars"]) {
+    const value2 = provenance[key];
+    if (value2 !== null && (typeof value2 !== "number" || !Number.isInteger(value2) || value2 < 1)) {
+      errors.push(`provenance.${key} must be null or a positive integer`);
+    }
+  }
   return errors;
 }
 
@@ -1256,6 +1311,7 @@ function normalizeTitleForHeading(titleOrRef) {
   JUDGE_TO_CONTRACT_SEVERITY,
   MAX_CHARS,
   PROPOSER_SYSTEM_PROMPT,
+  PROVENANCE_MARKER,
   REVIEW_AGENT_PROMPT_TEMPLATE,
   REVIEW_DONE_SENTINEL,
   SCHEMA_VERSION,
@@ -1286,6 +1342,7 @@ function normalizeTitleForHeading(titleOrRef) {
   renderDocument,
   renderFinding,
   renderFindingComment,
+  renderProvenanceFooter,
   resolveSeverity,
   suggestionFence,
   validateReviewDocument,

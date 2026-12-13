@@ -13,6 +13,7 @@ import { context } from '@actions/github';
 import {
   DEFAULT_THRESHOLDS,
   parseBlockCategories,
+  renderProvenanceFooter,
   validateThresholds,
   verdictConclusion,
   type PolicyThresholds,
@@ -349,6 +350,8 @@ async function publishReview(
         // Only a completed review may approve or request changes.
         event: result.status === 'ok' ? reviewEvent : 'COMMENT',
         maxChars: ctx.maxCommentChars,
+        // Appended after truncation by post-comment, so it always survives.
+        footer: result.verdict?.provenance ? renderProvenanceFooter(result.verdict.provenance) : '',
       },
       { owner: ctx.owner, repo: ctx.repo, pullNumber: ctx.pullNumber },
     );

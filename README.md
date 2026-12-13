@@ -179,11 +179,23 @@ The `verdict` output is what to gate on:
       "blocking": true, "status": "kept", "summary": "...", "evidence": "..." }
   ],
   "counts": { "kept": 1, "uncertain": 0, "dropped": 2, "blocking": 1 },
-  "provenance": { "llmModel": "...", "decisionModel": "...", "promptHash": "...", "actionVersion": "v2" }
+  "provenance": {
+    "llmProvider": "openai", "llmModel": "...", "decisionProvider": "systemone", "decisionModel": "...",
+    "prompts": ["file:review-prompt.md"], "promptHash": "sha256...",
+    "contextHashes": [{ "path": "CHANGELOG.md", "sha256": "..." }],
+    "prTitleHash": "...", "prBodyHash": "...",
+    "actionVersion": "v2", "actionCommit": "", "bundleHash": "...",
+    "baseSha": "...", "headSha": "...",
+    "thresholds": { "keep": 0.7, "drop": 0.3, "severity": 0.5 },
+    "blockCategories": ["security", "data-loss"], "reasoningEffort": "low",
+    "maxOutputTokens": 64000, "contextPerFileChars": 40000, "contextMaxChars": 120000
+  }
 }
 ```
 
 `block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or no valid reply from the proposer). Otherwise `pass`. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
+
+Provenance records everything the verdict is a function of: both providers and models, the prompt sources and their hash, content hashes of the context artifacts and of the PR title and body, the action ref plus the bundle hash (the ref is a moving tag; the hash identifies the exact code), base and head SHA, thresholds, block categories, reasoning effort, output token limit and context size limits. No secrets and no base URLs are recorded. The same footer is appended to the posted review after truncation, so it survives even a body cut at `max-comment-chars`.
 
 ### Failures
 
