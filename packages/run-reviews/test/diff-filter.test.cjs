@@ -195,14 +195,17 @@ test('computeReviewDiff returns an empty diff when the filtered diff is empty', 
   }
 });
 
-test('computeReviewDiff returns an empty diff when refs are missing', () => {
-  const { repo } = buildFixtureRepo();
+test('computeReviewDiff rejects missing PR refs and preserves the empty push fallback', () => {
+  const { repo, baseSha, headSha } = buildFixtureRepo();
   try {
-    // No baseSha/headSha for this pull_request event.
-    const { diff } = computeReviewDiff({ eventName: 'pull_request' }, repo);
-    assert.equal(diff, '');
+    for (const refs of [{ baseSha }, { headSha }]) {
+      assert.throws(
+        () => computeReviewDiff({ eventName: 'pull_request', ...refs }, repo),
+        /base and head SHAs are required/,
+      );
+    }
 
-    // Same for push without before/after.
+    // Push without before/after still has no reviewable range.
     const pushResult = computeReviewDiff({ eventName: 'push' }, repo);
     assert.equal(pushResult.diff, '');
   } finally {

@@ -94,6 +94,52 @@ test('base instructions come from the base commit, not the head', async () => {
   }
 });
 
+test('a PR reviews the merge-base diff and reads context only from regular blobs at its head', async () => {
+  const { dir, base } = tempRepo();
+  let restore;
+  try {
+    fs.writeFileSync(path.join(dir, 'a.ts'), 'const prHead = 3;\n');
+    fs.symlinkSync('a.ts', path.join(dir, 'alias.ts'));
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'PR changes');
+    const head = git(dir, 'rev-parse', 'HEAD').trim();
+
+    git(dir, 'switch', '-qc', 'advanced-base', base);
+    fs.writeFileSync(path.join(dir, 'base-only.ts'), 'const baseOnly = true;\n');
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'base advanced');
+    const baseTip = git(dir, 'rev-parse', 'HEAD').trim();
+
+    git(dir, 'merge', '-q', '--no-ff', '--no-edit', head);
+    const merge = git(dir, 'rev-parse', 'HEAD').trim();
+    restore = setupEnv(dir, baseTip, head);
+    process.env.GITHUB_SHA = merge;
+    fs.writeFileSync(path.join(dir, 'a.ts'), 'const worktreeOnly = 4;\n');
+
+    const llmRecord = [];
+    const result = await runReviews({
+      prompts: 'text:review this',
+      llm: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
+      decision: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
+      thresholds: THRESHOLDS,
+      clientFactories: { llm: () => fakeLlm(llmRecord).client, decision: () => fakeDecision([]).client },
+    });
+
+    assert.equal(result.status, 'ok');
+    assert.equal(result.headSha, head);
+    assert.equal(result.verdict.provenance.baseSha, baseTip);
+    assert.match(result.diff, /alias\.ts/);
+    assert.match(result.diff, /const prHead = 3/);
+    assert.doesNotMatch(result.diff, /base-only\.ts/);
+    const [{ prompt }] = llmRecord;
+    assert.match(prompt, /<untrusted_file:a\.ts>\nconst prHead = 3;/);
+    assert.doesNotMatch(prompt, /worktreeOnly|<untrusted_file:alias\.ts>/);
+  } finally {
+    restore?.();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a dist-only change is a clean ok with no client calls', async () => {
   const { dir, base, head } = tempRepo();
   fs.mkdirSync(path.join(dir, 'dist'));

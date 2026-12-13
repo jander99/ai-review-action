@@ -60,7 +60,8 @@ export function getEventContext(): EventContext {
     context.baseRef = event.pull_request?.base?.ref || process.env.GITHUB_BASE_REF;
     context.headRef = event.pull_request?.head?.ref || process.env.GITHUB_HEAD_REF;
     context.baseSha = event.pull_request?.base?.sha;
-    context.headSha = event.pull_request?.head?.sha || process.env.GITHUB_SHA;
+    // GITHUB_SHA on a pull_request can be the synthetic merge commit.
+    context.headSha = event.pull_request?.head?.sha;
   } else if (eventName === 'push') {
     context.ref = event.ref || process.env.GITHUB_REF;
     context.before = event.before;

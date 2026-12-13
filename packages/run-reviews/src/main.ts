@@ -6,7 +6,7 @@
  * wiring; the pipeline stays pure.
  */
 
-import { spawnSync } from 'child_process';
+import { spawnSync, type SpawnSyncOptionsWithStringEncoding } from 'child_process';
 import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -110,7 +110,11 @@ export function computeReviewDiff(ctx: EventContext, workingDir: string): { diff
 
 function resolveDiffRange(ctx: EventContext, workingDir: string): string | null {
   if (ctx.eventName === 'pull_request') {
-    return ctx.baseSha && ctx.headSha ? `${ctx.baseSha}..${ctx.headSha}` : null;
+    if (!ctx.baseSha || !ctx.headSha) {
+      throw new Error('Pull request base and head SHAs are required to compute the review diff');
+    }
+    // Match the pull request's changes: merge base → PR head, not base tip → head.
+    return `${ctx.baseSha}...${ctx.headSha}`;
   }
   if (ctx.eventName === 'push') {
     return ctx.before && ctx.after ? `${ctx.before}..${ctx.after}` : null;
@@ -147,27 +151,29 @@ export function readBaseInstructions(workingDir: string, baseSha: string | undef
   return files;
 }
 
-function readHeadFiles(workingDir: string, diff: string): ContextFile[] {
+function readHeadFiles(workingDir: string, head: string, diff: string): ContextFile[] {
   const files: ContextFile[] = [];
+  const opts: SpawnSyncOptionsWithStringEncoding = {
+    encoding: 'utf8',
+    maxBuffer: CONTEXT_FILE_MAX_BYTES,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 5_000,
+  };
   for (const file of parseUnifiedDiff(diff)) {
     if (file.status === 'deleted' || REPO_INSTRUCTION_FILES.includes(file.path as (typeof REPO_INSTRUCTION_FILES)[number])) {
-      // Instruction files are supplied from the base commit, never the head:
-      // a PR must not be able to rewrite the rules it is reviewed under.
+      // Instruction files are supplied from the base commit, never the head.
       continue;
     }
-    const target = path.join(workingDir, file.path);
-    try {
-      const stat = fs.statSync(target);
-      if (!stat.isFile() || stat.size > CONTEXT_FILE_MAX_BYTES) {
-        continue;
-      }
-      const text = fs.readFileSync(target, 'utf8');
-      if (text.includes('\u0000')) {
-        continue;
-      }
-      files.push({ path: file.path, text });
-    } catch {
-      // File is in the diff but not on disk (e.g. a partial checkout): skip it.
+    // The checkout can be a synthetic merge or a dirty worktree. Read only
+    // regular-file blobs from the reviewed tree; never dereference links.
+    const entry = spawnSync('git', ['-C', workingDir, '--literal-pathspecs', 'ls-tree', '-z', '-l', head, '--', file.path], opts);
+    if (entry.status !== 0) continue;
+    const blob = /^100(?:644|755) blob ([0-9a-f]+) +(\d+)\t/.exec(entry.stdout);
+    if (!blob || entry.stdout.slice(blob[0].length) !== `${file.path}\0` || Number(blob[2]) > CONTEXT_FILE_MAX_BYTES) continue;
+
+    const result = spawnSync('git', ['-C', workingDir, 'cat-file', 'blob', blob[1]], opts);
+    if (result.status === 0 && !result.stdout.includes('\0')) {
+      files.push({ path: file.path, text: result.stdout });
     }
   }
   return files;
@@ -287,7 +293,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       prBody: ctx.prBody,
       diff,
       diffTruncated: truncated,
-      files: readHeadFiles(workingDir, diff),
+      files: readHeadFiles(workingDir, headSha || 'HEAD', diff),
       repoInstructions: readBaseInstructions(workingDir, ctx.baseSha ?? ctx.before),
       taskPrompt,
       priorFindings,
