@@ -11,7 +11,6 @@ const {
   MAX_CHARS,
   renderDocument,
   formatLocations,
-  CANONICAL_FIELD_ORDER_TEXT,
 } = require('../dist/index.cjs');
 
 const TITLE = 'My Pull Request';
@@ -868,8 +867,6 @@ test('mergeReviewDocuments dedupes by canonical multi-location string', () => {
 // never breaks downstream validation. The sentinel is OPTIONAL -
 // absence never causes rejection.
 // -----------------------------------------------------------------------------
-
-const SENTINEL = '<!-- AI_REVIEW_DONE -->';
 
 
 

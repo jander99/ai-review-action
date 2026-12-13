@@ -98,7 +98,7 @@ test('repo instructions are fenced as untrusted', () => {
 
 test('prompt shows the diff with new-side line numbers', () => {
   const prompt = buildProposerPrompt(ctx(), { taskPrompt: 'T', repoInstructions: [], triage: triage() });
-  assert.match(prompt, /<untrusted_diff>[\s\S]*    1  one\n    2 \+two\n    3  three[\s\S]*<\/untrusted_diff>/);
+  assert.match(prompt, /<untrusted_diff>[\s\S]* {4}1 {2}one\n {4}2 \+two\n {4}3 {2}three[\s\S]*<\/untrusted_diff>/);
 });
 
 test('truncation keeps the model-ordered findings, then sorts by path', async () => {

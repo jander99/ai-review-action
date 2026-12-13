@@ -7,7 +7,7 @@
 
 import type { DecideRequest, DecideResult } from '@jander99/ai-review-decisions';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { estimateTokens, fence } from './context';
+import { fence } from './context';
 
 export const TRIAGE_LIGHT_MAX_CHANGED_LINES = 200;
 

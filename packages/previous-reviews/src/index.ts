@@ -28,9 +28,18 @@ export const PRIOR_REVIEW_PAGE_SIZE = 50;
 const COMMENT_SEPARATOR = '\n\n---\n\n';
 // Joined between each comment's header and body.
 const HEADER_BODY_SEPARATOR = '\n\n';
-// Placeholder appended when truncation would otherwise leave an open
-// fenced code block without its closing fence.
-const FENCE_CLOSE_PLACEHOLDER = '\n```';
+
+/** Fields this module reads from issue comments, review comments and reviews. */
+interface ApiComment {
+  readonly id: number;
+  readonly created_at: string;
+  readonly body?: string | null;
+  readonly user?: { readonly login?: string } | null;
+  readonly path?: string | null;
+  readonly line?: number | null;
+  readonly original_line?: number | null;
+  readonly submitted_at?: string | null;
+}
 
 export interface PriorReviewComment {
   readonly id: number;
@@ -252,16 +261,16 @@ export async function fetchPriorReviews(
   const octokit = options.octokit ?? (await import('@actions/github')).getOctokit(options.token);
   const base = { owner: options.owner, repo: options.repo };
   const perPage = { ...base, per_page: 100 };
-  const paginateAll = async (fn: unknown, params: object): Promise<any[]> => {
+  const paginateAll = async <T>(fn: unknown, params: Record<string, unknown>): Promise<T[]> => {
     if (!fn) return [];
-    const request = fn as (p: object) => Promise<{ data: any[] }>;
-    if (octokit.paginate) return octokit.paginate(fn as never, params as never);
+    const request = fn as (p: Record<string, unknown>) => Promise<{ data: T[] }>;
+    if (octokit.paginate) return (await octokit.paginate(fn as never, params as never)) as T[];
     return (await request(params)).data;
   };
   try {
     const raw: RawComment[] = [];
 
-    const issueComments = await paginateAll(octokit.rest.issues.listComments, {
+    const issueComments = await paginateAll<ApiComment>(octokit.rest.issues.listComments, {
       ...perPage,
       issue_number: options.issueNumber,
     });
@@ -270,7 +279,7 @@ export async function fetchPriorReviews(
       raw.push({ id: comment.id, createdAt: comment.created_at, body: comment.body ?? '' });
     }
 
-    const reviewComments = await paginateAll(octokit.rest.pulls?.listReviewComments, {
+    const reviewComments = await paginateAll<ApiComment>(octokit.rest.pulls?.listReviewComments, {
       ...perPage,
       pull_number: options.issueNumber,
     });
@@ -285,7 +294,7 @@ export async function fetchPriorReviews(
       });
     }
 
-    const reviews = await paginateAll(octokit.rest.pulls?.listReviews, {
+    const reviews = await paginateAll<ApiComment>(octokit.rest.pulls?.listReviews, {
       ...perPage,
       pull_number: options.issueNumber,
     });

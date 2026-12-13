@@ -158,10 +158,24 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function paginateAll(octokit: Octokit, fn: unknown, params: Record<string, unknown>): Promise<any[]> {
+interface ReviewSummary {
+  readonly id: number;
+  readonly node_id?: string;
+  readonly state?: string;
+  readonly body?: string | null;
+}
+
+interface ReviewCommentSummary {
+  readonly id: number;
+  readonly node_id?: string;
+  readonly pull_request_review_id?: number | null;
+  readonly body?: string | null;
+}
+
+async function paginateAll<T>(octokit: Octokit, fn: unknown, params: Record<string, unknown>): Promise<T[]> {
   if (!fn) return [];
-  if (octokit.paginate) return octokit.paginate(fn as never, params as never);
-  return (await (fn as (p: Record<string, unknown>) => Promise<{ data: any[] }>)(params)).data;
+  if (octokit.paginate) return (await octokit.paginate(fn as never, params as never)) as T[];
+  return (await (fn as (p: Record<string, unknown>) => Promise<{ data: T[] }>)(params)).data;
 }
 
 /**
@@ -197,7 +211,7 @@ export async function supersedePreviousReviews(
   const base = { owner: ctx.owner, repo: ctx.repo, pull_number: ctx.pullNumber };
 
   try {
-    const reviews = await paginateAll(octokit, octokit.rest.pulls.listReviews, { ...base, per_page: 100 });
+    const reviews = await paginateAll<ReviewSummary>(octokit, octokit.rest.pulls.listReviews, { ...base, per_page: 100 });
     for (const review of reviews) {
       if (!review || review.id === currentReviewId || review.state === 'PENDING') continue;
       if (!isAiReviewBody(review.body)) continue;
@@ -217,7 +231,7 @@ export async function supersedePreviousReviews(
   }
 
   try {
-    const comments = await paginateAll(octokit, octokit.rest.pulls.listReviewComments, { ...base, per_page: 100 });
+    const comments = await paginateAll<ReviewCommentSummary>(octokit, octokit.rest.pulls.listReviewComments, { ...base, per_page: 100 });
     for (const comment of comments) {
       if (!comment || comment.pull_request_review_id === currentReviewId) continue;
       if (typeof comment.body !== 'string' || !comment.body.includes(FINDING_MARKER)) continue;

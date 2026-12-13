@@ -12,11 +12,12 @@ Prerequisites:
 - Node.js 22 or newer (the provider SDKs require it).
 - Corepack enabled.
 
-Install, build, and type-check every package:
+Install, build, lint and type-check every package:
 
 ```bash
 corepack enable
 yarn install --immutable
+yarn lint
 yarn build
 for config in packages/*/tsconfig.json; do yarn tsc --noEmit -p "$config"; done
 ```

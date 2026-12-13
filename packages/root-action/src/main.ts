@@ -11,5 +11,6 @@ import { run } from './orchestrate';
 export * from './orchestrate';
 
 if (require.main === module) {
-  run();
+  // `run` reports its own failures (check run, error comment, setFailed).
+  void run();
 }

@@ -49361,9 +49361,9 @@ var require_fast_deep_equal = __commonJS({
   }
 });
 
-// node_modules/json-schema-traverse/index.js
+// node_modules/ajv/node_modules/json-schema-traverse/index.js
 var require_json_schema_traverse = __commonJS({
-  "node_modules/json-schema-traverse/index.js"(exports2, module2) {
+  "node_modules/ajv/node_modules/json-schema-traverse/index.js"(exports2, module2) {
     "use strict";
     var traverse = module2.exports = function(schema, opts, cb) {
       if (typeof opts == "function") {
@@ -145407,7 +145407,7 @@ function errorMessage(error2) {
 }
 async function paginateAll(octokit, fn, params) {
   if (!fn) return [];
-  if (octokit.paginate) return octokit.paginate(fn, params);
+  if (octokit.paginate) return await octokit.paginate(fn, params);
   return (await fn(params)).data;
 }
 async function supersedePreviousReviews(octokit, ctx, currentReviewId, onWarning) {
@@ -145630,7 +145630,7 @@ async function fetchPriorReviews(options) {
   const paginateAll2 = async (fn, params) => {
     if (!fn) return [];
     const request2 = fn;
-    if (octokit.paginate) return octokit.paginate(fn, params);
+    if (octokit.paginate) return await octokit.paginate(fn, params);
     return (await request2(params)).data;
   };
   try {
@@ -145788,7 +145788,7 @@ function splitDiffSections(diff) {
 }
 function buildReviewContext(input, budgetTokens) {
   const notes = [];
-  let files = [...input.files].sort((a, b) => a.path.localeCompare(b.path)).filter((file) => {
+  const files = [...input.files].sort((a, b) => a.path.localeCompare(b.path)).filter((file) => {
     if (file.text.length > CONTEXT_MAX_BYTES) {
       notes.push(`context omitted: ${file.path}`);
       return false;
@@ -147064,7 +147064,7 @@ async function run() {
 
 // packages/root-action/src/main.ts
 if (require.main === module) {
-  run();
+  void run();
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

@@ -143,7 +143,7 @@ function runLlmConformance(t, { name, create, fixtures, expectSeedInBody, forbid
   register('maxTokens omitted sends the default', async () => {
     const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
     try {
-      const { maxTokens, ...req } = REQ;
+      const { maxTokens: _maxTokens, ...req } = REQ;
       await create(CONFIG).complete(req);
       assert.ok(f.calls[0].body.includes('4096'), 'default max output tokens must appear in the body');
     } finally { f.restore(); }
