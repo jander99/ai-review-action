@@ -221,18 +221,24 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     const severity = JUDGE_TO_CONTRACT_SEVERITY[outcome.severity];
     const blocking = isBlocking(finding.category, outcome.severity, blockCategories);
     const judgedFinding = { finding, severity, judgeSeverity: outcome.severity, pSupported: judgement.pSupported };
-    if (outcome.verdict === 'keep') {
+    if (outcome.verdict === 'duplicate') {
+      // Prior state is advisory only (#113): a match is counted for the
+      // summary but must not change whether the finding is kept or blocks.
+      counts.duplicates += 1;
+    }
+    // The duplicate verdict is deliberately folded back into keep/uncertain:
+    // prior reviews can never change blocking or the verdict.
+    const verdict = outcome.verdict === 'duplicate'
+      ? (judgement.pSupported >= deps.thresholds.keep ? 'keep' : 'uncertain')
+      : outcome.verdict;
+    const repeatNote = outcome.duplicateOf ? `repeats prior ${outcome.duplicateOf}` : '';
+    if (verdict === 'keep') {
       counts.kept += 1;
-      kept.push({ ...judgedFinding, note: blocking ? 'blocking' : '', blocking });
-    } else if (outcome.verdict === 'uncertain') {
+      kept.push({ ...judgedFinding, note: [blocking ? 'blocking' : '', repeatNote].filter(Boolean).join('; '), blocking });
+    } else if (verdict === 'uncertain') {
       counts.uncertain += 1;
       // Not established well enough to stop a merge.
-      uncertain.push({ ...judgedFinding, note: `P(supported)=${judgement.pSupported.toFixed(2)}`, blocking: false });
-    } else if (outcome.verdict === 'duplicate') {
-      counts.duplicates += 1;
-      if (judgement.pSupported >= deps.thresholds.keep) {
-        repeated.push({ ...judgedFinding, note: 'repeated', blocking });
-      }
+      uncertain.push({ ...judgedFinding, note: [`P(supported)=${judgement.pSupported.toFixed(2)}`, repeatNote].filter(Boolean).join('; '), blocking: false });
     } else {
       counts.dropped += 1;
     }

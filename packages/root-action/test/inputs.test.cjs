@@ -67,6 +67,7 @@ const REQUIRED_INPUTS = [
   'context-paths',
   'context-per-file-chars',
   'context-max-chars',
+  'prior-reviews',
   'max-comment-chars',
   'check-name',
   'check-conclusion',

@@ -27,7 +27,7 @@ AI Review Action is an Nx monorepo with one root JavaScript action and a few sta
 
 The root action drives these steps (details in the [design vision](design-vision.md)):
 
-1. `run-reviews` builds the pipeline input: filtered diff, changed files' text, base-branch repo instructions, and prior findings from `previous-reviews`.
+1. `run-reviews` builds the pipeline input: filtered diff, changed files' text, base-branch repo instructions, and (only with `prior-reviews: true`) prior findings from `previous-reviews`.
 2. `runReviewPipeline` triages the PR (decision API), proposes findings (LLM, schema-checked JSON), judges each finding (decision API, 3 at a time), applies the policy in `review-contract`, and renders the canonical review document.
 3. On `ok`, a PR event goes to `postReview` (batched inline review, unanchorable findings in the body); other events go to `post-check-run`.
 4. On `no_findings_produced` the review is published with a warning and a neutral check conclusion. On `failed`, `post-error-comment` (PR) or a failing check run (other events) is published and the action fails.

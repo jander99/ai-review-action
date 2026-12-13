@@ -135,7 +135,7 @@ test('a blank claim still renders a valid document', async () => {
   assert.match(result.document, /- Description: a\.ts:2 returns early/);
 });
 
-test('blocking is set from category, and a repeated finding still counts', async () => {
+test('prior findings are advisory: a repeat is still kept and blocks on its own merits', async () => {
   const proposer = llm({
     findings: [finding({ title: 'leak', category: 'security' }), finding({ title: 'old', category: 'data-loss' })],
   });
@@ -154,11 +154,46 @@ test('blocking is set from category, and a repeated finding still counts', async
     };
   });
   const priorFindings = [{ id: 'F1', file: 'a.ts', line: 2, title: 'old' }];
-  const result = await runReviewPipeline(input({ priorFindings }), { llm: proposer, decisions, thresholds: THRESHOLDS, log: () => {} });
+  const withPrior = await runReviewPipeline(input({ priorFindings }), { llm: proposer, decisions, thresholds: THRESHOLDS, log: () => {} });
+  const withoutPrior = await runReviewPipeline(input(), { llm: proposer, decisions, thresholds: THRESHOLDS, log: () => {} });
 
-  assert.deepEqual(result.kept.map((f) => [f.finding.title, f.blocking]), [['leak', true]]);
-  assert.deepEqual(result.repeated.map((f) => [f.finding.title, f.blocking]), [['old', true]]);
-  assert.match(result.document, /\(blocking\)/);
+  // The duplicate answer is recorded for the summary, never for blocking.
+  assert.deepEqual(withPrior.kept.map((f) => [f.finding.title, f.blocking]), [['leak', true], ['old', true]]);
+  assert.equal(withPrior.repeated.length, 0);
+  assert.equal(withPrior.counts.duplicates, 1);
+  assert.deepEqual(
+    withoutPrior.kept.map((f) => [f.finding.title, f.blocking]),
+    withPrior.kept.map((f) => [f.finding.title, f.blocking]),
+    'prior state must not change which findings are kept or blocking',
+  );
+  assert.match(withPrior.document, /\(blocking\)/);
+});
+
+test('prior state cannot change the verdict', async () => {
+  const { buildVerdict } = require('@jander99/ai-review-review-contract');
+  const proposer = llm({ findings: [finding({ title: 'old', category: 'security' })] });
+  const decisions = triageClient(async (req) => {
+    if (req.questions.risk) return { answers: { risk: { type: 'choice', probabilities: { low: 0.9 } } }, usage: { inputTokens: 1 } };
+    return {
+      answers: {
+        supported: { type: 'noul', pTrue: 0.9 },
+        severity: { type: 'choice', probabilities: { major: 0.9 } },
+        duplicate_of_prior: { type: 'choice', probabilities: { F1: 0.99 } },
+      },
+      usage: { inputTokens: 1 },
+    };
+  });
+  const verdictFor = async (priorFindings) => {
+    const r = await runReviewPipeline(input({ priorFindings }), { llm: proposer, decisions, thresholds: THRESHOLDS, log: () => {} });
+    return buildVerdict({
+      kept: r.kept, uncertain: r.uncertain, repeated: r.repeated, dropped: r.counts.dropped, incomplete: r.incomplete,
+      provenance: { llmProvider: 'p', llmModel: 'm', decisionProvider: 'd', decisionModel: 'j', prompts: [], promptHash: 'h', contextHashes: [], prTitleHash: '', prBodyHash: '', actionVersion: '', actionCommit: '', bundleHash: '', baseSha: '', headSha: '', thresholds: THRESHOLDS, blockCategories: [], reasoningEffort: '', maxOutputTokens: null, contextPerFileChars: null, contextMaxChars: null },
+    });
+  };
+  const withPrior = await verdictFor([{ id: 'F1', file: 'a.ts', line: 2, title: 'old' }]);
+  const withoutPrior = await verdictFor([]);
+  assert.deepEqual(withPrior.findings, withoutPrior.findings);
+  assert.equal(withPrior.verdict, withoutPrior.verdict);
 });
 
 test('context artifacts reach the proposer, fenced, and the judge', async () => {

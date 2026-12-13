@@ -4,18 +4,18 @@
 
 ## Summary
 
-AI Review Action makes AI reviews more repeatable. An LLM only **proposes** findings as schema-validated JSON. A **decision API** judges every judgment: is the finding supported, how severe, is it a duplicate of a prior finding. Code thresholds the typed probabilities into keep, uncertain or drop. The result is posted as a batched inline PR review, or as a check run on non-PR events.
+AI Review Action makes AI reviews more repeatable. An LLM only **proposes** findings as schema-validated JSON. A **decision API** judges every judgment: is the finding supported, how severe, is it a duplicate of a prior finding (advisory only). Code thresholds the typed probabilities into keep, uncertain or drop. The result is posted as a batched inline PR review, or as a check run on non-PR events.
 
 There is no agent loop, no tool calling and no CLI harness. The reviewer sees the filtered diff, the changed files' text and the base-branch repository instructions, and nothing else.
 
 ## Pipeline
 
-1. `previous-reviews` reads prior bot findings (issue comments, inline review comments and review bodies, all pages) with stable finding ids.
+1. `previous-reviews` reads prior bot findings (issue comments, inline review comments and review bodies, all pages) with stable finding ids. Only used when `prior-reviews: true`; the default run is stateless.
 2. `run-reviews` computes the filtered diff and reads context and repository instructions from the base commit.
 3. **Triage** (decision API) asks PR-level questions, gates review depth (light or detailed) and emits a triage line.
 4. **Propose** (LLM): one call returns findings; invalid JSON gets one retry.
 5. **Judge** (decision API): one request per finding, 3 at a time. Any finding unjudged after the SDK's retries fails the run; a partial review is never posted.
-6. **Policy** (`review-contract`): `P(supported) >= keep-threshold` keeps, `<= drop-threshold` drops, between is uncertain (rendered collapsed). Severity is the argmax if it clears `severity-threshold`, otherwise the lower neighbour. Duplicates of prior findings are dropped and counted.
+6. **Policy** (`review-contract`): `P(supported) >= keep-threshold` keeps, `<= drop-threshold` drops, between is uncertain (rendered collapsed). Severity is the argmax if it clears `severity-threshold`, otherwise the lower neighbour. A duplicate-of-prior answer is counted for the summary but never changes keep/uncertain/drop, blocking or the verdict.
 7. Render the canonical review document and post it. Findings that cannot be anchored to a diff hunk go in the review body, never dropped.
 
 ## Packages

@@ -45,6 +45,8 @@ export function buildJudgeRequest(input: JudgeInput): DecideRequest {
         hunks,
         context,
         ...(artifacts && artifacts.length > 0 ? { artifacts } : {}),
+        // Advisory only: a match is recorded for the summary, never for
+        // blocking or the verdict (see issue #113).
         priorFindings,
       },
     },
@@ -67,7 +69,7 @@ export function buildJudgeRequest(input: JudgeInput): DecideRequest {
   if (priorFindings.length > 0) {
     questions.duplicate_of_prior = {
       type: 'choice',
-      text: 'Does this repeat one of the prior findings? Pick its id, or none.',
+      text: 'Does this repeat one of the prior findings? Pick its id, or none. Advisory only: this never changes whether the finding is kept or blocks.',
       options: [...priorFindings.map((p) => p.id), 'none'],
     };
   }

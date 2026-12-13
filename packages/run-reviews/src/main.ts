@@ -170,6 +170,11 @@ export interface RunReviewsOptions {
   contextPaths?: string;
   contextPerFileChars?: number;
   contextMaxChars?: number;
+  /**
+   * Feed prior bot findings to the judge as advisory context. Default false:
+   * a run is a function of the commit, never of history.
+   */
+  priorReviews?: boolean;
   /** Tests only: swap the real client factories. */
   clientFactories?: { llm: typeof createLlmClient; decision: typeof createDecisionClient };
 }
@@ -231,7 +236,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
   const reviewOutputPath = ctx.reviewOutputPath ?? '';
 
   let priorFindings: PriorFinding[] = [];
-  if (ctx.eventName === 'pull_request' && ctx.prNumber && ctx.repository) {
+  if (options.priorReviews && ctx.eventName === 'pull_request' && ctx.prNumber && ctx.repository) {
     const [owner, ...rest] = ctx.repository.split('/');
     try {
       const prior = await fetchPriorReviews({
