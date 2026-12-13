@@ -146077,7 +146077,7 @@ function getEventContext() {
     context4.baseRef = event.pull_request?.base?.ref || process.env.GITHUB_BASE_REF;
     context4.headRef = event.pull_request?.head?.ref || process.env.GITHUB_HEAD_REF;
     context4.baseSha = event.pull_request?.base?.sha;
-    context4.headSha = event.pull_request?.head?.sha || process.env.GITHUB_SHA;
+    context4.headSha = event.pull_request?.head?.sha;
   } else if (eventName === "push") {
     context4.ref = event.ref || process.env.GITHUB_REF;
     context4.before = event.before;
@@ -146180,7 +146180,10 @@ function computeReviewDiff(ctx, workingDir) {
 }
 function resolveDiffRange(ctx, workingDir) {
   if (ctx.eventName === "pull_request") {
-    return ctx.baseSha && ctx.headSha ? `${ctx.baseSha}..${ctx.headSha}` : null;
+    if (!ctx.baseSha || !ctx.headSha) {
+      throw new Error("Pull request base and head SHAs are required to compute the review diff");
+    }
+    return `${ctx.baseSha}...${ctx.headSha}`;
   }
   if (ctx.eventName === "push") {
     return ctx.before && ctx.after ? `${ctx.before}..${ctx.after}` : null;
@@ -146211,24 +146214,25 @@ function readBaseInstructions(workingDir, baseSha) {
   }
   return files;
 }
-function readHeadFiles(workingDir, diff) {
+function readHeadFiles(workingDir, head, diff) {
   const files = [];
+  const opts = {
+    encoding: "utf8",
+    maxBuffer: CONTEXT_FILE_MAX_BYTES,
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 5e3
+  };
   for (const file of parseUnifiedDiff(diff)) {
     if (file.status === "deleted" || REPO_INSTRUCTION_FILES.includes(file.path)) {
       continue;
     }
-    const target = path9.join(workingDir, file.path);
-    try {
-      const stat5 = fs11.statSync(target);
-      if (!stat5.isFile() || stat5.size > CONTEXT_FILE_MAX_BYTES) {
-        continue;
-      }
-      const text = fs11.readFileSync(target, "utf8");
-      if (text.includes("\0")) {
-        continue;
-      }
-      files.push({ path: file.path, text });
-    } catch {
+    const entry = (0, import_child_process.spawnSync)("git", ["-C", workingDir, "--literal-pathspecs", "ls-tree", "-z", "-l", head, "--", file.path], opts);
+    if (entry.status !== 0) continue;
+    const blob = /^100(?:644|755) blob ([0-9a-f]+) +(\d+)\t/.exec(entry.stdout);
+    if (!blob || entry.stdout.slice(blob[0].length) !== `${file.path}\0` || Number(blob[2]) > CONTEXT_FILE_MAX_BYTES) continue;
+    const result = (0, import_child_process.spawnSync)("git", ["-C", workingDir, "cat-file", "blob", blob[1]], opts);
+    if (result.status === 0 && !result.stdout.includes("\0")) {
+      files.push({ path: file.path, text: result.stdout });
     }
   }
   return files;
@@ -146296,7 +146300,7 @@ async function runReviews(options) {
       prBody: ctx.prBody,
       diff,
       diffTruncated: truncated,
-      files: readHeadFiles(workingDir, diff),
+      files: readHeadFiles(workingDir, headSha || "HEAD", diff),
       repoInstructions: readBaseInstructions(workingDir, ctx.baseSha ?? ctx.before),
       taskPrompt,
       priorFindings,
