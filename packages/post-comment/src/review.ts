@@ -14,10 +14,25 @@ import {
   findAnchorHunk,
   parseUnifiedDiff,
   renderFindingComment,
+  PROVENANCE_MARKER,
   type PostableFinding,
 } from '@jander99/ai-review-review-contract';
 
 export type ReviewEvent = 'COMMENT' | 'REQUEST_CHANGES' | 'APPROVE';
+
+/**
+ * Invisible marker on every review body the action posts. Superseding only
+ * touches content carrying it (or the finding marker), never every comment
+ * from `github-actions[bot]`.
+ */
+export const REVIEW_BODY_MARKER = '<!-- ai-review -->';
+const FINDING_MARKER = 'ai-review-finding';
+const SUPERSEDE_CLASSIFIER = 'OUTDATED';
+const MINIMIZE_COMMENT = `mutation Minimize($subjectId: ID!) {
+  minimizeComment(input: {subjectId: $subjectId, classifier: ${SUPERSEDE_CLASSIFIER}}) {
+    minimizedComment { isMinimized }
+  }
+}`;
 
 export interface InlineComment {
   path: string;
@@ -79,12 +94,24 @@ export interface PostReviewOptions {
    * that is cut from the end.
    */
   footer?: string;
+  /** Hide this action's earlier reviews and inline comments. Default true. */
+  supersede?: boolean;
+  /** Receives cleanup problems; cleanup never throws and never changes the outcome. */
+  onWarning?: (message: string) => void;
 }
 
 export interface PostReviewResult {
   reviewUrl: string;
   inlineCount: number;
   bodyOnlyCount: number;
+  /** Earlier action reviews hidden as superseded (0 when cleanup is off). */
+  supersededReviews: number;
+  /** Earlier action reviews dismissed so they no longer gate (0 when none). */
+  dismissedReviews: number;
+  /** Earlier action inline comments hidden as superseded. */
+  supersededComments: number;
+  /** Cleanup problems, already logged: they never change the verdict. */
+  cleanupWarnings: ReadonlyArray<string>;
 }
 
 function truncateBody(body: string, maxChars: number, footer = ''): string {
@@ -107,6 +134,102 @@ function withBodyOnlySection(body: string, bodyOnly: ReadonlyArray<PostableFindi
   return `${body}\n\n${BODY_ONLY_HEADING}\n\n${rendered}`;
 }
 
+interface SupersedeOutcome {
+  supersededReviews: number;
+  dismissedReviews: number;
+  supersededComments: number;
+  cleanupWarnings: string[];
+}
+
+const emptySupersede = (): SupersedeOutcome => ({
+  supersededReviews: 0,
+  dismissedReviews: 0,
+  supersededComments: 0,
+  cleanupWarnings: [],
+});
+
+function isAiReviewBody(body: unknown): boolean {
+  // Either marker identifies this action's own review body: the provenance
+  // footer (older posts) or the body marker (every post since).
+  return typeof body === 'string' && (body.includes(PROVENANCE_MARKER) || body.includes(REVIEW_BODY_MARKER));
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function paginateAll(octokit: Octokit, fn: unknown, params: Record<string, unknown>): Promise<any[]> {
+  if (!fn) return [];
+  if (octokit.paginate) return octokit.paginate(fn as never, params as never);
+  return (await (fn as (p: Record<string, unknown>) => Promise<{ data: any[] }>)(params)).data;
+}
+
+/**
+ * Hide this action's earlier reviews and inline comments on the PR, and
+ * dismiss earlier gating reviews. Only content carrying the action's markers
+ * is touched. Every step is individually guarded: cleanup is best effort and
+ * can never change the review's outcome.
+ */
+export async function supersedePreviousReviews(
+  octokit: Octokit,
+  ctx: { owner: string; repo: string; pullNumber: number },
+  currentReviewId: number | undefined,
+  onWarning: (message: string) => void,
+): Promise<SupersedeOutcome> {
+  const outcome = emptySupersede();
+  const warn = (message: string): void => {
+    outcome.cleanupWarnings.push(message);
+    onWarning(message);
+  };
+  const minimize = async (nodeId: unknown, what: string): Promise<boolean> => {
+    if (typeof nodeId !== 'string' || !nodeId) {
+      warn(`could not hide ${what}: no node id`);
+      return false;
+    }
+    try {
+      await octokit.graphql(MINIMIZE_COMMENT, { subjectId: nodeId });
+      return true;
+    } catch (error) {
+      warn(`could not hide ${what}: ${errorMessage(error)}`);
+      return false;
+    }
+  };
+  const base = { owner: ctx.owner, repo: ctx.repo, pull_number: ctx.pullNumber };
+
+  try {
+    const reviews = await paginateAll(octokit, octokit.rest.pulls.listReviews, { ...base, per_page: 100 });
+    for (const review of reviews) {
+      if (!review || review.id === currentReviewId || review.state === 'PENDING') continue;
+      if (!isAiReviewBody(review.body)) continue;
+      if (await minimize(review.node_id, `review ${review.id}`)) outcome.supersededReviews += 1;
+      if (review.state !== 'APPROVED' && review.state !== 'CHANGES_REQUESTED') continue;
+      // A minimized review still gates: dismiss it so it cannot keep a
+      // required check red (or green) after a newer run.
+      try {
+        await octokit.rest.pulls.dismissReview({ ...base, review_id: review.id, message: 'Superseded by a newer AI review.' });
+        outcome.dismissedReviews += 1;
+      } catch (error) {
+        warn(`could not dismiss review ${review.id}: ${errorMessage(error)}`);
+      }
+    }
+  } catch (error) {
+    warn(`could not list earlier reviews: ${errorMessage(error)}`);
+  }
+
+  try {
+    const comments = await paginateAll(octokit, octokit.rest.pulls.listReviewComments, { ...base, per_page: 100 });
+    for (const comment of comments) {
+      if (!comment || comment.pull_request_review_id === currentReviewId) continue;
+      if (typeof comment.body !== 'string' || !comment.body.includes(FINDING_MARKER)) continue;
+      if (await minimize(comment.node_id, `comment ${comment.id}`)) outcome.supersededComments += 1;
+    }
+  } catch (error) {
+    warn(`could not list earlier inline comments: ${errorMessage(error)}`);
+  }
+
+  return outcome;
+}
+
 export async function postReview(
   options: PostReviewOptions,
   ctx: { owner: string; repo: string; pullNumber: number },
@@ -114,7 +237,7 @@ export async function postReview(
 ): Promise<PostReviewResult> {
   const { inline, bodyOnly } = planReviewComments(options.findings, options.diff);
   if (!options.postComment) {
-    return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };
+    return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length, ...emptySupersede() };
   }
 
   const octokit = octokitFactory(options.token);
@@ -125,19 +248,35 @@ export async function postReview(
     commit_id: options.commitSha,
     event: options.event,
   };
-  const body = truncateBody(withBodyOnlySection(options.body, bodyOnly), options.maxChars, options.footer);
+  const onWarning = options.onWarning ?? (() => {});
+  // The marker is prepended (not appended) so it survives body truncation;
+  // superseding then only ever touches this action's own content.
+  const markedBody = `${REVIEW_BODY_MARKER}\n\n${options.body}`;
+  const body = truncateBody(withBodyOnlySection(markedBody, bodyOnly), options.maxChars, options.footer);
+  const cleanup = async (reviewId: number | undefined): Promise<SupersedeOutcome> =>
+    options.supersede === false ? emptySupersede() : supersedePreviousReviews(octokit, ctx, reviewId, onWarning);
 
   try {
     const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline });
-    return { reviewUrl: response.data.html_url ?? '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };
+    return {
+      reviewUrl: response.data.html_url ?? '',
+      inlineCount: inline.length,
+      bodyOnlyCount: bodyOnly.length,
+      ...(await cleanup(response.data.id)),
+    };
   } catch (err) {
     if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) {
       throw err;
     }
     // The inline anchors were rejected: keep the content by posting every
     // finding in the body instead of losing the review.
-    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars, options.footer);
+    const fallback = truncateBody(withBodyOnlySection(markedBody, options.findings), options.maxChars, options.footer);
     const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });
-    return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };
+    return {
+      reviewUrl: retry.data.html_url ?? '',
+      inlineCount: 0,
+      bodyOnlyCount: options.findings.length,
+      ...(await cleanup(retry.data.id)),
+    };
   }
 }

@@ -352,6 +352,8 @@ async function publishReview(
         maxChars: ctx.maxCommentChars,
         // Appended after truncation by post-comment, so it always survives.
         footer: result.verdict?.provenance ? renderProvenanceFooter(result.verdict.provenance) : '',
+        // Cleanup is best effort: a failure warns and never changes the verdict.
+        onWarning: (message: string) => core.warning(message),
       },
       { owner: ctx.owner, repo: ctx.repo, pullNumber: ctx.pullNumber },
     );
