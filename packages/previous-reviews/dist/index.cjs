@@ -24375,6 +24375,9 @@ function parsePriorFindings(body, fallback) {
   return out;
 }
 
+// packages/review-contract/src/diff.ts
+var PATH_ESCAPES = new Map(Object.entries({ a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, "\\": 92 }));
+
 // packages/review-contract/src/proposer.ts
 var FINDINGS_JSON_SCHEMA = {
   type: "object",

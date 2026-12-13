@@ -69,9 +69,9 @@ export type ProposeOutcome =
   | { status: 'ok'; findings: ProposedFinding[]; usage: LlmUsage }
   | { status: 'invalid'; reason: string; usage: LlmUsage };
 
-function asFindings(value: unknown): ProposedFinding[] {
+function asFindings(value: unknown): ProposedFinding[] | undefined {
   const raw = (value as { findings?: unknown })?.findings;
-  return Array.isArray(raw) ? (raw as ProposedFinding[]) : [];
+  return Array.isArray(raw) ? (raw as ProposedFinding[]) : undefined;
 }
 
 function isLlmError(err: unknown): err is LlmError {
@@ -136,9 +136,12 @@ export async function proposeFindings(
     }
   }
 
+  const candidates = asFindings(value);
+  if (!candidates) return { status: 'invalid', reason: 'missing findings array', usage };
+
   const byPath = new Map(diffFiles.filter((f) => f.status !== 'deleted').map((f) => [f.path, f]));
   const kept: ProposedFinding[] = [];
-  for (const finding of asFindings(value)) {
+  for (const finding of candidates) {
     if (!byPath.has(finding.file)) {
       log(`dropped finding: ${finding.file} is not a changed file`);
       continue;
@@ -153,6 +156,10 @@ export async function proposeFindings(
       category: FINDING_CATEGORIES.includes(finding.category) ? finding.category : 'other',
       relatedFiles: finding.relatedFiles.filter((p) => byPath.has(p)),
     });
+  }
+
+  if (candidates.length > 0 && kept.length === 0) {
+    return { status: 'invalid', reason: 'all proposed findings had invalid file paths or line ranges', usage };
   }
 
   const seen = new Set<string>();

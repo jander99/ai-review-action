@@ -22,27 +22,75 @@ export interface DiffFile {
 
 const HUNK_HEADER = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/;
 
-function stripDiffPath(raw: string): string {
-  const path = raw.trim().split('\t')[0];
-  const withoutPrefix = path.replace(/^[ab]\//, '');
-  return withoutPrefix === '/dev/null' ? '' : withoutPrefix;
+const FILE_HEADER = 'diff --git ';
+const PATH_ESCAPES = new Map(Object.entries({ a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 }));
+
+/** Decode Git's C-style quoting. Octal escapes represent UTF-8 bytes, not characters. */
+function decodePath(raw: string): string {
+  if (!raw.startsWith('"')) return raw.includes('"') ? '' : raw;
+  if (raw.length < 2 || !raw.endsWith('"')) return '';
+  const bytes = Buffer.from(raw.slice(1, -1));
+  let length = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const byte = bytes[i];
+    if (byte === 34) return ''; // Unescaped quote inside a quoted path.
+    if (byte !== 92) {
+      bytes[length++] = byte;
+      continue;
+    }
+    const first = bytes[++i];
+    const escape = PATH_ESCAPES.get(String.fromCharCode(first));
+    if (escape !== undefined) {
+      bytes[length++] = escape;
+      continue;
+    }
+    const second = bytes[++i];
+    const third = bytes[++i];
+    if (!(first >= 48 && first <= 51 && second >= 48 && second <= 55 && third >= 48 && third <= 55)) return '';
+    bytes[length++] = (first - 48) * 64 + (second - 48) * 8 + third - 48;
+  }
+  const decoded = bytes.subarray(0, length);
+  const path = decoded.toString('utf8');
+  // Do not silently turn undecodable bytes into a different path.
+  return !path.includes('\0') && Buffer.from(path).equals(decoded) ? path : '';
 }
 
-/**
- * The `b/` path of a `diff --git a/x b/y` header, or '' when it is not one.
- * Plain string search: a regex here backtracks badly on crafted file names.
- */
+function rightPath(raw: string): string {
+  const path = decodePath(raw);
+  return path.startsWith('b/') ? path.slice(2) : '';
+}
+
+/** Find the new-side path in linear time, including paths that contain spaces. */
 function newPath(header: string): string {
-  const prefix = 'diff --git a/';
-  const at = header.lastIndexOf(' b/', header.length - 4);
-  return header.startsWith(prefix) && at > prefix.length ? header.slice(at + 3) : '';
+  const raw = header.slice(FILE_HEADER.length);
+  if (raw.startsWith('"a/')) {
+    for (let i = 3; i < raw.length; i++) {
+      if (raw[i] === '\\') i++;
+      else if (raw[i] === '"') {
+        return raw[i + 1] === ' ' && decodePath(raw.slice(0, i + 1)).length > 2 ? rightPath(raw.slice(i + 2)) : '';
+      }
+    }
+    return '';
+  }
+  if (!raw.startsWith('a/')) return '';
+  // Non-renames use the same name on both sides. Prefer that exact split if
+  // the name itself contains ' b/'. Rename/copy metadata can refine the path.
+  const middle = (raw.length - 1) / 2;
+  if (Number.isInteger(middle) && raw.startsWith(' b/', middle) && raw.slice(2, middle) === raw.slice(middle + 3)) {
+    return rightPath(raw.slice(middle + 1));
+  }
+  const quoted = raw.indexOf(' "b/');
+  const at = quoted === -1 ? raw.lastIndexOf(' b/', raw.length - 4) : quoted;
+  return at > 2 ? rightPath(raw.slice(at + 1)) : '';
 }
 
-export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
+/** Parse Git file sections, reporting whether any input could not be assigned a path. */
+export function parseUnifiedDiffResult(diff: string): { files: ReadonlyArray<DiffFile>; unparsed: boolean } {
   const files: DiffFile[] = [];
   const lines = diff.split('\n');
 
   let path = '';
+  let unparsed = false;
   let status: DiffFile['status'] = 'modified';
   let fileLines: string[] = [];
   let hunks: DiffHunk[] = [];
@@ -64,6 +112,8 @@ export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
     flushHunk();
     if (path) {
       files.push({ path, status, text: fileLines.join('\n'), hunks });
+    } else if (fileLines.length > 0) {
+      unparsed = true;
     }
     path = '';
     status = 'modified';
@@ -72,13 +122,14 @@ export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
   };
 
   for (const line of lines) {
-    if (line.startsWith('diff --git ')) {
+    if (line.startsWith(FILE_HEADER)) {
       flushFile();
       path = newPath(line);
       fileLines = [line];
       continue;
     }
-    if (!path && line.trim() === '') {
+    if (fileLines.length === 0) {
+      if (line.trim() !== '') unparsed = true;
       continue;
     }
     fileLines.push(line);
@@ -105,13 +156,14 @@ export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
       status = 'renamed';
       continue;
     }
-    if (!hunkHeader && line.startsWith('+++')) {
-      if (stripDiffPath(line.slice(4)) === '') {
-        status = 'deleted';
-      }
+    if (path && !hunkHeader && (line.startsWith('rename to ') || line.startsWith('copy to '))) {
+      path = decodePath(line.slice(line.indexOf(' to ') + 4));
       continue;
     }
-    if (!hunkHeader && line.startsWith('---')) {
+    if (path && !hunkHeader && line.startsWith('+++ ')) {
+      const target = line.slice(4).split('\t', 1)[0];
+      if (target === '/dev/null') status = 'deleted';
+      else path = rightPath(target);
       continue;
     }
     if (!hunkHeader) {
@@ -132,7 +184,11 @@ export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
   }
   flushFile();
 
-  return files.sort((a, b) => a.path.localeCompare(b.path));
+  return { files: files.sort((a, b) => a.path.localeCompare(b.path)), unparsed };
+}
+
+export function parseUnifiedDiff(diff: string): ReadonlyArray<DiffFile> {
+  return parseUnifiedDiffResult(diff).files;
 }
 
 const NUMBER_WIDTH = 5;

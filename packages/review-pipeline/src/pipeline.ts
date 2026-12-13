@@ -14,7 +14,7 @@ import {
   isBlocking,
   countChangedLines,
   JUDGE_TO_CONTRACT_SEVERITY,
-  parseUnifiedDiff,
+  parseUnifiedDiffResult,
   validateReviewDocument,
   type FindingCategory,
   type PolicyThresholds,
@@ -99,7 +99,10 @@ function errorMessage(err: unknown): string {
 }
 
 export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipelineDeps): Promise<ReviewPipelineResult> {
-  const diffFiles = parseUnifiedDiff(input.diff);
+  const { files: diffFiles, unparsed } = parseUnifiedDiffResult(input.diff);
+  if (unparsed) {
+    return failure('Could not parse all file sections in the review diff');
+  }
   if (diffFiles.length === 0) {
     return {
       status: 'ok',
