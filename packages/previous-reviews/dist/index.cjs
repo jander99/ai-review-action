@@ -24344,14 +24344,22 @@ var FINDING_CATEGORIES = [
 
 // packages/review-contract/src/findings.ts
 var MARKER_RE = /<!--\s*ai-review-finding\s+id=(\S+?)(?:\s+file=(\S+))?(?:\s+line=(\d+))?\s*-->/;
-var TITLE_RE = /\*\*.*?\s—\s(.+?)\*\*/;
+var DASH_RE = /\s—\s/g;
+function headingTitle(text) {
+  const open = text.indexOf("**");
+  if (open < 0) return null;
+  DASH_RE.lastIndex = open + 2;
+  if (!DASH_RE.exec(text)) return null;
+  const start = DASH_RE.lastIndex;
+  const close = text.indexOf("**", start + 1);
+  return close < 0 ? null : text.slice(start, close);
+}
 function parsePriorFindings(body, fallback) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   let title = null;
   for (const text of body.split("\n")) {
-    const heading = TITLE_RE.exec(text.trim());
-    if (heading) title = heading[1];
+    title = headingTitle(text.trim()) ?? title;
     const marker = MARKER_RE.exec(text);
     if (!marker) continue;
     const [, id, file, line] = marker;
@@ -24437,6 +24445,11 @@ var PRIOR_REVIEW_TOTAL_CHARS = 16 * 1024;
 var PRIOR_REVIEW_PAGE_SIZE = 50;
 var COMMENT_SEPARATOR = "\n\n---\n\n";
 var HEADER_BODY_SEPARATOR = "\n\n";
+function trimTrailingNewlines(s) {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === "\n") end--;
+  return s.slice(0, end);
+}
 function truncateOnLineBoundary(text, maxChars) {
   if (text.length <= maxChars) {
     return text;
@@ -24468,13 +24481,13 @@ function truncateOnLineBoundary(text, maxChars) {
     }
   }
   if (!fenceOpen) {
-    return accepted.join("\n").replace(/\n+$/, "");
+    return trimTrailingNewlines(accepted.join("\n"));
   }
   const kept = lastOpeningFenceIndex > 0 ? accepted.slice(0, lastOpeningFenceIndex) : [];
   if (kept.length === 0) {
     return "";
   }
-  const result = kept.join("\n").replace(/\n+$/, "");
+  const result = trimTrailingNewlines(kept.join("\n"));
   void lastOpeningFenceLine;
   return result;
 }

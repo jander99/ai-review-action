@@ -71,6 +71,13 @@ interface RawComment {
   readonly line?: number | null;
 }
 
+/** `s` without trailing newlines. A `/\n+$/` replace is quadratic on long runs. */
+function trimTrailingNewlines(s: string): string {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '\n') end--;
+  return s.slice(0, end);
+}
+
 /**
  * Truncate `text` to at most `maxChars` characters, breaking on a
  * newline so the result never ends mid-line. Track fenced code block
@@ -124,7 +131,7 @@ function truncateOnLineBoundary(text: string, maxChars: number): string {
     // boundary, so joining the accepted lines gives us a clean
     // result. We must still strip any trailing newline so the budget
     // accounting is exact.
-    return accepted.join('\n').replace(/\n+$/, '');
+    return trimTrailingNewlines(accepted.join('\n'));
   }
 
   // The truncation landed inside an open fence. Drop everything from
@@ -140,7 +147,7 @@ function truncateOnLineBoundary(text: string, maxChars: number): string {
     // `bounded === ''` and skips the comment.
     return '';
   }
-  const result = kept.join('\n').replace(/\n+$/, '');
+  const result = trimTrailingNewlines(kept.join('\n'));
   // lastOpeningFenceLine is retained only so callers (and tests) can
   // see which opening fence was the boundary; we do not include it in
   // the output because that would re-open the block.

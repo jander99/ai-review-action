@@ -83,7 +83,18 @@ export function renderFindingComment(p: PostableFinding, opts: { suggestion: boo
 }
 
 const MARKER_RE = /<!--\s*ai-review-finding\s+id=(\S+?)(?:\s+file=(\S+))?(?:\s+line=(\d+))?\s*-->/;
-const TITLE_RE = /\*\*.*?\s—\s(.+?)\*\*/;
+const DASH_RE = /\s—\s/g;
+
+/** The title in a `**severity — title**` heading. Avoids a backtracking regex. */
+function headingTitle(text: string): string | null {
+  const open = text.indexOf('**');
+  if (open < 0) return null;
+  DASH_RE.lastIndex = open + 2;
+  if (!DASH_RE.exec(text)) return null;
+  const start = DASH_RE.lastIndex;
+  const close = text.indexOf('**', start + 1);
+  return close < 0 ? null : text.slice(start, close);
+}
 
 /**
  * Findings recorded in a review body: each marker, joined with the nearest
@@ -95,8 +106,7 @@ export function parsePriorFindings(body: string, fallback?: { path: string | nul
   const seen = new Set<string>();
   let title: string | null = null;
   for (const text of body.split('\n')) {
-    const heading = TITLE_RE.exec(text.trim());
-    if (heading) title = heading[1];
+    title = headingTitle(text.trim()) ?? title;
     const marker = MARKER_RE.exec(text);
     if (!marker) continue;
     const [, id, file, line] = marker;
