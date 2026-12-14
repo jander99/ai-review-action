@@ -27,5 +27,19 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "anchor-status-inverted": [
+      {
+        "file": "packages/post-comment/src/review.ts",
+        "line": 126,
+        "before": [
+          "    if ((err as { status?: number }).status === ANCHOR_FAILURE_STATUS) {"
+        ],
+        "after": [
+          "    if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) {"
+        ]
+      }
+    ]
+  }
 }

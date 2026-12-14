@@ -30,10 +30,12 @@ export const LIGHT_MAX_FINDINGS = 5;
 export const PROPOSER_MAX_TOKENS = 64_000;
 export const PROPOSER_SEED = 42;
 
-const DEPTH_INSTRUCTION: Record<ReviewDepth, string> = {
-  light: `Report only blocker or major issues; at most ${LIGHT_MAX_FINDINGS} findings.`,
-  detailed: `Report every issue you can support with evidence; at most ${MAX_FINDINGS} findings.`,
-};
+/** The depth's cap, lowered by `maxFindings` when the caller sets one. */
+const findingLimit = (depth: ReviewDepth, maxFindings?: number) =>
+  Math.min(depth === 'light' ? LIGHT_MAX_FINDINGS : MAX_FINDINGS, maxFindings ?? MAX_FINDINGS);
+
+const depthInstruction = (depth: ReviewDepth, limit: number) =>
+  `${depth === 'light' ? 'Report only blocker or major issues' : 'Report every issue you can support with evidence'}; at most ${limit} ${limit === 1 ? 'finding, the most severe one' : 'findings'}.`;
 
 export function buildProposerPrompt(
   ctx: ReviewContext,
@@ -41,9 +43,10 @@ export function buildProposerPrompt(
     taskPrompt: string;
     repoInstructions: ReadonlyArray<{ path: string; text: string }>;
     triage: TriageResult;
+    maxFindings?: number;
   },
 ): string {
-  const parts: string[] = [opts.taskPrompt, '', DEPTH_INSTRUCTION[opts.triage.depth], `Triage: ${opts.triage.line}`];
+  const parts: string[] = [opts.taskPrompt, '', depthInstruction(opts.triage.depth, findingLimit(opts.triage.depth, opts.maxFindings)), `Triage: ${opts.triage.line}`];
   if (ctx.notes.length > 0) {
     parts.push('', 'Context notes:', ...ctx.notes.map((note) => `- ${note}`));
   }
@@ -87,6 +90,7 @@ export async function proposeFindings(
   depth: ReviewDepth,
   log: (m: string) => void,
   maxTokens: number = PROPOSER_MAX_TOKENS,
+  maxFindings?: number,
 ): Promise<ProposeOutcome> {
   const usage = { inputTokens: 0, outputTokens: 0 } as { inputTokens: number; outputTokens: number };
   const request = (p: string) => ({
@@ -171,7 +175,7 @@ export async function proposeFindings(
     return true;
   });
 
-  const limit = depth === 'light' ? LIGHT_MAX_FINDINGS : MAX_FINDINGS;
+  const limit = findingLimit(depth, maxFindings);
   if (unique.length > limit) {
     log(`truncated ${unique.length} findings to ${limit}`);
   }

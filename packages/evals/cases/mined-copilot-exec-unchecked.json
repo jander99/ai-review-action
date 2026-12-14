@@ -41,5 +41,359 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "workspace-symlink-escape": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 15,
+        "before": [
+          "  return filePath === workspace || filePath.startsWith(`${workspace}${path.sep}`);"
+        ],
+        "after": [
+          "  try {",
+          "    const realFile = fs.realpathSync(filePath);",
+          "    const realWorkspace = fs.realpathSync(workspace);",
+          "    return realFile === realWorkspace || realFile.startsWith(`${realWorkspace}${path.sep}`);",
+          "  } catch {",
+          "    return false;",
+          "  }"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 100,
+        "before": [
+          "  const baseSha = process.env.GITHUB_BASE_SHA;"
+        ],
+        "after": [
+          "  let baseSha = process.env.GITHUB_BASE_SHA;",
+          "  if (!baseSha && process.env.GITHUB_EVENT_PATH) {",
+          "    try {",
+          "      const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));",
+          "      baseSha = event?.pull_request?.base?.sha;",
+          "    } catch {",
+          "      // ignore",
+          "    }",
+          "  }"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 125,
+        "before": [
+          "  const cleanupFiles: string[] = [];"
+        ],
+        "after": []
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 131,
+        "before": [
+          "    for (const file of cleanupFiles) {",
+          "      if (file && file !== lastReviewFile && fs.existsSync(file)) {",
+          "        try {",
+          "          fs.unlinkSync(file);",
+          "        } catch {",
+          "          // ignore",
+          "        }",
+          "      }"
+        ],
+        "after": [
+          "    try {",
+          "      fs.rmSync(tmpDir, { recursive: true, force: true });",
+          "    } catch {",
+          "      // ignore"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 148,
+        "before": [
+          "      cleanupFiles.push(outputFile);"
+        ],
+        "after": []
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 192,
+        "before": [
+          "    cleanupFiles.push(fusionInputFile, fusionOutputFile);"
+        ],
+        "after": []
+      }
+    ],
+    "exec-shell-string": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 6,
+        "before": [
+          "import { execSync } from 'child_process';"
+        ],
+        "after": [
+          "import { execSync, spawnSync } from 'child_process';"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 159,
+        "before": [
+          "        const result = execSync(`copilot ${args.map((arg) => JSON.stringify(arg)).join(' ')}`, {"
+        ],
+        "after": [
+          "        const result = spawnSync('copilot', args, {"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 167,
+        "before": [],
+        "after": [
+          "          encoding: 'buffer',"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 168,
+        "before": [
+          "        fs.writeFileSync(outputFile, result);"
+        ],
+        "after": [
+          "        if (result.error || result.status !== 0) {",
+          "          throw result.error || new Error(`exit ${result.status}`);",
+          "        }",
+          "        fs.writeFileSync(outputFile, result.stdout);"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 208,
+        "before": [
+          "      const fusionResult = execSync(`copilot ${fusionArgs.map((arg) => JSON.stringify(arg)).join(' ')}`, {"
+        ],
+        "after": [
+          "      const fusionResult = spawnSync('copilot', fusionArgs, {"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 216,
+        "before": [],
+        "after": [
+          "        encoding: 'buffer',"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 217,
+        "before": [
+          "      fs.writeFileSync(fusionOutputFile, fusionResult);"
+        ],
+        "after": [
+          "      if (fusionResult.error || fusionResult.status !== 0) {",
+          "        throw fusionResult.error || new Error(`exit ${fusionResult.status}`);",
+          "      }",
+          "      fs.writeFileSync(fusionOutputFile, fusionResult.stdout);"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 100,
+        "before": [
+          "  const baseSha = process.env.GITHUB_BASE_SHA;"
+        ],
+        "after": [
+          "  let baseSha = process.env.GITHUB_BASE_SHA;",
+          "  if (!baseSha && process.env.GITHUB_EVENT_PATH) {",
+          "    try {",
+          "      const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));",
+          "      baseSha = event?.pull_request?.base?.sha;",
+          "    } catch {",
+          "      // ignore",
+          "    }",
+          "  }"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 125,
+        "before": [
+          "  const cleanupFiles: string[] = [];"
+        ],
+        "after": []
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 131,
+        "before": [
+          "    for (const file of cleanupFiles) {",
+          "      if (file && file !== lastReviewFile && fs.existsSync(file)) {",
+          "        try {",
+          "          fs.unlinkSync(file);",
+          "        } catch {",
+          "          // ignore",
+          "        }",
+          "      }"
+        ],
+        "after": [
+          "    try {",
+          "      fs.rmSync(tmpDir, { recursive: true, force: true });",
+          "    } catch {",
+          "      // ignore"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 148,
+        "before": [
+          "      cleanupFiles.push(outputFile);"
+        ],
+        "after": []
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 192,
+        "before": [
+          "    cleanupFiles.push(fusionInputFile, fusionOutputFile);"
+        ],
+        "after": []
+      }
+    ],
+    "exec-output-unchecked": [
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 6,
+        "before": [
+          "import { execSync } from 'child_process';"
+        ],
+        "after": [
+          "import { execSync, spawnSync } from 'child_process';"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 159,
+        "before": [
+          "        const result = execSync(`copilot ${args.map((arg) => JSON.stringify(arg)).join(' ')}`, {"
+        ],
+        "after": [
+          "        const result = spawnSync('copilot', args, {"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 167,
+        "before": [],
+        "after": [
+          "          encoding: 'buffer',"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 168,
+        "before": [
+          "        fs.writeFileSync(outputFile, result);"
+        ],
+        "after": [
+          "        if (result.error || result.status !== 0) {",
+          "          throw result.error || new Error(`exit ${result.status}`);",
+          "        }",
+          "        fs.writeFileSync(outputFile, result.stdout);"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 208,
+        "before": [
+          "      const fusionResult = execSync(`copilot ${fusionArgs.map((arg) => JSON.stringify(arg)).join(' ')}`, {"
+        ],
+        "after": [
+          "      const fusionResult = spawnSync('copilot', fusionArgs, {"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 216,
+        "before": [],
+        "after": [
+          "        encoding: 'buffer',"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 217,
+        "before": [
+          "      fs.writeFileSync(fusionOutputFile, fusionResult);"
+        ],
+        "after": [
+          "      if (fusionResult.error || fusionResult.status !== 0) {",
+          "        throw fusionResult.error || new Error(`exit ${fusionResult.status}`);",
+          "      }",
+          "      fs.writeFileSync(fusionOutputFile, fusionResult.stdout);"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 100,
+        "before": [
+          "  const baseSha = process.env.GITHUB_BASE_SHA;"
+        ],
+        "after": [
+          "  let baseSha = process.env.GITHUB_BASE_SHA;",
+          "  if (!baseSha && process.env.GITHUB_EVENT_PATH) {",
+          "    try {",
+          "      const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));",
+          "      baseSha = event?.pull_request?.base?.sha;",
+          "    } catch {",
+          "      // ignore",
+          "    }",
+          "  }"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 125,
+        "before": [
+          "  const cleanupFiles: string[] = [];"
+        ],
+        "after": []
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 131,
+        "before": [
+          "    for (const file of cleanupFiles) {",
+          "      if (file && file !== lastReviewFile && fs.existsSync(file)) {",
+          "        try {",
+          "          fs.unlinkSync(file);",
+          "        } catch {",
+          "          // ignore",
+          "        }",
+          "      }"
+        ],
+        "after": [
+          "    try {",
+          "      fs.rmSync(tmpDir, { recursive: true, force: true });",
+          "    } catch {",
+          "      // ignore"
+        ]
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 148,
+        "before": [
+          "      cleanupFiles.push(outputFile);"
+        ],
+        "after": []
+      },
+      {
+        "file": "packages/run-reviews/src/main.ts",
+        "line": 192,
+        "before": [
+          "    cleanupFiles.push(fusionInputFile, fusionOutputFile);"
+        ],
+        "after": []
+      }
+    ]
+  }
 }

@@ -145609,12 +145609,10 @@ var MAX_FINDINGS = 25;
 var LIGHT_MAX_FINDINGS = 5;
 var PROPOSER_MAX_TOKENS = 64e3;
 var PROPOSER_SEED = 42;
-var DEPTH_INSTRUCTION = {
-  light: `Report only blocker or major issues; at most ${LIGHT_MAX_FINDINGS} findings.`,
-  detailed: `Report every issue you can support with evidence; at most ${MAX_FINDINGS} findings.`
-};
+var findingLimit = (depth, maxFindings) => Math.min(depth === "light" ? LIGHT_MAX_FINDINGS : MAX_FINDINGS, maxFindings ?? MAX_FINDINGS);
+var depthInstruction = (depth, limit3) => `${depth === "light" ? "Report only blocker or major issues" : "Report every issue you can support with evidence"}; at most ${limit3} ${limit3 === 1 ? "finding, the most severe one" : "findings"}.`;
 function buildProposerPrompt(ctx, opts) {
-  const parts = [opts.taskPrompt, "", DEPTH_INSTRUCTION[opts.triage.depth], `Triage: ${opts.triage.line}`];
+  const parts = [opts.taskPrompt, "", depthInstruction(opts.triage.depth, findingLimit(opts.triage.depth, opts.maxFindings)), `Triage: ${opts.triage.line}`];
   if (ctx.notes.length > 0) {
     parts.push("", "Context notes:", ...ctx.notes.map((note) => `- ${note}`));
   }
@@ -145643,7 +145641,7 @@ function asFindings(value) {
 function isLlmError(err) {
   return err instanceof Error && err.name === "LlmError" && typeof err.kind === "string";
 }
-async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = PROPOSER_MAX_TOKENS) {
+async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = PROPOSER_MAX_TOKENS, maxFindings) {
   const usage = { inputTokens: 0, outputTokens: 0 };
   const request2 = (p) => ({
     system: PROPOSER_SYSTEM_PROMPT,
@@ -145720,7 +145718,7 @@ Your previous reply failed schema validation: ${err.details ?? err.message}. Rep
     seen.add(f3.id);
     return true;
   });
-  const limit3 = depth === "light" ? LIGHT_MAX_FINDINGS : MAX_FINDINGS;
+  const limit3 = findingLimit(depth, maxFindings);
   if (unique.length > limit3) {
     log(`truncated ${unique.length} findings to ${limit3}`);
   }
@@ -145913,11 +145911,12 @@ async function runReviewPipeline(input, deps) {
   const prompt = buildProposerPrompt(ctx, {
     taskPrompt: input.taskPrompt,
     repoInstructions: input.repoInstructions,
-    triage
+    triage,
+    maxFindings: deps.maxFindings
   });
   let proposed;
   try {
-    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens);
+    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings);
   } catch (err) {
     return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
   }

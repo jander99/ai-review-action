@@ -23,5 +23,35 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "post-review-swallowed-error": [
+      {
+        "file": "packages/post-comment/src/review.ts",
+        "line": 125,
+        "before": [
+          "      return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };"
+        ],
+        "after": [
+          "      throw err;"
+        ]
+      },
+      {
+        "file": "packages/post-comment/src/review.ts",
+        "line": 130,
+        "before": [
+          "    try {",
+          "      const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });",
+          "      return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };",
+          "    } catch {",
+          "      return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };",
+          "    }"
+        ],
+        "after": [
+          "    const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });",
+          "    return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };"
+        ]
+      }
+    ]
+  }
 }

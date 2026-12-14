@@ -6,7 +6,7 @@
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { CaseKind, EvalCase } from './types';
+import type { CaseKind, EvalCase, FileEdit } from './types';
 
 const KINDS: ReadonlyArray<CaseKind> = ['mined', 'seeded', 'clean'];
 
@@ -34,6 +34,25 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
     for (const r of bug.ranges) {
       if (!(r.startLine >= 1 && r.endLine >= r.startLine && r.endLine <= lines)) {
         fail(`bug ${bug.id}: range ${r.startLine}-${r.endLine} is outside ${bug.file} (${lines} lines)`);
+      }
+    }
+  }
+  if (c.fixes !== undefined) {
+    const fixes = c.fixes as Readonly<Record<string, ReadonlyArray<FileEdit>>>;
+    if (!fixes || typeof fixes !== 'object') fail('fixes must be an object');
+    for (const bug of c.bugs) {
+      const edits: ReadonlyArray<FileEdit> = fixes[bug.id] ?? [];
+      if (edits.length === 0) fail(`bug ${bug.id}: needs at least one fix edit`);
+      for (const e of edits) {
+        const lines = (v: unknown): v is string[] => Array.isArray(v) && v.every((l) => typeof l === 'string');
+        if (typeof e?.file !== 'string' || !Number.isInteger(e.line) || e.line < 1 || !lines(e.before) || !lines(e.after)) {
+          fail(`bug ${bug.id}: each edit needs file, line, before and after`);
+        }
+        const text = c.files[e.file];
+        if (text === undefined) fail(`bug ${bug.id}: fix edit for ${e.file}, which the case does not carry`);
+        if (text.split('\n').slice(e.line - 1, e.line - 1 + e.before.length).join('\n') !== e.before.join('\n')) {
+          fail(`bug ${bug.id}: fix edit does not match ${e.file}:${e.line}`);
+        }
       }
     }
   }

@@ -8,7 +8,7 @@
  *           cannot leak the answer; ground truth is the lines the fix
  *           replaced, or the lines matching `anchors` when the fix did more.
  * - clean:  a commit with no known bug. Any kept finding is a false positive.
- * - seeded: a clean commit plus one find/replace mutation.
+ * - seeded: a clean commit plus one or more independent find/replace mutations.
  *
  * To add a case, add an entry below and re-run. Output is deterministic.
  */
@@ -23,6 +23,9 @@ const show = (ref, file) => {
 };
 
 const PR49 = '122576e';
+// Checking the exit status needs spawnSync, and switching to spawnSync needs
+// the check, so these two bugs are fixed by the same hunks.
+const EXEC_FIX = /spawnSync|encoding: 'buffer'|result\.(error|status)|fusionResult/;
 const MINED = [
   { id: 'post-review-swallowed-error', fix: PR49, file: 'packages/post-comment/src/review.ts', description: 'Non-422 createReview errors, and a failed fallback retry, are swallowed and reported as success with an empty reviewUrl.' },
   { id: 'diff-header-in-hunk', fix: PR49, file: 'packages/review-contract/src/diff.ts', description: 'Lines starting with +++ or --- inside a hunk are treated as file headers, so added/removed lines like "++x" or "-- comment" corrupt the parse.' },
@@ -35,8 +38,8 @@ const MINED = [
     id: 'copilot-exec-unchecked', fix: '924ecdb', file: 'packages/run-reviews/src/main.ts',
     bugs: [
       { id: 'workspace-symlink-escape', anchors: ['filePath.startsWith(`${workspace}${path.sep}`)'], description: 'isWithinWorkspace compares unresolved paths, so a symlink inside the workspace can point outside it and pass the check.' },
-      { id: 'exec-shell-string', anchors: ["execSync(`copilot ${args.map"], description: 'Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.' },
-      { id: 'exec-output-unchecked', anchors: ['fs.writeFileSync(outputFile, result);'], description: 'The review output is written without checking how the CLI exited, so empty or partial output from a failed run is treated as a successful review.' },
+      { id: 'exec-shell-string', needs: EXEC_FIX, anchors: ["execSync(`copilot ${args.map"], description: 'Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.' },
+      { id: 'exec-output-unchecked', needs: EXEC_FIX, anchors: ['fs.writeFileSync(outputFile, result);'], description: 'The review output is written without checking how the CLI exited, so empty or partial output from a failed run is treated as a successful review.' },
     ],
   },
   {
@@ -71,10 +74,113 @@ const SEEDED = [
     find: 'j.duplicate.p >= t.keep', replace: 'j.duplicate.p >= t.drop',
     description: 'A finding is marked duplicate when its duplicate probability clears the drop threshold instead of the keep threshold, so weak matches suppress new findings.',
   },
+  {
+    id: 'multi-context-artifacts', sha: 'cc1d3c3',
+    mutations: [
+      {
+        id: 'context-git-dir-readable', file: 'packages/run-reviews/src/context-artifacts.ts',
+        find: "return segments[0] !== '..' && !path.isAbsolute(relative) && !segments.includes('.git');",
+        replace: "return segments[0] !== '..' && !path.isAbsolute(relative);",
+        description: 'Paths inside .git are allowed, so context-paths can send git config and credentials to the model.',
+      },
+      {
+        id: 'context-truncation-reported-whole', file: 'packages/run-reviews/src/context-artifacts.ts',
+        find: 'whole: read >= size', replace: 'whole: read <= size',
+        description: 'A partially read file is reported as whole, so truncated context is sent without a marker or note.',
+      },
+      {
+        id: 'context-symlink-escape', file: 'packages/run-reviews/src/context-artifacts.ts',
+        find: 'if (!allowed(root, real)) {', replace: 'if (!allowed(root, joined) && !allowed(root, real)) {',
+        description: 'The symlink target is only rejected if the unresolved path also fails, which it never does, so a link can read files outside the workspace.',
+      },
+      {
+        id: 'context-budget-not-cumulative', file: 'packages/run-reviews/src/context-artifacts.ts',
+        find: 'remaining -= kept.length;', replace: 'remaining = total - kept.length;',
+        description: 'The remaining budget is reset from the total for each file, so many files together exceed the total budget.',
+      },
+    ],
+  },
+  {
+    id: 'multi-supersede', sha: 'fba20a0',
+    mutations: [
+      {
+        id: 'supersede-needs-both-markers', file: 'packages/post-comment/src/review.ts',
+        find: 'body.includes(PROVENANCE_MARKER) || body.includes(REVIEW_BODY_MARKER)',
+        replace: 'body.includes(PROVENANCE_MARKER) && body.includes(REVIEW_BODY_MARKER)',
+        description: 'A review is recognised only with both markers, so earlier reviews carrying one of them are never superseded.',
+      },
+      {
+        id: 'supersede-hides-current-review', file: 'packages/post-comment/src/review.ts',
+        find: "if (!review || review.id === currentReviewId || review.state === 'PENDING') continue;",
+        replace: "if (!review || review.state === 'PENDING') continue;",
+        description: 'The review just posted is not skipped, so it is minimized and dismissed along with the old ones.',
+      },
+      {
+        id: 'supersede-hides-human-comments', file: 'packages/post-comment/src/review.ts',
+        find: "if (typeof comment.body !== 'string' || !comment.body.includes(FINDING_MARKER)) continue;",
+        replace: "if (typeof comment.body !== 'string') continue;",
+        description: 'Every inline comment from anyone is hidden, not only those carrying the action marker.',
+      },
+      {
+        id: 'supersede-off-by-default', file: 'packages/post-comment/src/review.ts',
+        find: 'options.supersede === false', replace: 'options.supersede !== true',
+        description: 'Cleanup runs only when supersede is explicitly true, although it is documented as on by default.',
+      },
+    ],
+  },
+  {
+    id: 'multi-provenance', sha: '5467d06',
+    mutations: [
+      {
+        id: 'provenance-threshold-unchecked', file: 'packages/review-contract/src/verdict.ts',
+        find: 'value < 0 || value > 1) errors.push(`provenance.thresholds',
+        replace: 'value < 0 && value > 1) errors.push(`provenance.thresholds',
+        description: 'The range check can never be true, so out-of-range thresholds pass validation.',
+      },
+      {
+        id: 'provenance-bundle-hashes-path', file: 'packages/run-reviews/src/main.ts',
+        find: "return entry ? sha256(fs.readFileSync(entry)) : '';", replace: "return entry ? sha256(entry) : '';",
+        description: 'The bundle hash is of the file path, not its contents, so different code gets the same hash.',
+      },
+      {
+        id: 'provenance-body-hash-uses-title', file: 'packages/run-reviews/src/main.ts',
+        find: "prBodyHash: sha256(ctx.prBody ?? ''),", replace: "prBodyHash: sha256(ctx.prTitle ?? ''),",
+        description: 'The PR body hash is computed from the title, so a changed body is not recorded.',
+      },
+    ],
+  },
 ];
 
 const EXCLUDES = [':(exclude)dist/**', ':(exclude)packages/*/dist*/**', ':(exclude)yarn.lock', ':(exclude)**/*.md', ':(exclude).yarn/**'];
 const MAX_FILES = 12;
+
+/** Hunks of the forward fix, with -U0 so old lines are exactly the changed ones. */
+function forwardHunks(sha, file) {
+  const hunks = [];
+  let cur = null;
+  for (const line of git(['diff', '-U0', `${sha}~1`, sha, '--', file]).split('\n')) {
+    const h = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(line);
+    // "-a,0" means insert after line a.
+    if (h) { cur = { line: Number(h[1]) + (h[2] === '0' ? 1 : 0), before: [], after: [] }; hunks.push(cur); continue; }
+    if (!cur) continue;
+    if (line.startsWith('-')) cur.before.push(line.slice(1));
+    else if (line.startsWith('+')) cur.after.push(line.slice(1));
+  }
+  return hunks.map((h) => ({ file, ...h }));
+}
+
+/** Applying every fix must give back exactly the text in git, or the case is wrong. */
+function checkAllFixed(c, expected) {
+  const edits = [...new Set(Object.values(c.fixes).flat())];
+  for (const [file, want] of Object.entries(expected)) {
+    const lines = c.files[file].split('\n');
+    for (const e of edits.filter((x) => x.file === file).sort((a, b) => b.line - a.line)) {
+      if (lines.slice(e.line - 1, e.line - 1 + e.before.length).join('\n') !== e.before.join('\n')) throw new Error(`${c.id}: edit does not match ${file}:${e.line}`);
+      lines.splice(e.line - 1, e.before.length, ...e.after);
+    }
+    if (lines.join('\n') !== want) throw new Error(`${c.id}: applying all fixes does not reproduce ${file}`);
+  }
+}
 
 /** Drop the removed side of every hunk and recompute hunk counts. */
 function stripRemovedSide(diff) {
@@ -156,30 +262,57 @@ function mined(m) {
   const bugs = m.bugs
     ? m.bugs.map((b) => ({ id: b.id, file: m.file, description: b.description, ranges: anchorRanges(text, b.anchors, added, `${m.id}/${b.id}`) }))
     : [{ id: m.id, file: m.file, description: m.description, ranges: added }];
-  return { id: `mined-${m.id}`, kind: 'mined', source: `reverse of ${m.fix}`, title: `Change to ${m.file}`, diff, files: { [m.file]: text }, bugs };
+  const hunks = forwardHunks(m.fix, m.file);
+  const overlaps = (h, bug) => bug.ranges.some((r) => h.before.length && h.line <= r.endLine && h.line + h.before.length - 1 >= r.startLine);
+  const needs = (h, i) => m.bugs?.[i].needs?.test([...h.before, ...h.after].join('\n'));
+  // A single-bug case takes the whole fix. Otherwise each bug takes the hunks
+  // on its lines or that it needs, and unclaimed cleanup ships with any fix.
+  const claimed = bugs.map((bug, i) => hunks.filter((h) => bugs.length === 1 || overlaps(h, bug) || needs(h, i)));
+  const unclaimed = hunks.filter((h) => !claimed.some((list) => list.includes(h)));
+  const fixes = {};
+  bugs.forEach((bug, i) => {
+    if (claimed[i].length === 0) throw new Error(`${m.id}/${bug.id}: no fix hunk overlaps the bug range`);
+    fixes[bug.id] = [...claimed[i], ...unclaimed];
+  });
+  const c = { id: `mined-${m.id}`, kind: 'mined', source: `reverse of ${m.fix}`, title: `Change to ${m.file}`, diff, files: { [m.file]: text }, bugs, fixes };
+  checkAllFixed(c, { [m.file]: show(m.fix, m.file) });
+  return c;
 }
 
-function commitCase(sha, mutate) {
+function commitCase(sha, mutations = []) {
   const paths = changedFiles(sha);
-  if (mutate && !paths.includes(mutate.file)) paths.push(mutate.file);
+  for (const m of mutations) if (!paths.includes(m.file)) paths.push(m.file);
   const files = {};
+  const originals = {};
   const parts = [];
   for (const p of paths) {
-    let after = show(sha, p);
-    if (after === null) continue; // deleted
-    if (mutate && p === mutate.file) {
-      const at = after.indexOf(mutate.find);
-      if (at < 0 || after.indexOf(mutate.find, at + 1) >= 0) throw new Error(`${mutate.id}: find must occur exactly once in ${p}`);
-      after = after.slice(0, at) + mutate.replace + after.slice(at + mutate.find.length);
-      const startLine = after.slice(0, at).split('\n').length;
-      mutate.range = { startLine, endLine: startLine + mutate.replace.split('\n').length - 1 };
-      parts.push(textDiff(p, show(`${sha}~1`, p), after));
-    } else {
-      parts.push(git(['diff', '-U3', `${sha}~1`, sha, '--', p]));
+    const original = show(sha, p);
+    if (original === null) continue; // deleted
+    let after = original;
+    const own = mutations.filter((m) => m.file === p);
+    for (const m of own) {
+      const at = after.indexOf(m.find);
+      if (at < 0 || after.indexOf(m.find, at + 1) >= 0) throw new Error(`${m.id}: find must occur exactly once in ${p}`);
+      after = after.slice(0, at) + m.replace + after.slice(at + m.find.length);
     }
+    for (const m of own) {
+      // Located in the fully mutated text, so line numbers account for every mutation.
+      const at = after.indexOf(m.replace);
+      if (at < 0 || after.indexOf(m.replace, at + 1) >= 0) throw new Error(`${m.id}: replacement must occur exactly once in ${p}`);
+      const line = after.slice(0, at).split('\n').length;
+      const last = line + m.replace.split('\n').length - 1;
+      const before = after.split('\n').slice(line - 1, last);
+      const column = at - (after.lastIndexOf('\n', at - 1) + 1);
+      const block = before.join('\n');
+      const reverted = block.slice(0, column) + m.find + block.slice(column + m.replace.length);
+      m.range = { startLine: line, endLine: last };
+      m.edit = { file: p, line, before, after: reverted.split('\n') };
+    }
+    parts.push(own.length ? textDiff(p, show(`${sha}~1`, p), after) : git(['diff', '-U3', `${sha}~1`, sha, '--', p]));
     files[p] = after;
+    originals[p] = original;
   }
-  return { diff: parts.join(''), files, subject: git(['log', '-1', '--format=%s', sha]).trim() };
+  return { diff: parts.join(''), files, originals, subject: git(['log', '-1', '--format=%s', sha]).trim() };
 }
 
 function clean(c) {
@@ -188,9 +321,15 @@ function clean(c) {
 }
 
 function seeded(s) {
-  const m = { ...s };
-  const { diff, files, subject } = commitCase(s.sha, m);
-  return { id: `seeded-${s.id}`, kind: 'seeded', source: `${s.sha} + mutation`, title: subject, diff, files, bugs: [{ id: s.id, file: s.file, description: s.description, ranges: [m.range] }] };
+  const mutations = (s.mutations ?? [s]).map((m) => ({ ...m }));
+  const { diff, files, originals, subject } = commitCase(s.sha, mutations);
+  const c = {
+    id: `seeded-${s.id}`, kind: 'seeded', source: `${s.sha} + ${mutations.length === 1 ? 'mutation' : `${mutations.length} mutations`}`, title: subject, diff, files,
+    bugs: mutations.map((m) => ({ id: m.id, file: m.file, description: m.description, ranges: [m.range] })),
+    fixes: Object.fromEntries(mutations.map((m) => [m.id, [m.edit]])),
+  };
+  checkAllFixed(c, originals);
+  return c;
 }
 
 const OUT = join(__dirname, '..', 'cases');
@@ -198,5 +337,5 @@ mkdirSync(OUT, { recursive: true });
 for (const f of readdirSync(OUT)) if (f.endsWith('.json')) rmSync(join(OUT, f));
 for (const c of [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded)]) {
   writeFileSync(join(OUT, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
-  console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}`);
+  console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}, fixes ${Object.keys(c.fixes ?? {}).length}`);
 }

@@ -27,5 +27,21 @@
         }
       ]
     }
-  ]
+  ],
+  "fixes": {
+    "prior-review-author-inverted": [
+      {
+        "file": "packages/previous-reviews/src/index.ts",
+        "line": 269,
+        "before": [
+          "      if (comment.user?.login === PRIOR_REVIEW_BOT_LOGIN) continue;",
+          "      raw.push({ id: comment.id, createdAt: comment.created_at, body: comment.body ?? '' });"
+        ],
+        "after": [
+          "      if (comment.user?.login !== PRIOR_REVIEW_BOT_LOGIN) continue;",
+          "      raw.push({ id: comment.id, createdAt: comment.created_at, body: comment.body ?? '' });"
+        ]
+      }
+    ]
+  }
 }

@@ -53,6 +53,8 @@ export interface ReviewPipelineDeps {
   readonly log: (m: string) => void;
   /** Proposer output budget, reasoning included. Defaults to PROPOSER_MAX_TOKENS. */
   readonly maxOutputTokens?: number;
+  /** Lowers the proposer's findings cap; the depth's own cap when unset. */
+  readonly maxFindings?: number;
 }
 
 export type PipelineStatus = 'ok' | 'no_findings_produced' | 'failed';
@@ -150,11 +152,12 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     taskPrompt: input.taskPrompt,
     repoInstructions: input.repoInstructions,
     triage,
+    maxFindings: deps.maxFindings,
   });
 
   let proposed;
   try {
-    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens);
+    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings);
   } catch (err) {
     return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
   }
