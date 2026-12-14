@@ -151,7 +151,18 @@ const SEEDED = [
   },
 ];
 
-const EXCLUDES = [':(exclude)dist/**', ':(exclude)packages/*/dist*/**', ':(exclude)yarn.lock', ':(exclude)**/*.md', ':(exclude).yarn/**'];
+// Lockfiles of every common package manager are noise for a correctness review
+// (and often huge). The eval task prompt tells the model they are omitted, so
+// it does not report them as missing.
+const LOCKFILE_EXCLUDES = [
+  ':(exclude)*.lock',
+  ':(exclude)package-lock.json',
+  ':(exclude)npm-shrinkwrap.json',
+  ':(exclude)pnpm-lock.yaml',
+  ':(exclude)bun.lockb',
+  ':(exclude)go.sum',
+];
+const EXCLUDES = [':(exclude)dist/**', ':(exclude)packages/*/dist*/**', ...LOCKFILE_EXCLUDES, ':(exclude)**/*.md', ':(exclude).yarn/**'];
 const MAX_FILES = 12;
 
 /** Hunks of the forward fix, with -U0 so old lines are exactly the changed ones. */

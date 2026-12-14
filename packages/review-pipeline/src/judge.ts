@@ -57,7 +57,7 @@ export function buildJudgeRequest(input: JudgeInput): DecideRequest {
   const questions: Record<string, DecideRequest['questions'][string]> = {
     supported: {
       type: 'noul',
-      text: 'Does the diff and context support the claim, with evidence visible in the provided code?',
+      text: 'Does the diff and context support the claim, with evidence visible in the provided code? Answer no when the claim depends on code, a manifest, a lockfile, or a library/config behavior that is not provided, or when it only speculates about files outside the diff.',
     },
     severity: {
       type: 'choice',

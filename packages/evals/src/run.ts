@@ -10,7 +10,9 @@ import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-r
 import { runPool, runReviewPipeline } from '@jander99/ai-review-review-pipeline';
 import type { CallRecord, EvalCase, Loc, RunObservation } from './types';
 
-export const TASK_PROMPT = 'Review this change for correctness bugs.';
+export const TASK_PROMPT =
+  'Review this change for correctness bugs. ' +
+  'Dependency lockfiles and generated bundles are omitted from this change; do not report them as missing or out of date.';
 
 export interface RunOptions {
   readonly runs: number;
