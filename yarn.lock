@@ -1653,7 +1653,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/js@npm:^10.0.1":
+"@eslint/js@npm:10.0.1":
   version: 10.0.1
   resolution: "@eslint/js@npm:10.0.1"
   peerDependencies:
@@ -2839,18 +2839,18 @@ __metadata:
   dependencies:
     "@actions/core": "npm:^3.0.0"
     "@actions/github": "npm:^9.0.0"
-    "@eslint/js": "npm:^10.0.1"
+    "@eslint/js": "npm:10.0.1"
     "@nx/esbuild": "npm:24.1.1"
     "@nx/js": "npm:24.1.1"
     "@types/node": "npm:24.19.5"
     esbuild: "npm:0.28.2"
-    eslint: "npm:^10.17.0"
-    eslint-plugin-n: "npm:^18.6.0"
-    globals: "npm:^17.15.0"
+    eslint: "npm:10.17.0"
+    eslint-plugin-n: "npm:18.6.0"
+    globals: "npm:17.15.0"
     knip: "npm:6.55.0"
     nx: "npm:24.1.1"
     typescript: "npm:6.0.3"
-    typescript-eslint: "npm:^8.75.0"
+    typescript-eslint: "npm:8.75.0"
   languageName: unknown
   linkType: soft
 
@@ -3523,7 +3523,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-n@npm:^18.6.0":
+"eslint-plugin-n@npm:18.6.0":
   version: 18.6.0
   resolution: "eslint-plugin-n@npm:18.6.0"
   dependencies:
@@ -3573,7 +3573,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint@npm:^10.17.0":
+"eslint@npm:10.17.0":
   version: 10.17.0
   resolution: "eslint@npm:10.17.0"
   dependencies:
@@ -3906,17 +3906,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"globals@npm:17.15.0":
+  version: 17.15.0
+  resolution: "globals@npm:17.15.0"
+  checksum: 10c0/c1999d652518ee87f669ca409cfa136be56eba954a5a88be76c4612bd6aa482746c50a67389904da05e20ca00fe432233989c91fb7724fff3ac26ba4e06eb20e
+  languageName: node
+  linkType: hard
+
 "globals@npm:^15.11.0":
   version: 15.15.0
   resolution: "globals@npm:15.15.0"
   checksum: 10c0/f9ae80996392ca71316495a39bec88ac43ae3525a438b5626cd9d5ce9d5500d0a98a266409605f8cd7241c7acf57c354a48111ea02a767ba4f374b806d6861fe
-  languageName: node
-  linkType: hard
-
-"globals@npm:^17.15.0":
-  version: 17.15.0
-  resolution: "globals@npm:17.15.0"
-  checksum: 10c0/c1999d652518ee87f669ca409cfa136be56eba954a5a88be76c4612bd6aa482746c50a67389904da05e20ca00fe432233989c91fb7724fff3ac26ba4e06eb20e
   languageName: node
   linkType: hard
 
@@ -5343,7 +5343,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript-eslint@npm:^8.75.0":
+"typescript-eslint@npm:8.75.0":
   version: 8.75.0
   resolution: "typescript-eslint@npm:8.75.0"
   dependencies:
