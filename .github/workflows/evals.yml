@@ -1,0 +1,102 @@
+name: Evals
+
+# Manual only: calls real provider APIs and costs money.
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per case
+        type: string
+        default: '3'
+      kind:
+        description: Case kind
+        type: choice
+        options: [all, mined, seeded, clean]
+        default: all
+      cases:
+        description: Only case ids containing this text
+        type: string
+      stages:
+        description: Reviews per trajectory (2 or 3 = staged loop)
+        type: choice
+        options: ['1', '2', '3']
+        default: '1'
+      fix:
+        description: Staged fix mode
+        type: choice
+        options: [reported, none]
+        default: reported
+      max-findings:
+        description: Max findings per review (blank = pipeline cap)
+        type: string
+      concurrency:
+        description: Cases in flight
+        type: string
+        default: '3'
+      gate:
+        description: Fail on gate violations (single stage only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Build eval CLI
+        run: yarn nx run evals:build-tests
+
+      # Run node directly, not through Nx, so progress shows up live.
+      - name: Run evals
+        working-directory: packages/evals
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
+          RUNS: ${{ inputs.runs }}
+          KIND: ${{ inputs.kind }}
+          CASES: ${{ inputs.cases }}
+          STAGES: ${{ inputs.stages }}
+          FIX: ${{ inputs.fix }}
+          MAX_FINDINGS: ${{ inputs.max-findings }}
+          CONCURRENCY: ${{ inputs.concurrency }}
+          GATE: ${{ inputs.gate }}
+        run: |
+          args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY")
+          if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
+          if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
+          if [ -n "$MAX_FINDINGS" ]; then args+=(--max-findings "$MAX_FINDINGS"); fi
+          if [ "$GATE" = true ]; then args+=(--gate); fi
+          node dist-test/cli.cjs "${args[@]}"
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f packages/evals/logs/ci/report.md ]; then
+            cat packages/evals/logs/ci/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-logs
+          path: packages/evals/logs/ci/
+          if-no-files-found: ignore
