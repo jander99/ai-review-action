@@ -220,6 +220,26 @@ A version bump is often one line, and what matters is elsewhere. Generate it in 
 
 Files are read in the order listed (directory contents by name), cut to the per-file and total budgets on a line boundary, and noted in the review when cut or left out. Paths must exist inside the workspace and outside `.git`; symlinks leading elsewhere are rejected, and symlinks inside a listed directory are skipped. Both models receive the content, and the judge receives it once per finding, which adds to decision token usage.
 
+### Review locally
+
+Run the same review on any local git repository, without posting anything.
+Clone this repository, then:
+
+```bash
+corepack enable && yarn install --immutable
+ln -s "$PWD/bin/ai-review" ~/.local/bin/ai-review
+
+cd /path/to/your/repo
+export LLM_API_KEY=... DECISION_API_KEY=...
+ai-review                      # everything since the merge base, uncommitted included
+ai-review --base origin/dev --title "Add retry to uploads"
+```
+
+The review goes to stdout and progress to stderr. Exit codes: 0 pass or warn,
+1 block, 2 setup error or incomplete review. Untracked files that are not
+ignored are part of the review, so their contents are sent to the providers.
+`ai-review --help` lists the options.
+
 ### Running the stability study locally
 
 The pipeline's repeat-stability study uses environment variables rather than action inputs:

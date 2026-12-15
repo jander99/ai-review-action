@@ -1747,6 +1747,12 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@jander99/ai-review-cli@workspace:packages/cli":
+  version: 0.0.0-use.local
+  resolution: "@jander99/ai-review-cli@workspace:packages/cli"
+  languageName: unknown
+  linkType: soft
+
 "@jander99/ai-review-decisions@npm:1.0.0, @jander99/ai-review-decisions@workspace:packages/decisions":
   version: 0.0.0-use.local
   resolution: "@jander99/ai-review-decisions@workspace:packages/decisions"

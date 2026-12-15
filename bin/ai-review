@@ -1,0 +1,6 @@
+#!/bin/sh
+# Review the git repository in the current directory. See README, "Review locally".
+set -e
+root=$(dirname "$(readlink -f "$0")")/..
+(cd "$root" && yarn nx run cli:build-tests >/dev/null)
+exec node "$root/packages/cli/dist-test/cli.cjs" "$@"
