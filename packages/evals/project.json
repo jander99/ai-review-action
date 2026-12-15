@@ -26,7 +26,7 @@
       }
     },
     "eval": {
-      "_comment": "Calls real provider APIs; not run in CI. Pass options after --.",
+      "_comment": "Calls real provider APIs; CI runs it only on demand (evals.yml). Pass options after --.",
       "executor": "nx:run-commands",
       "dependsOn": ["build-tests"],
       "options": {

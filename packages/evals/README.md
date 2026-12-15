@@ -32,6 +32,10 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
 
+To run on GitHub Actions, start the **Evals** workflow
+(`gh workflow run evals.yml -f runs=1 -f kind=clean`). The report goes to the
+job summary and the full logs to the `eval-logs` artifact.
+
 ## Logs
 
 Every invocation writes to its log directory (gitignored) as it goes:
