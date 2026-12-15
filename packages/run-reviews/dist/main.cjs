@@ -146230,7 +146230,7 @@ function computeReviewDiff(ctx, workingDir) {
   if (!range2) {
     return { diff: "", truncated: false };
   }
-  const result = (0, import_child_process.spawnSync)("git", ["-C", workingDir, "diff", range2, "--", ...REVIEW_DIFF_EXCLUDE_PATHSPECS], {
+  const result = (0, import_child_process.spawnSync)("git", ["-C", workingDir, "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", range2, "--", ...REVIEW_DIFF_EXCLUDE_PATHSPECS], {
     encoding: "utf8",
     maxBuffer: REVIEW_DIFF_MAX_BYTES * 2,
     stdio: ["ignore", "pipe", "pipe"],

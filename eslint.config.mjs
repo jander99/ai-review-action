@@ -84,6 +84,7 @@ export default tseslint.config(
   {
     // IO layers (run-reviews, root-action, the leaf actions) own env access.
     files: [
+      'packages/cli/src/**/*.ts',
       'packages/run-reviews/src/**/*.ts',
       'packages/root-action/src/**/*.ts',
       'packages/post-comment/src/**/*.ts',

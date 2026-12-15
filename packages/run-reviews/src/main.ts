@@ -83,7 +83,7 @@ export function computeReviewDiff(ctx: EventContext, workingDir: string): { diff
   if (!range) {
     return { diff: '', truncated: false };
   }
-  const result = spawnSync('git', ['-C', workingDir, 'diff', range, '--', ...REVIEW_DIFF_EXCLUDE_PATHSPECS], {
+  const result = spawnSync('git', ['-C', workingDir, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', range, '--', ...REVIEW_DIFF_EXCLUDE_PATHSPECS], {
     encoding: 'utf8',
     maxBuffer: REVIEW_DIFF_MAX_BYTES * 2,
     stdio: ['ignore', 'pipe', 'pipe'],

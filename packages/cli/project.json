@@ -1,0 +1,25 @@
+{
+  "name": "cli",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "root": "packages/cli",
+  "sourceRoot": "packages/cli/src",
+  "targets": {
+    "build-tests": {
+      "_comment": "dist-test/ is gitignored; bin/ai-review rebuilds it before each run.",
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "packages/cli",
+        "command": "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-test/cli.cjs"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": {
+        "cwd": "packages/cli",
+        "command": "node --test test/*.test.cjs"
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@ Nx + Yarn 4 monorepo for a GitHub Action that runs AI reviews (an LLM proposes f
 corepack enable && yarn install --immutable
 yarn build                                # all packages
 yarn nx run repo-root:build               # repo-root dist/main.cjs
-yarn nx run <pkg>:test                    # decisions, evals, llm-clients, review-contract, review-pipeline, previous-reviews, run-reviews, post-comment
+yarn nx run <pkg>:test                    # decisions, evals, llm-clients, review-contract, review-pipeline, previous-reviews, run-reviews, post-comment, cli
 (cd packages/root-action && node --test test/*.test.cjs)
 for c in packages/*/tsconfig.json; do yarn tsc --noEmit -p "$c"; done
 ```
