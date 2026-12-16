@@ -143,4 +143,4 @@ tokens. If a gated metric could not be measured (null), the gate fails.
 
 Rules for using cases from other repositories are in
 [`docs/benchmark-sources.md`](../../docs/benchmark-sources.md); the vetted
-sources are in `sources.json`.
+sources are in `sources.json` and the rejected ones are explained there.
