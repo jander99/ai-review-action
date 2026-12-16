@@ -146326,6 +146326,7 @@ async function runReviews(options) {
     diff: "",
     headSha: "",
     verdict: null,
+    incomplete: true,
     failureReason: ""
   };
   try {
@@ -146437,6 +146438,7 @@ ${taskPrompt}`),
     usage: result.usage,
     diff,
     headSha,
+    incomplete: result.incomplete,
     failureReason: result.failureReason
   };
 }
