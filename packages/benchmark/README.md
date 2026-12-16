@@ -138,3 +138,9 @@ Each entry in `models.json` names a proposer (`llm`) and a judge
 never go in the file. `timeoutSeconds` sets the deadline for one whole request. `thresholds` overrides the policy defaults, `maxOutputTokens` the proposer's output budget, and `llm.options` (for example `{ "reasoningEffort": "low" }`) goes to the adapter. `gate`
 sets `min` floors and `max` ceilings on any metric except latency and
 tokens. If a gated metric could not be measured (null), the gate fails.
+
+## Outside cases
+
+Rules for using cases from other repositories are in
+[`docs/benchmark-sources.md`](../../docs/benchmark-sources.md); the vetted
+sources are in `sources.json` and the rejected ones are explained there.

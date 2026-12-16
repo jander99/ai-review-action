@@ -1,0 +1,72 @@
+{
+  "sources": [
+    {
+      "id": "reviewbench",
+      "url": "https://github.com/review-bench/ReviewBench",
+      "license": "MIT",
+      "licenseFile": {
+        "path": "LICENSE",
+        "sha256": "18a24e58967e165bcdd21030b16b85673e025439d55686d3af642c8f815d5840"
+      },
+      "pinnedCommit": "e8321ec0d744cc948464129c46fb746b82225106",
+      "status": "adopted",
+      "reason": "Base and head SHAs, line ranges and a scope field. Labels are mostly model-written, so every imported case must be checked first. May appear in model training data.",
+      "spotCheck": {
+        "checkedBy": "Claude (LLM); not yet confirmed by a person",
+        "date": "2026-12-15",
+        "method": "8 of 584 findings that are tp, correctness, introduced-by-pr and not low severity (Python random.sample, seed 130); read at the head SHA",
+        "cases": [
+          {
+            "case": "sw5005-sus_ceramicraft-argocd-deploy_89-d7a45321",
+            "finding": 5,
+            "result": "holds",
+            "note": "gRPC port removed by the change; impact depends on callers"
+          },
+          {
+            "case": "konturio_disaster-ninja-fe_1081-d2c0c636",
+            "finding": 23,
+            "result": "unconfirmed",
+            "note": "max-min normalization is there; the effect on legend cells was not traced into the classifier"
+          },
+          {
+            "case": "cmik_apilix_12-0c34439a",
+            "finding": 27,
+            "result": "holds",
+            "note": "switch does not flush the 300 ms debounced write"
+          },
+          {
+            "case": "kutanti_litmusai_67-48e73983",
+            "finding": 4,
+            "result": "not_a_defect",
+            "note": "documented proxy; the output says \"Inferred from correctness\""
+          },
+          {
+            "case": "pacnpal_callis_3-27a4c218",
+            "finding": 52,
+            "result": "holds",
+            "note": "sshd_config in the same change sets MaxAuthTries 2"
+          },
+          {
+            "case": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c",
+            "finding": 0,
+            "result": "partly_wrong",
+            "note": "quotes are not stripped, but the label also says llm_client.py strips them, and it does not"
+          },
+          {
+            "case": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+            "finding": 44,
+            "result": "holds",
+            "note": "ReadWriteOnce claim, 3 replicas, required hostname anti-affinity"
+          },
+          {
+            "case": "cds-snc_notification-terraform_2458-f3a830d5",
+            "finding": 5,
+            "result": "holds",
+            "note": "New Relic destroy commands removed; assumes the resources still exist"
+          }
+        ],
+        "labelErrors": 2
+      }
+    }
+  ]
+}
