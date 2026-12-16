@@ -1,5 +1,5 @@
 {
-  "name": "@jander99/ai-review-evals",
+  "name": "@jander99/ai-review-benchmark",
   "version": "1.0.0",
   "main": "dist-test/index.cjs",
   "private": true,

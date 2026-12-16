@@ -51,9 +51,9 @@ keeps, is a calibration bug, not noise.
 
 ## Known-bug recall
 
-Moved to `packages/evals`, which scores recall, precision and false positives
+Moved to `packages/benchmark`, which scores recall, precision and false positives
 over mined, seeded and clean cases for every model in a matrix. See
-`packages/evals/README.md`. Reports from the old `bug-recall.ts` stay in
+`packages/benchmark/README.md`. Reports from the old `bug-recall.ts` stay in
 `reports/` for comparison.
 
 ## Runtime metrics

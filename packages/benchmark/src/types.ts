@@ -1,5 +1,5 @@
 /**
- * Eval data model: cases (a diff with known bugs, or none), per-run
+ * Benchmark data model: cases (a diff with known bugs, or none), per-run
  * observations, and the scores computed from them.
  */
 

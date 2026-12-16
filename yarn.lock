@@ -1747,6 +1747,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@jander99/ai-review-benchmark@workspace:packages/benchmark":
+  version: 0.0.0-use.local
+  resolution: "@jander99/ai-review-benchmark@workspace:packages/benchmark"
+  dependencies:
+    "@jander99/ai-review-decisions": "npm:1.0.0"
+    "@jander99/ai-review-llm-clients": "npm:1.0.0"
+    "@jander99/ai-review-review-contract": "npm:1.0.0"
+    "@jander99/ai-review-review-pipeline": "npm:1.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@jander99/ai-review-cli@workspace:packages/cli":
   version: 0.0.0-use.local
   resolution: "@jander99/ai-review-cli@workspace:packages/cli"
@@ -1759,17 +1770,6 @@ __metadata:
   dependencies:
     "@google/genai": "npm:3.8.0"
     "@typesafe-ai/sdk": "npm:0.7.0"
-  languageName: unknown
-  linkType: soft
-
-"@jander99/ai-review-evals@workspace:packages/evals":
-  version: 0.0.0-use.local
-  resolution: "@jander99/ai-review-evals@workspace:packages/evals"
-  dependencies:
-    "@jander99/ai-review-decisions": "npm:1.0.0"
-    "@jander99/ai-review-llm-clients": "npm:1.0.0"
-    "@jander99/ai-review-review-contract": "npm:1.0.0"
-    "@jander99/ai-review-review-pipeline": "npm:1.0.0"
   languageName: unknown
   linkType: soft
 

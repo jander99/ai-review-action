@@ -1,4 +1,4 @@
-# Evals
+# Benchmark
 
 Scores the whole review cycle (triage → propose → judge → policy) against
 cases with known answers, for every model pair in `models.json`. It calls real
@@ -9,7 +9,7 @@ files are unit-tested with fakes.
 
 ```bash
 LLM_API_KEY=... DECISION_API_KEY=... \
-  yarn nx run evals:eval -- --runs 3 --report eval.md --out eval.json
+  yarn nx run benchmark:benchmark -- --runs 3 --report benchmark.md --out benchmark.json
 ```
 
 | Option | Default | Meaning |
@@ -25,16 +25,16 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). Use 1 or 2 with `--staged` to make later reviews matter. |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
-| `--title <text>` | `AI review eval` | Report heading. |
+| `--title <text>` | `AI review benchmark` | Report heading. |
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
 
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
 
-To run on GitHub Actions, start the **Evals** workflow
-(`gh workflow run evals.yml -f runs=1 -f kind=clean`). The report goes to the
-job summary and the full logs to the `eval-logs` artifact.
+To run on GitHub Actions, start the **Benchmark** workflow
+(`gh workflow run benchmark.yml -f runs=1 -f kind=clean`). The report goes to the
+job summary and the full logs to the `benchmark-logs` artifact.
 
 ## Logs
 
@@ -52,7 +52,7 @@ Every invocation writes to its log directory (gitignored) as it goes:
 history. Edit the lists in that script and re-run it from the repo root:
 
 ```bash
-node packages/evals/scripts/generate-cases.cjs
+node packages/benchmark/scripts/generate-cases.cjs
 ```
 
 - **mined**: a real fix commit reversed, so the bug becomes the change. The
@@ -68,7 +68,7 @@ node packages/evals/scripts/generate-cases.cjs
 A finding **hits** a bug when it is in the same file and its lines overlap a
 ground-truth range, with 3 lines of slack either side.
 
-## Staged evals
+## Staged runs
 
 A PR is often reviewed more than once: the author fixes what was found,
 pushes, and asks again. `--staged` models that. A case becomes a trajectory:

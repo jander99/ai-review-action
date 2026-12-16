@@ -1,7 +1,7 @@
 /**
- * Builds packages/evals/cases/*.json from this repo's git history.
+ * Builds packages/benchmark/cases/*.json from this repo's git history.
  *
- *   node packages/evals/scripts/generate-cases.cjs      (from the repo root)
+ *   node packages/benchmark/scripts/generate-cases.cjs      (from the repo root)
  *
  * Three kinds (see src/types.ts):
  * - mined:  a real fix commit reversed. The fix side is stripped so the diff
@@ -152,7 +152,7 @@ const SEEDED = [
 ];
 
 // Lockfiles of every common package manager are noise for a correctness review
-// (and often huge). The eval task prompt tells the model they are omitted, so
+// (and often huge). The task prompt tells the model they are omitted, so
 // it does not report them as missing.
 const LOCKFILE_EXCLUDES = [
   ':(exclude)*.lock',
@@ -251,7 +251,7 @@ function changedFiles(sha) {
 
 /** Unified diff between two texts, labelled as `file`. */
 function textDiff(file, before, after) {
-  const dir = mkdtempSync(join(tmpdir(), 'evals-'));
+  const dir = mkdtempSync(join(tmpdir(), 'benchmark-'));
   try {
     writeFileSync(join(dir, 'old'), before ?? '');
     writeFileSync(join(dir, 'new'), after);

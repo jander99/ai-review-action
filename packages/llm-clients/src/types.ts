@@ -14,7 +14,7 @@ export const DEFAULT_MAX_TOKENS = 4096;
 /**
  * Default deadline for one whole request, streamed reply included. Reasoning
  * models can think for many minutes before answering; at 120s most larger
- * reviews timed out in the evals.
+ * reviews timed out in the benchmark.
  */
 export const DEFAULT_TIMEOUT_MS = 2_400_000;
 

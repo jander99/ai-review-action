@@ -1,5 +1,5 @@
 /**
- * Load and validate eval cases. A case that cannot be scored (a bug range
+ * Load and validate benchmark cases. A case that cannot be scored (a bug range
  * outside its file, a bug in a file the case does not carry) is rejected
  * here rather than silently scoring zero.
  */

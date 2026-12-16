@@ -25,7 +25,7 @@ export const LIGHT_MAX_FINDINGS = 5;
 /**
  * Default output budget for the proposer. Reasoning models spend it on hidden
  * reasoning before any answer: subq-savant-1.4 used 12-18k tokens per review
- * on small reviews in the evals and more than 32k on large ones.
+ * on small reviews in the benchmark and more than 32k on large ones.
  */
 export const PROPOSER_MAX_TOKENS = 64_000;
 export const PROPOSER_SEED = 42;
