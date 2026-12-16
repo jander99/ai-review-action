@@ -9,6 +9,7 @@ import OpenAI from 'openai';
 import type { ProviderConfig } from '@jander99/ai-review-review-contract';
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { LlmError } from '../errors';
+import { effortOption, withEffortHint } from '../effort';
 import { parseAndCheck } from '../schema';
 import { DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_MS } from '../types';
 import type { LlmClient, LlmRequest, LlmResult } from '../types';
@@ -98,7 +99,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
     timeout: timeoutMs,
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128_000);
-  const effort = config.options?.reasoningEffort as 'minimal' | 'low' | 'medium' | 'high' | undefined;
+  const effort = effortOption(config.options) as 'minimal' | 'low' | 'medium' | 'high' | undefined;
 
   return {
     provider: 'openai',
@@ -185,7 +186,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
           },
         };
       } catch (error) {
-        throw mapError(error, config.apiKey);
+        throw withEffortHint(mapError(error, config.apiKey), effort);
       }
     },
   };

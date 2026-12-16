@@ -12,6 +12,7 @@ import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import type { ProviderConfig } from '@jander99/ai-review-review-contract';
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { LlmError } from '../errors';
+import { effortOption, withEffortHint } from '../effort';
 import { checkAgainstSchema } from '../schema';
 import { DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_MS } from '../types';
 import type { LlmClient, LlmRequest, LlmResult } from '../types';
@@ -66,6 +67,7 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
     timeout: timeoutMs,
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 200_000);
+  const effort = effortOption(config.options) as 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined;
 
   return {
     provider: 'anthropic',
@@ -81,7 +83,10 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
               max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
               system: req.system,
               messages: [{ role: 'user', content: req.prompt }],
-              output_config: { format: jsonSchemaOutputFormat(req.jsonSchema as Parameters<typeof jsonSchemaOutputFormat>[0]) },
+              output_config: {
+                format: jsonSchemaOutputFormat(req.jsonSchema as Parameters<typeof jsonSchemaOutputFormat>[0]),
+                ...(effort ? { effort } : {}),
+              },
             },
             { signal: AbortSignal.timeout(timeoutMs) },
           );
@@ -116,7 +121,7 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
           },
         };
       } catch (error) {
-        throw mapError(error, config.apiKey);
+        throw withEffortHint(mapError(error, config.apiKey), effort);
       }
     },
   };
