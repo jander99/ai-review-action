@@ -6,9 +6,9 @@
  * Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review.
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
 import { takeSnapshot } from './snapshot';
@@ -18,6 +18,7 @@ const USAGE = `Usage: ai-review [options]
 Reviews everything changed since the merge base with the default branch,
 including uncommitted and untracked files. Needs LLM_API_KEY and
 DECISION_API_KEY. The diff and file contents are sent to both providers.
+Relative paths are resolved against the current directory.
 
   --base <ref>                Compare with this ref (default: origin/HEAD)
   --title <text>              What the change is meant to do
@@ -39,6 +40,31 @@ export interface CliDeps {
   out: (text: string) => void;
   err: (text: string) => void;
   clientFactories?: RunReviewsOptions['clientFactories'];
+}
+
+/**
+ * `runReviews` resolves relative paths against the repository root; a person
+ * means them from where they are standing.
+ */
+function fromCwd(cwd: string, root: string, prompts: string | undefined, contextPaths: string | undefined) {
+  const here = realpathSync(cwd);
+  return {
+    prompts: prompts
+      ?.split(/,\s*(?=(?:file|text):)/)
+      .map((entry) => entry.trim())
+      .map((entry) => {
+        const path = entry.startsWith('file:') ? entry.slice('file:'.length).trim() : '';
+        return path ? `file:${resolve(here, path)}` : entry;
+      })
+      .join(','),
+    // Kept relative to the root: the list is comma-separated, and a parent directory may contain one.
+    contextPaths: contextPaths
+      ?.split(/[,\n]/)
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry) => relative(root, resolve(here, entry)) || '.')
+      .join(','),
+  };
 }
 
 /** The action repo's root, from packages/cli/dist-test/. */
@@ -73,7 +99,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   try {
     const snapshot = takeSnapshot(deps.cwd, values.base, temp, deps.env);
     if (!snapshot.changed) {
-      deps.out(`Nothing to review: no changes since ${snapshot.baseRef}.`);
+      deps.out(`Nothing to review: no reviewable changes since ${snapshot.baseRef}.`);
       return 0;
     }
 
@@ -85,7 +111,8 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     const decisionDefault = values['decision-provider'] === 'systemone';
     const llmModel = values['llm-model'] ?? (llmDefault ? 'subq-savant-latest' : undefined);
     const decisionModel = values['decision-model'] ?? (decisionDefault ? 'subq-snap-latest' : undefined);
-    if (!llmModel || !decisionModel) throw new Error('pass --llm-model and --decision-model with a non-default provider');
+    const missing = [!llmModel && '--llm-model', !decisionModel && '--decision-model'].filter(Boolean).join(' and ');
+    if (!llmModel || !decisionModel) throw new Error(`pass ${missing} with a non-default provider`);
 
     deps.err(`Reviewing ${snapshot.branch} against ${snapshot.baseRef} (merge base ${snapshot.baseSha.slice(0, 12)}).`);
     if (snapshot.untracked.length) deps.err(`Includes untracked files: ${snapshot.untracked.join(', ')}`);
@@ -103,7 +130,8 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     });
 
     const effort = values['reasoning-effort'];
-    const prompts = values.prompts
+    const given = fromCwd(deps.cwd, snapshot.root, values.prompts, values['context-paths']);
+    const prompts = given.prompts
       ?? ['code-review', 'security-review'].map((name) => `file:${join(ACTION_ROOT, 'examples', 'prompts', `${name}.md`)}`).join(',');
     const result = await runReviews({
       prompts,
@@ -127,7 +155,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       },
       thresholds: DEFAULT_THRESHOLDS,
       maxOutputTokens: 64_000,
-      contextPaths: values['context-paths'],
+      contextPaths: given.contextPaths,
       clientFactories: deps.clientFactories,
     });
 

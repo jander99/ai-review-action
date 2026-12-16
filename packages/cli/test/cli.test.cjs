@@ -1,18 +1,29 @@
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { main } = require('../dist-test/cli.cjs');
 
 function git(dir, ...args) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
 }
 
+const temps = [];
+after(() => {
+  for (const dir of temps) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function tempDir() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-'));
+  temps.push(dir);
+  return dir;
+}
+
 /** A branch with one committed, one unstaged and one untracked change. */
 function tempRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-'));
+  const dir = tempDir();
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'config', 'user.email', 't@t');
   git(dir, 'config', 'user.name', 't');
@@ -33,7 +44,7 @@ function tempRepo() {
   return dir;
 }
 
-function harness(dir) {
+function harness(dir, { findings = [], fail = false } = {}) {
   const seen = { llm: [], out: [], err: [] };
   const capabilities = { structuredOutput: false, maxInputTokens: 100000, supportsSeed: false };
   const llm = {
@@ -41,14 +52,18 @@ function harness(dir) {
     capabilities,
     async complete(req) {
       seen.llm.push(req);
-      return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 } };
+      if (fail) throw new Error('provider down');
+      return { value: { findings }, usage: { inputTokens: 1, outputTokens: 1 } };
     },
   };
   const decision = {
     provider: 'fake',
     capabilities,
-    async decide() {
-      return { answers: { risk: { type: 'choice', probabilities: { low: 0.9 } } }, usage: { inputTokens: 1 } };
+    async decide(req) {
+      const answers = req.questions.supported
+        ? { supported: { type: 'noul', pTrue: 0.9 }, severity: { type: 'choice', probabilities: { blocker: 0.9 } } }
+        : { risk: { type: 'choice', probabilities: { low: 0.9 } } };
+      return { answers, usage: { inputTokens: 1 } };
     },
   };
   const deps = {
@@ -86,4 +101,97 @@ test('says so when there is nothing to review', async () => {
   assert.equal(await main(['--base', 'HEAD'], deps), 0);
   assert.match(seen.out.join('\n'), /Nothing to review/);
   assert.equal(seen.llm.length, 0);
+});
+
+test('a blocking verdict exits 1 and --out is written from the current directory', async () => {
+  const dir = tempRepo();
+  fs.mkdirSync(path.join(dir, 'sub'));
+  const finding = {
+    file: 'b.ts',
+    relatedFiles: [],
+    startLine: 1,
+    endLine: 1,
+    title: 'Broken',
+    claim: 'It is broken.',
+    evidence: 'const committed = 2;',
+    suggestedFix: null,
+    category: 'correctness',
+  };
+  const { seen, deps } = harness(path.join(dir, 'sub'), { findings: [finding] });
+
+  assert.equal(await main(['--out', 'review.md'], deps), 1, seen.err.join('\n'));
+  assert.match(seen.err.join('\n'), /Verdict: block/);
+  assert.equal(fs.readFileSync(path.join(dir, 'sub', 'review.md'), 'utf8'), seen.out.join('\n'));
+});
+
+test('--context-paths and file: prompts are relative to the current directory', async () => {
+  const dir = tempRepo();
+  fs.mkdirSync(path.join(dir, 'sub'));
+  fs.writeFileSync(path.join(dir, 'sub', 'ctx.md'), 'CONTEXT FROM SUB\n');
+  fs.writeFileSync(path.join(dir, 'sub', 'prompt.md'), 'PROMPT FROM SUB\n');
+  const { seen, deps } = harness(path.join(dir, 'sub'));
+
+  assert.equal(await main(['--context-paths', 'ctx.md', '--prompts', 'file:prompt.md'], deps), 0, seen.err.join('\n'));
+  const prompt = seen.llm.map((r) => JSON.stringify(r)).join('\n');
+  assert.ok(prompt.includes('CONTEXT FROM SUB'));
+  assert.ok(prompt.includes('PROMPT FROM SUB'));
+});
+
+test('a failed provider exits 2', async () => {
+  const { seen, deps } = harness(tempRepo(), { fail: true });
+
+  assert.equal(await main([], deps), 2);
+  assert.match(seen.err.join('\n'), /Review incomplete/);
+});
+
+test('setup errors say what is wrong', async () => {
+  const dir = tempRepo();
+  const { deps } = harness(dir);
+
+  await assert.rejects(main(['--base', 'nope'], deps), /base ref not found: nope/);
+  await assert.rejects(main(['--llm-provider', 'anthropic'], deps), /^Error: pass --llm-model with/);
+  await assert.rejects(main([], { ...deps, env: { ...deps.env, LLM_API_KEY: '' } }), /set LLM_API_KEY/);
+
+  const empty = tempDir();
+  git(empty, 'init', '-q');
+  await assert.rejects(main([], { ...deps, cwd: empty }), /no commits yet/);
+});
+
+test('the command itself exits 2 on a setup error', () => {
+  const bundle = path.join(__dirname, '..', 'dist-test', 'cli.cjs');
+  const env = { ...process.env, LLM_API_KEY: '', DECISION_API_KEY: '' };
+  const result = spawnSync(process.execPath, [bundle], { cwd: tempRepo(), env, encoding: 'utf8' });
+
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /set LLM_API_KEY/);
+});
+
+test('--help prints usage', async () => {
+  const { seen, deps } = harness(tempDir());
+
+  assert.equal(await main(['--help'], deps), 0);
+  assert.match(seen.out.join('\n'), /Usage: ai-review/);
+});
+
+test('a change the review cannot see is nothing to review', async () => {
+  const dir = tempRepo();
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'three');
+  fs.mkdirSync(path.join(dir, 'dist'));
+  fs.writeFileSync(path.join(dir, 'dist', 'main.cjs'), 'bundle\n');
+  const { seen, deps } = harness(dir);
+
+  assert.equal(await main(['--base', 'HEAD'], deps), 0);
+  assert.match(seen.out.join('\n'), /Nothing to review/);
+  assert.equal(seen.llm.length, 0);
+});
+
+test('a detached HEAD is named by its short SHA', async () => {
+  const dir = tempRepo();
+  git(dir, 'switch', '-q', '--detach');
+  const { seen, deps } = harness(dir);
+
+  assert.equal(await main([], deps), 0, seen.err.join('\n'));
+  const sha = git(dir, 'rev-parse', '--short', 'HEAD').trim();
+  assert.match(seen.err.join('\n'), new RegExp(`Reviewing ${sha} against`));
 });

@@ -305,3 +305,27 @@ test('computeReviewDiff truncates diffs larger than REVIEW_DIFF_MAX_BYTES and fl
     rmFixture(repo);
   }
 });
+test('repository diff settings do not change the diff format', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-review-diff-config-'));
+  try {
+    runGit(repo, ['init', '-q', '-b', 'main']);
+    runGit(repo, ['config', 'user.email', 't@t']);
+    runGit(repo, ['config', 'user.name', 't']);
+    runGit(repo, ['config', 'diff.noprefix', 'true']);
+    runGit(repo, ['config', 'color.diff', 'always']);
+    fs.writeFileSync(path.join(repo, 'a.ts'), 'const a = 1;\n');
+    runGit(repo, ['add', '.']);
+    runGit(repo, ['commit', '-qm', 'one']);
+    const baseSha = runGit(repo, ['rev-parse', 'HEAD']).stdout.trim();
+    fs.writeFileSync(path.join(repo, 'a.ts'), 'const a = 2;\n');
+    runGit(repo, ['commit', '-qam', 'two']);
+    const headSha = runGit(repo, ['rev-parse', 'HEAD']).stdout.trim();
+
+    const { diff } = computeReviewDiff({ eventName: 'pull_request', baseSha, headSha }, repo);
+
+    assert.match(diff, /^diff --git a\/a\.ts b\/a\.ts$/m);
+    assert.ok(!diff.includes('\u001b['), 'diff has color codes');
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});

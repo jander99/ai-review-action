@@ -236,7 +236,11 @@ ai-review --base origin/dev --title "Add retry to uploads"
 ```
 
 The review goes to stdout and progress to stderr. Exit codes: 0 pass or warn,
-1 block, 2 setup error or incomplete review. Untracked files that are not
+1 block, 2 setup error or incomplete review. A run that produced no findings
+because the model returned nothing valid is incomplete (exit 2), not a clean
+pass; the action reports that case as neutral. Relative paths in `--prompts`,
+`--context-paths` and `--out` are resolved against the current directory, and
+context files must be inside the repository. Untracked files that are not
 ignored are part of the review, so their contents are sent to the providers.
 `ai-review --help` lists the options.
 

@@ -6,6 +6,7 @@ on:
     inputs:
       runs:
         description: Runs per case
+        required: true
         type: string
         default: '3'
       kind:
@@ -31,6 +32,7 @@ on:
         type: string
       concurrency:
         description: Cases in flight
+        required: true
         type: string
         default: '3'
       gate:
