@@ -7,20 +7,26 @@
  * Options: --models <file>, --model <name,...>, --tier <name>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>.
+ *
+ *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
+ *
+ * Rescores a saved run without any provider call. Also --title, --allow-unhashed.
+ *
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
+import { regrade, type SavedResults } from './regrade';
 import { renderReport } from './report';
 import { runCases } from './run';
 import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
-import { scoreModel, scoreStaged } from './score';
+import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
@@ -90,6 +96,56 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
   return args;
 }
 
+interface RegradeArgs {
+  input: string;
+  report?: string;
+  out?: string;
+  title: string;
+  allowUnhashed: boolean;
+}
+
+export function parseRegradeArgs(argv: ReadonlyArray<string>): RegradeArgs {
+  const args: RegradeArgs = { input: '', title: 'AI review benchmark (regraded)', allowUnhashed: false };
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${flag} needs a value`);
+      return v;
+    };
+    switch (flag) {
+      case '--report': args.report = value(); break;
+      case '--out': args.out = value(); break;
+      case '--title': args.title = value(); break;
+      case '--allow-unhashed': args.allowUnhashed = true; break;
+      default:
+        if (flag.startsWith('--')) throw new Error(`unknown option ${flag}`);
+        if (args.input) throw new Error('regrade takes one results file');
+        args.input = flag;
+    }
+  }
+  if (!args.input) throw new Error('regrade needs a results file');
+  return args;
+}
+
+/** No clients and no env: a regrade cannot call a provider. */
+function regradeMain(argv: ReadonlyArray<string>): number {
+  const args = parseRegradeArgs(argv);
+  if (args.out && resolve(args.out) === resolve(args.input)) throw new Error('--out would overwrite the input; choose another file');
+  const casesDir = join(__dirname, '..', 'cases');
+  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
+  assertSuite(suite, readCaseEntries(casesDir));
+  const { results, report, warnings } = regrade(JSON.parse(readFileSync(args.input, 'utf8')) as SavedResults, loadCases(casesDir), suite, {
+    title: args.title,
+    allowUnhashed: args.allowUnhashed,
+    git: gitState(join(__dirname, '..')),
+  });
+  for (const w of warnings) console.error(`warning: ${w}`);
+  if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
+  if (args.out) writeFileSync(args.out, JSON.stringify(results, null, 2) + '\n');
+  return 0;
+}
+
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   const apiKey = env[side.apiKeyEnv];
   if (!apiKey) throw new Error(`${side.apiKeyEnv} is not set`);
@@ -103,7 +159,9 @@ function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
 }
 
 async function main(): Promise<number> {
-  const args = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
+  const args = parseArgs(argv);
   const staged = args.stages > 1;
   if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');
   const matrix = parseMatrix(JSON.parse(readFileSync(args.models, 'utf8')));
@@ -127,6 +185,7 @@ async function main(): Promise<number> {
   const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings };
   const meta = (config: ConfigStamp) => ({
     schemaVersion: SCHEMA_VERSION,
+    graderVersion: GRADER_VERSION,
     startedAt,
     args,
     suite: suiteStamp,
@@ -187,10 +246,10 @@ async function main(): Promise<number> {
   const configStampValue = configStamp(configInput, resolved);
   log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
 
-  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, stamp: { schemaVersion: SCHEMA_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
+  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
   log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
-  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
   log.file('results.json', json);
   if (args.out) writeFileSync(args.out, json);
   return args.gate && violations.length > 0 ? 1 : 0;

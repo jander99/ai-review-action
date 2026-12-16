@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hash": "sha256:ccb1a7ed8b6b2c404147413dc2a81e6f39a3b83fa1afc20d2b8850f6332afc9c",
+  "tiers": {
+    "release": [
+      "bug",
+      "clean"
+    ]
+  }
+}

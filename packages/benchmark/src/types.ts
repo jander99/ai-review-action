@@ -12,6 +12,19 @@ export interface Loc extends LineRange {
   readonly file: string;
 }
 
+/**
+ * A finding as saved. The text is kept so a later grader can read it; results
+ * written before schema v2 hold the location only.
+ */
+export interface Finding extends Loc {
+  readonly title?: string;
+  readonly claim?: string;
+  readonly evidence?: string;
+  readonly category?: string;
+  /** Set only on findings the judge ruled on. */
+  readonly severity?: string;
+}
+
 export interface KnownBug {
   readonly id: string;
   readonly file: string;
@@ -132,9 +145,9 @@ export interface RunObservation {
   readonly run: number;
   readonly status: RunStatus;
   readonly error?: string;
-  readonly proposed: ReadonlyArray<Loc>;
-  readonly kept: ReadonlyArray<Loc>;
-  readonly uncertain: ReadonlyArray<Loc>;
+  readonly proposed: ReadonlyArray<Finding>;
+  readonly kept: ReadonlyArray<Finding>;
+  readonly uncertain: ReadonlyArray<Finding>;
   readonly ms: number;
   readonly llmCalls: number;
   /** Concrete model ids the providers reported, when they report any. */

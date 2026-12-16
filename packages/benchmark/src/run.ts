@@ -7,8 +7,8 @@
 import type { DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { runPool, runReviewPipeline } from '@jander99/ai-review-review-pipeline';
-import type { CallRecord, EvalCase, Loc, RunObservation } from './types';
+import { runPool, runReviewPipeline, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
+import type { CallRecord, EvalCase, Finding, RunObservation } from './types';
 
 export const TASK_PROMPT =
   'Review this change for correctness bugs. ' +
@@ -25,7 +25,21 @@ export interface RunOptions {
   readonly onRun?: (o: RunObservation, calls: ReadonlyArray<CallRecord>) => void;
 }
 
-const toLoc = (f: Loc): Loc => ({ file: f.file, startLine: f.startLine, endLine: f.endLine });
+const TEXT_FIELDS = ['title', 'claim', 'evidence', 'category'] as const;
+
+/** The saved form of a finding: location and text, nothing else the model sent. */
+const toFinding = (f: Finding): Finding => ({
+  file: f.file,
+  startLine: f.startLine,
+  endLine: f.endLine,
+  ...Object.fromEntries(TEXT_FIELDS.flatMap((k) => (typeof f[k] === 'string' ? [[k, f[k]]] : []))),
+});
+
+/** An unjudged finding carries a placeholder severity; leave it out. */
+const toRuled = (p: ReviewPipelineResult['kept'][number]): Finding => ({
+  ...toFinding(p.finding),
+  ...(p.pSupported === null ? {} : { severity: p.severity }),
+});
 
 const errorRecord = (err: unknown) => {
   const e = err as { kind?: string; status?: number; details?: unknown; usage?: unknown };
@@ -41,7 +55,7 @@ export async function runCase(
   calls: CallRecord[] = [],
   maxFindings?: number,
 ): Promise<RunObservation> {
-  let proposed: Loc[] = [];
+  let proposed: Finding[] = [];
   let llmCalls = 0;
   const llmModels = new Set<string>();
   const judgeModels = new Set<string>();
@@ -68,7 +82,7 @@ export async function runCase(
       if (res.model) llmModels.add(res.model);
       const list = (res.value as { findings?: unknown })?.findings;
       if (Array.isArray(list)) {
-        proposed = list.filter((f): f is Loc => typeof f?.file === 'string' && Number.isFinite(f.startLine) && Number.isFinite(f.endLine)).map(toLoc);
+        proposed = list.filter((f): f is Finding => typeof f?.file === 'string' && Number.isFinite(f.startLine) && Number.isFinite(f.endLine)).map(toFinding);
       }
       return res;
     },
@@ -103,8 +117,8 @@ export async function runCase(
       status: result.status,
       ...(result.failureReason ? { error: result.failureReason } : {}),
       proposed,
-      kept: result.kept.map((p) => toLoc(p.finding)),
-      uncertain: result.uncertain.map((p) => toLoc(p.finding)),
+      kept: result.kept.map(toRuled),
+      uncertain: result.uncertain.map(toRuled),
       ms: Date.now() - started,
       llmCalls,
       tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens },

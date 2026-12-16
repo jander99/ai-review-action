@@ -44,7 +44,10 @@ test('runCases drives the real pipeline and captures proposed and kept findings'
   for (const o of obs) {
     assert.equal(o.status, 'ok');
     assert.equal(o.proposed.length, 2);
-    assert.deepEqual(o.kept, [{ file: 'a.ts', startLine: 2, endLine: 2 }]);
+    // Saved with its text and the judge's severity, so it can be regraded.
+    assert.deepEqual(o.kept, [{ file: 'a.ts', startLine: 2, endLine: 2, title: 'real bug', claim: 'c', evidence: 'e', category: 'other', severity: o.kept[0].severity }]);
+    assert.ok(o.kept[0].severity);
+    assert.deepEqual(o.proposed[1], { file: 'a.ts', startLine: 20, endLine: 20, title: 'noise', claim: 'c', evidence: 'e' });
     assert.equal(o.llmCalls, 1);
     assert.equal(o.tokens.llmIn, 7);
   }

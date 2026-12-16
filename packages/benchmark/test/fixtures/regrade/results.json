@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 2,
+  "graderVersion": 1,
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "suite": {
+    "version": 1,
+    "hash": "sha256:ccb1a7ed8b6b2c404147413dc2a81e6f39a3b83fa1afc20d2b8850f6332afc9c"
+  },
+  "selection": {
+    "tier": null,
+    "filters": {
+      "cases": null,
+      "kind": null
+    },
+    "caseIds": [
+      "bug",
+      "clean"
+    ]
+  },
+  "config": {
+    "hash": "sha256:2ef8aa587cde12dd4498d289859dbc52a35c79cd88c2b1c5a7c4b6c94b1db9d5",
+    "models": [
+      {
+        "name": "fake",
+        "llm": {
+          "provider": "fake",
+          "model": "p",
+          "resolved": []
+        },
+        "decision": {
+          "provider": "fake",
+          "model": "j",
+          "resolved": []
+        },
+        "thresholds": {
+          "keep": 0.7,
+          "drop": 0.3,
+          "severity": 0.5
+        },
+        "maxOutputTokens": null
+      }
+    ],
+    "runs": 2,
+    "stages": 1,
+    "fix": "reported",
+    "maxFindings": null
+  },
+  "runs": 2,
+  "cases": [
+    "bug",
+    "clean"
+  ],
+  "results": [
+    {
+      "model": "fake",
+      "score": {
+        "model": "fake",
+        "metrics": {
+          "runs": 4,
+          "failureRate": 0,
+          "proposedRecall": 1,
+          "keptRecall": 1,
+          "surfacedRecall": 1,
+          "precision": 0.5,
+          "f1": 0.6666666666666666,
+          "judgeRetention": 1,
+          "judgeRejection": 0.8,
+          "cleanPassRate": 0,
+          "falsePositivesPerRun": 0.5,
+          "latency": {
+            "p50Ms": 100,
+            "p95Ms": 100
+          },
+          "meanTokens": {
+            "llmIn": 7,
+            "llmOut": 3,
+            "decisionIn": 5
+          }
+        },
+        "cases": [
+          {
+            "caseId": "bug",
+            "kind": "seeded",
+            "runs": 2,
+            "failed": 0,
+            "bugKeptRate": {
+              "b1": 1
+            },
+            "meanKeptFalse": 0
+          },
+          {
+            "caseId": "clean",
+            "kind": "clean",
+            "runs": 2,
+            "failed": 0,
+            "bugKeptRate": {},
+            "meanKeptFalse": 1
+          }
+        ]
+      },
+      "observations": [
+        {
+          "caseId": "bug",
+          "run": 0,
+          "status": "ok",
+          "proposed": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 20,
+              "endLine": 20,
+              "title": "noise",
+              "claim": "noise claim",
+              "evidence": "noise evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "bug"
+            }
+          ],
+          "kept": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "uncertain": [
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "ms": 100,
+          "llmCalls": 1,
+          "tokens": {
+            "llmIn": 7,
+            "llmOut": 3,
+            "decisionIn": 5
+          }
+        },
+        {
+          "caseId": "bug",
+          "run": 1,
+          "status": "ok",
+          "proposed": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 20,
+              "endLine": 20,
+              "title": "noise",
+              "claim": "noise claim",
+              "evidence": "noise evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "bug"
+            }
+          ],
+          "kept": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "uncertain": [
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "ms": 100,
+          "llmCalls": 1,
+          "tokens": {
+            "llmIn": 7,
+            "llmOut": 3,
+            "decisionIn": 5
+          }
+        },
+        {
+          "caseId": "clean",
+          "run": 0,
+          "status": "ok",
+          "proposed": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 20,
+              "endLine": 20,
+              "title": "noise",
+              "claim": "noise claim",
+              "evidence": "noise evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "bug"
+            }
+          ],
+          "kept": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "uncertain": [
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "ms": 100,
+          "llmCalls": 1,
+          "tokens": {
+            "llmIn": 7,
+            "llmOut": 3,
+            "decisionIn": 5
+          }
+        },
+        {
+          "caseId": "clean",
+          "run": 1,
+          "status": "ok",
+          "proposed": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 20,
+              "endLine": 20,
+              "title": "noise",
+              "claim": "noise claim",
+              "evidence": "noise evidence",
+              "category": "bug"
+            },
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "bug"
+            }
+          ],
+          "kept": [
+            {
+              "file": "a.ts",
+              "startLine": 2,
+              "endLine": 2,
+              "title": "real",
+              "claim": "real claim",
+              "evidence": "real evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "uncertain": [
+            {
+              "file": "a.ts",
+              "startLine": 30,
+              "endLine": 30,
+              "title": "maybe",
+              "claim": "maybe claim",
+              "evidence": "maybe evidence",
+              "category": "other",
+              "severity": "Warning"
+            }
+          ],
+          "ms": 100,
+          "llmCalls": 1,
+          "tokens": {
+            "llmIn": 7,
+            "llmOut": 3,
+            "decisionIn": 5
+          }
+        }
+      ]
+    }
+  ],
+  "violations": []
+}
