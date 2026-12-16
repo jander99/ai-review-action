@@ -28,6 +28,14 @@ test('gemini: body carries the json schema config', async () => {
   } finally { f.restore(); }
 });
 
+test('gemini: the provider model id is reported', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    const res = await createLlmClient('gemini', { apiKey: 'k', model: 'm' }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } } });
+    assert.equal(res.model, 'gemini-test');
+  } finally { f.restore(); }
+});
+
 test('gemini: reasoningEffort option is sent as thinkingConfig.thinkingLevel', async () => {
   const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
   try {

@@ -101,14 +101,16 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
           let text = '';
           let blockReason: string | undefined;
           let finishReason: string | undefined;
+          let model: string | undefined;
           let usage: { promptTokenCount?: number; candidatesTokenCount?: number } | undefined;
           for await (const chunk of stream) {
             blockReason ??= chunk.promptFeedback?.blockReason;
             finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
+            model ??= chunk.modelVersion;
             usage = chunk.usageMetadata ?? usage;
             text += chunk.text ?? '';
           }
-          return { text, blockReason, finishReason, usage };
+          return { text, blockReason, finishReason, model, usage };
         };
         const response = await withTimeout(consume(), timeoutMs).finally(() => controller.abort());
         if (response.blockReason) {
@@ -132,6 +134,7 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
             inputTokens: response.usage?.promptTokenCount ?? 0,
             outputTokens: response.usage?.candidatesTokenCount ?? 0,
           },
+          ...(response.model ? { model: response.model } : {}),
         };
       } catch (error) {
         throw withEffortHint(mapError(error, config.apiKey), effort);

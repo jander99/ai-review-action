@@ -144948,7 +144948,8 @@ function createOpenAiClient(config) {
           usage: {
             inputTokens: response.usage?.input_tokens ?? 0,
             outputTokens: response.usage?.output_tokens ?? 0
-          }
+          },
+          ...response.model ? { model: response.model } : {}
         };
       } catch (error2) {
         throw withEffortHint(mapError3(error2, config.apiKey), effort);
@@ -145078,7 +145079,8 @@ function createAnthropicClient(config) {
           usage: {
             inputTokens: response.usage.input_tokens,
             outputTokens: response.usage.output_tokens
-          }
+          },
+          ...response.model ? { model: response.model } : {}
         };
       } catch (error2) {
         throw withEffortHint(mapError4(error2, config.apiKey), effort);
@@ -145163,14 +145165,16 @@ function createGeminiClient(config) {
           let text = "";
           let blockReason;
           let finishReason;
+          let model;
           let usage;
           for await (const chunk of stream2) {
             blockReason ??= chunk.promptFeedback?.blockReason;
             finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason;
+            model ??= chunk.modelVersion;
             usage = chunk.usageMetadata ?? usage;
             text += chunk.text ?? "";
           }
-          return { text, blockReason, finishReason, usage };
+          return { text, blockReason, finishReason, model, usage };
         };
         const response = await withTimeout2(consume(), timeoutMs).finally(() => controller.abort());
         if (response.blockReason) {
@@ -145193,7 +145197,8 @@ function createGeminiClient(config) {
           usage: {
             inputTokens: response.usage?.promptTokenCount ?? 0,
             outputTokens: response.usage?.candidatesTokenCount ?? 0
-          }
+          },
+          ...response.model ? { model: response.model } : {}
         };
       } catch (error2) {
         throw withEffortHint(mapError5(error2, config.apiKey), effort);

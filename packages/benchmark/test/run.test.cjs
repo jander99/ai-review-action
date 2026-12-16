@@ -55,6 +55,15 @@ test('runCases drives the real pipeline and captures proposed and kept findings'
   assert.equal(m.judgeRejection, 1);
 });
 
+test('a provider-reported model id is recorded on the run', async () => {
+  const withModel = {
+    provider: 'fake', capabilities: CAPS,
+    async complete() { return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 }, model: 'concrete-1' }; },
+  };
+  const [o] = await runCases([evalCase], { llm: withModel, decisions }, { runs: 1, concurrency: 1 });
+  assert.equal(o.resolvedModel, 'concrete-1');
+});
+
 test('a provider error is recorded as a failed run, not thrown', async () => {
   const broken = { provider: 'fake', capabilities: CAPS, async decide() { throw new Error('rate limited'); } };
   const obs = await runCases([evalCase], { llm: llm([]), decisions: broken }, { runs: 1, concurrency: 1 });

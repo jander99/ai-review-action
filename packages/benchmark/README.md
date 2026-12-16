@@ -16,6 +16,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 |---|---|---|
 | `--models <file>` | `models.json` | Model matrix. |
 | `--model <a,b>` | all | Run only these entries (by `name`). |
+| `--tier <name>` | all | Only cases in this `suite.json` tier (`smoke`, `release`). |
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
@@ -45,6 +46,26 @@ Every invocation writes to its log directory (gitignored) as it goes:
 - `runs/<model>/<case>__<n>.json`: the outcome plus every proposer and judge
   call, with request, reply or error, duration and tokens.
 - `meta.json`, `report.md`, `results.json`.
+
+## Suite and stamps
+
+`suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
+covers every case file's id and bytes, so editing, adding or removing a case
+without bumping `version` fails `:test` with "cases changed; bump the suite
+version". Every case must be in at least one tier, and every tier id must
+exist. Cases fetched at run time feed the manifest and the same hash.
+
+`--tier <name>` runs only the cases in a tier: `smoke` is a small
+representative set, `release` is every committed case. It combines with
+`--cases` and `--kind`.
+
+`meta.json`, `report.md` and `results.json` are stamped with what produced
+them: `schemaVersion` (the results format), the suite version and hash, the
+selection (filters and the case ids actually run), the models with the
+concrete model id the provider reported when it reports one, thresholds, a
+config hash that leaves out gate limits, the run count, stages, findings cap,
+and the git commit when the run is inside a checkout. Two runs are comparable
+only when the suite hash, the selection and the config hash match.
 
 ## Cases
 

@@ -14,6 +14,11 @@ on:
         type: choice
         options: [all, mined, seeded, clean]
         default: all
+      tier:
+        description: Suite tier
+        type: choice
+        options: [all, smoke, release]
+        default: all
       cases:
         description: Only case ids containing this text
         type: string
@@ -74,6 +79,7 @@ jobs:
           DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
           RUNS: ${{ inputs.runs }}
           KIND: ${{ inputs.kind }}
+          TIER: ${{ inputs.tier }}
           CASES: ${{ inputs.cases }}
           STAGES: ${{ inputs.stages }}
           FIX: ${{ inputs.fix }}
@@ -83,6 +89,7 @@ jobs:
         run: |
           args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY")
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
+          if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           if [ -n "$MAX_FINDINGS" ]; then args+=(--max-findings "$MAX_FINDINGS"); fi
           if [ "$GATE" = true ]; then args+=(--gate); fi

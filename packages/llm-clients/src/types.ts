@@ -34,6 +34,8 @@ export interface LlmUsage {
 export interface LlmResult<T = unknown> {
   readonly value: T;
   readonly usage: LlmUsage;
+  /** Concrete model id the provider says answered, when it reports one. */
+  readonly model?: string;
 }
 
 export interface LlmClient {
