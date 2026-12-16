@@ -1,6 +1,5 @@
 {
   "name": "@jander99/ai-review-cli",
   "version": "1.0.0",
-  "main": "dist-test/cli.cjs",
   "private": true
 }
