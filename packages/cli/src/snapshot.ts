@@ -40,7 +40,7 @@ function git(dir: string, args: string[], env?: NodeJS.ProcessEnv): string {
 export function takeSnapshot(cwd: string, base: string | undefined, tempDir: string, env: NodeJS.ProcessEnv): Snapshot {
   const root = git(cwd, ['rev-parse', '--show-toplevel']);
   if (run(root, ['rev-parse', '--verify', '--quiet', 'HEAD']).status !== 0) {
-    throw new Error('this repository has no commits yet; commit something first');
+    throw new Error('the current branch has no commits yet; commit something first');
   }
   const baseRef = (base ? [base] : DEFAULT_BASES).find(
     (ref) => run(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).status === 0,

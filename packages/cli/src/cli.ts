@@ -62,7 +62,12 @@ function fromCwd(cwd: string, root: string, prompts: string | undefined, context
       ?.split(/[,\n]/)
       .map((entry) => entry.trim())
       .filter(Boolean)
-      .map((entry) => relative(root, resolve(here, entry)) || '.')
+      .map((entry) => {
+        const path = relative(root, resolve(here, entry)) || '.';
+        // A directory name below the root can still bring one in.
+        if (path.includes(',')) throw new Error(`--context-paths cannot name a path containing a comma: ${path}`);
+        return path;
+      })
       .join(','),
   };
 }
