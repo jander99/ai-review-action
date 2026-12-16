@@ -4,7 +4,7 @@
  *
  *   yarn nx run benchmark:benchmark -- --runs 3 --report report.md --out results.json [--gate]
  *
- * Options: --models <file>, --model <name,...>, --cases <id-substring>,
+ * Options: --models <file>, --model <name,...>, --tier <name>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>.
  * This entry reads env (API keys by the names models.json gives); the
@@ -22,11 +22,14 @@ import { runCases } from './run';
 import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
 import { scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
+import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
+import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
 import type { ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
   models: string;
   only: string[];
+  tier?: string;
   cases?: string;
   kind?: string;
   runs: number;
@@ -59,6 +62,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
     switch (flag) {
       case '--models': args.models = value(); break;
       case '--model': args.only.push(...value().split(',').map((s) => s.trim()).filter(Boolean)); break;
+      case '--tier': args.tier = value(); break;
       case '--cases': args.cases = value(); break;
       case '--kind': args.kind = value(); break;
       case '--runs': args.runs = int(); break;
@@ -106,19 +110,33 @@ async function main(): Promise<number> {
   const models = args.only.length ? matrix.models.filter((m) => args.only.includes(m.name)) : matrix.models;
   const unknown = args.only.filter((n) => !matrix.models.some((m) => m.name === n));
   if (unknown.length) throw new Error(`unknown model(s): ${unknown.join(', ')}`);
-  const cases = loadCases(join(__dirname, '..', 'cases'), (c) => (!args.cases || c.id.includes(args.cases)) && (!args.kind || c.kind === args.kind));
+  const casesDir = join(__dirname, '..', 'cases');
+  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
+  assertSuite(suite, readCaseEntries(casesDir));
+  const cases = selectCases(loadCases(casesDir), suite, { tier: args.tier, cases: args.cases, kind: args.kind });
   if (cases.length === 0) throw new Error('no cases selected');
 
   const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[] }> = [];
   const stagedScores: StagedScore[] = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
-  const log = createRunLog(args.logDir ?? join(__dirname, '..', 'logs', startedAt.replace(/[:.]/g, '-')), {
+  // Where the benchmark code lives, not where it was started from.
+  const git = gitState(join(__dirname, '..'));
+  const suiteStamp = { version: suite.version, hash: suite.hash };
+  const selection = selectionStamp(args, cases.map((c) => c.id));
+  const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings };
+  const meta = (config: ConfigStamp) => ({
+    schemaVersion: SCHEMA_VERSION,
     startedAt,
     args,
+    suite: suiteStamp,
+    selection,
+    config,
+    ...git,
     cases: cases.map((c) => c.id),
     models, // holds key env var names, never keys
   });
+  const log = createRunLog(args.logDir ?? join(__dirname, '..', 'logs', startedAt.replace(/[:.]/g, '-')), meta(configStamp(configInput)));
   const progress = (m: string) => {
     console.error(m);
     log.line(m);
@@ -160,10 +178,19 @@ async function main(): Promise<number> {
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
-  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, ...(staged ? { staged: stagedScores } : {}) });
+  // A provider may answer with a concrete model id where the matrix holds a
+  // `-latest` alias; record those so two runs are comparable.
+  // Staged runs keep later reviews in the trajectories, not in observations.
+  const resolved: ResolvedModels = Object.fromEntries(
+    results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
+  );
+  const configStampValue = configStamp(configInput, resolved);
+  log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
+
+  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, stamp: { schemaVersion: SCHEMA_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
   log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
-  const json = JSON.stringify({ generatedAt: new Date().toISOString(), runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
   log.file('results.json', json);
   if (args.out) writeFileSync(args.out, json);
   return args.gate && violations.length > 0 ? 1 : 0;

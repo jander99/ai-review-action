@@ -67,7 +67,7 @@ export function createSystemOneClient(config: ProviderConfig): DecisionClient {
           else if (a.type === 'choice') answers[id] = { type: 'choice', probabilities: a.probabilities ?? {} };
           else if (a.type === 'score') answers[id] = { type: 'score', value: a.score ?? 0 };
         }
-        const result: DecideResult = { answers, usage: { inputTokens: res.usage?.input_tokens ?? 0 } };
+        const result: DecideResult = { answers, usage: { inputTokens: res.usage?.input_tokens ?? 0 }, ...(res.model ? { model: res.model } : {}) };
         assertAnswersComplete(req, result, PROVIDER);
         return result;
       } catch (err) {

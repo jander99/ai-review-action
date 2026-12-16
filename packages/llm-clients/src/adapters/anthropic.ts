@@ -119,6 +119,7 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
             inputTokens: response.usage.input_tokens,
             outputTokens: response.usage.output_tokens,
           },
+          ...(response.model ? { model: response.model } : {}),
         };
       } catch (error) {
         throw withEffortHint(mapError(error, config.apiKey), effort);

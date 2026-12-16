@@ -184,6 +184,7 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
             inputTokens: response.usage?.input_tokens ?? 0,
             outputTokens: response.usage?.output_tokens ?? 0,
           },
+          ...(response.model ? { model: response.model } : {}),
         };
       } catch (error) {
         throw withEffortHint(mapError(error, config.apiKey), effort);

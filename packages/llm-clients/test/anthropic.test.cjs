@@ -16,7 +16,7 @@ runLlmConformance(test, {
 test('anthropic: body carries a json_schema output format', async () => {
   const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
   try {
-    await createLlmClient('anthropic', { apiKey: 'k', model: 'm' }).complete({
+    const res = await createLlmClient('anthropic', { apiKey: 'k', model: 'm' }).complete({
       system: 'sys',
       prompt: 'p',
       jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } },
@@ -24,6 +24,7 @@ test('anthropic: body carries a json_schema output format', async () => {
     const body = JSON.parse(f.calls[0].body);
     assert.equal(body.output_config.format.type, 'json_schema');
     assert.equal(f.calls[0].url, 'https://api.anthropic.com/v1/messages');
+    assert.equal(res.model, 'claude-test');
   } finally { f.restore(); }
 });
 

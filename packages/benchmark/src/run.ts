@@ -43,6 +43,10 @@ export async function runCase(
 ): Promise<RunObservation> {
   let proposed: Loc[] = [];
   let llmCalls = 0;
+  const llmModels = new Set<string>();
+  const judgeModels = new Set<string>();
+  const resolved = () =>
+    llmModels.size || judgeModels.size ? { resolvedModels: { llm: [...llmModels].sort(), decision: [...judgeModels].sort() } } : {};
   const base = clients.llm;
   const record = async <R>(type: CallRecord['type'], request: unknown, call: () => Promise<R>): Promise<R> => {
     const at = Date.now();
@@ -61,6 +65,7 @@ export async function runCase(
     async complete<T>(req: Parameters<LlmClient['complete']>[0]) {
       llmCalls += 1;
       const res = await record('llm', req, () => base.complete<T>(req));
+      if (res.model) llmModels.add(res.model);
       const list = (res.value as { findings?: unknown })?.findings;
       if (Array.isArray(list)) {
         proposed = list.filter((f): f is Loc => typeof f?.file === 'string' && Number.isFinite(f.startLine) && Number.isFinite(f.endLine)).map(toLoc);
@@ -71,7 +76,11 @@ export async function runCase(
   const decisions: DecisionClient = {
     provider: clients.decisions.provider,
     capabilities: clients.decisions.capabilities,
-    decide: (req) => record('decision', req, () => clients.decisions.decide(req)),
+    async decide(req) {
+      const res = await record('decision', req, () => clients.decisions.decide(req));
+      if (res.model) judgeModels.add(res.model);
+      return res;
+    },
   };
   const started = Date.now();
   const empty = { proposed: [], kept: [], uncertain: [], llmCalls, tokens: { llmIn: 0, llmOut: 0, decisionIn: 0 } };
@@ -99,9 +108,10 @@ export async function runCase(
       ms: Date.now() - started,
       llmCalls,
       tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens },
+      ...resolved(),
     };
   } catch (err) {
-    return { caseId: c.id, run, status: 'failed', error: err instanceof Error ? err.message : String(err), ...empty, llmCalls, ms: Date.now() - started };
+    return { caseId: c.id, run, status: 'failed', error: err instanceof Error ? err.message : String(err), ...empty, llmCalls, ms: Date.now() - started, ...resolved() };
   }
 }
 

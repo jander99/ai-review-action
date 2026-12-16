@@ -25,6 +25,8 @@ export interface DecideRequest {
 export interface DecideResult {
   readonly answers: Readonly<Record<string, DecisionAnswer>>;
   readonly usage: { readonly inputTokens: number };
+  /** Concrete model id that answered, when the provider reports one. */
+  readonly model?: string;
 }
 
 export interface DecisionClient {

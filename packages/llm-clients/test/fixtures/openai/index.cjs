@@ -6,6 +6,7 @@ const ok = {
   id: 'resp_ok',
   object: 'response',
   status: 'completed',
+  model: 'gpt-test',
   output: [
     { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '{"answer":"yes"}' }] },
   ],

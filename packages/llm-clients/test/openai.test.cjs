@@ -107,6 +107,14 @@ test('openai: requests a stream', async () => {
   } finally { f.restore(); }
 });
 
+test('openai: the provider model id is reported', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    const res = await createLlmClient('openai', { apiKey: 'k', model: 'm' }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } } });
+    assert.equal(res.model, 'gpt-test');
+  } finally { f.restore(); }
+});
+
 test('openai: text that only arrived as deltas is used', async () => {
   const f = installFakeFetch([{ status: 200, body: fixtures.okDeltasOnly }]);
   try {

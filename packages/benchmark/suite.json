@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "hash": "sha256:cf2409cc2d3bfa3aca312c9ac4025cd36cbfb1a23da2ee2d6f09b6d856898e61",
+  "tiers": {
+    "smoke": [
+      "clean-knip-config",
+      "mined-diff-header-in-hunk",
+      "mined-git-diff-failure-silent",
+      "seeded-anchor-status-inverted",
+      "seeded-multi-supersede"
+    ],
+    "release": [
+      "clean-ci-unblock-renovate",
+      "clean-knip-config",
+      "clean-nx-upgrade",
+      "clean-octokit-to-actions-github",
+      "mined-copilot-exec-unchecked",
+      "mined-diff-header-in-hunk",
+      "mined-diff-section-split",
+      "mined-event-on-failed-review",
+      "mined-git-diff-failure-silent",
+      "mined-hyphenated-input-expression",
+      "mined-post-review-swallowed-error",
+      "mined-render-unsanitized",
+      "mined-secrets-passed-as-env",
+      "seeded-anchor-status-inverted",
+      "seeded-duplicate-threshold-drop",
+      "seeded-multi-context-artifacts",
+      "seeded-multi-provenance",
+      "seeded-multi-supersede",
+      "seeded-prior-review-author-inverted"
+    ]
+  }
+}

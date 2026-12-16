@@ -19,3 +19,11 @@ test('posts to <baseUrl>/v1/systemone with bearer key', async () => {
     assert.equal(JSON.parse(f.calls[0].body).state, REQ.state);
   } finally { f.restore(); }
 });
+
+test('reports the model that answered', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    const res = await createDecisionClient('systemone', { apiKey: 'k1', model: 'subq-snap-latest' }).decide(REQ);
+    assert.equal(res.model, 'subq-snap-1.2');
+  } finally { f.restore(); }
+});

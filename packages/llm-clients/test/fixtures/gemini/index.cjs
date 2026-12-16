@@ -5,6 +5,7 @@ const ok = {
   candidates: [
     { content: { role: 'model', parts: [{ text: '{"answer":"yes"}' }] }, finishReason: 'STOP' },
   ],
+  modelVersion: 'gemini-test',
   usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 5, totalTokenCount: 17 },
 };
 
