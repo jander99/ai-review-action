@@ -236,7 +236,9 @@ ai-review --base origin/dev --title "Add retry to uploads"
 ```
 
 The review goes to stdout and progress to stderr. Exit codes: 0 pass or warn,
-1 block, 2 setup error or incomplete review. A run that produced no findings
+1 block, 2 setup error or incomplete review. A review is incomplete when part
+of the change was too large to read or judge; a blocking finding still exits 1.
+A run that produced no findings
 because the model returned nothing valid is incomplete (exit 2), not a clean
 pass; the action fails that case, or reports it as neutral with
 `failure-policy: fail-open`. Relative paths in `--prompts`, `--context-paths`

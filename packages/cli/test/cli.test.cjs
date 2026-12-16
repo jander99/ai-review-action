@@ -44,7 +44,7 @@ function tempRepo() {
   return dir;
 }
 
-function harness(dir, { findings = [], fail = false } = {}) {
+function harness(dir, { findings = [], fail = false, decisionTokens } = {}) {
   const seen = { llm: [], out: [], err: [] };
   const capabilities = { structuredOutput: false, maxInputTokens: 100000, supportsSeed: false };
   const llm = {
@@ -58,7 +58,7 @@ function harness(dir, { findings = [], fail = false } = {}) {
   };
   const decision = {
     provider: 'fake',
-    capabilities,
+    capabilities: decisionTokens ? { ...capabilities, maxInputTokens: decisionTokens } : capabilities,
     async decide(req) {
       const answers = req.questions.supported
         ? { supported: { type: 'noul', pTrue: 0.9 }, severity: { type: 'choice', probabilities: { blocker: 0.9 } } }
@@ -103,20 +103,45 @@ test('says so when there is nothing to review', async () => {
   assert.equal(seen.llm.length, 0);
 });
 
+const finding = {
+  file: 'b.ts',
+  relatedFiles: [],
+  startLine: 1,
+  endLine: 1,
+  title: 'Broken',
+  claim: 'It is broken.',
+  evidence: 'const committed = 2;',
+  suggestedFix: null,
+  category: 'correctness',
+};
+
+test('a truncated diff exits 2', async () => {
+  const dir = tempRepo();
+  fs.writeFileSync(path.join(dir, 'big.ts'), '// filler line\n'.repeat(20000));
+  const { seen, deps } = harness(dir);
+
+  assert.equal(await main([], deps), 2, seen.err.join('\n'));
+  assert.match(seen.err.join('\n'), /too large to review/);
+});
+
+test('a finding too large to judge exits 2', async () => {
+  const { seen, deps } = harness(tempRepo(), { findings: [finding], decisionTokens: 10 });
+
+  assert.equal(await main([], deps), 2, seen.err.join('\n'));
+  assert.match(seen.err.join('\n'), /too large to review/);
+});
+
+test('a blocking finding in a truncated diff still exits 1', async () => {
+  const dir = tempRepo();
+  fs.writeFileSync(path.join(dir, 'z-big.ts'), '// filler line\n'.repeat(20000));
+  const { seen, deps } = harness(dir, { findings: [finding] });
+
+  assert.equal(await main([], deps), 1, seen.err.join('\n'));
+});
+
 test('a blocking verdict exits 1 and --out is written from the current directory', async () => {
   const dir = tempRepo();
   fs.mkdirSync(path.join(dir, 'sub'));
-  const finding = {
-    file: 'b.ts',
-    relatedFiles: [],
-    startLine: 1,
-    endLine: 1,
-    title: 'Broken',
-    claim: 'It is broken.',
-    evidence: 'const committed = 2;',
-    suggestedFix: null,
-    category: 'correctness',
-  };
   const { seen, deps } = harness(path.join(dir, 'sub'), { findings: [finding] });
 
   assert.equal(await main(['--out', 'review.md'], deps), 1, seen.err.join('\n'));

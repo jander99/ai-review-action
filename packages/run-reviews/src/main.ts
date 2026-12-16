@@ -218,6 +218,8 @@ export interface RunReviewsResult {
   headSha: string;
   /** null when the review failed: there is no verdict to gate on. */
   verdict: ReviewVerdict | null;
+  /** Part of the change was never shown to the proposer. */
+  incomplete: boolean;
   failureReason: string;
 }
 
@@ -235,6 +237,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     diff: '',
     headSha: '',
     verdict: null,
+    incomplete: true,
     failureReason: '',
   };
 
@@ -365,6 +368,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     usage: result.usage,
     diff,
     headSha,
+    incomplete: result.incomplete,
     failureReason: result.failureReason,
   };
 }

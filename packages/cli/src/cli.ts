@@ -3,7 +3,8 @@
  * snapshot of the working tree and hands `runReviews` the same pull request
  * event the action would get, so both review the same way. Nothing is posted.
  *
- * Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review.
+ * Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review. A
+ * partial review is incomplete unless what was reviewed already blocks.
  */
 
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,6 +20,8 @@ Reviews everything changed since the merge base with the default branch,
 including uncommitted and untracked files. Needs LLM_API_KEY and
 DECISION_API_KEY. The diff and file contents are sent to both providers.
 Relative paths are resolved against the current directory.
+Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review
+(including a change too large to review in full).
 
   --base <ref>                Compare with this ref (default: origin/HEAD)
   --title <text>              What the change is meant to do
@@ -173,7 +176,12 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       return 2;
     }
     deps.err(`Verdict: ${result.verdict.verdict}`);
-    return result.verdict.verdict === 'block' ? 1 : 0;
+    if (result.verdict.verdict === 'block') return 1;
+    if (result.incomplete || result.counts.unjudged > 0) {
+      deps.err('Review incomplete: part of the change was too large to review.');
+      return 2;
+    }
+    return 0;
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
     Object.assign(process.env, savedEnv);
