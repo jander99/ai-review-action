@@ -5,7 +5,9 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
 import type { ModelEntry } from './config';
+import type { RunObservation } from './types';
 
 /** Version of the results.json shape (`schemaVersion`). */
 export const SCHEMA_VERSION = 1;
@@ -55,8 +57,9 @@ export interface ConfigInput {
 export interface ModelStamp {
   readonly name: string;
   readonly llm: { readonly provider: string; readonly model: string; readonly resolved: ReadonlyArray<string> };
-  readonly decision: { readonly provider: string; readonly model: string };
-  readonly thresholds: ModelEntry['thresholds'] | null;
+  readonly decision: { readonly provider: string; readonly model: string; readonly resolved: ReadonlyArray<string> };
+  /** The thresholds in effect: the entry's, else the policy defaults. */
+  readonly thresholds: PolicyThresholds;
   readonly maxOutputTokens: number | null;
 }
 
@@ -70,7 +73,13 @@ export interface ConfigStamp {
 }
 
 /** Resolved model ids per matrix entry name, from providers that report one. */
-export type ResolvedModels = Readonly<Record<string, ReadonlyArray<string>>>;
+export type ResolvedModels = Readonly<Record<string, NonNullable<RunObservation['resolvedModels']>>>;
+
+/** Every concrete id reported across a set of observations. */
+export function resolvedFrom(observations: ReadonlyArray<RunObservation>): NonNullable<RunObservation['resolvedModels']> {
+  const ids = (side: 'llm' | 'decision') => [...new Set(observations.flatMap((o) => o.resolvedModels?.[side] ?? []))].sort();
+  return { llm: ids('llm'), decision: ids('decision') };
+}
 
 /** The entry without its gate: gate limits judge a result, they do not produce it. */
 function withoutGate(entry: ModelEntry): Record<string, unknown> {
@@ -80,7 +89,7 @@ function withoutGate(entry: ModelEntry): Record<string, unknown> {
 }
 
 const hashedConfig = (cfg: ConfigInput) => ({
-  models: cfg.models.map(withoutGate),
+  models: cfg.models.map((m) => ({ ...withoutGate(m), thresholds: m.thresholds ?? DEFAULT_THRESHOLDS })),
   runs: cfg.runs,
   stages: cfg.stages,
   fix: cfg.fix,
@@ -96,9 +105,9 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
     hash: configHash(cfg),
     models: cfg.models.map((m) => ({
       name: m.name,
-      llm: { provider: m.llm.provider, model: m.llm.model, resolved: resolved[m.name] ?? [] },
-      decision: { provider: m.decision.provider, model: m.decision.model },
-      thresholds: m.thresholds ?? null,
+      llm: { provider: m.llm.provider, model: m.llm.model, resolved: resolved[m.name]?.llm ?? [] },
+      decision: { provider: m.decision.provider, model: m.decision.model, resolved: resolved[m.name]?.decision ?? [] },
+      thresholds: m.thresholds ?? DEFAULT_THRESHOLDS,
       maxOutputTokens: m.maxOutputTokens ?? null,
     })),
     runs: cfg.runs,
@@ -108,11 +117,18 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
   };
 }
 
-/** HEAD of the checkout at `cwd`, or undefined outside a git checkout. */
-export function gitCommit(cwd: string): string | undefined {
+export interface GitState {
+  readonly gitCommit: string;
+  /** Tracked files differ from that commit. */
+  readonly gitDirty: boolean;
+}
+
+/** The checkout holding `cwd`, or undefined outside one. */
+export function gitState(cwd: string): GitState | undefined {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   try {
-    const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return sha || undefined;
+    const gitCommit = git('rev-parse', 'HEAD');
+    return gitCommit ? { gitCommit, gitDirty: git('status', '--porcelain', '--untracked-files=no') !== '' } : undefined;
   } catch {
     return undefined;
   }

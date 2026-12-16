@@ -61,7 +61,7 @@ test('a provider-reported model id is recorded on the run', async () => {
     async complete() { return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 }, model: 'concrete-1' }; },
   };
   const [o] = await runCases([evalCase], { llm: withModel, decisions }, { runs: 1, concurrency: 1 });
-  assert.equal(o.resolvedModel, 'concrete-1');
+  assert.deepEqual(o.resolvedModels.llm, ['concrete-1']);
 });
 
 test('a provider error is recorded as a failed run, not thrown', async () => {

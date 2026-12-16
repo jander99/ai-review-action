@@ -4,6 +4,7 @@ const { join } = require('node:path');
 const { loadCases, suiteHash, readCaseEntries, loadSuite, assertSuite, selectCases } = require('../dist-test/index.cjs');
 const { parseArgs } = require('../dist-test/cli.cjs');
 
+const { checkVersionBump } = require('../scripts/check-suite-version.cjs');
 const ROOT = join(__dirname, '..');
 const CASES = join(ROOT, 'cases');
 const SUITE = join(ROOT, 'suite.json');
@@ -66,4 +67,12 @@ test('selectCases intersects a tier with the case and kind filters', () => {
 test('parseArgs accepts --tier', () => {
   assert.equal(parseArgs(['--tier', 'smoke']).tier, 'smoke');
   assert.equal(parseArgs([]).tier, undefined);
+});
+
+test('changed cases need a higher suite version', () => {
+  const base = { version: 1, hash: 'a' };
+  checkVersionBump(base, base);
+  checkVersionBump(base, { version: 2, hash: 'b' });
+  assert.throws(() => checkVersionBump(base, { version: 1, hash: 'b' }), /bump the suite version/);
+  assert.throws(() => checkVersionBump({ version: 2, hash: 'a' }, base), /went down/);
 });

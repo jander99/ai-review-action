@@ -17,6 +17,7 @@ export interface ReportStamp {
   readonly selection: SelectionStamp;
   readonly config: ConfigStamp;
   readonly gitCommit?: string;
+  readonly gitDirty?: boolean;
 }
 
 export interface ReportInput {
@@ -48,8 +49,8 @@ export function renderReport(r: ReportInput): string {
       `Schema v${r.stamp.schemaVersion} · suite v${suite.version} (${suite.hash})`,
       `Selection (${filters}) → ${sel.caseIds.length} cases: ${sel.caseIds.join(', ')}`,
       `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
-      ...cfg.models.map((m) => `- ${m.name}: ${m.llm.provider}/${m.llm.model}${m.llm.resolved.length ? ` (resolved ${m.llm.resolved.join(', ')})` : ''} + ${m.decision.provider}/${m.decision.model}${m.thresholds ? ` · thresholds ${JSON.stringify(m.thresholds)}` : ''}`),
-      ...(r.stamp.gitCommit ? [`Commit ${r.stamp.gitCommit}`] : []),
+      ...cfg.models.map((m) => `- ${m.name}: ${m.llm.provider}/${m.llm.model}${m.llm.resolved.length ? ` (resolved ${m.llm.resolved.join(', ')})` : ''} + ${m.decision.provider}/${m.decision.model}${m.decision.resolved.length ? ` (resolved ${m.decision.resolved.join(', ')})` : ''} · thresholds ${JSON.stringify(m.thresholds)}`),
+      ...(r.stamp.gitCommit ? [`Commit ${r.stamp.gitCommit}${r.stamp.gitDirty ? ' (with uncommitted changes)' : ''}`] : []),
       '',
     );
   }

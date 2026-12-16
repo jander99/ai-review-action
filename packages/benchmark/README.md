@@ -50,9 +50,10 @@ Every invocation writes to its log directory (gitignored) as it goes:
 ## Suite and stamps
 
 `suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
-covers every case file's id and bytes, so editing, adding or removing a case
-without bumping `version` fails `:test` with "cases changed; bump the suite
-version". Every case must be in at least one tier, and every tier id must
+covers every case file's id and bytes. After editing, adding or removing a case,
+`:test` fails with "cases changed; bump the suite version" until the hash is
+updated, and CI fails a pull request that changes the hash without raising
+`version`. Every case must be in at least one tier, and every tier id must
 exist. Cases fetched at run time feed the manifest and the same hash.
 
 `--tier <name>` runs only the cases in a tier: `smoke` is a small
@@ -61,11 +62,15 @@ representative set, `release` is every committed case. It combines with
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
 them: `schemaVersion` (the results format), the suite version and hash, the
-selection (filters and the case ids actually run), the models with the
-concrete model id the provider reported when it reports one, thresholds, a
-config hash that leaves out gate limits, the run count, stages, findings cap,
-and the git commit when the run is inside a checkout. Two runs are comparable
-only when the suite hash, the selection and the config hash match.
+selection (filters and the case ids actually run), the models, the thresholds in
+effect, a config hash that leaves out gate limits, the run count, stages,
+findings cap, and the benchmark checkout's commit and whether it had uncommitted
+changes. Each model lists the concrete ids its providers reported; the `google`
+judge reports none.
+
+Two runs are comparable only when the suite hash, the selection, the config hash
+and the commit match, neither had uncommitted changes, and the resolved model
+ids agree.
 
 ## Cases
 

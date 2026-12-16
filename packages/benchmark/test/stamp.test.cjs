@@ -1,11 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { mkdtempSync } = require('node:fs');
+const { mkdtempSync, writeFileSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { spawnSync } = require('node:child_process');
 const {
-  parseMatrix, selectionStamp, configHash, configStamp, gitCommit, canonicalJson, renderReport,
+  parseMatrix, selectionStamp, configHash, configStamp, gitState, resolvedFrom, canonicalJson, renderReport,
 } = require('../dist-test/index.cjs');
 
 const entry = (over = {}) => ({
@@ -43,11 +44,23 @@ test('config hash leaves out gate limits but sees everything that changes result
 });
 
 test('config stamp records resolved model ids without hashing them', () => {
-  const stamp = configStamp(cfg(), { m: ['a-2026-01-01'] });
+  const stamp = configStamp(cfg(), { m: { llm: ['a-2026-01-01'], decision: ['b-2026-02-02'] } });
   assert.deepEqual(stamp.models[0].llm.resolved, ['a-2026-01-01']);
+  assert.deepEqual(stamp.models[0].decision.resolved, ['b-2026-02-02']);
   assert.equal(stamp.hash, configHash(cfg()));
   assert.equal(stamp.maxFindings, null);
   assert.deepEqual(configStamp(cfg()).models[0].llm.resolved, []);
+});
+
+test('default thresholds are stamped and hashed as the ones in effect', () => {
+  const effective = configStamp(cfg()).models[0].thresholds;
+  assert.deepEqual(effective, { keep: 0.7, drop: 0.3, severity: 0.5 });
+  assert.equal(configHash(cfg()), configHash(cfg({ thresholds: effective })));
+});
+
+test('resolved ids are gathered from every observation', () => {
+  const o = (llm, decision) => ({ resolvedModels: { llm, decision } });
+  assert.deepEqual(resolvedFrom([o(['b'], ['j1']), {}, o(['a', 'b'], ['j2'])]), { llm: ['a', 'b'], decision: ['j1', 'j2'] });
 });
 
 test('the report carries the suite, selection and config stamp', () => {
@@ -67,15 +80,25 @@ test('the report carries the suite, selection and config stamp', () => {
   assert.match(md, /Commit deadbeef/);
 });
 
-test('git commit is recorded inside a checkout and omitted outside one', () => {
-  assert.match(gitCommit(join(__dirname, '..')) ?? '', /^[0-9a-f]{7,40}$/);
-  const dir = mkdtempSync(join(tmpdir(), 'benchmark-nogit-'));
-  assert.equal(gitCommit(dir), undefined);
+test('git state marks uncommitted changes and is omitted outside a checkout', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'benchmark-git-'));
+  assert.equal(gitState(dir), undefined);
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, stdio: 'ignore' });
+  writeFileSync(join(dir, 'f'), 'one');
+  git('init', '-q');
+  git('add', 'f');
+  git('commit', '-qm', 'one', '--no-gpg-sign');
+  assert.match(gitState(dir).gitCommit, /^[0-9a-f]{40}$/);
+  assert.equal(gitState(dir).gitDirty, false);
+  writeFileSync(join(dir, 'f'), 'two');
+  assert.equal(gitState(dir).gitDirty, true);
 });
 
-test('the CLI starts outside a git checkout', () => {
+test('the CLI gets past stamping when started outside a git checkout', () => {
   const dir = mkdtempSync(join(tmpdir(), 'benchmark-cli-'));
-  const r = spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), '--models', join(dir, 'missing.json')], { cwd: dir, encoding: 'utf8' });
+  const models = join(dir, 'models.json');
+  writeFileSync(models, JSON.stringify({ models: [entry()] }));
+  const r = spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), '--models', models, '--log-dir', join(dir, 'logs')], { cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH } });
   assert.equal(r.status, 2, r.stderr);
-  assert.ok(!/git/i.test(r.stderr), r.stderr);
+  assert.match(r.stderr, /A is not set/);
 });

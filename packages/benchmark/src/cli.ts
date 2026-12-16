@@ -23,7 +23,7 @@ import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
 import { scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
-import { SCHEMA_VERSION, configStamp, gitCommit, selectionStamp, type ConfigStamp } from './stamp';
+import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
 import type { ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
@@ -120,7 +120,8 @@ async function main(): Promise<number> {
   const stagedScores: StagedScore[] = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
-  const commit = gitCommit(process.cwd());
+  // Where the benchmark code lives, not where it was started from.
+  const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
   const selection = selectionStamp(args, cases.map((c) => c.id));
   const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings };
@@ -131,7 +132,7 @@ async function main(): Promise<number> {
     suite: suiteStamp,
     selection,
     config,
-    ...(commit ? { gitCommit: commit } : {}),
+    ...git,
     cases: cases.map((c) => c.id),
     models, // holds key env var names, never keys
   });
@@ -179,19 +180,17 @@ async function main(): Promise<number> {
 
   // A provider may answer with a concrete model id where the matrix holds a
   // `-latest` alias; record those so two runs are comparable.
-  const resolved: Record<string, string[]> = {};
-  for (const r of results) {
-    const ids = new Set(resolved[r.model]);
-    for (const o of r.observations) if (o.resolvedModel) ids.add(o.resolvedModel);
-    resolved[r.model] = [...ids].sort();
-  }
+  // Staged runs keep later reviews in the trajectories, not in observations.
+  const resolved: ResolvedModels = Object.fromEntries(
+    results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
+  );
   const configStampValue = configStamp(configInput, resolved);
   log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
 
-  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, stamp: { schemaVersion: SCHEMA_VERSION, suite: suiteStamp, selection, config: configStampValue, ...(commit ? { gitCommit: commit } : {}) }, ...(staged ? { staged: stagedScores } : {}) });
+  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, stamp: { schemaVersion: SCHEMA_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
   log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
-  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...(commit ? { gitCommit: commit } : {}), runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
   log.file('results.json', json);
   if (args.out) writeFileSync(args.out, json);
   return args.gate && violations.length > 0 ? 1 : 0;

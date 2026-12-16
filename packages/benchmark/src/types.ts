@@ -137,8 +137,8 @@ export interface RunObservation {
   readonly uncertain: ReadonlyArray<Loc>;
   readonly ms: number;
   readonly llmCalls: number;
-  /** Concrete proposer model id the provider reported, when it reports one. */
-  readonly resolvedModel?: string;
+  /** Concrete model ids the providers reported, when they report any. */
+  readonly resolvedModels?: { readonly llm: ReadonlyArray<string>; readonly decision: ReadonlyArray<string> };
   readonly tokens: { readonly llmIn: number; readonly llmOut: number; readonly decisionIn: number };
 }
 
