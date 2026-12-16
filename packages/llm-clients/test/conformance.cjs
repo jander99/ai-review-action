@@ -140,6 +140,17 @@ function runLlmConformance(t, { name, create, fixtures, expectSeedInBody, forbid
     } finally { f.restore(); }
   });
 
+  register('a rejected reasoning effort names the input and the value', async () => {
+    const f = installFakeFetch([{ status: 400, body: { error: { message: 'unsupported reasoning effort' } } }]);
+    try {
+      const err = await create({ ...CONFIG, options: { reasoningEffort: 'nonsense', maxRetries: 0 } }).complete(REQ).then(() => null, (e) => e);
+      assert.ok(err, 'expected a rejection');
+      assert.equal(err.kind, 'other');
+      assert.match(String(err.message), /llm-reasoning-effort/);
+      assert.match(String(err.message), /nonsense/);
+    } finally { f.restore(); }
+  });
+
   register('maxTokens omitted sends the default', async () => {
     const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
     try {

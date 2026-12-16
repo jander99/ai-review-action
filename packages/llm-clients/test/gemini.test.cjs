@@ -27,3 +27,33 @@ test('gemini: body carries the json schema config', async () => {
     assert.equal(new URL(f.calls[0].url).origin, 'https://generativelanguage.googleapis.com');
   } finally { f.restore(); }
 });
+
+test('gemini: reasoningEffort option is sent as thinkingConfig.thinkingLevel', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    await createLlmClient('gemini', { apiKey: 'k', model: 'm', options: { reasoningEffort: 'high' } }).complete({
+      system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } },
+    });
+    assert.equal(JSON.parse(f.calls[0].body).generationConfig.thinkingConfig.thinkingLevel, 'HIGH');
+  } finally { f.restore(); }
+});
+
+test('gemini: a provider-specific effort value passes through unchanged', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    await createLlmClient('gemini', { apiKey: 'k', model: 'm', options: { reasoningEffort: 'minimal' } }).complete({
+      system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } },
+    });
+    assert.equal(JSON.parse(f.calls[0].body).generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
+  } finally { f.restore(); }
+});
+
+test('gemini: no reasoningEffort sends no thinkingConfig', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    await createLlmClient('gemini', { apiKey: 'k', model: 'm' }).complete({
+      system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } },
+    });
+    assert.equal(JSON.parse(f.calls[0].body).generationConfig.thinkingConfig, undefined);
+  } finally { f.restore(); }
+});

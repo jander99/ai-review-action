@@ -144867,6 +144867,25 @@ function isUndiciDispatcherVersionMismatchError(error2) {
 var _a5;
 _a5 = brand_privateBedrockClient;
 
+// packages/llm-clients/src/effort.ts
+function effortOption(options) {
+  const effort = options?.reasoningEffort;
+  return typeof effort === "string" && effort !== "" ? effort : void 0;
+}
+function withEffortHint(error2, effort) {
+  if (!effort || error2.kind !== "other" || error2.status !== 400 || /llm-reasoning-effort/.test(error2.message)) {
+    return error2;
+  }
+  return new LlmError(
+    error2.kind,
+    `${error2.message} (llm-reasoning-effort: '${effort}'; low, medium and high are portable, other values depend on the provider and model)`,
+    error2.provider,
+    error2.status,
+    error2.details,
+    error2.usage
+  );
+}
+
 // packages/llm-clients/src/adapters/openai.ts
 var DEFAULT_BASE_URL3 = "https://api.openai.com/v1";
 function mapError3(error2, apiKey) {
@@ -144934,7 +144953,7 @@ function createOpenAiClient(config) {
     timeout: timeoutMs
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 128e3);
-  const effort = config.options?.reasoningEffort;
+  const effort = effortOption(config.options);
   return {
     provider: "openai",
     capabilities: { supportsSeed: false, maxInputTokens },
@@ -145015,7 +145034,7 @@ function createOpenAiClient(config) {
           }
         };
       } catch (error2) {
-        throw mapError3(error2, config.apiKey);
+        throw withEffortHint(mapError3(error2, config.apiKey), effort);
       }
     }
   };
@@ -145096,6 +145115,7 @@ function createAnthropicClient(config) {
     timeout: timeoutMs
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 2e5);
+  const effort = effortOption(config.options);
   return {
     provider: "anthropic",
     capabilities: { supportsSeed: false, maxInputTokens },
@@ -145107,7 +145127,10 @@ function createAnthropicClient(config) {
             max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
             system: req.system,
             messages: [{ role: "user", content: req.prompt }],
-            output_config: { format: jsonSchemaOutputFormat(req.jsonSchema) }
+            output_config: {
+              format: jsonSchemaOutputFormat(req.jsonSchema),
+              ...effort ? { effort } : {}
+            }
           },
           { signal: AbortSignal.timeout(timeoutMs) }
         );
@@ -145141,7 +145164,7 @@ function createAnthropicClient(config) {
           }
         };
       } catch (error2) {
-        throw mapError4(error2, config.apiKey);
+        throw withEffortHint(mapError4(error2, config.apiKey), effort);
       }
     }
   };
@@ -145195,6 +145218,7 @@ function createGeminiClient(config) {
     }
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 1e6);
+  const effort = effortOption(config.options);
   return {
     provider: "gemini",
     capabilities: { supportsSeed: true, maxInputTokens },
@@ -145213,7 +145237,10 @@ function createGeminiClient(config) {
               maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_TOKENS,
               temperature: 0,
               abortSignal: controller.signal,
-              ...req.seed === void 0 ? {} : { seed: req.seed }
+              ...req.seed === void 0 ? {} : { seed: req.seed },
+              // generateContent takes the enum names (LOW, MEDIUM, ...); the Interactions
+              // API takes lowercase. Uppercase keeps provider-specific values usable too.
+              ...effort ? { thinkingConfig: { thinkingLevel: effort.toUpperCase() } } : {}
             }
           });
           let text = "";
@@ -145252,7 +145279,7 @@ function createGeminiClient(config) {
           }
         };
       } catch (error2) {
-        throw mapError5(error2, config.apiKey);
+        throw withEffortHint(mapError5(error2, config.apiKey), effort);
       }
     }
   };

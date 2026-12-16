@@ -31,7 +31,7 @@ Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review
   --llm-provider <name>       Default: openai
   --llm-base-url <url>
   --llm-model <name>
-  --reasoning-effort <level>  Default: low; 'default' sends none
+  --reasoning-effort <level>  Default: low; portable: low, medium, high; 'default' sends none
   --decision-provider <name>  Default: systemone
   --decision-base-url <url>
   --decision-model <name>

@@ -55,7 +55,11 @@ inputs:
     required: false
     default: '2400'
   llm-reasoning-effort:
-    description: 'Reasoning effort for the proposing LLM (openai provider only; low, medium, high; default sends no setting)'
+    description: >-
+      Reasoning effort for the proposing LLM. low, medium and high are
+      portable across providers; other values depend on the provider and
+      model. A rejected value is reported with this input's name. Use
+      'default' to send no setting, for models that do not reason.
     required: false
     default: 'low'
   decision-provider:

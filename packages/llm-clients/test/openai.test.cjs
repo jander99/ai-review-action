@@ -51,6 +51,26 @@ test('openai: reasoningEffort option is sent as reasoning.effort', async () => {
   } finally { f.restore(); }
 });
 
+test('openai: a provider-specific effort value passes through unchanged', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    await createLlmClient('openai', { apiKey: 'k', model: 'm', options: { reasoningEffort: 'max' } }).complete({
+      system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } },
+    });
+    assert.deepEqual(JSON.parse(f.calls[0].body).reasoning, { effort: 'max' });
+  } finally { f.restore(); }
+});
+
+test('openai: no reasoningEffort sends no reasoning field', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.ok }]);
+  try {
+    await createLlmClient('openai', { apiKey: 'k', model: 'm' }).complete({
+      system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } },
+    });
+    assert.equal(JSON.parse(f.calls[0].body).reasoning, undefined);
+  } finally { f.restore(); }
+});
+
 const emptyReply = async (body, maxTokens) => {
   const f = installFakeFetch([{ status: 200, body }]);
   try {

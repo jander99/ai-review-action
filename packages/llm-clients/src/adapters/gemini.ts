@@ -6,9 +6,11 @@
  */
 
 import { GoogleGenAI, ApiError } from '@google/genai';
+import type { ThinkingConfig } from '@google/genai';
 import type { ProviderConfig } from '@jander99/ai-review-review-contract';
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { LlmError } from '../errors';
+import { effortOption, withEffortHint } from '../effort';
 import { parseAndCheck } from '../schema';
 import { DEFAULT_MAX_TOKENS, DEFAULT_TIMEOUT_MS } from '../types';
 import type { LlmClient, LlmRequest, LlmResult } from '../types';
@@ -66,6 +68,7 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
     },
   });
   const maxInputTokens = Number(config.options?.maxInputTokens ?? 1_000_000);
+  const effort = effortOption(config.options);
 
   return {
     provider: 'gemini',
@@ -90,6 +93,9 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
               temperature: 0,
               abortSignal: controller.signal,
               ...(req.seed === undefined ? {} : { seed: req.seed }),
+              // generateContent takes the enum names (LOW, MEDIUM, ...); the Interactions
+              // API takes lowercase. Uppercase keeps provider-specific values usable too.
+              ...(effort ? { thinkingConfig: { thinkingLevel: effort.toUpperCase() as ThinkingConfig['thinkingLevel'] } } : {}),
             },
           });
           let text = '';
@@ -128,7 +134,7 @@ export function createGeminiClient(config: ProviderConfig): LlmClient {
           },
         };
       } catch (error) {
-        throw mapError(error, config.apiKey);
+        throw withEffortHint(mapError(error, config.apiKey), effort);
       }
     },
   };
