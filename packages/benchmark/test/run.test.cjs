@@ -67,7 +67,7 @@ test('each run is logged with every provider call, errors included', async () =>
   const { mkdtempSync, readFileSync } = require('node:fs');
   const { join } = require('node:path');
   const { createRunLog } = require('../dist-test/index.cjs');
-  const log = createRunLog(mkdtempSync(join(require('node:os').tmpdir(), 'eval-log-')), { runs: 1 });
+  const log = createRunLog(mkdtempSync(join(require('node:os').tmpdir(), 'benchmark-log-')), { runs: 1 });
   const broken = {
     provider: 'fake', capabilities: CAPS,
     async complete() { throw Object.assign(new Error('cap'), { name: 'LlmError', kind: 'output_budget', usage: { inputTokens: 5, outputTokens: 64000 } }); },

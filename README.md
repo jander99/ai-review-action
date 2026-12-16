@@ -259,18 +259,18 @@ DECISION_BASE_URL=https://api.subq.ai \  # optional
   yarn nx run review-pipeline:study -- --runs 20
 ```
 
-### Running the eval suite locally
+### Running the benchmark locally
 
-`packages/evals` runs the full review cycle over cases with known bugs (and clean
-cases with none) for each model in `packages/evals/models.json`, and reports
+`packages/benchmark` runs the full review cycle over cases with known bugs (and clean
+cases with none) for each model in `packages/benchmark/models.json`, and reports
 recall, precision and false positives:
 
 ```bash
 LLM_API_KEY=... DECISION_API_KEY=... \
-  yarn nx run evals:eval -- --runs 3 --report eval.md --out eval.json
+  yarn nx run benchmark:benchmark -- --runs 3 --report benchmark.md --out benchmark.json
 ```
 
-See `packages/evals/README.md`.
+See `packages/benchmark/README.md`.
 
 ## What gets sent where
 

@@ -67,7 +67,7 @@ OpenAI-shaped or Anthropic-shaped gateways need no new adapter: use `llm-provide
 
 ## Release gate
 
-Before releasing, run the eval suite (`packages/evals/README.md`) and the repeat-stability study (`packages/review-pipeline/study/README.md`). Keep/drop flips must be rare outside the uncertain band.
+Before releasing, run the benchmark (`packages/benchmark/README.md`) and the repeat-stability study (`packages/review-pipeline/study/README.md`). Keep/drop flips must be rare outside the uncertain band.
 
 ## Pull requests
 

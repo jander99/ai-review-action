@@ -1,8 +1,8 @@
 /**
- * Eval CLI. Runs every model in the matrix over the cases and writes a JSON
+ * Benchmark CLI. Runs every model in the matrix over the cases and writes a JSON
  * result and a markdown report. With --gate, exits 1 if any gate fails.
  *
- *   yarn nx run evals:eval -- --runs 3 --report report.md --out results.json [--gate]
+ *   yarn nx run benchmark:benchmark -- --runs 3 --report report.md --out results.json [--gate]
  *
  * Options: --models <file>, --model <name,...>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
@@ -43,7 +43,7 @@ interface Args {
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review eval' };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {

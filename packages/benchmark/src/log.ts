@@ -1,5 +1,5 @@
 /**
- * On-disk record of one eval invocation. Everything is written as it happens,
+ * On-disk record of one benchmark invocation. Everything is written as it happens,
  * so an interrupted or failed run still leaves what it learned.
  */
 

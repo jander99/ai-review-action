@@ -1,4 +1,4 @@
-name: Evals
+name: Benchmark
 
 # Manual only: calls real provider APIs and costs money.
 on:
@@ -44,8 +44,8 @@ permissions:
   contents: read
 
 jobs:
-  eval:
-    name: Eval
+  benchmark:
+    name: Benchmark
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -63,12 +63,12 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      - name: Build eval CLI
-        run: yarn nx run evals:build-tests
+      - name: Build benchmark CLI
+        run: yarn nx run benchmark:build-tests
 
       # Run node directly, not through Nx, so progress shows up live.
-      - name: Run evals
-        working-directory: packages/evals
+      - name: Run benchmark
+        working-directory: packages/benchmark
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
@@ -91,14 +91,14 @@ jobs:
       - name: Job summary
         if: always()
         run: |
-          if [ -f packages/evals/logs/ci/report.md ]; then
-            cat packages/evals/logs/ci/report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f packages/benchmark/logs/ci/report.md ]; then
+            cat packages/benchmark/logs/ci/report.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: eval-logs
-          path: packages/evals/logs/ci/
+          name: benchmark-logs
+          path: packages/benchmark/logs/ci/
           if-no-files-found: ignore

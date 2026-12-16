@@ -1,15 +1,15 @@
 {
-  "name": "evals",
+  "name": "benchmark",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "library",
-  "root": "packages/evals",
-  "sourceRoot": "packages/evals/src",
+  "root": "packages/benchmark",
+  "sourceRoot": "packages/benchmark/src",
   "targets": {
     "build-tests": {
-      "_comment": "dist-test/ is gitignored; rebuilt on demand before :test and :eval.",
+      "_comment": "dist-test/ is gitignored; rebuilt on demand before :test and :benchmark.",
       "executor": "nx:run-commands",
       "options": {
-        "cwd": "packages/evals",
+        "cwd": "packages/benchmark",
         "commands": [
           "esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-test/index.cjs",
           "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist-test/cli.cjs"
@@ -21,16 +21,16 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build-tests"],
       "options": {
-        "cwd": "packages/evals",
+        "cwd": "packages/benchmark",
         "command": "node --test test/*.test.cjs"
       }
     },
-    "eval": {
-      "_comment": "Calls real provider APIs; CI runs it only on demand (evals.yml). Pass options after --.",
+    "benchmark": {
+      "_comment": "Calls real provider APIs; CI runs it only on demand (benchmark.yml). Pass options after --.",
       "executor": "nx:run-commands",
       "dependsOn": ["build-tests"],
       "options": {
-        "cwd": "packages/evals",
+        "cwd": "packages/benchmark",
         "command": "node dist-test/cli.cjs"
       }
     }
