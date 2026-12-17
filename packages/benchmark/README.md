@@ -47,6 +47,37 @@ Every invocation writes to its log directory (gitignored) as it goes:
   call, with request, reply or error, duration and tokens.
 - `meta.json`, `report.md`, `results.json`.
 
+## Regrading
+
+`regrade` rescores a saved `results.json` with the current grader. It makes no
+proposer or judge calls and needs no API keys.
+
+```bash
+yarn nx run benchmark:benchmark -- regrade old.json --report report.md --out new.json
+```
+
+Paths are relative to `packages/benchmark`, so absolute paths are safest.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--report <file>` | stdout | Markdown report. |
+| `--out <file>` | none | New results file; it may not be the input. |
+| `--title <text>` | `AI review benchmark (regraded)` | Report heading. |
+| `--allow-unhashed` | off | Accept results with no suite hash. Nothing then proves the known bugs are the ones the run used. |
+
+- Known bugs come from `cases/`. The run is refused when its suite hash differs
+  from `suite.json`.
+- Staged runs are refused: the grader decided which fixes were applied between
+  reviews, so a new grader could have led to different reviews.
+- Results saved without finding text (before schema v2) are graded by location
+  only, with a warning.
+- Saved keep and drop verdicts are used as they are, so changed thresholds have
+  no effect. Gate results are not carried over.
+
+`GRADER_VERSION` in `src/score.ts` is stamped into every result. Bump it when a
+change can score the same findings differently, and regenerate
+`test/fixtures/regrade/results.json`.
+
 ## Suite and stamps
 
 `suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
@@ -61,7 +92,7 @@ representative set, `release` is every committed case. It combines with
 `--cases` and `--kind`.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
-them: `schemaVersion` (the results format), the suite version and hash, the
+them: `schemaVersion` (the results format), `graderVersion`, the suite version and hash, the
 selection (filters and the case ids actually run), the models, the thresholds in
 effect, a config hash that leaves out gate limits, the run count, stages,
 findings cap, and the benchmark checkout's commit and whether it had uncommitted

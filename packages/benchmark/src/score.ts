@@ -5,6 +5,12 @@
 
 import type { CaseScore, EvalCase, KnownBug, Loc, Metrics, ModelScore, RunObservation, StagedMetrics, StagedScore, TrajectoryObservation } from './types';
 
+/**
+ * Version of the grading rules: matching and metric definitions. Bump it when
+ * a change here can score the same findings differently.
+ */
+export const GRADER_VERSION = 1;
+
 /** Lines of slack either side of a known range: findings anchor near, not on, the bug. */
 export const MATCH_SLACK = 3;
 

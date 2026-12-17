@@ -13,6 +13,7 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 export interface ReportStamp {
   readonly schemaVersion: number;
+  readonly graderVersion?: number;
   readonly suite: { readonly version: number; readonly hash: string };
   readonly selection: SelectionStamp;
   readonly config: ConfigStamp;
@@ -29,6 +30,8 @@ export interface ReportInput {
   readonly staged?: ReadonlyArray<StagedScore>;
   readonly violations: ReadonlyArray<GateViolation>;
   readonly gated: boolean;
+  /** Printed under the header, one paragraph each. */
+  readonly notes?: ReadonlyArray<string>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
 }
@@ -41,12 +44,13 @@ export function renderReport(r: ReportInput): string {
     '',
     `${r.cases.length} cases (${kinds}), ${bugs} known bugs, ${r.runs} run${r.runs === 1 ? '' : 's'} per case.`,
     '',
+    ...(r.notes ?? []).flatMap((n) => [n, '']),
   ];
   if (r.stamp) {
     const { suite, selection: sel, config: cfg } = r.stamp;
     const filters = [sel.tier ? `tier ${sel.tier}` : '', sel.filters.cases ? `cases ~ "${sel.filters.cases}"` : '', sel.filters.kind ? `kind ${sel.filters.kind}` : ''].filter(Boolean).join(', ') || 'none';
     out.push(
-      `Schema v${r.stamp.schemaVersion} · suite v${suite.version} (${suite.hash})`,
+      `Schema v${r.stamp.schemaVersion}${r.stamp.graderVersion ? ` · grader v${r.stamp.graderVersion}` : ''} · suite v${suite.version} (${suite.hash})`,
       `Selection (${filters}) → ${sel.caseIds.length} cases: ${sel.caseIds.join(', ')}`,
       `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
       ...cfg.models.map((m) => `- ${m.name}: ${m.llm.provider}/${m.llm.model}${m.llm.resolved.length ? ` (resolved ${m.llm.resolved.join(', ')})` : ''} + ${m.decision.provider}/${m.decision.model}${m.decision.resolved.length ? ` (resolved ${m.decision.resolved.join(', ')})` : ''} · thresholds ${JSON.stringify(m.thresholds)}`),

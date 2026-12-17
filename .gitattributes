@@ -1,2 +1,3 @@
 # The suite hash covers the case bytes; keep them LF on every checkout.
 packages/benchmark/cases/*.json text eol=lf
+packages/benchmark/test/fixtures/**/*.json text eol=lf

@@ -10,7 +10,7 @@ import type { ModelEntry } from './config';
 import type { RunObservation } from './types';
 
 /** Version of the results.json shape (`schemaVersion`). */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface SelectionFilter {
   readonly tier?: string;
