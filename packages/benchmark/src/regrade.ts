@@ -38,8 +38,8 @@ export interface RegradeOptions {
 }
 
 export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, suite: Suite, opts: RegradeOptions) {
-  if (!Array.isArray(saved?.results) || !Array.isArray(saved.cases) || saved.results.some((r) => !Array.isArray(r?.observations))) {
-    throw new Error('not a benchmark results file: expected "cases" and "results[].observations"');
+  if (!Array.isArray(saved?.results) || !Array.isArray(saved.cases) || saved.results.some((r) => !Array.isArray(r?.observations) || r.observations.some((o: RunObservation) => !o || !Array.isArray(o.proposed) || !Array.isArray(o.kept) || !Array.isArray(o.uncertain)))) {
+    throw new Error('not a benchmark results file: expected "cases" and "results[].observations" with proposed, kept and uncertain lists');
   }
   if ((saved.schemaVersion ?? 0) > SCHEMA_VERSION) {
     throw new Error(`results use schema v${saved.schemaVersion}; this checkout reads up to v${SCHEMA_VERSION}`);
@@ -64,7 +64,7 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
     return c;
   });
 
-  const textless = saved.results.some((r) =>
+  const textless = (saved.schemaVersion ?? 0) < 2 && saved.results.some((r) =>
     r.observations.some((o: RunObservation) => [...o.proposed, ...o.kept, ...o.uncertain].some((f) => f.title === undefined && f.claim === undefined)),
   );
   if (textless) warnings.push('Some saved findings have no text: they are graded by location only.');
@@ -73,11 +73,14 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
   const regradedFrom = {
     graderVersion: saved.graderVersion ?? null,
     generatedAt: saved.generatedAt ?? null,
-    ...(opts.git ?? {}),
+    gitCommit: saved.gitCommit ?? null,
+    gitDirty: saved.gitDirty ?? null,
   };
   const commit = opts.git ? ` at commit ${opts.git.gitCommit}${opts.git.gitDirty ? ' (with uncommitted changes)' : ''}` : '';
   const note = `Regraded from saved findings with grader v${GRADER_VERSION} (was ${saved.graderVersion ? `v${saved.graderVersion}` : 'unversioned'})${commit}. No provider was called.`;
-  const { suite: suiteStamp, selection, config, gitCommit, gitDirty } = saved;
+  const { suite: suiteStamp, selection, config } = saved;
+  const gitCommit = opts.git?.gitCommit ?? saved.gitCommit;
+  const gitDirty = opts.git?.gitDirty ?? saved.gitDirty;
   const stamp = suiteStamp && selection && config
     ? { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config, gitCommit, gitDirty }
     : undefined;

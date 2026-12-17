@@ -34,8 +34,9 @@ test('scores are recomputed, not copied', () => {
   assert.deepEqual(run(input).results.results[0].score, expected);
 });
 
-test('findings without text are graded by location, with a warning', () => {
+test('findings without text are graded by location, with a warning, only for pre-v2 results', () => {
   const input = saved();
+  input.schemaVersion = 1;
   const bare = ({ file, startLine, endLine }) => ({ file, startLine, endLine });
   for (const o of input.results[0].observations) {
     for (const k of ['proposed', 'kept', 'uncertain']) o[k] = o[k].map(bare);
@@ -44,6 +45,8 @@ test('findings without text are graded by location, with a warning', () => {
   assert.deepEqual(results.results[0].score, input.results[0].score);
   assert.match(warnings.join(), /location only/);
   assert.match(report, /\*\*Warning:\*\*.*location only/);
+  input.schemaVersion = 2;
+  assert.deepEqual(run(input).warnings, []);
 });
 
 test('results with no suite hash need the override', () => {
@@ -86,4 +89,23 @@ test('the regrade command needs no API keys', () => {
   const overwrite = cli(input, '--out', input);
   assert.equal(overwrite.status, 2);
   assert.match(overwrite.stderr, /overwrite the input/);
+  const overwriteReport = cli(input, '--report', input);
+  assert.equal(overwriteReport.status, 2);
+  assert.match(overwriteReport.stderr, /--report would overwrite the input/);
+  const same = cli(input, '--out', out, '--report', out);
+  assert.equal(same.status, 2);
+  assert.match(same.stderr, /same file/);
+});
+
+test('observations missing their finding lists are rejected cleanly', () => {
+  const input = saved();
+  input.results[0].observations[0] = { ...input.results[0].observations[0], proposed: undefined };
+  assert.throws(() => run(input), /not a benchmark results file/);
+});
+
+test('regraded results keep the original commit under regradedFrom and stamp the regrading checkout', () => {
+  const input = { ...saved(), gitCommit: 'orig', gitDirty: false };
+  const out = run(input, { git: { gitCommit: 'new', gitDirty: true } });
+  assert.equal(out.results.gitCommit, 'new');
+  assert.equal(out.results.regradedFrom.gitCommit, 'orig');
 });

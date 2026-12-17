@@ -25,6 +25,8 @@ export interface RunOptions {
   readonly onRun?: (o: RunObservation, calls: ReadonlyArray<CallRecord>) => void;
 }
 
+/** Saved text is capped so a runaway model cannot bloat results.json. */
+const MAX_TEXT = 4000;
 const TEXT_FIELDS = ['title', 'claim', 'evidence', 'category'] as const;
 
 /** The saved form of a finding: location and text, nothing else the model sent. */
@@ -32,7 +34,7 @@ const toFinding = (f: Finding): Finding => ({
   file: f.file,
   startLine: f.startLine,
   endLine: f.endLine,
-  ...Object.fromEntries(TEXT_FIELDS.flatMap((k) => (typeof f[k] === 'string' ? [[k, f[k]]] : []))),
+  ...Object.fromEntries(TEXT_FIELDS.flatMap((k) => (typeof f[k] === 'string' ? [[k, (f[k] as string).slice(0, MAX_TEXT)]] : []))),
 });
 
 /** An unjudged finding carries a placeholder severity; leave it out. */

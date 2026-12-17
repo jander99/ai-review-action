@@ -131,7 +131,11 @@ export function parseRegradeArgs(argv: ReadonlyArray<string>): RegradeArgs {
 /** No clients and no env: a regrade cannot call a provider. */
 function regradeMain(argv: ReadonlyArray<string>): number {
   const args = parseRegradeArgs(argv);
-  if (args.out && resolve(args.out) === resolve(args.input)) throw new Error('--out would overwrite the input; choose another file');
+  const input = resolve(args.input);
+  for (const [flag, path] of [['--out', args.out], ['--report', args.report]] as const) {
+    if (path && resolve(path) === input) throw new Error(`${flag} would overwrite the input; choose another file`);
+  }
+  if (args.out && args.report && resolve(args.out) === resolve(args.report)) throw new Error('--out and --report name the same file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
   assertSuite(suite, readCaseEntries(casesDir));
