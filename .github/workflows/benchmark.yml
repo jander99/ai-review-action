@@ -40,6 +40,13 @@ on:
         required: true
         type: string
         default: '3'
+      stability:
+        description: Also measure judge stability (about 90 judge calls per model at 3 repeats)
+        type: boolean
+        default: true
+      stability-runs:
+        description: Judge repeats per finding (blank = 3, or 20 for tier release)
+        type: string
       gate:
         description: Fail on gate violations (single stage only)
         type: boolean
@@ -85,13 +92,21 @@ jobs:
           FIX: ${{ inputs.fix }}
           MAX_FINDINGS: ${{ inputs.max-findings }}
           CONCURRENCY: ${{ inputs.concurrency }}
+          STABILITY: ${{ inputs.stability }}
+          STABILITY_RUNS: ${{ inputs.stability-runs }}
           GATE: ${{ inputs.gate }}
         run: |
+          if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "stability-runs must be a positive integer" >&2
+            exit 2
+          fi
           args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY")
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
           if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           if [ -n "$MAX_FINDINGS" ]; then args+=(--max-findings "$MAX_FINDINGS"); fi
+          if [ "$STABILITY" != true ]; then args+=(--no-stability); fi
+          if [ -n "$STABILITY_RUNS" ]; then args+=(--stability-runs "$STABILITY_RUNS"); fi
           if [ "$GATE" = true ]; then args+=(--gate); fi
           node dist-test/cli.cjs "${args[@]}"
 

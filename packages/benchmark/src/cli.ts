@@ -8,6 +8,10 @@
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>.
  *
+ * Judge stability runs after each model's reviews: --stability-runs <n> (default 3,
+ * 20 for --tier release), --stability-pool <n> (3), --stability-max-retries <n> (10),
+ * --no-stability to skip it.
+ *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
  *
  * Rescores a saved run without any provider call. Also --title, --allow-unhashed.
@@ -26,7 +30,7 @@ import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
 import { compareRuns, renderComparison } from './compare';
-import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
+import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
 import { renderReport } from './report';
 import { runCases } from './run';
@@ -35,6 +39,8 @@ import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
+import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
+import { DEFAULT_THRESHOLDS } from '@jander99/ai-review-review-contract';
 import type { ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
@@ -53,11 +59,22 @@ interface Args {
   gate: boolean;
   title: string;
   logDir?: string;
+  /** Judge repeats per finding; undefined picks the default for the tier. */
+  stabilityRuns?: number;
+  stability: boolean;
+  stabilityPool: number;
+  stabilityMaxRetries: number;
 }
+
+/** Decision adapters that read `options.maxRetries`; the others keep their own policy. */
+const RETRY_PROVIDERS = ['systemone', 'google'];
+
+/** Repeats per finding when --stability-runs is not given. */
+export const stabilityRunsFor = (args: Pick<Args, 'tier' | 'stabilityRuns'>): number => args.stabilityRuns ?? (args.tier === 'release' ? 20 : 3);
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark' };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', stability: true, stabilityPool: 3, stabilityMaxRetries: 10 };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -84,6 +101,10 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
         if (args.stages > MAX_STAGES) throw new Error(`--stages is capped at ${MAX_STAGES}`);
         break;
       case '--max-findings': args.maxFindings = int(); break;
+      case '--stability-runs': args.stabilityRuns = int(); break;
+      case '--stability-pool': args.stabilityPool = int(); break;
+      case '--stability-max-retries': args.stabilityMaxRetries = int(); break;
+      case '--no-stability': args.stability = false; break;
       case '--fix': {
         const v = value();
         if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
@@ -143,7 +164,7 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   if (args.out && args.report && resolve(args.out) === resolve(args.report)) throw new Error('--out and --report name the same file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
+  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
   const { results, report, warnings } = regrade(JSON.parse(readFileSync(args.input, 'utf8')) as SavedResults, loadCases(casesDir), suite, {
     title: args.title,
     allowUnhashed: args.allowUnhashed,
@@ -175,7 +196,7 @@ async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   if (out && inputs.some((path) => resolve(path) === resolve(out))) throw new Error('--out would overwrite an input; choose another file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
+  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
   const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
   const result = compareRuns(read(inputs[0]), read(inputs[1]), loadCases(casesDir), suite, seed);
   if (out) writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
@@ -211,11 +232,14 @@ async function main(): Promise<number> {
   if (unknown.length) throw new Error(`unknown model(s): ${unknown.join(', ')}`);
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
+  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
   const cases = selectCases(loadCases(casesDir), suite, { tier: args.tier, cases: args.cases, kind: args.kind });
   if (cases.length === 0) throw new Error('no cases selected');
 
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[] }> = [];
+  const stabilityRuns = args.stability ? stabilityRunsFor(args) : undefined;
+  const fixtures = stabilityRuns ? loadStabilityFixtures(stabilityFixturesDir(join(__dirname, '..'))) : [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult }> = [];
+  const stabilityReports: ModelStability[] = [];
   const stagedScores: StagedScore[] = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
@@ -223,7 +247,7 @@ async function main(): Promise<number> {
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
   const selection = selectionStamp(args, cases.map((c) => c.id));
-  const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings };
+  const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
   const meta = (config: ConfigStamp) => ({
     schemaVersion: SCHEMA_VERSION,
     graderVersion: GRADER_VERSION,
@@ -242,6 +266,11 @@ async function main(): Promise<number> {
     log.line(m);
   };
   console.error(`logging to ${log.dir}`);
+  if (stabilityRuns) {
+    const per = judgeCalls(fixtures, stabilityRuns);
+    const findings = fixtures.reduce((n, f) => n + f.findings.length, 0);
+    progress(`judge stability: ${per} judge calls per model (${findings} findings x ${stabilityRuns} repeats), ${per * models.length} in all, after the reviews; --no-stability skips it`);
+  }
   for (const entry of models as ModelEntry[]) {
     progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs${staged ? ` x up to ${args.stages} stages (fix ${args.fix})` : ''}`);
     const llm = createLlmClient(entry.llm.provider, config(entry.llm, process.env));
@@ -281,18 +310,62 @@ async function main(): Promise<number> {
   // A provider may answer with a concrete model id where the matrix holds a
   // `-latest` alias; record those so two runs are comparable.
   // Staged runs keep later reviews in the trajectories, not in observations.
-  const resolved: ResolvedModels = Object.fromEntries(
-    results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
-  );
-  const configStampValue = configStamp(configInput, resolved);
-  log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
+  const stabilityErrors: string[] = [];
+  const emit = (final: boolean): void => {
+    const resolved: ResolvedModels = Object.fromEntries(
+      results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
+    );
+    const configStampValue = configStamp(configInput, resolved);
+    log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
 
-  const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate, stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
-  log.file('report.md', report + '\n');
-  if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
-  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
-  log.file('results.json', json);
-  if (args.out) writeFileSync(args.out, json);
+    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
+    log.file('report.md', report + '\n');
+    if (args.report) writeFileSync(args.report, report + '\n'); else if (final) console.log(report);
+    const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+    log.file('results.json', json);
+    if (args.out) writeFileSync(args.out, json);
+  };
+  // Write what the reviews found before the long stability step, so a crash
+  // or timeout there cannot lose it; the final write adds stability.
+  emit(false);
+  if (stabilityRuns) {
+    for (const entry of models as ModelEntry[]) {
+      progress(`== ${entry.name}: judge stability, ${judgeCalls(fixtures, stabilityRuns)} judge calls`);
+      // Outside the try: a missing key stops the run here, as in the review loop,
+      // and its message is never copied into the report.
+      const base = config(entry.decision, process.env);
+      try {
+        const honored = RETRY_PROVIDERS.includes(entry.decision.provider);
+        if (!honored) progress(`  warning: the ${entry.decision.provider} decision adapter ignores --stability-max-retries; its own retry policy applies`);
+        const decisions = createDecisionClient(entry.decision.provider, honored ? { ...base, options: { ...base.options, maxRetries: args.stabilityMaxRetries } } : base);
+        const stability = await measureStability(decisions, fixtures, {
+          runs: stabilityRuns,
+          pool: args.stabilityPool,
+          thresholds: entry.thresholds ?? DEFAULT_THRESHOLDS,
+          log: (m) => progress(`  ${m}`),
+        });
+        const saved = results.find((r) => r.model === entry.name);
+        if (saved) saved.stability = stability;
+        stabilityReports.push({ model: entry.name, report: stability.report });
+        log.file(`stability/${entry.name.replace(/[^A-Za-z0-9.-]+/g, '_')}.json`, JSON.stringify(stability, null, 2) + '\n');
+        progress(`  ${stability.report.calls} judge calls, ${stability.report.failed} failed`);
+      } catch (err) {
+        const message = `judge stability failed for ${entry.name}: ${err instanceof Error ? err.message : String(err)}`;
+        stabilityErrors.push(message);
+        progress(`  ${message}`);
+      }
+      // Keep what the finished models measured if a later one dies.
+      emit(false);
+    }
+  }
+  if (args.gate) {
+    for (const entry of models as ModelEntry[]) {
+      const s = results.find((r) => r.model === entry.name)?.stability;
+      violations.push(...checkStabilityGate(entry, s && { runs: s.runsPerFinding, keepDropFlipRate: s.report.keepDropFlipRate, calls: s.report.calls, failed: s.report.failed }));
+    }
+  }
+  emit(true);
+  if (stabilityErrors.length > 0) return 2;
   return args.gate && violations.length > 0 ? 1 : 0;
 }
 

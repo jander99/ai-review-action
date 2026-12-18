@@ -178,7 +178,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     strata.set(c.kind, group);
   }
   const configChanges = [
-    ...(['hash', 'fix', 'maxFindings'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
+    ...(['hash', 'fix', 'maxFindings', 'stabilityRuns'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
     ...changed('gitCommit', base.gitCommit, next.gitCommit),
     ...changed('gitDirty', base.gitDirty, next.gitDirty),
   ];

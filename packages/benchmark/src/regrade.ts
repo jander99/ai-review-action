@@ -6,6 +6,7 @@
 import { renderReport } from './report';
 import { GRADER_VERSION, scoreModel } from './score';
 import { SCHEMA_VERSION, type ConfigStamp, type GitState, type SelectionStamp } from './stamp';
+import type { StabilityResult } from './stability';
 import type { Suite } from './suite';
 import type { EvalCase, ModelScore, RunObservation } from './types';
 
@@ -26,6 +27,8 @@ export interface SavedResults {
     readonly observations: ReadonlyArray<RunObservation>;
     readonly score?: ModelScore;
     readonly trajectories?: unknown;
+    /** Judge verdicts need no regrading; they are carried over as saved. */
+    readonly stability?: StabilityResult;
   }>;
 }
 
@@ -69,7 +72,12 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
   );
   if (textless) warnings.push('Some saved findings have no text: they are graded by location only.');
 
-  const results = saved.results.map((r) => ({ model: r.model, score: scoreModel(r.model, selected, r.observations), observations: r.observations }));
+  const results = saved.results.map((r) => ({
+    model: r.model,
+    score: scoreModel(r.model, selected, r.observations),
+    observations: r.observations,
+    ...(r.stability ? { stability: r.stability } : {}),
+  }));
   const regradedFrom = {
     graderVersion: saved.graderVersion ?? null,
     generatedAt: saved.generatedAt ?? null,
@@ -91,6 +99,7 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
     scores: results.map((r) => r.score),
     violations: [],
     gated: false,
+    stability: saved.results.flatMap((r) => (r.stability ? [{ model: r.model, report: r.stability.report }] : [])),
     notes: [note, ...warnings.map((w) => `**Warning:** ${w}`)],
     stamp,
   });

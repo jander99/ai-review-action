@@ -3,7 +3,7 @@
  *
  * Pure orchestration over injected clients — no @actions/core, no env reads,
  * no process.exit — so the same code runs in the action, in tests, and in the
- * stability study. Every failure returns a reason instead of throwing,
+ * stability benchmark. Every failure returns a reason instead of throwing,
  * because a half-finished review must never be posted.
  */
 
