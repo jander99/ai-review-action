@@ -12,6 +12,10 @@
  *
  * Rescores a saved run without any provider call. Also --title, --allow-unhashed.
  *
+ *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
+ *
+ * Compares two saved runs offline. Exits 1 for a likely regression, 2 for a refusal.
+ *
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
@@ -21,6 +25,7 @@ import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
+import { compareRuns, renderComparison } from './compare';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
 import { renderReport } from './report';
@@ -150,6 +155,34 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   return 0;
 }
 
+function compareMain(argv: ReadonlyArray<string>): number {
+  const inputs: string[] = [];
+  let seed: number | undefined;
+  let out: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--seed' || arg === '--out') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
+      if (arg === '--seed') {
+        if (!/^\d+$/.test(value)) throw new Error('--seed must be an unsigned 32-bit integer');
+        seed = Number(value);
+      } else out = value;
+    } else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
+    else inputs.push(arg);
+  }
+  if (inputs.length !== 2) throw new Error('compare needs a baseline and a candidate results file');
+  if (out && inputs.some((path) => resolve(path) === resolve(out))) throw new Error('--out would overwrite an input; choose another file');
+  const casesDir = join(__dirname, '..', 'cases');
+  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
+  assertSuite(suite, readCaseEntries(casesDir));
+  const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
+  const result = compareRuns(read(inputs[0]), read(inputs[1]), loadCases(casesDir), suite, seed);
+  if (out) writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
+  console.log(renderComparison(result));
+  return result.gateFailed ? 1 : 0;
+}
+
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   const apiKey = env[side.apiKeyEnv];
   if (!apiKey) throw new Error(`${side.apiKeyEnv} is not set`);
@@ -165,6 +198,7 @@ function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
+  if (argv[0] === 'compare') return compareMain(argv.slice(1));
   const args = parseArgs(argv);
   const staged = args.stages > 1;
   if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');
@@ -261,10 +295,10 @@ async function main(): Promise<number> {
 
 if (require.main === module) {
   main().then(
-    (code) => process.exit(code),
+    (code) => { process.exitCode = code; },
     (err: unknown) => {
       console.error(err instanceof Error ? err.message : String(err));
-      process.exit(2);
+      process.exitCode = 2;
     },
   );
 }

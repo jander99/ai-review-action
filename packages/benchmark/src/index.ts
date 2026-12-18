@@ -10,3 +10,4 @@ export * from './log';
 export * from './suite';
 export * from './stamp';
 export * from './regrade';
+export { compareRuns, renderComparison } from './compare';

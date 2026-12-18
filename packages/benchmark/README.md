@@ -78,6 +78,38 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
 change can score the same findings differently, and regenerate
 `test/fixtures/regrade/results.json`.
 
+## Comparing runs
+
+```bash
+yarn nx run benchmark:benchmark -- compare baseline.json candidate.json --seed 133 --out comparison.json
+```
+
+`compare` reads two single-stage results and makes no provider calls. It
+prints a Markdown table; `--out` also writes JSON for CI. The default seed
+is `133`. Paths are relative to `packages/benchmark`.
+
+Both files must have the same suite hash, case selection (including filters),
+current grader version, run count, and model entry names. Model entries are
+matched by name, not by position. Config and commit differences are shown,
+not refused. Use `regrade` on both files if their grader versions are old.
+
+The comparison draws 10,000 paired bootstrap samples, keeping every run of a
+case together and drawing the same number of cases from each kind. It
+rescores the observations in each sample. The report shows 95% percentile
+intervals and their widths for candidate-minus-baseline deltas. An interval
+that excludes zero is labelled **likely better** or **likely worse**, accounting
+for the metric's direction. If either score is undefined in a resample, that
+resample is omitted for that metric. **Within noise** does not prove there was
+no regression, especially for the small clean-case group.
+
+CLI exit codes: `0` no likely regression on a gated metric, `1` likely worse on
+`keptRecall` or `cleanPassRate`, `2` incompatible inputs or another error.
+Nx reports both failures as `1`. To distinguish them in CI, run
+`yarn nx run benchmark:build-tests`, then invoke
+`node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.
+Other metrics are informational; the separate `--gate` on a benchmark run
+still checks absolute limits, including `failureRate`.
+
 ## Suite and stamps
 
 `suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
@@ -99,9 +131,9 @@ findings cap, and the benchmark checkout's commit and whether it had uncommitted
 changes. Each model lists the concrete ids its providers reported; the `google`
 judge reports none.
 
-Two runs are comparable only when the suite hash, the selection, the config hash
-and the commit match, neither had uncommitted changes, and the resolved model
-ids agree.
+When measuring run-to-run variance, check that config hashes, commits and
+resolved model ids match, and that neither checkout had uncommitted changes.
+`compare` also supports deliberate changes to models, thresholds and prompts.
 
 ## Cases
 

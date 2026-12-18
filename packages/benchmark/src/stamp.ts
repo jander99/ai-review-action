@@ -1,6 +1,6 @@
 /**
- * Run stamps: what produced a result. Two runs are comparable only when the
- * suite hash, the selection and the config hash all match.
+ * Run stamps record what produced a result. Compare can use different configs
+ * to measure a change; matching config stamps help investigate run variance.
  */
 
 import { execFileSync } from 'node:child_process';
