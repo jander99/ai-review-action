@@ -90,21 +90,40 @@ test('both gated metrics can fail; lower-is-better regressions are informational
   assert.equal(row(compare(make(), baseline), 'keptRecall').label, 'likely better');
 });
 
-test('undefined metrics are reported, not silently counted as zero', () => {
+test('losing a measurable gated metric fails the gate, without gating failure rate itself', () => {
   const baseline = make();
-  const candidate = make({ over: (c) => c.kind === 'clean' ? { status: 'failed' } : {} });
-  const result = compare(baseline, candidate);
-  assert.equal(row(result, 'cleanPassRate').candidate, null);
-  assert.equal(row(result, 'cleanPassRate').label, 'not measurable');
+  for (const metric of ['keptRecall', 'cleanPassRate']) {
+    const candidate = make({ over: (c) => (c.kind === 'clean') === (metric === 'cleanPassRate') ? { status: 'failed' } : {} });
+    const result = compare(baseline, candidate);
+    assert.equal(row(result, metric).candidate, null);
+    assert.equal(row(result, metric).label, 'not measurable');
+    assert.equal(row(result, metric).gateFailure, 'candidate not measurable');
+    assert.equal(result.gateFailed, true);
+    assert.match(renderComparison(result), /candidate missing; gate failed/);
+    assert.equal(compare(candidate, candidate).gateFailed, false);
+  }
+  const partialFailure = make({ over: (c, run) => c.kind === 'clean' && run === 0 ? { status: 'failed' } : {} });
+  const result = compare(baseline, partialFailure);
   assert.equal(row(result, 'failureRate').label, 'likely worse');
   assert.equal(result.gateFailed, false);
+});
+
+test('intervals with many undefined resamples are marked low coverage', () => {
+  const input = make({ keep: (c) => c.id === 'mined-large' ? hits(c) : [] });
+  const result = compare(input, input);
+  const precision = row(result, 'precision');
+  assert.deepEqual(precision.ci, [0, 0]);
+  assert.ok(precision.samples > 7000 && precision.samples < 8000);
+  assert.equal(precision.lowCoverage, true);
+  assert.equal(row(result, 'keptRecall').lowCoverage, false);
+  assert.match(renderComparison(result), /\| precision \|.*within noise \(low coverage\)/);
 });
 
 test('entry names align reordered models and config differences are reported', () => {
   const baseline = make({ names: ['a', 'b'], keep: (c, _run, model) => model === 'a' ? hits(c) : [] });
   const candidate = make({ names: ['b', 'a'], keep: (c, _run, model) => model === 'a' ? hits(c) : [] });
   candidate.config.models[1].llm.resolved = ['x-2026-12'];
-  candidate.config.models[1].thresholds = { changed: true };
+  candidate.config.models[1].thresholds = { ...candidate.config.models[1].thresholds, keep: 0.8 };
   candidate.gitCommit = 'another-commit';
   const result = compare(baseline, candidate);
   assert.equal(row(result, 'keptRecall', 'a').label, 'within noise');
@@ -112,7 +131,7 @@ test('entry names align reordered models and config differences are reported', (
   const report = renderComparison(result);
   assert.match(report, /gitCommit.*another-commit/);
   assert.match(report, /llm.*x-2026-12/);
-  assert.match(report, /thresholds.*changed/);
+  assert.match(report, /thresholds.*0\.8/);
 });
 
 test('incompatible and incomplete inputs are refused', () => {
@@ -128,6 +147,8 @@ test('incompatible and incomplete inputs are refused', () => {
   assert.throws(() => compare(base, make({ runs: 1 })), /run count mismatch/);
   assert.throws(() => compare(base, { ...base, config: { ...base.config, stages: 2 } }), /single-stage/);
   assert.throws(() => compare(base, make({ names: ['other'] })), /model names differ/);
+  assert.throws(() => compare(base, { ...base, config: { ...base.config, hash: undefined } }), /missing or invalid config stamp/);
+  assert.throws(() => compare(base, { ...base, config: { ...base.config, models: [{ name: 'm' }] } }), /invalid or duplicate model config stamps/);
   assert.throws(() => compare(base, { ...base, schemaVersion: 999 }), /unsupported results schema/);
   assert.throws(() => compare(base, {}, 0), /not a benchmark results file/);
   const missing = make();
@@ -156,6 +177,11 @@ test('CLI writes JSON and uses 0/1/2 for pass, regression and refusal without ke
   const fail = cli(baseline, candidate, '--out', out);
   assert.equal(fail.status, 1, fail.stderr);
   assert.match(fail.stdout, /Regression gate: failed/);
+  assert.equal(JSON.parse(readFileSync(out, 'utf8')).gateFailed, true);
+  writeFileSync(candidate, JSON.stringify(make({ selected, version: real, over: () => ({ status: 'failed' }) })));
+  const failedRuns = cli(baseline, candidate, '--out', out);
+  assert.equal(failedRuns.status, 1, failedRuns.stderr);
+  assert.match(failedRuns.stdout, /candidate missing; gate failed/);
   assert.equal(JSON.parse(readFileSync(out, 'utf8')).gateFailed, true);
   const refusal = cli(baseline, candidate, '--seed', '-1');
   assert.equal(refusal.status, 2);

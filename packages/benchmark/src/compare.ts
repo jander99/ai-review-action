@@ -1,11 +1,12 @@
 import type { SavedResults } from './regrade';
-import { GRADER_VERSION, scoreModel } from './score';
-import { canonicalJson, SCHEMA_VERSION } from './stamp';
+import { GRADER_VERSION, scoreMetrics } from './score';
+import { canonicalJson, SCHEMA_VERSION, type ModelStamp } from './stamp';
 import type { Suite } from './suite';
 import type { CaseKind, EvalCase, Metrics, RunObservation } from './types';
 
 export const DEFAULT_COMPARE_SEED = 133;
 const RESAMPLES = 10_000;
+const MIN_INTERVAL_COVERAGE = 0.9;
 
 const metric = (name: string, read: (m: Metrics) => number | null, lowerIsBetter = false, gated = false) => ({ name, read, lowerIsBetter, gated });
 const METRICS = [
@@ -51,6 +52,16 @@ function assertSeed(seed: number) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('--seed must be an unsigned 32-bit integer');
 }
 
+const nonemptyString = (value: unknown): boolean => typeof value === 'string' && value.trim().length > 0;
+
+function validModelStamp(model: ModelStamp): boolean {
+  const validProvider = (side: ModelStamp['llm']) => nonemptyString(side?.provider) && nonemptyString(side?.model) &&
+    Array.isArray(side.resolved) && side.resolved.every(nonemptyString);
+  return nonemptyString(model?.name) && validProvider(model.llm) && validProvider(model.decision) &&
+    [model.thresholds?.keep, model.thresholds?.drop, model.thresholds?.severity].every(Number.isFinite) &&
+    (model.maxOutputTokens === null || Number.isSafeInteger(model.maxOutputTokens));
+}
+
 function assertComparableInput(saved: SavedResults, side: string) {
   const refuse: (reason: string) => never = (reason) => { throw new Error(`${side}: ${reason}`); };
   if (!Array.isArray(saved?.cases) || !saved.cases.length || new Set(saved.cases).size !== saved.cases.length ||
@@ -62,9 +73,11 @@ function assertComparableInput(saved: SavedResults, side: string) {
   if (typeof suite?.hash !== 'string' || !suite.hash) refuse('missing suite hash');
   if (!selection || canonicalJson(selection.caseIds) !== canonicalJson(saved.cases)) refuse('missing or inconsistent selection stamp');
   if (!Number.isSafeInteger(saved.graderVersion) || (saved.graderVersion ?? 0) < 1) refuse('missing or invalid grader version; regrade both runs');
-  if (!Number.isSafeInteger(saved.runs) || saved.runs < 1 || config?.runs !== saved.runs) refuse('missing or inconsistent run count');
+  if (!config || !nonemptyString(config.hash) || !nonemptyString(config.fix) ||
+      (config.maxFindings !== null && !Number.isSafeInteger(config.maxFindings))) refuse('missing or invalid config stamp');
+  if (!Number.isSafeInteger(saved.runs) || saved.runs < 1 || config.runs !== saved.runs) refuse('missing or inconsistent run count');
   if (config.stages !== 1 || saved.results.some((r) => r?.trajectories !== undefined)) refuse('compare requires single-stage results');
-  if (!Array.isArray(config.models) || config.models.some((m) => typeof m?.name !== 'string') ||
+  if (!Array.isArray(config.models) || !config.models.every(validModelStamp) ||
       new Set(config.models.map((m) => m.name)).size !== config.models.length) refuse('missing, invalid or duplicate model config stamps');
 
   const names = new Set<string>();
@@ -94,7 +107,7 @@ function changed(field: string, baseline: unknown, candidate: unknown) {
   return canonicalJson(baseline) === canonicalJson(candidate) ? [] : [{ field, baseline: baseline ?? null, candidate: candidate ?? null }];
 }
 
-function compareModel(name: string, cases: ReadonlyArray<EvalCase>, strata: ReadonlyArray<ReadonlyArray<string>>, baseline: ReadonlyArray<RunObservation>, candidate: ReadonlyArray<RunObservation>, seed: number) {
+function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArray<ReadonlyArray<string>>, baseline: ReadonlyArray<RunObservation>, candidate: ReadonlyArray<RunObservation>, seed: number) {
   const group = (observations: ReadonlyArray<RunObservation>) => {
     const byId = new Map<string, RunObservation[]>();
     for (const o of observations) {
@@ -106,15 +119,15 @@ function compareModel(name: string, cases: ReadonlyArray<EvalCase>, strata: Read
   };
   const baseGroups = group(baseline);
   const candidateGroups = group(candidate);
-  const baseMetrics = scoreModel(name, cases, baseline).metrics;
-  const candidateMetrics = scoreModel(name, cases, candidate).metrics;
+  const baseMetrics = scoreMetrics(cases, baseline);
+  const candidateMetrics = scoreMetrics(cases, candidate);
   const point = METRICS.map(({ read }) => ({ baseline: read(baseMetrics), candidate: read(candidateMetrics), draws: [] as number[] }));
   const random = randomFrom(seed);
   for (let sample = 0; sample < RESAMPLES; sample++) {
     const ids = strata.flatMap((ids) => ids.map(() => ids[Math.floor(random() * ids.length)]));
     // Duplicated cases contribute all their runs each time they are drawn.
-    const base = scoreModel(name, cases, ids.flatMap((id) => baseGroups.get(id) ?? [])).metrics;
-    const next = scoreModel(name, cases, ids.flatMap((id) => candidateGroups.get(id) ?? [])).metrics;
+    const base = scoreMetrics(cases, ids.flatMap((id) => baseGroups.get(id) ?? []));
+    const next = scoreMetrics(cases, ids.flatMap((id) => candidateGroups.get(id) ?? []));
     for (const [i, { read }] of METRICS.entries()) {
       const a = read(base);
       const b = read(next);
@@ -128,7 +141,15 @@ function compareModel(name: string, cases: ReadonlyArray<EvalCase>, strata: Read
     // Central percentile interval. Missing denominators are not zero scores.
     const ci: Interval | null = delta === null || !draws.length ? null
       : [draws[Math.ceil(0.025 * draws.length) - 1], draws[Math.ceil(0.975 * draws.length) - 1]];
-    return { metric, gated, baseline, candidate, delta, ci, width: ci ? ci[1] - ci[0] : null, samples: draws.length, label: label(ci, lowerIsBetter) };
+    const trend = label(ci, lowerIsBetter);
+    let gateFailure: 'likely worse' | 'candidate not measurable' | null = null;
+    if (gated && trend === 'likely worse') gateFailure = trend;
+    if (gated && baseline !== null && candidate === null) gateFailure = 'candidate not measurable';
+    return {
+      metric, gated, baseline, candidate, delta, ci, width: ci ? ci[1] - ci[0] : null,
+      samples: draws.length, lowCoverage: ci !== null && draws.length < MIN_INTERVAL_COVERAGE * RESAMPLES,
+      label: trend, gateFailure,
+    };
   });
 }
 
@@ -149,14 +170,13 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
   if (missing.length || added.length) throw new Error(`model names differ (baseline only: ${missing.join(', ') || 'none'}; candidate only: ${added.join(', ') || 'none'})`);
   const byId = new Map(cases.map((c) => [c.id, c]));
   const strata = new Map<CaseKind, string[]>();
-  const selected = base.cases.map((id) => {
+  for (const id of base.cases) {
     const c = byId.get(id);
     if (!c) throw new Error(`results name a case this checkout does not have: ${id}`);
     const group = strata.get(c.kind) ?? [];
     group.push(id);
     strata.set(c.kind, group);
-    return c;
-  });
+  }
   const configChanges = [
     ...(['hash', 'fix', 'maxFindings'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
     ...changed('gitCommit', base.gitCommit, next.gitCommit),
@@ -170,7 +190,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     return {
       model: r.model,
       configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens'] as const).flatMap((key) => changed(key, a[key], b[key])),
-      metrics: compareModel(r.model, selected, [...strata.values()], r.observations, other.observations, seed),
+      metrics: compareModel(byId, [...strata.values()], r.observations, other.observations, seed),
     };
   });
   return {
@@ -179,7 +199,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     caseCounts: Object.fromEntries([...strata].map(([kind, ids]) => [kind, ids.length])),
     configChanges,
     models,
-    gateFailed: models.some((m) => m.metrics.some((row) => row.gated && row.label === 'likely worse')),
+    gateFailed: models.some((m) => m.metrics.some((row) => row.gateFailure !== null)),
   };
 }
 
@@ -193,7 +213,7 @@ export function renderComparison(result: ReturnType<typeof compareRuns>): string
     '',
     `Cases by kind: ${Object.entries(result.caseCounts).map(([kind, count]) => `${kind} ${count}`).join(', ')}.`,
     `${result.resamples} paired case resamples stratified by kind (seed ${result.seed}). Deltas are candidate minus baseline.`,
-    'Within noise does not mean no regression. Confidence intervals omit resamples where either score is undefined.',
+    `Within noise does not mean no regression. Confidence intervals use only resamples where both scores are defined (low coverage: under ${MIN_INTERVAL_COVERAGE * 100}% usable).`,
     `Regression gate: ${result.gateFailed ? 'failed' : 'passed'} (keptRecall and cleanPassRate only).`,
     '',
     ...differences(result.configChanges),
@@ -205,7 +225,11 @@ export function renderComparison(result: ReturnType<typeof compareRuns>): string
       ...(configChanges.length ? [''] : []),
       '| Metric | Baseline | Candidate | Delta | 95% CI | Width | Label |',
       '|---|---:|---:|---:|---|---:|---|',
-      ...metrics.map((row) => `| ${row.metric} | ${fmt(row.baseline)} | ${fmt(row.candidate)} | ${fmt(row.delta)} | ${row.ci ? `[${row.ci.map(fmt).join(', ')}] (${row.samples}/${result.resamples})` : '—'} | ${fmt(row.width)} | ${row.label} |`),
+      ...metrics.map((row) => {
+        const ci = row.ci ? `[${row.ci.map(fmt).join(', ')}] (${row.samples}/${result.resamples})` : '—';
+        const note = row.gateFailure === 'candidate not measurable' ? ' (candidate missing; gate failed)' : '';
+        return `| ${row.metric} | ${fmt(row.baseline)} | ${fmt(row.candidate)} | ${fmt(row.delta)} | ${ci} | ${fmt(row.width)} | ${row.label}${row.lowCoverage ? ' (low coverage)' : ''}${note} |`;
+      }),
     ]),
   ].join('\n');
 }

@@ -14,7 +14,7 @@
  *
  *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
  *
- * Compares two saved runs offline. Exits 1 for a likely regression, 2 for a refusal.
+ * Compares two saved runs offline. Exits 1 for a failed gate, 2 for a refusal.
  *
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
@@ -155,7 +155,7 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   return 0;
 }
 
-function compareMain(argv: ReadonlyArray<string>): number {
+async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   const inputs: string[] = [];
   let seed: number | undefined;
   let out: string | undefined;
@@ -179,7 +179,10 @@ function compareMain(argv: ReadonlyArray<string>): number {
   const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
   const result = compareRuns(read(inputs[0]), read(inputs[1]), loadCases(casesDir), suite, seed);
   if (out) writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
-  console.log(renderComparison(result));
+  // Wait for the full report to flush even when stdout is piped.
+  await new Promise<void>((resolve, reject) => {
+    process.stdout.write(renderComparison(result) + '\n', (err) => err ? reject(err) : resolve());
+  });
   return result.gateFailed ? 1 : 0;
 }
 
@@ -295,10 +298,10 @@ async function main(): Promise<number> {
 
 if (require.main === module) {
   main().then(
-    (code) => { process.exitCode = code; },
+    (code) => process.exit(code),
     (err: unknown) => {
       console.error(err instanceof Error ? err.message : String(err));
-      process.exitCode = 2;
+      process.exit(2);
     },
   );
 }

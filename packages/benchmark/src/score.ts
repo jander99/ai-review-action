@@ -27,8 +27,8 @@ function percentile(sorted: number[], q: number): number {
 /** A run counts toward quality metrics only if the pipeline produced a review. */
 const completed = (o: RunObservation) => o.status === 'ok';
 
-export function scoreModel(model: string, cases: ReadonlyArray<EvalCase>, observations: ReadonlyArray<RunObservation>): ModelScore {
-  const byId = new Map(cases.map((c) => [c.id, c]));
+/** Aggregate scores without computing per-case report rows. */
+export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: ReadonlyArray<RunObservation>): Metrics {
   let bugSlots = 0;
   let proposedBugHits = 0;
   let keptBugHits = 0;
@@ -78,7 +78,7 @@ export function scoreModel(model: string, cases: ReadonlyArray<EvalCase>, observ
   const sorted = [...ms].sort((a, b) => a - b);
   const per = (n: number) => Math.round(n / (done || 1));
 
-  const metrics: Metrics = {
+  return {
     runs: observations.length,
     failureRate: ratio(observations.length - done, observations.length) ?? 0,
     proposedRecall: ratio(proposedBugHits, bugSlots),
@@ -93,7 +93,10 @@ export function scoreModel(model: string, cases: ReadonlyArray<EvalCase>, observ
     latency: { p50Ms: percentile(sorted, 0.5), p95Ms: percentile(sorted, 0.95) },
     meanTokens: { llmIn: per(tokens.llmIn), llmOut: per(tokens.llmOut), decisionIn: per(tokens.decisionIn) },
   };
+}
 
+export function scoreModel(model: string, cases: ReadonlyArray<EvalCase>, observations: ReadonlyArray<RunObservation>): ModelScore {
+  const metrics = scoreMetrics(new Map(cases.map((c) => [c.id, c])), observations);
   return { model, metrics, cases: cases.map((c) => scoreCase(c, observations.filter((o) => o.caseId === c.id))) };
 }
 

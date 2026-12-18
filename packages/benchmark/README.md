@@ -90,8 +90,8 @@ is `133`. Paths are relative to `packages/benchmark`.
 
 Both files must have the same suite hash, case selection (including filters),
 current grader version, run count, and model entry names. Model entries are
-matched by name, not by position. Config and commit differences are shown,
-not refused. Use `regrade` on both files if their grader versions are old.
+matched by name, not by position. Config stamps are required, but config and
+commit differences are shown, not refused. Use `regrade` on both files if their grader versions are old.
 
 The comparison draws 10,000 paired bootstrap samples, keeping every run of a
 case together and drawing the same number of cases from each kind. It
@@ -99,11 +99,15 @@ rescores the observations in each sample. The report shows 95% percentile
 intervals and their widths for candidate-minus-baseline deltas. An interval
 that excludes zero is labelled **likely better** or **likely worse**, accounting
 for the metric's direction. If either score is undefined in a resample, that
-resample is omitted for that metric. **Within noise** does not prove there was
-no regression, especially for the small clean-case group.
+resample is omitted for that metric. Intervals based on fewer than 90% of the
+resamples are marked **low coverage** because the omitted draws can skew them.
+**Within noise** does not prove there was no regression, especially for the
+small clean-case group.
 
-CLI exit codes: `0` no likely regression on a gated metric, `1` likely worse on
-`keptRecall` or `cleanPassRate`, `2` incompatible inputs or another error.
+CLI exit codes: `0` comparison gate passed, `1` gate failed, `2` incompatible
+inputs or another error. The gate fails if `keptRecall` or `cleanPassRate` is
+likely worse, or if the baseline measured either metric but the candidate
+could not (for example, if every clean-case run failed).
 Nx reports both failures as `1`. To distinguish them in CI, run
 `yarn nx run benchmark:build-tests`, then invoke
 `node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.
