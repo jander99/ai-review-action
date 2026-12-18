@@ -5,6 +5,7 @@
 
 import type { GateViolation } from './config';
 import type { ConfigStamp, SelectionStamp } from './stamp';
+import { renderStability, type ModelStability } from './stability/render';
 import type { EvalCase, ModelScore, StagedScore } from './types';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
@@ -32,6 +33,8 @@ export interface ReportInput {
   readonly gated: boolean;
   /** Printed under the header, one paragraph each. */
   readonly notes?: ReadonlyArray<string>;
+  /** Judge stability per model; omitted when the run had none. */
+  readonly stability?: ReadonlyArray<ModelStability>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
 }
@@ -52,7 +55,7 @@ export function renderReport(r: ReportInput): string {
     out.push(
       `Schema v${r.stamp.schemaVersion}${r.stamp.graderVersion ? ` · grader v${r.stamp.graderVersion}` : ''} · suite v${suite.version} (${suite.hash})`,
       `Selection (${filters}) → ${sel.caseIds.length} cases: ${sel.caseIds.join(', ')}`,
-      `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
+      `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stabilityRuns ? `${cfg.stabilityRuns} judge-stability repeats` : 'no judge stability'} · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
       ...cfg.models.map((m) => `- ${m.name}: ${m.llm.provider}/${m.llm.model}${m.llm.resolved.length ? ` (resolved ${m.llm.resolved.join(', ')})` : ''} + ${m.decision.provider}/${m.decision.model}${m.decision.resolved.length ? ` (resolved ${m.decision.resolved.join(', ')})` : ''} · thresholds ${JSON.stringify(m.thresholds)}`),
       ...(r.stamp.gitCommit ? [`Commit ${r.stamp.gitCommit}${r.stamp.gitDirty ? ' (with uncommitted changes)' : ''}`] : []),
       '',
@@ -100,13 +103,19 @@ export function renderReport(r: ReportInput): string {
       out.push('', '</details>', '');
     }
   }
+  if (r.stability?.length) out.push(...renderStability(r.stability));
   if (r.gated) {
     if (r.violations.length === 0) {
       out.push('**Gate: passed.**');
     } else {
       out.push('**Gate: failed.**', '');
       for (const v of r.violations) {
-        out.push(`- ${v.model}: ${v.metric} ${v.actual === null ? 'not measured' : num(v.actual)} ${v.bound === 'min' ? '<' : '>'} ${v.bound} ${num(v.limit)}`);
+        const actual = v.actual === null ? 'not measured' : num(v.actual);
+        out.push(
+          v.bound === 'equal'
+            ? `- ${v.model}: judge stability ${v.actual === null ? 'was off or did not finish' : `ran ${actual} repeats`}, but the flip-rate limit holds only for ${num(v.limit)}; run with --stability-runs ${num(v.limit)}`
+            : `- ${v.model}: ${v.metric} ${actual} ${v.bound === 'min' ? '<' : '>'} ${v.bound} ${num(v.limit)}`,
+        );
       }
     }
     out.push('');

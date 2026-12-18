@@ -18,10 +18,15 @@ export interface ProviderEntry {
   readonly options?: Readonly<Record<string, unknown>>;
 }
 
-/** Metric floors (`min`) and ceilings (`max`); unset metrics are not gated. */
+/**
+ * Metric floors (`min`) and ceilings (`max`); unset metrics are not gated.
+ * `max.keepDropFlipRate` limits judge stability and needs `stabilityRuns`: the
+ * repeat count the limit was set for, since the rate rises with it.
+ */
 export interface GateSpec {
   readonly min?: Partial<Record<GateMetric, number>>;
-  readonly max?: Partial<Record<GateMetric, number>>;
+  readonly max?: Partial<Record<GateMetric | 'keepDropFlipRate', number>>;
+  readonly stabilityRuns?: number;
 }
 
 export type GateMetric = Exclude<keyof Metrics, 'latency' | 'meanTokens' | 'runs'>;
@@ -71,8 +76,14 @@ export function parseMatrix(json: unknown): ModelMatrix {
       }
       for (const side of ['min', 'max'] as const) {
         for (const key of Object.keys(m.gate?.[side] ?? {})) {
-          if (!GATE_METRICS.includes(key as GateMetric)) throw new Error(`${where}.gate.${side}.${key} is not a gateable metric`);
+          const stability = side === 'max' && key === 'keepDropFlipRate';
+          if (!stability && !GATE_METRICS.includes(key as GateMetric)) throw new Error(`${where}.gate.${side}.${key} is not a gateable metric`);
         }
+      }
+      const runs = m.gate?.stabilityRuns;
+      if (runs !== undefined && !(Number.isInteger(runs) && runs > 0)) throw new Error(`${where}.gate.stabilityRuns must be a positive integer`);
+      if (m.gate?.max?.keepDropFlipRate !== undefined && runs === undefined) {
+        throw new Error(`${where}.gate.stabilityRuns is required with max.keepDropFlipRate: the rate depends on the repeat count`);
       }
       return { ...m, name: m.name, llm: provider(m.llm, `${where}.llm`), decision: provider(m.decision, `${where}.decision`) } as ModelEntry;
     }),
@@ -81,8 +92,8 @@ export function parseMatrix(json: unknown): ModelMatrix {
 
 export interface GateViolation {
   readonly model: string;
-  readonly metric: GateMetric;
-  readonly bound: 'min' | 'max';
+  readonly metric: GateMetric | 'keepDropFlipRate' | 'stabilityRuns' | 'stabilityFailureRate';
+  readonly bound: 'min' | 'max' | 'equal';
   readonly limit: number;
   readonly actual: number | null;
 }
@@ -91,11 +102,45 @@ export interface GateViolation {
 export function checkGate(entry: ModelEntry, score: ModelScore): GateViolation[] {
   const out: GateViolation[] = [];
   for (const bound of ['min', 'max'] as const) {
-    for (const [metric, limit] of Object.entries(entry.gate?.[bound] ?? {}) as Array<[GateMetric, number]>) {
+    for (const [metric, limit] of Object.entries(entry.gate?.[bound] ?? {}) as Array<[GateMetric | 'keepDropFlipRate', number]>) {
+      if (metric === 'keepDropFlipRate') continue; // judged by checkStabilityGate
       const actual = score.metrics[metric];
       const bad = actual === null || (bound === 'min' ? actual < limit : actual > limit);
       if (bad) out.push({ model: entry.name, metric, bound, limit, actual });
     }
   }
   return out;
+}
+
+/** What a stability run measured, for the gate: the repeat count and the rate. */
+export interface StabilityGateInput {
+  readonly runs: number;
+  readonly keepDropFlipRate: number | null;
+  /** Judge calls attempted and failed. */
+  readonly calls: number;
+  readonly failed: number;
+}
+
+/** Share of judge calls that may fail before the flip rate stops meaning anything. */
+export const MAX_STABILITY_FAILURE_RATE = 0.05;
+
+/**
+ * The flip-rate limit holds only for the repeat count it was set for. A run
+ * with another count, or with stability off, fails the gate rather than being
+ * compared against a rate it cannot match. So does a run where more than 5% of
+ * judge calls failed: the verdicts that remain say little about stability.
+ */
+export function checkStabilityGate(entry: ModelEntry, stability: StabilityGateInput | undefined): GateViolation[] {
+  const limit = entry.gate?.max?.keepDropFlipRate;
+  if (limit === undefined) return [];
+  const want = entry.gate?.stabilityRuns as number;
+  if (!stability || stability.runs !== want) {
+    return [{ model: entry.name, metric: 'stabilityRuns', bound: 'equal', limit: want, actual: stability?.runs ?? null }];
+  }
+  const failureRate = stability.calls > 0 ? stability.failed / stability.calls : 1;
+  if (failureRate > MAX_STABILITY_FAILURE_RATE) {
+    return [{ model: entry.name, metric: 'stabilityFailureRate', bound: 'max', limit: MAX_STABILITY_FAILURE_RATE, actual: failureRate }];
+  }
+  const actual = stability.keepDropFlipRate;
+  return actual === null || actual > limit ? [{ model: entry.name, metric: 'keepDropFlipRate', bound: 'max', limit, actual }] : [];
 }

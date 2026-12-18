@@ -1,13 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { join } = require('node:path');
-const { loadCases, suiteHash, readCaseEntries, loadSuite, assertSuite, selectCases } = require('../dist-test/index.cjs');
+const { loadCases, suiteHash, readCaseEntries, readStabilityEntries, stabilityFixturesDir, loadSuite, assertSuite, selectCases } = require('../dist-test/index.cjs');
 const { parseArgs } = require('../dist-test/cli.cjs');
 
 const { checkVersionBump } = require('../scripts/check-suite-version.cjs');
 const ROOT = join(__dirname, '..');
 const CASES = join(ROOT, 'cases');
 const SUITE = join(ROOT, 'suite.json');
+const FIXTURES = stabilityFixturesDir(ROOT);
 const ids = (list) => list.map((c) => c.id);
 
 test('suite hash ignores file order and changes with an id or a byte', () => {
@@ -20,7 +21,7 @@ test('suite hash ignores file order and changes with an id or a byte', () => {
 
 test('committed suite.json matches the case files and every case is in a tier', () => {
   // Fails with "cases changed; bump the suite version" after a case edit.
-  assertSuite(loadSuite(SUITE), readCaseEntries(CASES));
+  assertSuite(loadSuite(SUITE), readCaseEntries(CASES), readStabilityEntries(FIXTURES));
 });
 
 test('a stale suite hash fails with the bump message', () => {
@@ -36,11 +37,11 @@ test('tiers must cover every case and name only existing cases', () => {
   const suite = loadSuite(SUITE);
   const all = entries.map((e) => e.id);
   assert.throws(
-    () => assertSuite({ ...suite, tiers: { release: all.slice(1) } }, entries),
+    () => assertSuite({ ...suite, tiers: { release: all.slice(1) } }, entries, readStabilityEntries(FIXTURES)),
     new RegExp(all[0]),
   );
   assert.throws(
-    () => assertSuite({ ...suite, tiers: { release: [...all, 'no-such-case'] } }, entries),
+    () => assertSuite({ ...suite, tiers: { release: [...all, 'no-such-case'] } }, entries, readStabilityEntries(FIXTURES)),
     /no-such-case/,
   );
 });

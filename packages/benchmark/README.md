@@ -29,6 +29,10 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--title <text>` | `AI review benchmark` | Report heading. |
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
+| `--stability-runs <n>` | 3 (20 with `--tier release`) | Judge repeats per fixed finding. See [Judge stability](#judge-stability). |
+| `--stability-pool <n>` | 3 | Findings judged at once. |
+| `--stability-max-retries <n>` | 10 | SDK retries per judge call; this step sends far more requests than a review, so it rides out rate limits. Only the `systemone` and `google` decision adapters honor it; a warning is logged for others. |
+| `--no-stability` | off | Skip the judge-stability step. |
 
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
@@ -45,7 +49,48 @@ Every invocation writes to its log directory (gitignored) as it goes:
   holds back console output until the command ends.
 - `runs/<model>/<case>__<n>.json`: the outcome plus every proposer and judge
   call, with request, reply or error, duration and tokens.
+- `stability/<model>.json`: every judge verdict and failure from the stability step.
 - `meta.json`, `report.md`, `results.json`.
+
+## Judge stability
+
+After each model's reviews, the benchmark judges the fixed findings in
+`src/stability/fixtures/` (10 squash commits, 3 findings each, with the diff and
+file text inline) `--stability-runs` times, using that model's decision API and
+thresholds. The report's **Judge stability** section gives, per model:
+
+- `keepDropFlipRate`: the share of findings that were kept at least once and
+  dropped at least once. Keep/drop flips should be rare.
+- `uncertainRate`: the share of verdicts in the uncertain band.
+- verdict counts against each finding's `expected` tag (`supported`,
+  `unsupported`, `borderline`).
+- failed judge calls. They are counted and listed, and are in no rate.
+
+`results.json` keeps the raw verdicts and failures under each model's
+`stability`, and the log directory has the same in `stability/<model>.json`.
+The number of judge calls is printed before they start (10 × 3 × runs per
+model: 600 at the release tier's 20 repeats). `--no-stability` skips the step.
+
+`keepDropFlipRate` rises with the number of repeats, so a 3-repeat rate and a
+20-repeat rate are not comparable. A model's `gate` can limit it, but only
+together with the repeat count the limit was set for:
+
+```json
+"gate": { "max": { "keepDropFlipRate": 0.1 }, "stabilityRuns": 20 }
+```
+
+The gate fails when the run used another count, turned stability off, or lost more than 5% of its judge calls to errors (the verdicts left would say little about stability).
+`stabilityRuns` is part of the config hash. The benchmark workflow has `stability` and `stability-runs` inputs.
+
+Results and the report are written once the reviews finish, and again with
+stability added, and after each model's stability step, so a failure there keeps the review results and the stability of the models already done. The run then exits 2 with the error in the report.
+
+The fixtures are part of the suite hash, so editing one needs a suite version
+bump. `node packages/benchmark/src/stability/generate-fixtures.cjs` rebuilds
+them from commits in this repo's history; it writes every finding as
+`borderline`. The old end-to-end mode (`--e2e`) is gone: repeated benchmark runs
+already measure pipeline variance. The finding-overlap (Jaccard) metric went
+with it, and can be computed from saved observations if wanted.
 
 ## Regrading
 
@@ -72,7 +117,8 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
 - Results saved without finding text (before schema v2) are graded by location
   only, with a warning.
 - Saved keep and drop verdicts are used as they are, so changed thresholds have
-  no effect. Gate results are not carried over.
+  no effect. Gate results are not carried over. Saved judge-stability results are
+  carried over as they are.
 
 `GRADER_VERSION` in `src/score.ts` is stamped into every result. Bump it when a
 change can score the same findings differently, and regenerate
@@ -81,8 +127,8 @@ change can score the same findings differently, and regenerate
 ## Suite and stamps
 
 `suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
-covers every case file's id and bytes. After editing, adding or removing a case,
-`:test` fails with "cases changed; bump the suite version" until the hash is
+covers every case file's id and bytes and every stability fixture's. After
+editing, adding or removing a case or fixture, `:test` fails with "cases changed; bump the suite version" until the hash is
 updated, and CI fails a pull request that changes the hash without raising
 `version`. Every case must be in at least one tier, and every tier id must
 exist. Cases fetched at run time feed the manifest and the same hash.
@@ -95,7 +141,7 @@ representative set, `release` is every committed case. It combines with
 them: `schemaVersion` (the results format), `graderVersion`, the suite version and hash, the
 selection (filters and the case ids actually run), the models, the thresholds in
 effect, a config hash that leaves out gate limits, the run count, stages,
-findings cap, and the benchmark checkout's commit and whether it had uncommitted
+findings cap, judge-stability repeats, and the benchmark checkout's commit and whether it had uncommitted
 changes. Each model lists the concrete ids its providers reported; the `google`
 judge reports none.
 

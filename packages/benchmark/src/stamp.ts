@@ -52,6 +52,8 @@ export interface ConfigInput {
   readonly stages: number;
   readonly fix: string;
   readonly maxFindings?: number;
+  /** Judge-stability repeats per finding; unset when stability was off. */
+  readonly stabilityRuns?: number;
 }
 
 export interface ModelStamp {
@@ -70,6 +72,7 @@ export interface ConfigStamp {
   readonly stages: number;
   readonly fix: string;
   readonly maxFindings: number | null;
+  readonly stabilityRuns: number | null;
 }
 
 /** Resolved model ids per matrix entry name, from providers that report one. */
@@ -94,6 +97,7 @@ const hashedConfig = (cfg: ConfigInput) => ({
   stages: cfg.stages,
   fix: cfg.fix,
   maxFindings: cfg.maxFindings ?? null,
+  stabilityRuns: cfg.stabilityRuns ?? null,
 });
 
 export function configHash(cfg: ConfigInput): string {
@@ -114,6 +118,7 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
     stages: cfg.stages,
     fix: cfg.fix,
     maxFindings: cfg.maxFindings ?? null,
+    stabilityRuns: cfg.stabilityRuns ?? null,
   };
 }
 

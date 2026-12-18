@@ -247,23 +247,11 @@ be inside the repository. Untracked files that are not ignored are part of the
 review, so their contents are sent to the providers.
 `ai-review --help` lists the options.
 
-### Running the stability study locally
-
-The pipeline's repeat-stability study uses environment variables rather than action inputs:
-
-```bash
-DECISION_PROVIDER=systemone \
-DECISION_API_KEY=... \
-DECISION_MODEL=subq-snap-latest \
-DECISION_BASE_URL=https://api.subq.ai \  # optional
-  yarn nx run review-pipeline:study -- --runs 20
-```
-
 ### Running the benchmark locally
 
 `packages/benchmark` runs the full review cycle over cases with known bugs (and clean
 cases with none) for each model in `packages/benchmark/models.json`, and reports
-recall, precision and false positives:
+recall, precision, false positives and judge stability:
 
 ```bash
 LLM_API_KEY=... DECISION_API_KEY=... \

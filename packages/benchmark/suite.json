@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "hash": "sha256:cf2409cc2d3bfa3aca312c9ac4025cd36cbfb1a23da2ee2d6f09b6d856898e61",
+  "version": 2,
+  "hash": "sha256:000646072893c8c97b549ee87d6f83c98b10c74478a01b0cc84561dee174971e",
   "tiers": {
     "smoke": [
       "clean-knip-config",
