@@ -294,8 +294,10 @@ async function main(): Promise<number> {
   if (stabilityRuns) {
     for (const entry of models as ModelEntry[]) {
       progress(`== ${entry.name}: judge stability, ${judgeCalls(fixtures, stabilityRuns)} judge calls`);
+      // Outside the try: a missing key stops the run here, as in the review loop,
+      // and its message is never copied into the report.
+      const base = config(entry.decision, process.env);
       try {
-        const base = config(entry.decision, process.env);
         const honored = RETRY_PROVIDERS.includes(entry.decision.provider);
         if (!honored) progress(`  warning: the ${entry.decision.provider} decision adapter ignores --stability-max-retries; its own retry policy applies`);
         const decisions = createDecisionClient(entry.decision.provider, honored ? { ...base, options: { ...base.options, maxRetries: args.stabilityMaxRetries } } : base);
