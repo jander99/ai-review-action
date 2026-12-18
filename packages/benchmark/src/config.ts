@@ -92,7 +92,7 @@ export function parseMatrix(json: unknown): ModelMatrix {
 
 export interface GateViolation {
   readonly model: string;
-  readonly metric: GateMetric | 'keepDropFlipRate' | 'stabilityRuns';
+  readonly metric: GateMetric | 'keepDropFlipRate' | 'stabilityRuns' | 'stabilityFailureRate';
   readonly bound: 'min' | 'max' | 'equal';
   readonly limit: number;
   readonly actual: number | null;
@@ -116,12 +116,19 @@ export function checkGate(entry: ModelEntry, score: ModelScore): GateViolation[]
 export interface StabilityGateInput {
   readonly runs: number;
   readonly keepDropFlipRate: number | null;
+  /** Judge calls attempted and failed. */
+  readonly calls: number;
+  readonly failed: number;
 }
+
+/** Share of judge calls that may fail before the flip rate stops meaning anything. */
+export const MAX_STABILITY_FAILURE_RATE = 0.05;
 
 /**
  * The flip-rate limit holds only for the repeat count it was set for. A run
  * with another count, or with stability off, fails the gate rather than being
- * compared against a rate it cannot match.
+ * compared against a rate it cannot match. So does a run where more than 5% of
+ * judge calls failed: the verdicts that remain say little about stability.
  */
 export function checkStabilityGate(entry: ModelEntry, stability: StabilityGateInput | undefined): GateViolation[] {
   const limit = entry.gate?.max?.keepDropFlipRate;
@@ -129,6 +136,10 @@ export function checkStabilityGate(entry: ModelEntry, stability: StabilityGateIn
   const want = entry.gate?.stabilityRuns as number;
   if (!stability || stability.runs !== want) {
     return [{ model: entry.name, metric: 'stabilityRuns', bound: 'equal', limit: want, actual: stability?.runs ?? null }];
+  }
+  const failureRate = stability.calls > 0 ? stability.failed / stability.calls : 1;
+  if (failureRate > MAX_STABILITY_FAILURE_RATE) {
+    return [{ model: entry.name, metric: 'stabilityFailureRate', bound: 'max', limit: MAX_STABILITY_FAILURE_RATE, actual: failureRate }];
   }
   const actual = stability.keepDropFlipRate;
   return actual === null || actual > limit ? [{ model: entry.name, metric: 'keepDropFlipRate', bound: 'max', limit, actual }] : [];

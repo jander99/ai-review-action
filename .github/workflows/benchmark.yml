@@ -96,6 +96,10 @@ jobs:
           STABILITY_RUNS: ${{ inputs.stability-runs }}
           GATE: ${{ inputs.gate }}
         run: |
+          if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "stability-runs must be a positive integer" >&2
+            exit 2
+          fi
           args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY")
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
           if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi

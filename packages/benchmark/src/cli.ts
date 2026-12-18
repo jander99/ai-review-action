@@ -273,6 +273,7 @@ async function main(): Promise<number> {
   // A provider may answer with a concrete model id where the matrix holds a
   // `-latest` alias; record those so two runs are comparable.
   // Staged runs keep later reviews in the trajectories, not in observations.
+  const stabilityErrors: string[] = [];
   const emit = (final: boolean): void => {
     const resolved: ResolvedModels = Object.fromEntries(
       results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
@@ -280,7 +281,7 @@ async function main(): Promise<number> {
     const configStampValue = configStamp(configInput, resolved);
     log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
 
-    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate && (final || !stabilityRuns), ...(final ? {} : { notes: ['Partial report: judge stability had not finished, so the gate is not decided.'] }), ...(stabilityReports.length ? { stability: stabilityReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
+    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
     log.file('report.md', report + '\n');
     if (args.report) writeFileSync(args.report, report + '\n'); else if (final) console.log(report);
     const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
@@ -293,33 +294,39 @@ async function main(): Promise<number> {
   if (stabilityRuns) {
     for (const entry of models as ModelEntry[]) {
       progress(`== ${entry.name}: judge stability, ${judgeCalls(fixtures, stabilityRuns)} judge calls`);
-      if (!RETRY_PROVIDERS.includes(entry.decision.provider)) {
-        progress(`  warning: the ${entry.decision.provider} decision adapter ignores --stability-max-retries; its own retry policy applies`);
+      try {
+        const base = config(entry.decision, process.env);
+        const honored = RETRY_PROVIDERS.includes(entry.decision.provider);
+        if (!honored) progress(`  warning: the ${entry.decision.provider} decision adapter ignores --stability-max-retries; its own retry policy applies`);
+        const decisions = createDecisionClient(entry.decision.provider, honored ? { ...base, options: { ...base.options, maxRetries: args.stabilityMaxRetries } } : base);
+        const stability = await measureStability(decisions, fixtures, {
+          runs: stabilityRuns,
+          pool: args.stabilityPool,
+          thresholds: entry.thresholds ?? DEFAULT_THRESHOLDS,
+          log: (m) => progress(`  ${m}`),
+        });
+        const saved = results.find((r) => r.model === entry.name);
+        if (saved) saved.stability = stability;
+        stabilityReports.push({ model: entry.name, report: stability.report });
+        log.file(`stability/${entry.name.replace(/[^A-Za-z0-9.-]+/g, '_')}.json`, JSON.stringify(stability, null, 2) + '\n');
+        progress(`  ${stability.report.calls} judge calls, ${stability.report.failed} failed`);
+      } catch (err) {
+        const message = `judge stability failed for ${entry.name}: ${err instanceof Error ? err.message : String(err)}`;
+        stabilityErrors.push(message);
+        progress(`  ${message}`);
       }
-      const decisions = createDecisionClient(entry.decision.provider, {
-        ...config(entry.decision, process.env),
-        options: { ...entry.decision.options, maxRetries: args.stabilityMaxRetries },
-      });
-      const stability = await measureStability(decisions, fixtures, {
-        runs: stabilityRuns,
-        pool: args.stabilityPool,
-        thresholds: entry.thresholds ?? DEFAULT_THRESHOLDS,
-        log: (m) => progress(`  ${m}`),
-      });
-      const saved = results.find((r) => r.model === entry.name);
-      if (saved) saved.stability = stability;
-      stabilityReports.push({ model: entry.name, report: stability.report });
-      log.file(`stability/${entry.name.replace(/[^A-Za-z0-9.-]+/g, '_')}.json`, JSON.stringify(stability, null, 2) + '\n');
-      progress(`  ${stability.report.calls} judge calls, ${stability.report.failed} failed`);
+      // Keep what the finished models measured if a later one dies.
+      emit(false);
     }
   }
   if (args.gate) {
     for (const entry of models as ModelEntry[]) {
       const s = results.find((r) => r.model === entry.name)?.stability;
-      violations.push(...checkStabilityGate(entry, s && { runs: s.runsPerFinding, keepDropFlipRate: s.report.keepDropFlipRate }));
+      violations.push(...checkStabilityGate(entry, s && { runs: s.runsPerFinding, keepDropFlipRate: s.report.keepDropFlipRate, calls: s.report.calls, failed: s.report.failed }));
     }
   }
   emit(true);
+  if (stabilityErrors.length > 0) return 2;
   return args.gate && violations.length > 0 ? 1 : 0;
 }
 

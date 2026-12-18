@@ -6,7 +6,7 @@ const {
   renderReport, renderStability, parseMatrix, checkGate, checkStabilityGate, loadSuite, assertSuite, readCaseEntries, suiteHash, createRunLog,
 } = require('../dist-test/index.cjs');
 const { parseArgs, stabilityRunsFor } = require('../dist-test/cli.cjs');
-const { mkdtempSync, readFileSync } = require('node:fs');
+const { mkdtempSync, readFileSync, readdirSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 
 const ROOT = join(__dirname, '..');
@@ -123,10 +123,10 @@ test('a flip-rate limit needs the repeat count it was set for', () => {
   assert.throws(() => parseMatrix({ models: [model({ max: { keepDropFlipRate: 0.1 } })] }), /stabilityRuns is required/);
   assert.throws(() => parseMatrix({ models: [model({ min: { keepDropFlipRate: 0.1 }, stabilityRuns: 3 })] }), /not a gateable metric/);
   const [entry] = parseMatrix({ models: [model({ max: { keepDropFlipRate: 0.1 }, stabilityRuns: 20 })] }).models;
-  assert.deepEqual(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: 0.05 }), []);
-  assert.equal(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: 0.2 })[0].metric, 'keepDropFlipRate');
-  assert.equal(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: null })[0].metric, 'keepDropFlipRate');
-  const wrong = checkStabilityGate(entry, { runs: 3, keepDropFlipRate: 0 });
+  assert.deepEqual(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: 0.05, calls: 600, failed: 0 }), []);
+  assert.equal(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: 0.2, calls: 600, failed: 0 })[0].metric, 'keepDropFlipRate');
+  assert.equal(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: null, calls: 600, failed: 0 })[0].metric, 'keepDropFlipRate');
+  const wrong = checkStabilityGate(entry, { runs: 3, keepDropFlipRate: 0, calls: 90, failed: 0 });
   assert.deepEqual(wrong.map((v) => [v.metric, v.bound, v.limit, v.actual]), [['stabilityRuns', 'equal', 20, 3]]);
   assert.equal(checkStabilityGate(entry, undefined)[0].actual, null);
   assert.deepEqual(checkStabilityGate(parseMatrix({ models: [model(undefined)] }).models[0], undefined), []);
@@ -162,5 +162,29 @@ test('a repeat-count gate failure says which count to run with', () => {
   });
   assert.match(text, /m: judge stability ran 3 repeats, but the flip-rate limit holds only for 20; run with --stability-runs 20/);
   const off = renderReport({ title: 't', runs: 1, cases: [], scores: [], gated: true, violations: [{ model: 'm', metric: 'stabilityRuns', bound: 'equal', limit: 20, actual: null }] });
-  assert.match(off, /judge stability was off/);
+  assert.match(off, /judge stability was off or did not finish/);
+});
+
+test('the gate fails when too many judge calls failed, however steady the verdicts', () => {
+  const [entry] = parseMatrix({ models: [model({ max: { keepDropFlipRate: 0.1 }, stabilityRuns: 20 })] }).models;
+  assert.deepEqual(checkStabilityGate(entry, { runs: 20, keepDropFlipRate: 0, calls: 600, failed: 30 }), []);
+  const v = checkStabilityGate(entry, { runs: 20, keepDropFlipRate: 0, calls: 600, failed: 450 });
+  assert.deepEqual(v.map((x) => x.metric), ['stabilityFailureRate']);
+  assert.equal(v[0].actual, 0.75);
+});
+
+test('a bad fixture is rejected before any judge call', () => {
+  const { mkdtempSync: mk, writeFileSync: w } = require('node:fs');
+  const good = JSON.parse(readFileSync(join(stabilityFixturesDir(ROOT), readdirSync(stabilityFixturesDir(ROOT))[0]), 'utf8'));
+  const load = (over) => {
+    const dir = mk(join(tmpdir(), 'fixture-'));
+    w(join(dir, 'x.json'), JSON.stringify({ ...good, ...over }));
+    return () => loadStabilityFixtures(dir);
+  };
+  assert.doesNotThrow(load({}));
+  assert.throws(load({ findings: [{ ...good.findings[0], expected: 'borderlne' }] }), /expected must be one of/);
+  assert.throws(load({ findings: [good.findings[0], good.findings[0]] }), /duplicated/);
+  assert.throws(load({ sha: 'a/b' }), /without '\/'/);
+  assert.throws(load({ diff: '' }), /diff must be/);
+  assert.throws(load({ files: { 'a.ts': 1 } }), /files must map/);
 });

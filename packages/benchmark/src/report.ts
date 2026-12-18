@@ -113,7 +113,7 @@ export function renderReport(r: ReportInput): string {
         const actual = v.actual === null ? 'not measured' : num(v.actual);
         out.push(
           v.bound === 'equal'
-            ? `- ${v.model}: judge stability ${v.actual === null ? 'was off' : `ran ${actual} repeats`}, but the flip-rate limit holds only for ${num(v.limit)}; run with --stability-runs ${num(v.limit)}`
+            ? `- ${v.model}: judge stability ${v.actual === null ? 'was off or did not finish' : `ran ${actual} repeats`}, but the flip-rate limit holds only for ${num(v.limit)}; run with --stability-runs ${num(v.limit)}`
             : `- ${v.model}: ${v.metric} ${actual} ${v.bound === 'min' ? '<' : '>'} ${v.bound} ${num(v.limit)}`,
         );
       }

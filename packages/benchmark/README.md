@@ -79,11 +79,11 @@ together with the repeat count the limit was set for:
 "gate": { "max": { "keepDropFlipRate": 0.1 }, "stabilityRuns": 20 }
 ```
 
-The gate fails when the run used another count, or turned stability off.
+The gate fails when the run used another count, turned stability off, or lost more than 5% of its judge calls to errors (the verdicts left would say little about stability).
 `stabilityRuns` is part of the config hash. The benchmark workflow has `stability` and `stability-runs` inputs.
 
 Results and the report are written once the reviews finish, and again with
-stability added, so a failure in the stability step keeps the review results.
+stability added, and after each model's stability step, so a failure there keeps the review results and the stability of the models already done. The run then exits 2 with the error in the report.
 
 The fixtures are part of the suite hash, so editing one needs a suite version
 bump. `node packages/benchmark/src/stability/generate-fixtures.cjs` rebuilds
