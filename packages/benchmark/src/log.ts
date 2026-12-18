@@ -4,7 +4,7 @@
  */
 
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { CallRecord, RunObservation } from './types';
 
 const slug = (s: string) => s.replace(/[^A-Za-z0-9.-]+/g, '_');
@@ -18,7 +18,10 @@ export interface RunLog {
 
 export function createRunLog(dir: string, meta: unknown): RunLog {
   mkdirSync(dir, { recursive: true });
-  const file = (name: string, text: string) => writeFileSync(join(dir, name), text);
+  const file = (name: string, text: string) => {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  };
   file('meta.json', JSON.stringify(meta, null, 2) + '\n');
   return {
     dir,

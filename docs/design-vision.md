@@ -22,7 +22,7 @@ There is no agent loop, no tool calling and no CLI harness. The reviewer sees th
 
 - `review-contract`: review format, parser/validator, merge, policy, diff parsing, finding comments, proposer schema. The single source of truth for the format.
 - `decisions`, `llm-clients`: provider adapters on official SDKs behind `DecisionClient` and `LlmClient`, each with a registry and a shared conformance suite.
-- `review-pipeline`: `runReviewPipeline(input, deps)`, pure orchestration over injected clients; plus the repeat-stability study.
+- `review-pipeline`: `runReviewPipeline(input, deps)`, pure orchestration over injected clients.
 - `run-reviews`: IO (event context, diff, instructions) and the call into the pipeline.
 - `previous-reviews`, `post-comment`, `post-check-run`, `post-error-comment`: GitHub IO.
 - `root-action`: shared orchestration and the action entry points.
@@ -36,7 +36,7 @@ There is no agent loop, no tool calling and no CLI harness. The reviewer sees th
 
 ## Release gate
 
-Before a release, run the benchmark (`packages/benchmark/README.md`) for recall and precision, and the repeat-stability study (`packages/review-pipeline/study/README.md`) for judge noise. Keep/drop flips must be rare outside the uncertain band; tune default thresholds from the reports.
+Before a release, run the benchmark (`packages/benchmark/README.md`): it reports recall and precision, and judge noise from repeated judgements. Keep/drop flips must be rare outside the uncertain band; tune default thresholds from the reports.
 
 ## Related documentation
 

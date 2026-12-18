@@ -1,14 +1,16 @@
 /**
- * Generates the study fixtures: for each squash commit, the pathspec-filtered
+ * Generates the stability fixtures: for each squash commit, the pathspec-filtered
  * diff (capped), the text of touched files, and three hand-written findings.
  *
- * Run once from the repo root: node packages/review-pipeline/study/generate-fixtures.cjs
+ * Run once from the repo root: node packages/benchmark/src/stability/generate-fixtures.cjs
+ * New findings are written as `borderline`; an `expected` tag already in a fixture is kept.
+ * Bump the suite version afterwards (the fixtures are part of the suite hash).
  */
 
 const { execFileSync } = require('node:child_process');
-const { writeFileSync, mkdirSync } = require('node:fs');
+const { writeFileSync, mkdirSync, readFileSync, existsSync } = require('node:fs');
 const { join } = require('node:path');
-const { findingId } = require('../../review-contract/dist/index.cjs');
+const { findingId } = require('../../../review-contract/dist/index.cjs');
 
 const SHAS = ['08ce3f1', '6b6a416', '06b3c7e', '9b2a47f', 'da63f0b', '9b3cbf4', '5f297fc', 'baccc98', '9587bc5', '1fac215'];
 const CAP = 200_000;
@@ -70,6 +72,11 @@ for (const sha of SHAS) {
     },
   ];
 
-  writeFileSync(join(OUT, `${sha}.json`), JSON.stringify({ sha, diff, files, findings }, null, 2) + '\n');
+  // Keep tags set by hand: match by finding id with any fixture already there.
+  const target = join(OUT, `${sha}.json`);
+  const kept = existsSync(target) ? Object.fromEntries(JSON.parse(readFileSync(target, 'utf8')).findings.map((f) => [f.id, f.expected])) : {};
+  for (const f of findings) f.expected = kept[f.id] ?? f.expected;
+
+  writeFileSync(target, JSON.stringify({ sha, diff, files, findings }, null, 2) + '\n');
   console.log(`${sha} ${Object.keys(files).length} files, diff ${diff.length} chars`);
 }

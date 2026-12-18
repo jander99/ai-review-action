@@ -69,11 +69,12 @@ export function loadSuite(file: string): Suite {
 /**
  * A suite is only meaningful if it describes the cases on disk: the hash
  * matches, every tier id is a real case, and every case is in a tier.
+ * `extra` entries (the judge-stability fixtures) feed the hash but are in no tier.
  */
-export function assertSuite(suite: Suite, cases: ReadonlyArray<SuiteCase>): void {
-  const actual = suiteHash(cases);
+export function assertSuite(suite: Suite, cases: ReadonlyArray<SuiteCase>, extra: ReadonlyArray<SuiteCase> = []): void {
+  const actual = suiteHash([...cases, ...extra]);
   if (actual !== suite.hash) {
-    throw new Error(`cases changed; bump the suite version (suite.json has ${suite.hash}, cases hash to ${actual})`);
+    throw new Error(`cases changed; bump the suite version (suite.json has ${suite.hash}, the cases and stability fixtures hash to ${actual})`);
   }
   const known = new Set(cases.map((c) => c.id));
   const tiered = new Set<string>();

@@ -1,7 +1,7 @@
 // ESLint flat config: correctness and repo-invariant rules, no formatting.
 //
 // The repo ships three kinds of source: TypeScript under packages/*/src (and
-// the study/scripts), CommonJS tests under packages/*/test, and committed dist
+// the scripts), CommonJS tests under packages/*/test, and committed dist
 // bundles. Bundles are generated, so they are ignored; everything else is
 // linted, with type-aware rules only where a tsconfig actually covers the
 // file.
@@ -21,7 +21,7 @@ export default tseslint.config(
       '.nx/**',
       '.worktrees/**',
       'coverage/**',
-      'packages/review-pipeline/study/fixtures/**',
+      'packages/benchmark/src/stability/fixtures/**',
     ],
   },
   js.configs.recommended,
@@ -93,7 +93,6 @@ export default tseslint.config(
       'packages/previous-reviews/src/**/*.ts',
       'packages/benchmark/src/**/*.ts',
       'packages/benchmark/scripts/**/*.cjs',
-      'packages/review-pipeline/study/**/*.ts',
       'packages/*/test/**/*.cjs',
     ],
     rules: { 'no-restricted-properties': 'off' },
