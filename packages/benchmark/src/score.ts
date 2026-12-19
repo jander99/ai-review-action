@@ -28,7 +28,7 @@ function percentile(sorted: number[], q: number): number {
 const completed = (o: RunObservation) => o.status === 'ok';
 
 /** Aggregate scores without computing per-case report rows. */
-export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: ReadonlyArray<RunObservation>): Metrics {
+export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: ReadonlyArray<RunObservation>, countFailedAsMisses = false): Metrics {
   let bugSlots = 0;
   let proposedBugHits = 0;
   let keptBugHits = 0;
@@ -38,13 +38,22 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
   let proposedFalse = 0;
   let cleanRuns = 0;
   let cleanPasses = 0;
+  let failedBugSlots = 0;
+  let failedCleanRuns = 0;
   let done = 0;
   const ms: number[] = [];
   const tokens = { llmIn: 0, llmOut: 0, decisionIn: 0 };
 
   for (const o of observations) {
     const c = byId.get(o.caseId);
-    if (!c || !completed(o)) continue;
+    if (!c) continue;
+    if (!completed(o)) {
+      if (countFailedAsMisses) {
+        failedBugSlots += c.bugs.length;
+        if (c.kind === 'clean') failedCleanRuns += 1;
+      }
+      continue;
+    }
     done += 1;
     ms.push(o.ms);
     tokens.llmIn += o.tokens.llmIn;
@@ -82,13 +91,13 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
     runs: observations.length,
     failureRate: ratio(observations.length - done, observations.length) ?? 0,
     proposedRecall: ratio(proposedBugHits, bugSlots),
-    keptRecall,
+    keptRecall: ratio(keptBugHits, bugSlots + failedBugSlots),
     surfacedRecall: ratio(surfacedBugHits, bugSlots),
     precision,
     f1,
     judgeRetention: ratio(keptBugHits, proposedBugHits),
     judgeRejection: rejected === null ? null : 1 - Math.min(1, rejected),
-    cleanPassRate: ratio(cleanPasses, cleanRuns),
+    cleanPassRate: ratio(cleanPasses, cleanRuns + failedCleanRuns),
     falsePositivesPerRun: done ? keptFalse / done : 0,
     latency: { p50Ms: percentile(sorted, 0.5), p95Ms: percentile(sorted, 0.95) },
     meanTokens: { llmIn: per(tokens.llmIn), llmOut: per(tokens.llmOut), decisionIn: per(tokens.decisionIn) },

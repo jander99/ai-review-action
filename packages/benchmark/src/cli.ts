@@ -24,7 +24,7 @@
  * clients themselves never do.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
@@ -154,14 +154,21 @@ export function parseRegradeArgs(argv: ReadonlyArray<string>): RegradeArgs {
   return args;
 }
 
+function sameFile(a: string, b: string): boolean {
+  if (resolve(a) === resolve(b)) return true;
+  const opts = { bigint: true, throwIfNoEntry: false } as const;
+  const left = statSync(a, opts);
+  const right = statSync(b, opts);
+  return !!left && !!right && left.dev === right.dev && left.ino === right.ino;
+}
+
 /** No clients and no env: a regrade cannot call a provider. */
 function regradeMain(argv: ReadonlyArray<string>): number {
   const args = parseRegradeArgs(argv);
-  const input = resolve(args.input);
   for (const [flag, path] of [['--out', args.out], ['--report', args.report]] as const) {
-    if (path && resolve(path) === input) throw new Error(`${flag} would overwrite the input; choose another file`);
+    if (path && sameFile(path, args.input)) throw new Error(`${flag} would overwrite the input; choose another file`);
   }
-  if (args.out && args.report && resolve(args.out) === resolve(args.report)) throw new Error('--out and --report name the same file');
+  if (args.out && args.report && sameFile(args.out, args.report)) throw new Error('--out and --report name the same file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
   assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
@@ -193,7 +200,7 @@ async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
     else inputs.push(arg);
   }
   if (inputs.length !== 2) throw new Error('compare needs a baseline and a candidate results file');
-  if (out && inputs.some((path) => resolve(path) === resolve(out))) throw new Error('--out would overwrite an input; choose another file');
+  if (out && inputs.some((path) => sameFile(path, out))) throw new Error('--out would overwrite an input; choose another file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
   assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));

@@ -147,13 +147,19 @@ that excludes zero is labelled **likely better** or **likely worse**, accounting
 for the metric's direction. If either score is undefined in a resample, that
 resample is omitted for that metric. Intervals based on fewer than 90% of the
 resamples are marked **low coverage** because the omitted draws can skew them.
-**Within noise** does not prove there was no regression, especially for the
-small clean-case group.
+A low-coverage interval is inconclusive for gating. **Within noise** does not
+prove there was no regression, especially for the small clean-case group.
+The intervals are per metric and model, not adjusted for multiple comparisons.
+Checking more models increases the chance of at least one false alarm.
 
 CLI exit codes: `0` comparison gate passed, `1` gate failed, `2` incompatible
 inputs or another error. The gate fails if `keptRecall` or `cleanPassRate` is
 likely worse, or if the baseline measured either metric but the candidate
-could not (for example, if every clean-case run failed).
+could not (for example, if every clean-case run failed). For these two metrics,
+comparison counts failed runs as misses, so a candidate cannot improve its
+score by completing only the easier cases. This differs from the standalone
+benchmark report, which scores quality among completed runs.
+
 Nx reports both failures as `1`. To distinguish them in CI, run
 `yarn nx run benchmark:build-tests`, then invoke
 `node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.

@@ -9,6 +9,7 @@ const RESAMPLES = 10_000;
 const MIN_INTERVAL_COVERAGE = 0.9;
 
 const metric = (name: string, read: (m: Metrics) => number | null, lowerIsBetter = false, gated = false) => ({ name, read, lowerIsBetter, gated });
+const completedMetric = (read: (m: Metrics) => number) => (m: Metrics) => m.failureRate === 1 ? null : read(m);
 const METRICS = [
   metric('keptRecall', (m) => m.keptRecall, false, true),
   metric('cleanPassRate', (m) => m.cleanPassRate, false, true),
@@ -18,13 +19,13 @@ const METRICS = [
   metric('f1', (m) => m.f1),
   metric('judgeRetention', (m) => m.judgeRetention),
   metric('judgeRejection', (m) => m.judgeRejection),
-  metric('falsePositivesPerRun', (m) => m.falsePositivesPerRun, true),
+  metric('falsePositivesPerRun', completedMetric((m) => m.falsePositivesPerRun), true),
   metric('failureRate', (m) => m.failureRate, true),
-  metric('latency.p50Ms', (m) => m.latency.p50Ms, true),
-  metric('latency.p95Ms', (m) => m.latency.p95Ms, true),
-  metric('meanTokens.llmIn', (m) => m.meanTokens.llmIn, true),
-  metric('meanTokens.llmOut', (m) => m.meanTokens.llmOut, true),
-  metric('meanTokens.decisionIn', (m) => m.meanTokens.decisionIn, true),
+  metric('latency.p50Ms', completedMetric((m) => m.latency.p50Ms), true),
+  metric('latency.p95Ms', completedMetric((m) => m.latency.p95Ms), true),
+  metric('meanTokens.llmIn', completedMetric((m) => m.meanTokens.llmIn), true),
+  metric('meanTokens.llmOut', completedMetric((m) => m.meanTokens.llmOut), true),
+  metric('meanTokens.decisionIn', completedMetric((m) => m.meanTokens.decisionIn), true),
 ];
 
 type Interval = readonly [number, number];
@@ -119,19 +120,27 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
   };
   const baseGroups = group(baseline);
   const candidateGroups = group(candidate);
-  const baseMetrics = scoreMetrics(cases, baseline);
-  const candidateMetrics = scoreMetrics(cases, candidate);
-  const point = METRICS.map(({ read }) => ({ baseline: read(baseMetrics), candidate: read(candidateMetrics), draws: [] as number[] }));
+  const baseMetrics = scoreMetrics(cases, baseline, true);
+  const candidateMetrics = scoreMetrics(cases, candidate, true);
+  const measuredBase = scoreMetrics(cases, baseline);
+  const measuredCandidate = scoreMetrics(cases, candidate);
+  const point = METRICS.map(({ read, gated }) => ({
+    baseline: gated && read(measuredBase) === null ? null : read(baseMetrics),
+    candidate: gated && read(measuredCandidate) === null ? null : read(candidateMetrics),
+    draws: [] as number[],
+  }));
   const random = randomFrom(seed);
   for (let sample = 0; sample < RESAMPLES; sample++) {
     const ids = strata.flatMap((ids) => ids.map(() => ids[Math.floor(random() * ids.length)]));
     // Duplicated cases contribute all their runs each time they are drawn.
-    const base = scoreMetrics(cases, ids.flatMap((id) => baseGroups.get(id) ?? []));
-    const next = scoreMetrics(cases, ids.flatMap((id) => candidateGroups.get(id) ?? []));
+    const base = scoreMetrics(cases, ids.flatMap((id) => baseGroups.get(id) ?? []), true);
+    const next = scoreMetrics(cases, ids.flatMap((id) => candidateGroups.get(id) ?? []), true);
     for (const [i, { read }] of METRICS.entries()) {
+      const row = point[i];
+      if (row.baseline === null || row.candidate === null) continue;
       const a = read(base);
       const b = read(next);
-      if (a !== null && b !== null) point[i].draws.push(b - a);
+      if (a !== null && b !== null) row.draws.push(b - a);
     }
   }
   return METRICS.map(({ name: metric, gated, lowerIsBetter }, i) => {
@@ -141,13 +150,14 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
     // Central percentile interval. Missing denominators are not zero scores.
     const ci: Interval | null = delta === null || !draws.length ? null
       : [draws[Math.ceil(0.025 * draws.length) - 1], draws[Math.ceil(0.975 * draws.length) - 1]];
-    const trend = label(ci, lowerIsBetter);
+    const lowCoverage = ci !== null && draws.length < MIN_INTERVAL_COVERAGE * RESAMPLES;
+    const trend = gated && lowCoverage ? 'inconclusive' : label(ci, lowerIsBetter);
     let gateFailure: 'likely worse' | 'candidate not measurable' | null = null;
     if (gated && trend === 'likely worse') gateFailure = trend;
     if (gated && baseline !== null && candidate === null) gateFailure = 'candidate not measurable';
     return {
       metric, gated, baseline, candidate, delta, ci, width: ci ? ci[1] - ci[0] : null,
-      samples: draws.length, lowCoverage: ci !== null && draws.length < MIN_INTERVAL_COVERAGE * RESAMPLES,
+      samples: draws.length, lowCoverage,
       label: trend, gateFailure,
     };
   });
@@ -214,8 +224,10 @@ export function renderComparison(result: ReturnType<typeof compareRuns>): string
     `Cases by kind: ${Object.entries(result.caseCounts).map(([kind, count]) => `${kind} ${count}`).join(', ')}.`,
     `${result.resamples} paired case resamples stratified by kind (seed ${result.seed}). Deltas are candidate minus baseline.`,
     `Within noise does not mean no regression. Confidence intervals use only resamples where both scores are defined (low coverage: under ${MIN_INTERVAL_COVERAGE * 100}% usable).`,
-    `Regression gate: ${result.gateFailed ? 'failed' : 'passed'} (keptRecall and cleanPassRate only).`,
+    `Regression gate: ${result.gateFailed ? 'failed' : 'passed'} (keptRecall and cleanPassRate only; failed runs count as misses).`,
     '',
+    ...(result.configChanges.some(({ field }) => field === 'config.hash')
+      ? ['The config hash also covers settings not shown individually, such as provider options, base URLs and timeouts.'] : []),
     ...differences(result.configChanges),
     ...result.models.flatMap(({ model, configChanges, metrics }) => [
       '',

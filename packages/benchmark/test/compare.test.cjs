@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { linkSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { compareRuns, renderComparison, configStamp, selectionStamp, loadCases, loadSuite, GRADER_VERSION, SCHEMA_VERSION } = require('../dist-test/index.cjs');
@@ -90,7 +90,7 @@ test('both gated metrics can fail; lower-is-better regressions are informational
   assert.equal(row(compare(make(), baseline), 'keptRecall').label, 'likely better');
 });
 
-test('losing a measurable gated metric fails the gate, without gating failure rate itself', () => {
+test('losing a measurable gated metric fails the gate', () => {
   const baseline = make();
   for (const metric of ['keptRecall', 'cleanPassRate']) {
     const candidate = make({ over: (c) => (c.kind === 'clean') === (metric === 'cleanPassRate') ? { status: 'failed' } : {} });
@@ -102,10 +102,29 @@ test('losing a measurable gated metric fails the gate, without gating failure ra
     assert.match(renderComparison(result), /candidate missing; gate failed/);
     assert.equal(compare(candidate, candidate).gateFailed, false);
   }
-  const partialFailure = make({ over: (c, run) => c.kind === 'clean' && run === 0 ? { status: 'failed' } : {} });
-  const result = compare(baseline, partialFailure);
-  assert.equal(row(result, 'failureRate').label, 'likely worse');
-  assert.equal(result.gateFailed, false);
+});
+
+test('failed runs count as misses even when the completed runs have unchanged quality', () => {
+  const baseline = make({ runs: 5, keep: hits });
+  const candidate = make({ runs: 5, keep: hits, over: (_c, run) => run < 4 ? { status: 'failed' } : {} });
+  const result = compare(baseline, candidate);
+  for (const metric of ['keptRecall', 'cleanPassRate']) {
+    assert.equal(row(result, metric).baseline, 1);
+    assert.equal(row(result, metric).candidate, 0.2);
+    assert.equal(row(result, metric).gateFailure, 'likely worse');
+  }
+  assert.equal(row(result, 'failureRate').candidate, 0.8);
+  assert.equal(row(result, 'failureRate').gated, false);
+  assert.equal(result.gateFailed, true);
+});
+
+test('cost and latency metrics are not measured when no run completes', () => {
+  const result = compare(make(), make({ over: () => ({ status: 'failed' }) }));
+  for (const metric of ['latency.p50Ms', 'latency.p95Ms', 'meanTokens.llmIn', 'meanTokens.llmOut', 'meanTokens.decisionIn', 'falsePositivesPerRun']) {
+    assert.equal(row(result, metric).candidate, null);
+    assert.equal(row(result, metric).samples, 0);
+    assert.equal(row(result, metric).label, 'not measurable');
+  }
 });
 
 test('intervals with many undefined resamples are marked low coverage', () => {
@@ -132,6 +151,7 @@ test('entry names align reordered models and config differences are reported', (
   assert.match(report, /gitCommit.*another-commit/);
   assert.match(report, /llm.*x-2026-12/);
   assert.match(report, /thresholds.*0\.8/);
+  assert.match(report, /config hash also covers settings not shown individually/);
 });
 
 test('incompatible and incomplete inputs are refused', () => {
@@ -189,6 +209,15 @@ test('CLI writes JSON and uses 0/1/2 for pass, regression and refusal without ke
   const overwrite = cli(baseline, candidate, '--out', candidate);
   assert.equal(overwrite.status, 2);
   assert.match(overwrite.stderr, /overwrite an input/);
+  const hardLink = join(dir, 'hard-link.json');
+  const symlink = join(dir, 'symlink.json');
+  linkSync(baseline, hardLink);
+  symlinkSync(candidate, symlink);
+  for (const path of [hardLink, symlink]) {
+    const alias = cli(baseline, candidate, '--out', path);
+    assert.equal(alias.status, 2);
+    assert.match(alias.stderr, /overwrite an input/);
+  }
   const incompatible = make({ selected, version: real, runs: 1 });
   writeFileSync(candidate, JSON.stringify(incompatible));
   const mismatch = cli(baseline, candidate);
