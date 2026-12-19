@@ -124,6 +124,49 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
 change can score the same findings differently, and regenerate
 `test/fixtures/regrade/results.json`.
 
+## Comparing runs
+
+```bash
+yarn nx run benchmark:benchmark -- compare baseline.json candidate.json --seed 133 --out comparison.json
+```
+
+`compare` reads two single-stage results and makes no provider calls. It
+prints a Markdown table; `--out` also writes JSON for CI. The default seed
+is `133`. Paths are relative to `packages/benchmark`.
+
+Both files must have the same suite hash, case selection (including filters),
+current grader version, run count, and model entry names. Model entries are
+matched by name, not by position. Config stamps are required, but config and
+commit differences are shown, not refused. Use `regrade` on both files if their grader versions are old.
+
+The comparison draws 10,000 paired bootstrap samples, keeping every run of a
+case together and drawing the same number of cases from each kind. It
+rescores the observations in each sample. The report shows 95% percentile
+intervals and their widths for candidate-minus-baseline deltas. An interval
+that excludes zero is labelled **likely better** or **likely worse**, accounting
+for the metric's direction. If either score is undefined in a resample, that
+resample is omitted for that metric. Intervals based on fewer than 90% of the
+resamples are marked **low coverage** because the omitted draws can skew them.
+Both gate metrics have complete coverage when measurable: stratification
+preserves the case mix and failed runs still count in the denominator. An
+unexpected incomplete gate interval is an error. **Within noise** does not
+prove there was no regression, especially for the small clean-case group.
+The intervals are per metric and model, not adjusted for multiple comparisons.
+Checking more models increases the chance of at least one false alarm.
+
+CLI exit codes: `0` comparison gate passed, `1` gate failed, `2` incompatible
+inputs or another error. The gate fails if `keptRecall` or `cleanPassRate` is
+likely worse, or if the baseline measured either metric but the candidate
+could not (for example, if every clean-case run failed). For these two metrics,
+comparison counts failed runs as misses, so a candidate cannot improve its
+score by completing only the easier cases. This differs from the standalone
+benchmark report, which scores quality among completed runs.
+Nx reports both failures as `1`. To distinguish them in CI, run
+`yarn nx run benchmark:build-tests`, then invoke
+`node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.
+Other metrics are informational; the separate `--gate` on a benchmark run
+still checks absolute limits, including `failureRate`.
+
 ## Suite and stamps
 
 `suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
@@ -145,9 +188,9 @@ findings cap, judge-stability repeats, and the benchmark checkout's commit and w
 changes. Each model lists the concrete ids its providers reported; the `google`
 judge reports none.
 
-Two runs are comparable only when the suite hash, the selection, the config hash
-and the commit match, neither had uncommitted changes, and the resolved model
-ids agree.
+When measuring run-to-run variance, check that config hashes, commits and
+resolved model ids match, and that neither checkout had uncommitted changes.
+`compare` also supports deliberate changes to models, thresholds and prompts.
 
 ## Cases
 

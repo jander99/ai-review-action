@@ -16,15 +16,20 @@
  *
  * Rescores a saved run without any provider call. Also --title, --allow-unhashed.
  *
+ *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
+ *
+ * Compares two saved runs offline. Exits 1 for a failed gate, 2 for a refusal.
+ *
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
+import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
 import { renderReport } from './report';
@@ -149,14 +154,21 @@ export function parseRegradeArgs(argv: ReadonlyArray<string>): RegradeArgs {
   return args;
 }
 
+function sameFile(a: string, b: string): boolean {
+  if (resolve(a) === resolve(b)) return true;
+  const opts = { bigint: true, throwIfNoEntry: false } as const;
+  const left = statSync(a, opts);
+  const right = statSync(b, opts);
+  return !!left && !!right && left.dev === right.dev && left.ino === right.ino;
+}
+
 /** No clients and no env: a regrade cannot call a provider. */
 function regradeMain(argv: ReadonlyArray<string>): number {
   const args = parseRegradeArgs(argv);
-  const input = resolve(args.input);
   for (const [flag, path] of [['--out', args.out], ['--report', args.report]] as const) {
-    if (path && resolve(path) === input) throw new Error(`${flag} would overwrite the input; choose another file`);
+    if (path && sameFile(path, args.input)) throw new Error(`${flag} would overwrite the input; choose another file`);
   }
-  if (args.out && args.report && resolve(args.out) === resolve(args.report)) throw new Error('--out and --report name the same file');
+  if (args.out && args.report && sameFile(args.out, args.report)) throw new Error('--out and --report name the same file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
   assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
@@ -169,6 +181,37 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
   if (args.out) writeFileSync(args.out, JSON.stringify(results, null, 2) + '\n');
   return 0;
+}
+
+async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
+  const inputs: string[] = [];
+  let seed: number | undefined;
+  let out: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--seed' || arg === '--out') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new Error(`${arg} needs a value`);
+      if (arg === '--seed') {
+        if (!/^\d+$/.test(value)) throw new Error('--seed must be an unsigned 32-bit integer');
+        seed = Number(value);
+      } else out = value;
+    } else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
+    else inputs.push(arg);
+  }
+  if (inputs.length !== 2) throw new Error('compare needs a baseline and a candidate results file');
+  if (out && inputs.some((path) => sameFile(path, out))) throw new Error('--out would overwrite an input; choose another file');
+  const casesDir = join(__dirname, '..', 'cases');
+  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
+  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
+  const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
+  const result = compareRuns(read(inputs[0]), read(inputs[1]), loadCases(casesDir), suite, seed);
+  if (out) writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
+  // Wait for the full report to flush even when stdout is piped.
+  await new Promise<void>((resolve, reject) => {
+    process.stdout.write(renderComparison(result) + '\n', (err) => err ? reject(err) : resolve());
+  });
+  return result.gateFailed ? 1 : 0;
 }
 
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
@@ -186,6 +229,7 @@ function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
+  if (argv[0] === 'compare') return compareMain(argv.slice(1));
   const args = parseArgs(argv);
   const staged = args.stages > 1;
   if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');
