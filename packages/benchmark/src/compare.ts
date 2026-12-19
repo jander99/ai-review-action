@@ -146,12 +146,17 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
   return METRICS.map(({ name: metric, gated, lowerIsBetter }, i) => {
     const { baseline, candidate, draws } = point[i];
     const delta = baseline === null || candidate === null ? null : candidate - baseline;
+    // Each stratum keeps its case count, and failed runs still fill slots in
+    // both gate metrics. A measurable gate metric must have complete draws.
+    if (gated && delta !== null && draws.length !== RESAMPLES) {
+      throw new Error(`${metric}: incomplete bootstrap coverage for a gated metric`);
+    }
     draws.sort((a, b) => a - b);
     // Central percentile interval. Missing denominators are not zero scores.
     const ci: Interval | null = delta === null || !draws.length ? null
       : [draws[Math.ceil(0.025 * draws.length) - 1], draws[Math.ceil(0.975 * draws.length) - 1]];
     const lowCoverage = ci !== null && draws.length < MIN_INTERVAL_COVERAGE * RESAMPLES;
-    const trend = gated && lowCoverage ? 'inconclusive' : label(ci, lowerIsBetter);
+    const trend = label(ci, lowerIsBetter);
     let gateFailure: 'likely worse' | 'candidate not measurable' | null = null;
     if (gated && trend === 'likely worse') gateFailure = trend;
     if (gated && baseline !== null && candidate === null) gateFailure = 'candidate not measurable';

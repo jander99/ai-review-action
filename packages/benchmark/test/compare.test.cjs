@@ -118,6 +118,21 @@ test('failed runs count as misses even when the completed runs have unchanged qu
   assert.equal(result.gateFailed, true);
 });
 
+test('gate metrics retain full coverage when a draw contains only failed runs', () => {
+  const selected = [cases[0], cases[1], cases[3], { ...cases[3], id: 'other-clean' }];
+  const input = make({ selected, keep: hits });
+  const candidate = make({ selected, keep: hits, over: (c) =>
+    ['mined-large', 'other-clean'].includes(c.id) ? { status: 'failed' } : {},
+  });
+  const result = compareRuns(input, candidate, selected, suite);
+  for (const metric of ['keptRecall', 'cleanPassRate']) {
+    assert.equal(row(result, metric).samples, result.resamples);
+    assert.equal(row(result, metric).lowCoverage, false);
+    assert.deepEqual(row(result, metric).ci, [-1, 0]);
+  }
+  assert.ok(row(result, 'latency.p50Ms').samples < result.resamples);
+});
+
 test('cost and latency metrics are not measured when no run completes', () => {
   const result = compare(make(), make({ over: () => ({ status: 'failed' }) }));
   for (const metric of ['latency.p50Ms', 'latency.p95Ms', 'meanTokens.llmIn', 'meanTokens.llmOut', 'meanTokens.decisionIn', 'falsePositivesPerRun']) {
