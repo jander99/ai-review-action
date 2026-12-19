@@ -38615,14 +38615,13 @@ var require_permessage_deflate2 = __commonJS({
     var zlib3 = require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
-    var { kStatusCode } = require_constants6();
+    var { kStatusCode, NOOP } = require_constants6();
     var FastBuffer = Buffer[Symbol.species];
     var TRAILER = Buffer.from([0, 0, 255, 255]);
     var kPerMessageDeflate = /* @__PURE__ */ Symbol("permessage-deflate");
     var kTotalLength = /* @__PURE__ */ Symbol("total-length");
     var kCallback = /* @__PURE__ */ Symbol("callback");
     var kBuffers = /* @__PURE__ */ Symbol("buffers");
-    var kError = /* @__PURE__ */ Symbol("error");
     var windowBitsRegex = /^(?:[89]|1[0-5])$/;
     var zlibLimiter;
     var PerMessageDeflate2 = class {
@@ -38770,9 +38769,19 @@ var require_permessage_deflate2 = __commonJS({
        * @private
        */
       acceptAsClient(response) {
+        if (response.length > 1) {
+          throw new Error("Multiple extension negotiation responses");
+        }
         const params = response[0];
-        if (this._options.clientNoContextTakeover === false && params.client_no_context_takeover) {
+        if (!params.client_no_context_takeover) {
+          if (this._options.clientNoContextTakeover) {
+            params.client_no_context_takeover = true;
+          }
+        } else if (this._options.clientNoContextTakeover === false) {
           throw new Error('Unexpected parameter "client_no_context_takeover"');
+        }
+        if (this._options.serverNoContextTakeover && !params.server_no_context_takeover) {
+          throw new Error('Missing parameter "server_no_context_takeover"');
         }
         if (!params.client_max_window_bits) {
           if (typeof this._options.clientMaxWindowBits === "number") {
@@ -38782,6 +38791,9 @@ var require_permessage_deflate2 = __commonJS({
           throw new Error(
             'Unexpected or invalid parameter "client_max_window_bits"'
           );
+        }
+        if (typeof this._options.serverMaxWindowBits === "number" && (!params.server_max_window_bits || params.server_max_window_bits > this._options.serverMaxWindowBits)) {
+          throw new Error('Missing or invalid parameter "server_max_window_bits"');
         }
         return params;
       }
@@ -38893,11 +38905,7 @@ var require_permessage_deflate2 = __commonJS({
         this._inflate.write(data);
         if (fin) this._inflate.write(TRAILER);
         this._inflate.flush(() => {
-          const err = this._inflate[kError];
-          if (err) {
-            this._inflate.close();
-            this._inflate = null;
-            callback(err);
+          if (!this._inflate) {
             return;
           }
           const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
@@ -38970,18 +38978,18 @@ var require_permessage_deflate2 = __commonJS({
         this[kBuffers].push(chunk);
         return;
       }
-      this[kError] = new RangeError("Max payload size exceeded");
-      this[kError].code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
-      this[kError][kStatusCode] = 1009;
       this.removeListener("data", inflateOnData);
-      this.reset();
+      this.removeListener("error", inflateOnError);
+      this.on("error", NOOP);
+      this.close();
+      this[kPerMessageDeflate]._inflate = null;
+      const err = new RangeError("Max payload size exceeded");
+      err.code = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
+      err[kStatusCode] = 1009;
+      this[kCallback](err);
     }
     function inflateOnError(err) {
       this[kPerMessageDeflate]._inflate = null;
-      if (this[kError]) {
-        this[kCallback](this[kError]);
-        return;
-      }
       err[kStatusCode] = 1007;
       this[kCallback](err);
     }
@@ -39245,6 +39253,7 @@ var require_receiver2 = __commonJS({
         this[kWebSocket] = void 0;
         this._bufferedBytes = 0;
         this._buffers = [];
+        this._headIndex = 0;
         this._compressed = false;
         this._payloadLength = 0;
         this._mask = void 0;
@@ -39298,28 +39307,28 @@ var require_receiver2 = __commonJS({
        */
       consume(n) {
         this._bufferedBytes -= n;
-        if (n === this._buffers[0].length) {
-          const buf = this._buffers.shift();
-          if (!this._fin && !this._compressed && this._state === GET_DATA && buf.length !== buf.buffer.byteLength) {
+        const head = this._buffers[this._headIndex];
+        if (n === head.length) {
+          this._headIndex++;
+          if (!this._fin && !this._compressed && this._state === GET_DATA && head.length !== head.buffer.byteLength) {
             const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(buf);
+            dst2.set(head);
             return dst2;
           }
-          return buf;
+          return head;
         }
-        if (n < this._buffers[0].length) {
-          const buf = this._buffers[0];
-          this._buffers[0] = new FastBuffer(
-            buf.buffer,
-            buf.byteOffset + n,
-            buf.length - n
+        if (n < head.length) {
+          this._buffers[this._headIndex] = new FastBuffer(
+            head.buffer,
+            head.byteOffset + n,
+            head.length - n
           );
           if (!this._fin && !this._compressed && this._state === GET_DATA) {
             const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(new Uint8Array(buf.buffer, buf.byteOffset, n));
+            dst2.set(new Uint8Array(head.buffer, head.byteOffset, n));
             return dst2;
           }
-          return new FastBuffer(buf.buffer, buf.byteOffset, n);
+          return new FastBuffer(head.buffer, head.byteOffset, n);
         }
         let dst;
         if (!this._fin && !this._compressed && this._state === GET_DATA) {
@@ -39328,13 +39337,14 @@ var require_receiver2 = __commonJS({
           dst = Buffer.allocUnsafe(n);
         }
         do {
-          const buf = this._buffers[0];
+          const buf = this._buffers[this._headIndex];
           const offset = dst.length - n;
           if (n >= buf.length) {
-            dst.set(this._buffers.shift(), offset);
+            dst.set(buf, offset);
+            this._headIndex++;
           } else {
             dst.set(new Uint8Array(buf.buffer, buf.byteOffset, n), offset);
-            this._buffers[0] = new FastBuffer(
+            this._buffers[this._headIndex] = new FastBuffer(
               buf.buffer,
               buf.byteOffset + n,
               buf.length - n
@@ -39343,6 +39353,16 @@ var require_receiver2 = __commonJS({
           n -= buf.length;
         } while (n > 0);
         return dst;
+      }
+      /**
+       * Flushes already consumed buffers.
+       *
+       * @private
+       */
+      flushConsumedBuffers() {
+        if (this._headIndex === 0) return;
+        this._buffers.splice(0, this._headIndex);
+        this._headIndex = 0;
       }
       /**
        * Starts the parsing loop.
@@ -39371,10 +39391,12 @@ var require_receiver2 = __commonJS({
               break;
             case INFLATING:
             case DEFER_EVENT:
+              this.flushConsumedBuffers();
               this._loop = false;
               return;
           }
         } while (this._loop);
+        this.flushConsumedBuffers();
         if (!this._errored) cb();
       }
       /**
@@ -39388,10 +39410,10 @@ var require_receiver2 = __commonJS({
           this._loop = false;
           return;
         }
-        let buf = this._buffers[0];
+        let buf = this._buffers[this._headIndex];
         if (buf.length > 2) {
           this._bufferedBytes -= 2;
-          this._buffers[0] = new FastBuffer(
+          this._buffers[this._headIndex] = new FastBuffer(
             buf.buffer,
             buf.byteOffset + 2,
             buf.length - 2
@@ -41394,7 +41416,16 @@ var require_websocket2 = __commonJS({
         req = websocket._req = null;
         emitErrorAndClose(websocket, err);
       });
+      req.on("information", (info) => {
+        if (req[kAborted]) return;
+        abortHandshake(
+          websocket,
+          req,
+          `Unexpected server response: ${info.statusCode}`
+        );
+      });
       req.on("response", (res) => {
+        if (req[kAborted]) return;
         const location2 = res.headers.location;
         const statusCode = res.statusCode;
         if (location2 && opts.followRedirects && statusCode >= 300 && statusCode < 400) {
@@ -41421,6 +41452,7 @@ var require_websocket2 = __commonJS({
         }
       });
       req.on("upgrade", (res, socket, head) => {
+        if (req[kAborted]) return;
         websocket.emit("upgrade", res);
         if (websocket.readyState !== WebSocket2.CONNECTING) return;
         req = websocket._req = null;
@@ -41899,8 +41931,10 @@ var require_websocket_server = __commonJS({
           this._server = http3.createServer((req, res) => {
             const body = http3.STATUS_CODES[426];
             res.writeHead(426, {
+              Connection: "Upgrade",
               "Content-Length": body.length,
-              "Content-Type": "text/plain"
+              "Content-Type": "text/plain",
+              Upgrade: "websocket"
             });
             res.end(body);
           });
@@ -42021,7 +42055,9 @@ var require_websocket_server = __commonJS({
         const version = req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
           const message = "Invalid HTTP method";
-          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message);
+          abortHandshakeOrEmitwsClientError(this, req, socket, 405, message, {
+            Allow: "GET"
+          });
           return;
         }
         if (upgrade === void 0 || upgrade.toLowerCase() !== "websocket") {
@@ -89309,7 +89345,7 @@ var init_dist3 = __esm({
 });
 
 // node_modules/json-with-bigint/json-with-bigint.js
-var intRegex, noiseValue, originalStringify, originalParse, customFormat, bigIntsStringify, noiseStringify, isUnstringifiable, isRawJSON, decodeMarkedString, applyUserReviver, stringifyIteratively, createStringifyReplacer, JSONStringify, featureCache, isContextSourceSupported, convertMarkedBigIntsReviver, JSONParseV2, MAX_INT, MAX_DIGITS, stringsOrLargeNumbers, noiseValueWithQuotes, applyReviverIteratively, serializeBigInts, JSONParse;
+var intRegex, noiseValue, originalStringify, originalParse, customFormat, bigIntsStringify, noiseStringify, isUnstringifiable, isRawJSON, decodeMarkedString, applyUserReviver, stringifyIteratively, createStringifyReplacer, JSONStringify, featureCache, isContextSourceSupported, convertMarkedBigIntsReviver, JSONParseV2, MAX_INT, MAX_DIGITS, stringsOrLargeNumbers, noiseValueWithQuotes, jsonWhitespace, isFollowedByColon, applyReviverIteratively, serializeBigInts, createGuardedReviver, JSONParse;
 var init_json_with_bigint = __esm({
   "node_modules/json-with-bigint/json-with-bigint.js"() {
     "use strict";
@@ -89376,19 +89412,22 @@ var init_json_with_bigint = __esm({
       if (isRootPrimitive || isRootNativeRawJSON) {
         return originalStringify(rootProcessed);
       }
-      const chunks = [];
-      let level = 0;
-      const stack = [
-        {
-          parent: { "": rootProcessed },
-          key: "",
-          val: rootProcessed,
-          isArray: Array.isArray(rootProcessed),
-          keys: Array.isArray(rootProcessed) ? null : Object.keys(rootProcessed),
+      const createStackNode = (parent, key, val) => {
+        const isArray3 = Array.isArray(val);
+        return {
+          parent,
+          key,
+          val,
+          isArray: isArray3,
+          length: isArray3 ? val.length : 0,
+          keys: isArray3 ? null : Object.keys(val),
           index: 0,
           first: true
-        }
-      ];
+        };
+      };
+      const chunks = [];
+      let level = 0;
+      const stack = [createStackNode({ "": rootProcessed }, "", rootProcessed)];
       const visited = new WeakSet([rootProcessed]);
       while (stack.length > 0) {
         const node = stack[stack.length - 1];
@@ -89398,7 +89437,7 @@ var init_json_with_bigint = __esm({
         }
         let isDone = false;
         if (node.isArray) {
-          if (node.index < node.val.length) {
+          if (node.index < node.length) {
             if (!node.first) chunks.push(",");
             if (space) chunks.push("\n" + space.repeat(level));
             const childRaw = node.val[node.index];
@@ -89415,15 +89454,7 @@ var init_json_with_bigint = __esm({
                   throw new TypeError("Converting circular structure to JSON");
                 }
                 visited.add(childVal);
-                stack.push({
-                  parent: node.val,
-                  key: String(node.index),
-                  val: childVal,
-                  isArray: Array.isArray(childVal),
-                  keys: Array.isArray(childVal) ? null : Object.keys(childVal),
-                  index: 0,
-                  first: true
-                });
+                stack.push(createStackNode(node.val, String(node.index), childVal));
                 node.first = false;
                 node.index++;
               } else {
@@ -89456,15 +89487,7 @@ var init_json_with_bigint = __esm({
                 throw new TypeError("Converting circular structure to JSON");
               }
               visited.add(childVal);
-              stack.push({
-                parent: node.val,
-                key: k,
-                val: childVal,
-                isArray: Array.isArray(childVal),
-                keys: Array.isArray(childVal) ? null : Object.keys(childVal),
-                index: 0,
-                first: true
-              });
+              stack.push(createStackNode(node.val, k, childVal));
               node.first = false;
               break;
             } else {
@@ -89490,10 +89513,11 @@ var init_json_with_bigint = __esm({
     createStringifyReplacer = (replacer, mapBigInt, markNoise) => {
       const isFunctionReplacer = typeof replacer === "function";
       const propertyList = Array.isArray(replacer) ? new Set(replacer.map(String)) : null;
+      let isTopLevel = true;
       return function(key, val) {
-        const isTopLevel = key === "";
         const isPlainHolderObject = typeof this === "object" && this !== null && !Array.isArray(this);
         const isFilteredKey = !isTopLevel && propertyList !== null && isPlainHolderObject && !propertyList.has(String(key));
+        isTopLevel = false;
         if (isFilteredKey) return void 0;
         if (isFunctionReplacer) {
           val = replacer.call(this, key, val);
@@ -89529,6 +89553,7 @@ var init_json_with_bigint = __esm({
           createStringifyReplacer(replacer, (val) => val.toString() + "n", true),
           space
         );
+        if (convertedToCustomJSON === void 0) return void 0;
         const processedJSON = convertedToCustomJSON.replace(
           bigIntsStringify,
           "$1$2$3"
@@ -89583,6 +89608,14 @@ var init_json_with_bigint = __esm({
     MAX_DIGITS = MAX_INT.length;
     stringsOrLargeNumbers = /"(?:[^"\\]|\\.)*"|-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/g;
     noiseValueWithQuotes = /^"-?\d+n+"$/;
+    jsonWhitespace = /* @__PURE__ */ new Set([" ", "	", "\r", "\n"]);
+    isFollowedByColon = (text, startIndex) => {
+      let index = startIndex;
+      while (jsonWhitespace.has(text[index])) {
+        index++;
+      }
+      return text[index] === ":";
+    };
     applyReviverIteratively = (parsed, userReviver) => {
       const rootHolder = { "": parsed };
       const stack = [{ parent: rootHolder, key: "", visited: false }];
@@ -89604,9 +89637,14 @@ var init_json_with_bigint = __esm({
           value = applyUserReviver(userReviver, parent, key, value);
           const isDeleted = value === void 0;
           if (isDeleted) {
-            delete parent[key];
+            Reflect.deleteProperty(parent, key);
           } else {
-            parent[key] = value;
+            Reflect.defineProperty(parent, key, {
+              value,
+              writable: true,
+              enumerable: true,
+              configurable: true
+            });
           }
           stack.pop();
         }
@@ -89616,10 +89654,15 @@ var init_json_with_bigint = __esm({
     serializeBigInts = (text) => {
       return text.replace(
         stringsOrLargeNumbers,
-        (match2, digits, fractional, exponential) => {
+        (match2, digits, fractional, exponential, offset) => {
           const isString = match2[0] === '"';
           const isNoise = isString && noiseValueWithQuotes.test(match2);
-          if (isNoise) return match2.substring(0, match2.length - 1) + 'n"';
+          if (isNoise) {
+            const afterMatch = offset + match2.length;
+            const isPropertyName = isFollowedByColon(text, afterMatch);
+            if (isPropertyName) return match2;
+            return match2.slice(0, -1) + 'n"';
+          }
           const hasFractionalOrExponential = fractional || exponential;
           const isLessThanMaxSafeInt = digits && (digits.length < MAX_DIGITS || digits.length === MAX_DIGITS && digits <= MAX_INT);
           const isStandardValue = isString || hasFractionalOrExponential || isLessThanMaxSafeInt;
@@ -89628,10 +89671,25 @@ var init_json_with_bigint = __esm({
         }
       );
     };
+    createGuardedReviver = (reviver, onError) => {
+      if (typeof reviver !== "function") return reviver;
+      return function(...args) {
+        try {
+          return Reflect.apply(reviver, this, args);
+        } catch (error2) {
+          onError();
+          throw error2;
+        }
+      };
+    };
     JSONParse = (text, reviver) => {
       if (typeof text !== "string" || !text) return originalParse(text, reviver);
+      let reviverFailed = false;
+      const guardedReviver = createGuardedReviver(reviver, () => {
+        reviverFailed = true;
+      });
       try {
-        if (isContextSourceSupported()) return JSONParseV2(text, reviver);
+        if (isContextSourceSupported()) return JSONParseV2(text, guardedReviver);
         const serializedData = serializeBigInts(text);
         return originalParse(serializedData, function(key, value, context4) {
           return convertMarkedBigIntsReviver.call(
@@ -89639,11 +89697,11 @@ var init_json_with_bigint = __esm({
             key,
             value,
             context4,
-            reviver
+            guardedReviver
           );
         });
       } catch (error2) {
-        if (error2 instanceof RangeError) {
+        if (error2 instanceof RangeError && !reviverFailed) {
           const serializedData = serializeBigInts(text);
           const parsed = originalParse(serializedData);
           return applyReviverIteratively(parsed, reviver);
