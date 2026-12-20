@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Lists the native tools snapshot.test.cjs uses to syntax-check external cases
 // and exits 1 if any is missing. CI runs it before the tests so a missing tool
 // fails with a clear message instead of deep inside a test. Run it locally to
@@ -26,4 +25,4 @@ for (const [cmd, args, lang, pkg] of TOOLS) {
     console.log(`ok       ${cmd.padEnd(8)} ${lang}${cmd === 'gofmt' ? '' : ' - ' + first}`);
   }
 }
-process.exit(missing ? 1 : 0);
+if (missing) process.exitCode = 1;
