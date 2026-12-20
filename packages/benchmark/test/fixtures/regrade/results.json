@@ -60,6 +60,7 @@
           "failureRate": 0,
           "proposedRecall": 1,
           "keptRecall": 1,
+          "strictRecall": 1,
           "surfacedRecall": 1,
           "precision": 0.5,
           "f1": 0.6666666666666666,

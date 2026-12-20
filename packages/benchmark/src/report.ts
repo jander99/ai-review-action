@@ -4,6 +4,7 @@
  */
 
 import type { GateViolation } from './config';
+import type { ConfirmationMetrics, GraderId } from './confirm';
 import type { ConfigStamp, SelectionStamp } from './stamp';
 import { renderStability, type ModelStability } from './stability/render';
 import type { EvalCase, ModelScore, StagedScore } from './types';
@@ -35,6 +36,8 @@ export interface ReportInput {
   readonly notes?: ReadonlyArray<string>;
   /** Judge stability per model; omitted when the run had none. */
   readonly stability?: ReadonlyArray<ModelStability>;
+  /** Hit confirmation per model; omitted when the grader was off. */
+  readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
 }
@@ -62,16 +65,30 @@ export function renderReport(r: ReportInput): string {
     );
   }
   out.push(
-    '| Model | Kept recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |',
-    '|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Model | Kept recall | Strict recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|',
   );
   for (const s of r.scores) {
     const m = s.metrics;
     out.push(
-      `| ${s.model} | ${pct(m.keptRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${pct(m.cleanPassRate)} | ${pct(m.judgeRetention)} | ${pct(m.judgeRejection)} | ${num(m.falsePositivesPerRun)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
+      `| ${s.model} | ${pct(m.keptRecall)} | ${pct(m.strictRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${pct(m.cleanPassRate)} | ${pct(m.judgeRetention)} | ${pct(m.judgeRejection)} | ${num(m.falsePositivesPerRun)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
     );
   }
   out.push('');
+  if (r.confirmation?.length) {
+    out.push(
+      '### Hit confirmation',
+      '',
+      'A location hit is confirmed when the grader says the finding describes the known bug. The grader reuses the decision API, so it is not independent of the judge, and these numbers gate nothing.',
+      '',
+      '| Model | Confirmed recall | Confirmed / graded | Unsure | No verdict | Grader |',
+      '|---|---|---|---|---|---|',
+    );
+    for (const { model, grader, metrics: c } of r.confirmation) {
+      out.push(`| ${model} | ${pct(c.confirmedRecall)} | ${pct(c.hitConfirmationRate)} (${c.confirmed}/${c.graded}) | ${c.unsure} | ${c.unconfirmed} | ${grader.provider}/${grader.model} (prompt v${grader.promptVersion}) |`);
+    }
+    out.push('');
+  }
   if (r.staged?.length) {
     out.push(
       '### Staged loop',

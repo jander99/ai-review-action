@@ -32,6 +32,7 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
   let bugSlots = 0;
   let proposedBugHits = 0;
   let keptBugHits = 0;
+  let strictBugHits = 0;
   let surfacedBugHits = 0;
   let keptTrue = 0;
   let keptFalse = 0;
@@ -65,6 +66,7 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
       if (o.proposed.some((f) => matchesBug(f, bug))) proposedBugHits += 1;
       const kept = o.kept.some((f) => matchesBug(f, bug));
       if (kept) keptBugHits += 1;
+      if (o.kept.some((f) => matchesBug(f, bug, 0))) strictBugHits += 1;
       if (kept || o.uncertain.some((f) => matchesBug(f, bug))) surfacedBugHits += 1;
     }
     const isTrue = (f: Loc) => c.bugs.some((b) => matchesBug(f, b));
@@ -92,6 +94,7 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
     failureRate: ratio(observations.length - done, observations.length) ?? 0,
     proposedRecall: ratio(proposedBugHits, bugSlots),
     keptRecall: ratio(keptBugHits, bugSlots + failedBugSlots),
+    strictRecall: ratio(strictBugHits, bugSlots + failedBugSlots),
     surfacedRecall: ratio(surfacedBugHits, bugSlots),
     precision,
     f1,

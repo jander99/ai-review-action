@@ -29,6 +29,7 @@ import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
+import { CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, type ConfirmationResult, type GraderId } from './confirm';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
@@ -41,7 +42,7 @@ import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
 import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
 import { DEFAULT_THRESHOLDS } from '@jander99/ai-review-review-contract';
-import type { ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
+import type { EvalCase, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
   models: string;
@@ -64,6 +65,8 @@ interface Args {
   stability: boolean;
   stabilityPool: number;
   stabilityMaxRetries: number;
+  /** Grade each location hit: does the finding describe the bug? */
+  confirm: boolean;
 }
 
 /** Decision adapters that read `options.maxRetries`; the others keep their own policy. */
@@ -74,7 +77,7 @@ export const stabilityRunsFor = (args: Pick<Args, 'tier' | 'stabilityRuns'>): nu
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', stability: true, stabilityPool: 3, stabilityMaxRetries: 10 };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', stability: true, stabilityPool: 3, stabilityMaxRetries: 10, confirm: false };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -105,6 +108,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--stability-pool': args.stabilityPool = int(); break;
       case '--stability-max-retries': args.stabilityMaxRetries = int(); break;
       case '--no-stability': args.stability = false; break;
+      case '--confirm': args.confirm = true; break;
       case '--fix': {
         const v = value();
         if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
@@ -214,6 +218,28 @@ async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   return result.gateFailed ? 1 : 0;
 }
 
+/**
+ * Grade every location hit with the entry's decision model. Failures are kept
+ * and reported; a missing verdict never counts as a confirmed or denied hit.
+ */
+async function confirmHits(
+  decisions: ReturnType<typeof createDecisionClient>,
+  entry: ModelEntry,
+  cases: ReadonlyArray<EvalCase>,
+  observations: ReadonlyArray<RunObservation>,
+  args: Pick<Args, 'concurrency'>,
+  progress: (m: string) => void,
+): Promise<ConfirmationResult> {
+  const grader: GraderId = { provider: entry.decision.provider, model: entry.decision.model, promptVersion: CONFIRM_PROMPT_VERSION };
+  const pairs = confirmationPairs(cases, observations);
+  const outcome = await gradeHits(decisions, grader, pairs, {}, {
+    concurrency: args.concurrency,
+    log: (m) => progress(`  ${m}`),
+  });
+  for (const f of outcome.failures) progress(`  warning: grader failed for ${f.caseId}/${f.bugId}: ${f.message}`);
+  return { grader, verdicts: outcome.verdicts, failures: outcome.failures, metrics: confirmationMetrics(cases, observations, grader, outcome.verdicts) };
+}
+
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   const apiKey = env[side.apiKeyEnv];
   if (!apiKey) throw new Error(`${side.apiKeyEnv} is not set`);
@@ -233,6 +259,7 @@ async function main(): Promise<number> {
   const args = parseArgs(argv);
   const staged = args.stages > 1;
   if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');
+  if (staged && args.confirm) throw new Error('--confirm is not supported with --stages > 1');
   const matrix = parseMatrix(JSON.parse(readFileSync(args.models, 'utf8')));
   const models = args.only.length ? matrix.models.filter((m) => args.only.includes(m.name)) : matrix.models;
   const unknown = args.only.filter((n) => !matrix.models.some((m) => m.name === n));
@@ -245,8 +272,9 @@ async function main(): Promise<number> {
 
   const stabilityRuns = args.stability ? stabilityRunsFor(args) : undefined;
   const fixtures = stabilityRuns ? loadStabilityFixtures(stabilityFixturesDir(join(__dirname, '..'))) : [];
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult }> = [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult; confirmation?: ConfirmationResult }> = [];
   const stabilityReports: ModelStability[] = [];
+  const confirmationReports: Array<{ model: string; grader: GraderId; metrics: ConfirmationResult['metrics'] }> = [];
   const stagedScores: StagedScore[] = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
@@ -310,7 +338,8 @@ async function main(): Promise<number> {
       onRun: (o, calls) => log.run(entry.name, o, calls),
     });
     const score = scoreModel(entry.name, cases, observations);
-    results.push({ model: entry.name, score, observations });
+    const confirmation = args.confirm ? await confirmHits(decisions, entry, cases, observations, args, progress) : undefined;
+    results.push({ model: entry.name, score, observations, ...(confirmation ? { confirmation } : {}) });
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
@@ -325,7 +354,10 @@ async function main(): Promise<number> {
     const configStampValue = configStamp(configInput, resolved);
     log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
 
-    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
+    for (const r of results) {
+      if (r.confirmation && !confirmationReports.some((x) => x.model === r.model)) confirmationReports.push({ model: r.model, grader: r.confirmation.grader, metrics: r.confirmation.metrics });
+    }
+    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), ...(confirmationReports.length ? { confirmation: confirmationReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
     log.file('report.md', report + '\n');
     if (args.report) writeFileSync(args.report, report + '\n'); else if (final) console.log(report);
     const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
