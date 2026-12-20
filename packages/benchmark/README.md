@@ -287,8 +287,9 @@ Rules, enforced by the generator and `validateCase`:
   (`gofmt`, `python3`, `rustfmt`, `gcc`, `ruby`, `php`); TypeScript uses the
   compiler; Java, C# and Kotlin use tree-sitter grammars (dev dependencies, no
   toolchain). The test checks every partial-fix state, and that each case's
-  edit adds no syntax problems the upstream file did not have. CI has the
-  native tools; a local run without one skips that language.
+  edit adds no syntax problems the upstream file did not have. CI installs
+  them (`node packages/benchmark/scripts/check-tools.cjs` lists what is missing
+  locally); a local run without one skips that language.
 - Adding or changing a case changes the suite hash: bump `suite.json`
   `version`, update the hash, add the case to a tier, and refresh
   `baseline.json` (see Release baseline).
