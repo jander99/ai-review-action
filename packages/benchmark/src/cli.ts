@@ -25,6 +25,9 @@
  *
  * Compares two saved runs offline. Exits 1 for a failed gate, 2 for a refusal.
  *
+ *   yarn nx run benchmark:benchmark -- baseline write <results.json> --out <file>
+ *   yarn nx run benchmark:benchmark -- baseline check <baseline.json> --runs <n>
+ *
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
@@ -35,6 +38,7 @@ import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
+import { assertBaselineCurrent, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
@@ -192,6 +196,47 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   return 0;
 }
 
+/**
+ * `baseline write <results> --out <file>` trims a run into a baseline;
+ * `baseline check <file> --runs <n>` makes no calls and refuses a baseline
+ * `compare` would not accept for a release run in this checkout.
+ */
+function baselineMain(argv: ReadonlyArray<string>): number {
+  const [sub, ...rest] = argv;
+  const flags = new Map<string, string>();
+  const inputs: string[] = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i].startsWith('--')) {
+      const value = rest[++i];
+      if (!value || value.startsWith('--')) throw new Error(`${rest[i - 1]} needs a value`);
+      flags.set(rest[i - 1], value);
+    } else inputs.push(rest[i]);
+  }
+  if ((sub !== 'write' && sub !== 'check') || inputs.length !== 1) throw new Error('usage: baseline write <results.json> --out <file> | baseline check <baseline.json> --runs <n>');
+  const allowed = sub === 'write' ? ['--out'] : ['--runs'];
+  for (const flag of flags.keys()) if (!allowed.includes(flag)) throw new Error(`unknown option ${flag}`);
+  let saved: SavedResults;
+  try {
+    saved = JSON.parse(readFileSync(inputs[0], 'utf8')) as SavedResults;
+  } catch (err) {
+    throw new Error(`cannot read ${inputs[0]}: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+  }
+  if (sub === 'write') {
+    const out = flags.get('--out');
+    if (!out) throw new Error('baseline write needs --out');
+    if (sameFile(out, inputs[0])) throw new Error('--out would overwrite the input; choose another file');
+    writeFileSync(out, JSON.stringify(slimResults(saved)) + '\n');
+    return 0;
+  }
+  const runs = flags.get('--runs');
+  if (!runs || !/^[1-9][0-9]*$/.test(runs)) throw new Error('baseline check needs --runs <positive integer>');
+  const casesDir = join(__dirname, '..', 'cases');
+  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
+  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
+  assertBaselineCurrent(saved, suite, Number(runs));
+  return 0;
+}
+
 async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   const inputs: string[] = [];
   let seed: number | undefined;
@@ -331,6 +376,7 @@ async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
+  if (argv[0] === 'baseline') return baselineMain(argv.slice(1));
   if (argv[0] === 'agreement') return agreementMain(argv.slice(1));
   const args = parseArgs(argv);
   const staged = args.stages > 1;
