@@ -16,7 +16,7 @@
         "title": "Shell metacharacters in arguments are expanded by execSync",
         "claim": "Arguments are JSON-quoted into a shell string, but JSON quoting is not shell quoting: a prompt containing $(...) or backticks runs as a command."
       },
-      "person": null
+      "person": "describes"
     },
     {
       "caseId": "mined-copilot-exec-unchecked",
@@ -28,7 +28,7 @@
         "title": "execSync errors are not caught",
         "claim": "A non-zero exit throws from execSync and the failure is not handled at this call site."
       },
-      "person": null
+      "person": "other"
     },
     {
       "caseId": "mined-copilot-exec-unchecked",
@@ -40,7 +40,7 @@
         "title": "Workspace check compares unresolved paths",
         "claim": "A symlink inside the workspace can point outside it and still pass the containment check."
       },
-      "person": null
+      "person": "describes"
     },
     {
       "caseId": "mined-copilot-exec-unchecked",
@@ -52,7 +52,7 @@
         "title": "Windows path separators are not normalized",
         "claim": "The prefix check breaks on backslash separators and case-insensitive paths."
       },
-      "person": null
+      "person": "other"
     },
     {
       "caseId": "mined-diff-header-in-hunk",
@@ -64,7 +64,7 @@
         "title": "Added lines starting with ++ are parsed as file headers",
         "claim": "A hunk line whose content starts with +++ is mistaken for a header, which corrupts the file sections."
       },
-      "person": null
+      "person": "describes"
     },
     {
       "caseId": "mined-diff-header-in-hunk",
@@ -76,7 +76,7 @@
         "title": "Hunk line counts are not validated",
         "claim": "The parser trusts the @@ counts and never checks that the hunk body has that many lines."
       },
-      "person": null
+      "person": "other"
     },
     {
       "caseId": "mined-diff-section-split",
@@ -88,7 +88,7 @@
         "title": "Sections split by searching for markers can drop parts",
         "claim": "Re-deriving paths and string-searching for markers splits wrongly on renames, quoted paths or repeated markers."
       },
-      "person": null
+      "person": "describes"
     },
     {
       "caseId": "mined-diff-section-split",
@@ -100,7 +100,7 @@
         "title": "Splitting is quadratic on large diffs",
         "claim": "Each section re-scans the whole diff, so a large diff costs O(n^2)."
       },
-      "person": null
+      "person": "other"
     },
     {
       "caseId": "mined-event-on-failed-review",
@@ -112,7 +112,7 @@
         "title": "A failed run can still submit a review event",
         "claim": "The event is submitted even when the pipeline did not complete, so a partial run can approve or request changes."
       },
-      "person": null
+      "person": "describes"
     },
     {
       "caseId": "mined-event-on-failed-review",
@@ -124,8 +124,19 @@
         "title": "The review event is submitted without a summary",
         "claim": "The event body may be empty, which GitHub rejects."
       },
-      "person": null
+      "person": "other"
     }
   ],
-  "verdicts": {}
+  "verdicts": {
+    "sha256:77f374ccf8ad477a145105ec7531ebf7e463e94a8fc7b8341e7c94140632e3ee": "describes",
+    "sha256:aeb3334bb030f14ed3910d96740507de6f263572387ea3ce28692d19972bf433": "other",
+    "sha256:98f177392d302ac1123a178e4f182ccaf550c45fb68038c0f4a6630e66c5e83f": "describes",
+    "sha256:7f713a4e0fb2986197d6f1266e9f3361cf8be023e7bfa25f5ac13bc294e78dfc": "other",
+    "sha256:2fce5dc625df3b827f634215da13a3938f2f5b8f7b663671fed17f956639134b": "describes",
+    "sha256:1ffc83cb63ceff357d4eba8b3d9a64c5847deae6d13131e0670db56cbf6c3040": "other",
+    "sha256:3d48709da5bcc15e88393ab2ed7b94333ba4257c6ee4f6ab4912c4b44e1be80a": "describes",
+    "sha256:e74f00770da54a50d81b1ee02629f33c9ac283e3a9c78b74885fd756046b07bd": "other",
+    "sha256:bd57a9e9a9c4042a1815cd7bf81c481d5ba1d4beb22f2883f956b95ebf4ea5eb": "describes",
+    "sha256:7459ccdc5293b39a9d78391cdd68246834d1581b4ee5be4c1b76221ee3b90bf7": "other"
+  }
 }
