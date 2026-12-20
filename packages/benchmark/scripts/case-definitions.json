@@ -1,0 +1,98 @@
+[
+  {
+    "id": "p-queue-lower-bound-strict-comparison",
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "kind": "seeded",
+    "file": "source/lower-bound.ts",
+    "find": "\t\tif (comparator(array[it]!, value) <= 0) {",
+    "replace": "\t\tif (comparator(array[it]!, value) < 0) {",
+    "description": "Binary insertion uses a strict comparator comparison, so a newly enqueued task with the same priority as existing tasks is inserted before them, turning FIFO into LIFO for equal priorities.",
+    "license": "MIT",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  {
+    "id": "p-queue-priority-filter-inverted",
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "kind": "seeded",
+    "file": "source/priority-queue.ts",
+    "find": "\t\t\tif (element.priority === options.priority) {",
+    "replace": "\t\t\tif (element.priority !== options.priority) {",
+    "description": "Inverts the priority predicate in filter(), so filtering by a priority returns every queued task except the ones that actually have that priority.",
+    "license": "MIT",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  {
+    "id": "p-queue-concurrency-off-by-one",
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "kind": "seeded",
+    "file": "source/index.ts",
+    "find": "\t\treturn this.#pending < this.#concurrency;",
+    "replace": "\t\treturn this.#pending <= this.#concurrency;",
+    "description": "Off-by-one in the concurrency gate: when the number of pending tasks already equals the concurrency limit, the queue still starts one more task, exceeding the configured limit.",
+    "license": "MIT",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  {
+    "id": "p-queue-queue-type-parameter-rename",
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "kind": "clean",
+    "file": "source/queue.ts",
+    "find": "export type Queue<Element, Options> = {\n\tsize: number;\n\tfilter: (options: Readonly<Partial<Options>>) => Element[];\n\tdequeue: () => Element | undefined;\n\tenqueue: (run: Element, options?: Partial<Options>) => void;\n\tsetPriority: (id: string, priority: number) => void;\n\tremove: (id: string) => void;",
+    "replace": "export type Queue<Element, AddOptions> = {\n\tsize: number;\n\tfilter: (options: Readonly<Partial<AddOptions>>) => Element[];\n\tdequeue: () => Element | undefined;\n\tenqueue: (run: Element, options?: Partial<AddOptions>) => void;\n\tsetPriority: (id: string, priority: number) => void;\n\tremove: (id: string) => void;",
+    "description": "Clean refactor: renames the Queue type parameter Options to AddOptions throughout its declaration. Type-only rename with no runtime or type behavior change.",
+    "license": "MIT",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  {
+    "id": "google-uuid-invalid-hex-accepted",
+    "repo": "google/uuid",
+    "sha": "2d3c2a9cc518326daf99a383f07c4d3c44317e4d",
+    "kind": "seeded",
+    "file": "util.go",
+    "find": "b1 != 255 && b2 != 255",
+    "replace": "b1 != 255 || b2 != 255",
+    "description": "xtob's validity check is changed from AND to OR, so it reports success whenever at least one of the two hex digits is valid; Parse then accepts strings containing non-hex characters (e.g. 'g').",
+    "license": "BSD-3-Clause",
+    "notice": "Copyright (c) 2009,2014 Google Inc. All rights reserved."
+  },
+  {
+    "id": "google-uuid-scan-bytes-inverted",
+    "repo": "google/uuid",
+    "sha": "2d3c2a9cc518326daf99a383f07c4d3c44317e4d",
+    "kind": "seeded",
+    "file": "sql.go",
+    "find": "if len(src) != 16 {",
+    "replace": "if len(src) == 16 {",
+    "description": "The []byte branch of Scan inverts its length test: 16-byte UUIDs are re-parsed as text while non-16-byte slices are copied raw, so valid binary UUIDs are decoded incorrectly and invalid ones are accepted.",
+    "license": "BSD-3-Clause",
+    "notice": "Copyright (c) 2009,2014 Google Inc. All rights reserved."
+  },
+  {
+    "id": "google-uuid-null-json-valid-inverted",
+    "repo": "google/uuid",
+    "sha": "2d3c2a9cc518326daf99a383f07c4d3c44317e4d",
+    "kind": "seeded",
+    "file": "null.go",
+    "find": "nu.Valid = err == nil",
+    "replace": "nu.Valid = err != nil",
+    "description": "NullUUID.UnmarshalJSON sets Valid to the negation of the parse result, marking the value valid exactly when json.Unmarshal failed and invalid when it succeeded.",
+    "license": "BSD-3-Clause",
+    "notice": "Copyright (c) 2009,2014 Google Inc. All rights reserved."
+  },
+  {
+    "id": "google-uuid-sql-empty-len",
+    "repo": "google/uuid",
+    "sha": "2d3c2a9cc518326daf99a383f07c4d3c44317e4d",
+    "kind": "clean",
+    "file": "sql.go",
+    "find": "if len(src) == 0 {",
+    "replace": "if len(src) < 1 {",
+    "description": "Equivalent rewrite of the empty-slice check (len == 0 becomes len < 1); behavior is unchanged and all tests pass.",
+    "license": "BSD-3-Clause",
+    "notice": "Copyright (c) 2009,2014 Google Inc. All rights reserved."
+  }
+]

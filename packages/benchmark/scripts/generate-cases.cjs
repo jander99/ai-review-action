@@ -10,12 +10,15 @@
  * - clean:  a commit with no known bug. Any kept finding is a false positive.
  * - seeded: a clean commit plus one or more independent find/replace mutations.
  *
+ * - external: seeded or clean cases from other repositories, defined in
+ *           case-definitions.json (see README, "Cases from other repositories").
+ *
  * To add a case, add an entry below and re-run. Output is deterministic.
  */
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
+const { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join } = require('node:path');
+const { basename, dirname, join } = require('node:path');
 
 const git = (args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
 const show = (ref, file) => {
@@ -290,6 +293,22 @@ function mined(m) {
   return c;
 }
 
+/**
+ * Where a mutation landed in the fully mutated text (so line numbers account
+ * for every mutation), and the edit that reverts it.
+ */
+function locateMutation(after, file, m) {
+  const at = after.indexOf(m.replace);
+  if (at < 0 || after.indexOf(m.replace, at + 1) >= 0) throw new Error(`${m.id}: replacement must occur exactly once in ${file}`);
+  const line = after.slice(0, at).split('\n').length;
+  const last = line + m.replace.split('\n').length - 1;
+  const before = after.split('\n').slice(line - 1, last);
+  const column = at - (after.lastIndexOf('\n', at - 1) + 1);
+  const block = before.join('\n');
+  const reverted = block.slice(0, column) + m.find + block.slice(column + m.replace.length);
+  return { range: { startLine: line, endLine: last }, edit: { file, line, before, after: reverted.split('\n') } };
+}
+
 function commitCase(sha, mutations = []) {
   const paths = changedFiles(sha);
   for (const m of mutations) if (!paths.includes(m.file)) paths.push(m.file);
@@ -306,19 +325,7 @@ function commitCase(sha, mutations = []) {
       if (at < 0 || after.indexOf(m.find, at + 1) >= 0) throw new Error(`${m.id}: find must occur exactly once in ${p}`);
       after = after.slice(0, at) + m.replace + after.slice(at + m.find.length);
     }
-    for (const m of own) {
-      // Located in the fully mutated text, so line numbers account for every mutation.
-      const at = after.indexOf(m.replace);
-      if (at < 0 || after.indexOf(m.replace, at + 1) >= 0) throw new Error(`${m.id}: replacement must occur exactly once in ${p}`);
-      const line = after.slice(0, at).split('\n').length;
-      const last = line + m.replace.split('\n').length - 1;
-      const before = after.split('\n').slice(line - 1, last);
-      const column = at - (after.lastIndexOf('\n', at - 1) + 1);
-      const block = before.join('\n');
-      const reverted = block.slice(0, column) + m.find + block.slice(column + m.replace.length);
-      m.range = { startLine: line, endLine: last };
-      m.edit = { file: p, line, before, after: reverted.split('\n') };
-    }
+    for (const m of own) Object.assign(m, locateMutation(after, p, m));
     parts.push(own.length ? textDiff(p, show(`${sha}~1`, p), after) : git(['diff', '-U3', `${sha}~1`, sha, '--', p]));
     files[p] = after;
     originals[p] = original;
@@ -343,10 +350,72 @@ function seeded(s) {
   return c;
 }
 
+// Cases from other repositories. Definitions live in case-definitions.json;
+// content is read at the pinned commit from a cache clone (CASE_REPO_CACHE,
+// default .cache/case-repos, gitignored), so the committed output never
+// depends on a branch moving. Only licenses that allow redistribution are used.
+const REPO_CACHE = process.env.CASE_REPO_CACHE || join(__dirname, '..', '..', '..', '.cache', 'case-repos');
+const REDISTRIBUTABLE = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC'];
+const MAX_FILE_BYTES = 200_000;
+const MAX_DIFF_BYTES = 50_000;
+
+function upstream(repo, sha) {
+  const dir = join(REPO_CACHE, repo.replace('/', '__'));
+  const run = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  if (!existsSync(join(dir, '.git')) && !existsSync(join(dir, 'HEAD'))) {
+    mkdirSync(dir, { recursive: true });
+    execFileSync('git', ['init', '-q', dir]);
+    run(['remote', 'add', 'origin', `https://github.com/${repo}.git`]);
+  }
+  try { run(['cat-file', '-e', `${sha}^{commit}`]); } catch { run(['fetch', '-q', '--depth', '1', 'origin', sha]); }
+  return {
+    show: (file) => run(['show', `${sha}:${file}`]),
+    /** License files in the file's directory or any parent of it, at the pinned commit. */
+    licenses: (file) => {
+      const dirs = new Set();
+      for (let d = dirname(file); ; d = dirname(d)) { dirs.add(d === '.' ? '' : d); if (d === '.' || d === '/') break; }
+      return run(['ls-tree', '-r', '--name-only', sha]).split('\n')
+        .filter((f) => f && dirs.has(dirname(f) === '.' ? '' : dirname(f)) && /licen[sc]e|copying/i.test(basename(f)))
+        .map((f) => run(['show', `${sha}:${f}`]));
+    },
+  };
+}
+
+function external(d) {
+  const where = `case-definitions.json: ${d.id}`;
+  for (const key of ['id', 'repo', 'sha', 'kind', 'file', 'find', 'replace', 'description', 'license', 'notice']) {
+    if (typeof d[key] !== 'string' || !d[key]) throw new Error(`${where}: ${key} must be a non-empty string`);
+  }
+  if (!/^[0-9a-f]{40}$/.test(d.sha)) throw new Error(`${where}: sha must be a full 40-character commit id`);
+  if (!['seeded', 'clean'].includes(d.kind)) throw new Error(`${where}: kind must be seeded or clean`);
+  if (!REDISTRIBUTABLE.includes(d.license)) throw new Error(`${where}: license ${d.license} does not allow redistribution here`);
+  if (d.find === d.replace) throw new Error(`${where}: find and replace are identical`);
+  const up = upstream(d.repo, d.sha);
+  if (!up.licenses(d.file).some((t) => t.includes(d.notice))) throw new Error(`${where}: notice not found in a license file for ${d.file} at ${d.sha}`);
+  const original = up.show(d.file);
+  if (Buffer.byteLength(original) > MAX_FILE_BYTES) throw new Error(`${where}: ${d.file} is over ${MAX_FILE_BYTES} bytes`);
+  const at = original.indexOf(d.find);
+  if (at < 0 || original.indexOf(d.find, at + 1) >= 0) throw new Error(`${where}: find must occur exactly once in ${d.file}`);
+  const mutated = original.slice(0, at) + d.replace + original.slice(at + d.find.length);
+  const diff = textDiff(d.file, original, mutated);
+  if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) throw new Error(`${where}: diff is over ${MAX_DIFF_BYTES} bytes`);
+  const c = {
+    id: `${d.kind}-${d.id}`, kind: d.kind, source: `${d.repo}@${d.sha.slice(0, 7)} + ${d.kind === 'seeded' ? 'mutation' : 'refactor'}`,
+    origin: { repo: d.repo, sha: d.sha, license: d.license, notice: d.notice },
+    title: `Change to ${d.file}`, diff, files: { [d.file]: mutated }, bugs: [],
+  };
+  if (d.kind === 'clean') return c;
+  const m = { id: d.id, find: d.find, replace: d.replace, ...locateMutation(mutated, d.file, { id: d.id, find: d.find, replace: d.replace }) };
+  c.bugs = [{ id: d.id, file: d.file, description: d.description, ranges: [m.range] }];
+  c.fixes = { [d.id]: [m.edit] };
+  checkAllFixed(c, { [d.file]: original });
+  return c;
+}
+
 const OUT = join(__dirname, '..', 'cases');
 mkdirSync(OUT, { recursive: true });
 for (const f of readdirSync(OUT)) if (f.endsWith('.json')) rmSync(join(OUT, f));
-for (const c of [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded)]) {
+for (const c of [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...JSON.parse(readFileSync(join(__dirname, 'case-definitions.json'), 'utf8')).map(external)]) {
   writeFileSync(join(OUT, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
   console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}, fixes ${Object.keys(c.fixes ?? {}).length}`);
 }

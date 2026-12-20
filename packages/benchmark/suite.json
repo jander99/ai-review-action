@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "hash": "sha256:000646072893c8c97b549ee87d6f83c98b10c74478a01b0cc84561dee174971e",
+  "version": 3,
+  "hash": "sha256:a897b887bbeba0df8d01cca2c8ccf4df3934143588594f8bfe2d6e1c1d979c1a",
   "tiers": {
     "smoke": [
       "clean-knip-config",
@@ -11,9 +11,11 @@
     ],
     "release": [
       "clean-ci-unblock-renovate",
+      "clean-google-uuid-sql-empty-len",
       "clean-knip-config",
       "clean-nx-upgrade",
       "clean-octokit-to-actions-github",
+      "clean-p-queue-queue-type-parameter-rename",
       "mined-copilot-exec-unchecked",
       "mined-diff-header-in-hunk",
       "mined-diff-section-split",
@@ -25,9 +27,15 @@
       "mined-secrets-passed-as-env",
       "seeded-anchor-status-inverted",
       "seeded-duplicate-threshold-drop",
+      "seeded-google-uuid-invalid-hex-accepted",
+      "seeded-google-uuid-null-json-valid-inverted",
+      "seeded-google-uuid-scan-bytes-inverted",
       "seeded-multi-context-artifacts",
       "seeded-multi-provenance",
       "seeded-multi-supersede",
+      "seeded-p-queue-concurrency-off-by-one",
+      "seeded-p-queue-lower-bound-strict-comparison",
+      "seeded-p-queue-priority-filter-inverted",
       "seeded-prior-review-author-inverted"
     ]
   }

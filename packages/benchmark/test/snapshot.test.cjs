@@ -1,7 +1,8 @@
 // Every partial-fix state of every case must be a sound review input.
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { join } = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { extname, join } = require('node:path');
 const ts = require('typescript');
 const { buildSnapshot, loadCases } = require('../dist-test/index.cjs');
 const { parseUnifiedDiff } = require('../../review-contract/dist/index.cjs');
@@ -31,12 +32,59 @@ function problems(text) {
   ].map((d) => `${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
 }
 
+/**
+ * Syntax checkers for languages other than TypeScript, by extension. Each
+ * returns the problems found in `text`, or null when the tool is not
+ * installed. A case from another repository must have a checker for every
+ * file it carries (the guard test below), so a new language cannot skip the check.
+ */
+const run = (cmd, args, input) => {
+  const r = spawnSync(cmd, args, { input, encoding: 'utf8' });
+  if (r.error) return null;
+  return r.status === 0 ? [] : (r.stderr || r.stdout).split('\n').filter(Boolean).map((l) => l.replace(/^<standard input>:/, ''));
+};
+const CHECKERS = {
+  '.ts': (text) => problems(text),
+  '.go': (text) => run('gofmt', ['-e'], text),
+  '.py': (text) => run('python3', ['-I', '-c', 'import ast,sys; ast.parse(sys.stdin.read())'], text),
+};
+
+const missingTools = new Set();
+function check(path, text) {
+  const checker = CHECKERS[extname(path)];
+  if (!checker) return [];
+  const found = checker(text);
+  if (found === null) {
+    // CI has every toolchain; a developer machine may lack one.
+    if (process.env.CI) throw new Error(`no syntax checker installed for ${extname(path)} files`);
+    missingTools.add(extname(path));
+    return [];
+  }
+  return found;
+}
+
+test('every file in a case from another repository has a syntax checker', () => {
+  for (const c of cases.filter((x) => x.origin)) {
+    for (const path of Object.keys(c.files)) assert.ok(CHECKERS[extname(path)], `${c.id}: no checker for ${extname(path)} (${path})`);
+  }
+});
+
+test('syntax checkers reject broken code and accept sound code', () => {
+  const samples = { '.ts': ['const a = 1;\n', 'const a = ;\n'], '.go': ['package a\n', 'package a\nfunc ('], '.py': ['x = 1\n', 'x = (\n'] };
+  for (const [ext, [good, bad]] of Object.entries(samples)) {
+    const ok = CHECKERS[ext](good);
+    if (ok === null) continue; // tool missing locally; CI requires it via check()
+    assert.deepEqual(ok, [], ext);
+    assert.ok(CHECKERS[ext](bad).length > 0, `${ext} accepts broken code`);
+  }
+});
+
 for (const c of cases) {
   test(`case ${c.id}: every partial fix is a sound review input`, () => {
     const all = buildSnapshot(c, new Set(c.bugs.map((b) => b.id)));
     const baseline = new Map();
     for (const [path, text] of Object.entries(c.files)) {
-      if (path.endsWith('.ts') && all.files[path] !== text) baseline.set(path, new Set([...problems(text), ...problems(all.files[path])]));
+      if (CHECKERS[extname(path)] && all.files[path] !== text) baseline.set(path, new Set([...check(path, text), ...check(path, all.files[path])]));
     }
     for (const fixed of subsets(c.bugs.map((b) => b.id))) {
       const snap = buildSnapshot(c, new Set(fixed));
@@ -50,7 +98,7 @@ for (const c of cases) {
       }
       if (c.kind === 'mined') assert.doesNotMatch(snap.diff, /^-(?!-- )/m, `${fixed}: the fix side is not leaked`);
       for (const [path, allowed] of baseline) {
-        assert.deepEqual(problems(snap.files[path]).filter((p) => !allowed.has(p)), [], `${fixed}: ${path}`);
+        assert.deepEqual(check(path, snap.files[path]).filter((p) => !allowed.has(p)), [], `${fixed}: ${path}`);
       }
     }
   });

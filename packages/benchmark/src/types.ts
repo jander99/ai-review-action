@@ -50,10 +50,24 @@ export interface FileEdit {
   readonly after: ReadonlyArray<string>;
 }
 
+/**
+ * Where a case's file text came from when it is not this repo: the upstream
+ * repository at a pinned commit, and the license it allows redistribution
+ * under, with the copyright notice that license requires keeping.
+ */
+export interface CaseOrigin {
+  readonly repo: string;
+  readonly sha: string;
+  readonly license: string;
+  readonly notice: string;
+}
+
 export interface EvalCase {
   readonly id: string;
   readonly kind: CaseKind;
   readonly source: string;
+  /** Set on cases built from another repository. */
+  readonly origin?: CaseOrigin;
   readonly title: string;
   readonly diff: string;
   readonly files: Readonly<Record<string, string>>;

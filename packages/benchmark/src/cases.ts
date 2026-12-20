@@ -10,6 +10,12 @@ import type { CaseKind, EvalCase, FileEdit } from './types';
 
 const KINDS: ReadonlyArray<CaseKind> = ['mined', 'seeded', 'clean'];
 
+/** Licenses whose terms allow redistributing a copy with the notice kept. */
+export const REDISTRIBUTABLE_LICENSES: ReadonlyArray<string> = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC'];
+/** Largest upstream file or generated diff a case may carry (the review cap is 200 KB). */
+export const MAX_CASE_FILE_BYTES = 200_000;
+export const MAX_CASE_DIFF_BYTES = 50_000;
+
 export function validateCase(value: unknown, where = 'case'): EvalCase {
   const c = value as EvalCase;
   const fail = (msg: string): never => {
@@ -20,6 +26,18 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
   if (typeof c.diff !== 'string' || !c.diff.trim()) fail('diff must be non-empty');
   if (!c.files || typeof c.files !== 'object') fail('files must be an object');
   if (!Array.isArray(c.bugs)) fail('bugs must be an array');
+  if (c.origin !== undefined) {
+    const o = c.origin;
+    if (typeof o?.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(o.repo)) fail('origin.repo must be owner/name');
+    if (typeof o.sha !== 'string' || !/^[0-9a-f]{40}$/.test(o.sha)) fail('origin.sha must be a 40-character commit id');
+    if (!REDISTRIBUTABLE_LICENSES.includes(o.license)) fail(`origin.license must be one of ${REDISTRIBUTABLE_LICENSES.join(', ')}`);
+    if (typeof o.notice !== 'string' || !o.notice.trim()) fail('origin.notice must keep the upstream copyright notice');
+    if (c.kind === 'mined') fail('a case from another repository is seeded or clean');
+    for (const [file, text] of Object.entries(c.files)) {
+      if (Buffer.byteLength(text) > MAX_CASE_FILE_BYTES) fail(`${file} is over ${MAX_CASE_FILE_BYTES} bytes`);
+    }
+    if (Buffer.byteLength(c.diff) > MAX_CASE_DIFF_BYTES) fail(`diff is over ${MAX_CASE_DIFF_BYTES} bytes`);
+  }
   if (c.kind === 'clean' && c.bugs.length > 0) fail('a clean case has no bugs');
   if (c.kind !== 'clean' && c.bugs.length === 0) fail(`a ${c.kind} case needs at least one bug`);
   const ids = new Set<string>();

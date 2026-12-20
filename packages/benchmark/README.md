@@ -258,6 +258,36 @@ node packages/benchmark/scripts/generate-cases.cjs
 - **clean**: a commit with no known bug. Any kept finding counts as a false
   positive.
 
+### Cases from other repositories
+
+`scripts/case-definitions.json` lists seeded and clean cases built from other
+repositories, so the review loop is tested on other code and languages:
+`{id, repo, sha, kind, file, find, replace, description, license, notice}`.
+The generator reads the file at the pinned commit from a cache clone
+(`CASE_REPO_CACHE`, default `.cache/case-repos`, gitignored), applies the one
+`find`/`replace`, and writes the case with an `origin` (repo, commit, license,
+copyright notice). The diff is that single edit, so the changed lines are the
+bug range. Generating twice gives identical output.
+
+Rules, enforced by the generator and `validateCase`:
+
+- Only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause and ISC. The `notice` must
+  appear in a license file for the case's file at the pinned commit. Add the
+  license text to `THIRD_PARTY_NOTICES.md`.
+- `find` matches exactly once. The file is at most 200 KB and the diff at most
+  50 KB.
+- A person must confirm that a seeded edit is a real bug a reviewer should catch.
+  Prefer edits that break an existing upstream test, and say which in the PR.
+- Every file's language needs a syntax checker in `test/snapshot.test.cjs`
+  (`CHECKERS`: TypeScript, Go and Python today), which checks every partial-fix
+  state. CI has the toolchains; a local run without `gofmt` or `python3` skips
+  that language.
+- Adding or changing a case changes the suite hash: bump `suite.json`
+  `version`, update the hash, add the case to a tier, and refresh
+  `baseline.json` (see Release baseline).
+
+This repo's own cases are still defined in `generate-cases.cjs`.
+
 A finding **hits** a bug when it is in the same file and its lines overlap a
 ground-truth range, with 3 lines of slack either side.
 

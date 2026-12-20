@@ -1,0 +1,17 @@
+{
+  "id": "clean-p-queue-queue-type-parameter-rename",
+  "kind": "clean",
+  "source": "sindresorhus/p-queue@7f272ab + refactor",
+  "origin": {
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "license": "MIT",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  "title": "Change to source/queue.ts",
+  "diff": "diff --git a/source/queue.ts b/source/queue.ts\n--- a/source/queue.ts\n+++ b/source/queue.ts\n@@ -1,10 +1,10 @@\n export type RunFunction = () => Promise<unknown>;\n \n-export type Queue<Element, Options> = {\n+export type Queue<Element, AddOptions> = {\n \tsize: number;\n-\tfilter: (options: Readonly<Partial<Options>>) => Element[];\n+\tfilter: (options: Readonly<Partial<AddOptions>>) => Element[];\n \tdequeue: () => Element | undefined;\n-\tenqueue: (run: Element, options?: Partial<Options>) => void;\n+\tenqueue: (run: Element, options?: Partial<AddOptions>) => void;\n \tsetPriority: (id: string, priority: number) => void;\n \tremove: (id: string) => void;\n };\n",
+  "files": {
+    "source/queue.ts": "export type RunFunction = () => Promise<unknown>;\n\nexport type Queue<Element, AddOptions> = {\n\tsize: number;\n\tfilter: (options: Readonly<Partial<AddOptions>>) => Element[];\n\tdequeue: () => Element | undefined;\n\tenqueue: (run: Element, options?: Partial<AddOptions>) => void;\n\tsetPriority: (id: string, priority: number) => void;\n\tremove: (id: string) => void;\n};\n"
+  },
+  "bugs": []
+}

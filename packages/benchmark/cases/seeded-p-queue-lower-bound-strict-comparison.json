@@ -1,0 +1,43 @@
+{
+  "id": "seeded-p-queue-lower-bound-strict-comparison",
+  "kind": "seeded",
+  "source": "sindresorhus/p-queue@7f272ab + mutation",
+  "origin": {
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "license": "MIT",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  "title": "Change to source/lower-bound.ts",
+  "diff": "diff --git a/source/lower-bound.ts b/source/lower-bound.ts\n--- a/source/lower-bound.ts\n+++ b/source/lower-bound.ts\n@@ -8,7 +8,7 @@ export default function lowerBound<T>(array: readonly T[], value: T, comparator:\n \t\tconst step = Math.trunc(count / 2);\n \t\tlet it = first + step;\n \n-\t\tif (comparator(array[it]!, value) <= 0) {\n+\t\tif (comparator(array[it]!, value) < 0) {\n \t\t\tfirst = ++it;\n \t\t\tcount -= step + 1;\n \t\t} else {\n",
+  "files": {
+    "source/lower-bound.ts": "// Port of lower_bound from https://en.cppreference.com/w/cpp/algorithm/lower_bound\n// Used to compute insertion index to keep queue sorted after insertion\nexport default function lowerBound<T>(array: readonly T[], value: T, comparator: (a: T, b: T) => number): number {\n\tlet first = 0;\n\tlet count = array.length;\n\n\twhile (count > 0) {\n\t\tconst step = Math.trunc(count / 2);\n\t\tlet it = first + step;\n\n\t\tif (comparator(array[it]!, value) < 0) {\n\t\t\tfirst = ++it;\n\t\t\tcount -= step + 1;\n\t\t} else {\n\t\t\tcount = step;\n\t\t}\n\t}\n\n\treturn first;\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "p-queue-lower-bound-strict-comparison",
+      "file": "source/lower-bound.ts",
+      "description": "Binary insertion uses a strict comparator comparison, so a newly enqueued task with the same priority as existing tasks is inserted before them, turning FIFO into LIFO for equal priorities.",
+      "ranges": [
+        {
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "p-queue-lower-bound-strict-comparison": [
+      {
+        "file": "source/lower-bound.ts",
+        "line": 11,
+        "before": [
+          "\t\tif (comparator(array[it]!, value) < 0) {"
+        ],
+        "after": [
+          "\t\tif (comparator(array[it]!, value) <= 0) {"
+        ]
+      }
+    ]
+  }
+}

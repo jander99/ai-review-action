@@ -1,0 +1,43 @@
+{
+  "id": "seeded-google-uuid-invalid-hex-accepted",
+  "kind": "seeded",
+  "source": "google/uuid@2d3c2a9 + mutation",
+  "origin": {
+    "repo": "google/uuid",
+    "sha": "2d3c2a9cc518326daf99a383f07c4d3c44317e4d",
+    "license": "BSD-3-Clause",
+    "notice": "Copyright (c) 2009,2014 Google Inc. All rights reserved."
+  },
+  "title": "Change to util.go",
+  "diff": "diff --git a/util.go b/util.go\n--- a/util.go\n+++ b/util.go\n@@ -40,7 +40,7 @@ var xvalues = [256]byte{\n func xtob(x1, x2 byte) (byte, bool) {\n \tb1 := xvalues[x1]\n \tb2 := xvalues[x2]\n-\treturn (b1 << 4) | b2, b1 != 255 && b2 != 255\n+\treturn (b1 << 4) | b2, b1 != 255 || b2 != 255\n }\n \n // Compare returns an integer comparing two uuids lexicographically. The result will be 0 if a == b, -1 if a < b, and +1 if a > b.\n",
+  "files": {
+    "util.go": "// Copyright 2016 Google Inc.  All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage uuid\n\nimport (\n\t\"bytes\"\n\t\"io\"\n)\n\n// randomBits completely fills slice b with random data.\nfunc randomBits(b []byte) {\n\tif _, err := io.ReadFull(rander, b); err != nil {\n\t\tpanic(err.Error()) // rand should never fail\n\t}\n}\n\n// xvalues returns the value of a byte as a hexadecimal digit or 255.\nvar xvalues = [256]byte{\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 255, 255, 255, 255, 255, 255,\n\t255, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 10, 11, 12, 13, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n\t255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,\n}\n\n// xtob converts hex characters x1 and x2 into a byte.\nfunc xtob(x1, x2 byte) (byte, bool) {\n\tb1 := xvalues[x1]\n\tb2 := xvalues[x2]\n\treturn (b1 << 4) | b2, b1 != 255 || b2 != 255\n}\n\n// Compare returns an integer comparing two uuids lexicographically. The result will be 0 if a == b, -1 if a < b, and +1 if a > b.\nfunc Compare(a, b UUID) int {\n\treturn bytes.Compare(a[:], b[:])\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "google-uuid-invalid-hex-accepted",
+      "file": "util.go",
+      "description": "xtob's validity check is changed from AND to OR, so it reports success whenever at least one of the two hex digits is valid; Parse then accepts strings containing non-hex characters (e.g. 'g').",
+      "ranges": [
+        {
+          "startLine": 43,
+          "endLine": 43
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "google-uuid-invalid-hex-accepted": [
+      {
+        "file": "util.go",
+        "line": 43,
+        "before": [
+          "\treturn (b1 << 4) | b2, b1 != 255 || b2 != 255"
+        ],
+        "after": [
+          "\treturn (b1 << 4) | b2, b1 != 255 && b2 != 255"
+        ]
+      }
+    ]
+  }
+}
