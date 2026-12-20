@@ -63,7 +63,7 @@ function validModelStamp(model: ModelStamp): boolean {
     (model.maxOutputTokens === null || Number.isSafeInteger(model.maxOutputTokens));
 }
 
-function assertComparableInput(saved: SavedResults, side: string) {
+export function assertComparableInput(saved: SavedResults, side: string) {
   const refuse: (reason: string) => never = (reason) => { throw new Error(`${side}: ${reason}`); };
   if (!Array.isArray(saved?.cases) || !saved.cases.length || new Set(saved.cases).size !== saved.cases.length ||
       saved.cases.some((id) => typeof id !== 'string') || !Array.isArray(saved.results) || !saved.results.length) {

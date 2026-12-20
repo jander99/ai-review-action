@@ -168,6 +168,52 @@ Nx reports both failures as `1`. To distinguish them in CI, run
 Other metrics are informational; the separate `--gate` on a benchmark run
 still checks absolute limits, including `failureRate`.
 
+## Release baseline
+
+`release.yml` runs the `release` tier before it tags, by calling `benchmark.yml`
+with `--gate` and `compare-baseline`. The release is blocked if either gate
+fails: the absolute limits in `models.json`, or `compare` reporting
+`keptRecall` or `cleanPassRate` likely worse than `baseline.json`. The release
+job runs only after the benchmark passes, or after a deliberate override.
+
+Order: version format, branch is `main`, override check, tag does not exist and
+a baseline check (no provider calls), then the benchmark, then the release.
+The benchmark job has `contents: read` and gets only `LLM_API_KEY` and
+`DECISION_API_KEY`, passed by name. The release job has the write token and no
+provider keys. Both use the commit the workflow was started on. The report, a
+token total and the comparison go to the job summary, and `logs/ci/` (results,
+report, comparison, call logs) is uploaded as an artifact.
+
+`baseline.json` is a results file trimmed for `compare`: stamps plus every
+case's observations per run, with no finding text, scores, stability or error
+text. A missing baseline, or one whose suite hash, grader version, run count
+(3) or case set (the whole `release` tier) differs from the checkout, blocks
+the release before any benchmark call. Adding or changing a case therefore
+needs a new baseline.
+
+**Update the baseline** through a PR:
+
+1. On the branch, run the benchmark workflow (Actions → Benchmark) with tier
+   `release`, runs `3`, stages `1` and gate on. Download the `benchmark-logs`
+   artifact. It is a new reference, so it needs no comparison with itself.
+2. Trim it: `yarn nx run benchmark:benchmark -- baseline write <results.json> --out <abs-path>/packages/benchmark/baseline.json`.
+   A run with gate violations is refused.
+3. To replace an existing baseline, also run
+   `compare <old baseline> <new results.json>` (regrade both first if the grader
+   version changed) and paste the report into the PR. A new baseline must not
+   hide a regression, so say why any "likely worse" row is acceptable.
+4. Check it: `yarn nx run benchmark:benchmark -- baseline check <abs-path>/packages/benchmark/baseline.json --runs 3`.
+
+Models use `-latest` aliases, so a provider can change the result without any
+change here. If a release is blocked and nothing changed, re-run the benchmark
+on the baseline's commit (`gitCommit` in `baseline.json`) to tell a provider
+change from a regression. Failed runs are saved with 0 tokens, so token totals
+are a lower bound.
+
+**Override** (release workflow inputs): `skip-benchmark` with an
+`override-reason`. Without a reason the run fails. The reason appears in the
+job summary, a warning annotation and the release notes.
+
 ## Suite and stamps
 
 `suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash

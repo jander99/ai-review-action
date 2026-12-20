@@ -1,6 +1,6 @@
 name: Benchmark
 
-# Manual only: calls real provider APIs and costs money.
+# Manual, or called by release.yml. Calls real provider APIs and costs money.
 on:
   workflow_dispatch:
     inputs:
@@ -51,6 +51,54 @@ on:
         description: Fail on gate violations (single stage only)
         type: boolean
         default: false
+      compare-baseline:
+        description: Also compare with packages/benchmark/baseline.json and fail if likely worse (single stage only)
+        type: boolean
+        default: false
+  workflow_call:
+    # `choice` is not available here; the run step validates these values.
+    inputs:
+      runs:
+        type: string
+        default: '3'
+      kind:
+        type: string
+        default: all
+      tier:
+        type: string
+        default: all
+      cases:
+        type: string
+        default: ''
+      stages:
+        type: string
+        default: '1'
+      fix:
+        type: string
+        default: reported
+      max-findings:
+        type: string
+        default: ''
+      concurrency:
+        type: string
+        default: '3'
+      stability:
+        type: boolean
+        default: true
+      stability-runs:
+        type: string
+        default: ''
+      gate:
+        type: boolean
+        default: false
+      compare-baseline:
+        type: boolean
+        default: false
+    secrets:
+      LLM_API_KEY:
+        required: false
+      DECISION_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -96,6 +144,10 @@ jobs:
           STABILITY_RUNS: ${{ inputs.stability-runs }}
           GATE: ${{ inputs.gate }}
         run: |
+          case "$KIND" in all|mined|seeded|clean) ;; *) echo "kind must be all, mined, seeded or clean" >&2; exit 2 ;; esac
+          case "$TIER" in all|smoke|release) ;; *) echo "tier must be all, smoke or release" >&2; exit 2 ;; esac
+          case "$STAGES" in 1|2|3) ;; *) echo "stages must be 1, 2 or 3" >&2; exit 2 ;; esac
+          case "$FIX" in reported|none) ;; *) echo "fix must be reported or none" >&2; exit 2 ;; esac
           if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then
             echo "stability-runs must be a positive integer" >&2
             exit 2
@@ -116,6 +168,27 @@ jobs:
           if [ -f packages/benchmark/logs/ci/report.md ]; then
             cat packages/benchmark/logs/ci/report.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -f packages/benchmark/logs/ci/results.json ]; then
+            # Runs that failed with an error are saved with 0 tokens, so this is a lower bound.
+            jq -r '[.results[].observations[].tokens | .llmIn + .llmOut + .decisionIn] | add // 0 |
+              "\n**Total tokens (lower bound, failed runs count as 0):** \(.)"' \
+              packages/benchmark/logs/ci/results.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Runs even when the absolute gate failed, so both verdicts are visible.
+      - name: Compare with baseline
+        if: always() && inputs.compare-baseline && hashFiles('packages/benchmark/logs/ci/results.json') != ''
+        working-directory: packages/benchmark
+        run: |
+          code=0
+          node dist-test/cli.cjs compare baseline.json logs/ci/results.json --out logs/ci/comparison.json > logs/ci/comparison.md || code=$?
+          cat logs/ci/comparison.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 1 ]; then
+            echo "::error::Comparison gate failed: keptRecall or cleanPassRate is likely worse than the baseline."
+          elif [ "$code" != 0 ]; then
+            echo "::error::Baseline could not be compared. Update packages/benchmark/baseline.json through a PR (see packages/benchmark/README.md, 'Release baseline')."
+          fi
+          exit "$code"
 
       - name: Upload logs
         if: always()
