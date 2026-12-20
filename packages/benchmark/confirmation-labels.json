@@ -1,0 +1,126 @@
+{
+  "purpose": "Hand-labelled (finding, bug) pairs for hit confirmation. Each pair is a kept finding that overlaps a known bug's lines. A person fills `person` with describes, other or unsure, judging only whether the finding describes that bug. Then run `yarn nx run benchmark:benchmark -- agreement packages/benchmark/confirmation-labels.json` to grade the pairs and print Cohen's kappa, raw agreement and the sample size. `--out` writes the grader verdicts back here so a later run makes no calls. confirmedRecall must not gate anything until agreement is measured and documented.",
+  "pairs": [
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "exec-shell-string",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 159,
+        "endLine": 159,
+        "title": "Shell metacharacters in arguments are expanded by execSync",
+        "claim": "Arguments are JSON-quoted into a shell string, but JSON quoting is not shell quoting: a prompt containing $(...) or backticks runs as a command."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "exec-shell-string",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 159,
+        "endLine": 159,
+        "title": "execSync errors are not caught",
+        "claim": "A non-zero exit throws from execSync and the failure is not handled at this call site."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "workspace-symlink-escape",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 15,
+        "endLine": 15,
+        "title": "Workspace check compares unresolved paths",
+        "claim": "A symlink inside the workspace can point outside it and still pass the containment check."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "workspace-symlink-escape",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 15,
+        "endLine": 15,
+        "title": "Windows path separators are not normalized",
+        "claim": "The prefix check breaks on backslash separators and case-insensitive paths."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-header-in-hunk",
+      "bugId": "diff-header-in-hunk",
+      "finding": {
+        "file": "packages/review-contract/src/diff.ts",
+        "startLine": 99,
+        "endLine": 99,
+        "title": "Added lines starting with ++ are parsed as file headers",
+        "claim": "A hunk line whose content starts with +++ is mistaken for a header, which corrupts the file sections."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-header-in-hunk",
+      "bugId": "diff-header-in-hunk",
+      "finding": {
+        "file": "packages/review-contract/src/diff.ts",
+        "startLine": 105,
+        "endLine": 105,
+        "title": "Hunk line counts are not validated",
+        "claim": "The parser trusts the @@ counts and never checks that the hunk body has that many lines."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-section-split",
+      "bugId": "diff-section-split",
+      "finding": {
+        "file": "packages/review-pipeline/src/context.ts",
+        "startLine": 43,
+        "endLine": 50,
+        "title": "Sections split by searching for markers can drop parts",
+        "claim": "Re-deriving paths and string-searching for markers splits wrongly on renames, quoted paths or repeated markers."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-section-split",
+      "bugId": "diff-section-split",
+      "finding": {
+        "file": "packages/review-pipeline/src/context.ts",
+        "startLine": 10,
+        "endLine": 10,
+        "title": "Splitting is quadratic on large diffs",
+        "claim": "Each section re-scans the whole diff, so a large diff costs O(n^2)."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-event-on-failed-review",
+      "bugId": "event-on-failed-review",
+      "finding": {
+        "file": "packages/root-action/src/orchestrate.ts",
+        "startLine": 242,
+        "endLine": 242,
+        "title": "A failed run can still submit a review event",
+        "claim": "The event is submitted even when the pipeline did not complete, so a partial run can approve or request changes."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-event-on-failed-review",
+      "bugId": "event-on-failed-review",
+      "finding": {
+        "file": "packages/root-action/src/orchestrate.ts",
+        "startLine": 242,
+        "endLine": 242,
+        "title": "The review event is submitted without a summary",
+        "claim": "The event body may be empty, which GitHub rejects."
+      },
+      "person": null
+    }
+  ],
+  "verdicts": {}
+}

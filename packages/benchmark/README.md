@@ -302,10 +302,20 @@ confirmation** section beside the location recall:
   no calls. Bump the prompt version when the prompt changes.
 - A failed grader call is counted, never cached, and never counted as a
   confirmed or denied hit.
-- Before trusting `confirmedRecall`, measure agreement with a person:
-  hand-label (finding, bug) pairs, including hard ones such as the right line
-  with the wrong issue, and compare with `cohenKappa` (kappa, raw agreement,
-  sample size).
+- Before trusting `confirmedRecall`, measure agreement with a person.
+  `confirmation-labels.json` holds kept findings that overlap a known bug,
+  including hard ones such as the right line with the wrong issue. Fill each
+  `person` field with `describes`, `other` or `unsure`, judging only whether
+  the finding describes that bug, then grade and compare:
+
+  ```bash
+  DECISION_API_KEY=... yarn nx run benchmark:benchmark -- agreement confirmation-labels.json --out confirmation-labels.json
+  ```
+
+  It prints Cohen's kappa, raw agreement and the sample size per model.
+  Unlike `regrade` and `compare`, `--out` may name the input here: the write
+  keeps every pair and person label and only adds the grader verdicts, so a
+  later run makes no calls. Paths are relative to `packages/benchmark`.
 
 ## Model matrix and gate
 

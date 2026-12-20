@@ -18,6 +18,11 @@
  *
  *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
  *
+ *   yarn nx run benchmark:benchmark -- agreement <labels.json> [--models <file>] [--model <name,...>] [--out <file>]
+ *
+ * Grades hand-labelled (finding, bug) pairs and prints Cohen's kappa against
+ * the person's labels. It calls the grader, so it needs the decision key.
+ *
  * Compares two saved runs offline. Exits 1 for a failed gate, 2 for a refusal.
  *
  * This entry reads env (API keys by the names models.json gives); the
@@ -29,7 +34,7 @@ import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
-import { CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, type ConfirmationResult, type GraderId } from './confirm';
+import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
@@ -42,7 +47,7 @@ import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
 import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
 import { DEFAULT_THRESHOLDS } from '@jander99/ai-review-review-contract';
-import type { EvalCase, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
+import type { EvalCase, Finding, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
   models: string;
@@ -240,6 +245,76 @@ async function confirmHits(
   return { grader, verdicts: outcome.verdicts, failures: outcome.failures, metrics: confirmationMetrics(cases, observations, grader, outcome.verdicts) };
 }
 
+interface LabelsFile {
+  readonly pairs: ReadonlyArray<{ readonly caseId: string; readonly bugId: string; readonly finding: Finding; readonly person?: Verdict | null }>;
+  readonly verdicts?: VerdictCache;
+}
+
+/**
+ * Grade the hand-labelled pairs and compare with the person's labels. The
+ * verdicts are written back with --out, so a later run makes no calls.
+ */
+async function agreementMain(argv: ReadonlyArray<string>): Promise<number> {
+  let input = '';
+  let out: string | undefined;
+  let modelsFile = join(__dirname, '..', 'models.json');
+  const only: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (!v) throw new Error(`${arg} needs a value`);
+      return v;
+    };
+    if (arg === '--out') out = value();
+    else if (arg === '--models') modelsFile = value();
+    else if (arg === '--model') only.push(...value().split(',').map((s) => s.trim()).filter(Boolean));
+    else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
+    else if (input) throw new Error('agreement takes one labels file');
+    else input = arg;
+  }
+  if (!input) throw new Error('agreement needs a labels file');
+  // Unlike regrade and compare, --out may name the input: the write keeps
+  // every pair and person label and only adds the grader verdicts.
+  const labels = JSON.parse(readFileSync(input, 'utf8')) as LabelsFile;
+  if (!Array.isArray(labels.pairs) || labels.pairs.length === 0) throw new Error('labels file needs a nonempty "pairs" array');
+  const cases = loadCases(join(__dirname, '..', 'cases'));
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  const pairs = labels.pairs.map((p, i) => {
+    const c = byId.get(p.caseId);
+    if (!c) throw new Error(`pairs[${i}]: unknown case ${p.caseId}`);
+    const bug = c.bugs.find((b) => b.id === p.bugId);
+    if (!bug) throw new Error(`pairs[${i}]: case ${p.caseId} has no bug ${p.bugId}`);
+    if (p.finding?.file !== bug.file) throw new Error(`pairs[${i}]: the finding is in ${p.finding?.file}, the bug in ${bug.file}`);
+    return hitPair(c, bug, p.finding);
+  });
+  const matrix = parseMatrix(JSON.parse(readFileSync(modelsFile, 'utf8')));
+  const models = only.length ? matrix.models.filter((m) => only.includes(m.name)) : matrix.models;
+  const unknown = only.filter((n) => !matrix.models.some((m) => m.name === n));
+  if (unknown.length) throw new Error(`unknown model(s): ${unknown.join(', ')}`);
+
+  const verdicts: Record<string, Verdict> = { ...labels.verdicts };
+  const rows: string[] = [];
+  for (const entry of models as ModelEntry[]) {
+    const grader: GraderId = { provider: entry.decision.provider, model: entry.decision.model, promptVersion: CONFIRM_PROMPT_VERSION };
+    const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
+    const outcome = await gradeHits(decisions, grader, pairs, verdicts, { concurrency: 3, log: (m) => console.error(`  ${m}`) });
+    Object.assign(verdicts, outcome.verdicts);
+    const report = agreementReport(pairs.map((pair, i) => ({ person: labels.pairs[i].person ?? null, grader: verdicts[verdictKey(grader, pair)] })));
+    const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
+    rows.push(`| ${entry.name} | ${report.n} | ${report.unlabelled} | ${report.ungraded} | ${pct(report.agreement)} | ${report.kappa === null ? '–' : (Math.round(report.kappa * 100) / 100).toString()} | ${outcome.failures.length} |`);
+  }
+  console.log([
+    '| Model | Labelled | Unlabelled | Ungraded | Agreement | Kappa | Grader errors |',
+    '|---|---|---|---|---|---|---|',
+    ...rows,
+    '',
+    'Kappa needs pairs labelled by both a person and the grader. Fill `person` in the labels file with describes, other or unsure.',
+  ].join('\n'));
+  if (out) writeFileSync(out, JSON.stringify({ ...labels, verdicts }, null, 2) + '\n');
+  return 0;
+}
+
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   const apiKey = env[side.apiKeyEnv];
   if (!apiKey) throw new Error(`${side.apiKeyEnv} is not set`);
@@ -256,6 +331,7 @@ async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
+  if (argv[0] === 'agreement') return agreementMain(argv.slice(1));
   const args = parseArgs(argv);
   const staged = args.stages > 1;
   if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');

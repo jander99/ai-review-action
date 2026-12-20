@@ -273,6 +273,26 @@ export interface Agreement {
   readonly n: number;
 }
 
+export interface AgreementReport extends Agreement {
+  /** Pairs a person has not labelled yet. */
+  readonly unlabelled: number;
+  /** Pairs a person labelled but the grader did not grade. */
+  readonly ungraded: number;
+}
+
+/** Agreement between a person and the grader, over the pairs both labelled. */
+export function agreementReport(
+  pairs: ReadonlyArray<{ readonly person?: Verdict | null; readonly grader?: Verdict }>,
+): AgreementReport {
+  const isVerdict = (v: Verdict | null | undefined): v is Verdict => v !== null && v !== undefined && VERDICTS.includes(v);
+  const both = pairs.filter((p): p is { person: Verdict; grader: Verdict } => isVerdict(p.person) && isVerdict(p.grader));
+  return {
+    ...cohenKappa(both.map((p) => [p.person, p.grader] as const)),
+    unlabelled: pairs.filter((p) => !isVerdict(p.person)).length,
+    ungraded: pairs.filter((p) => isVerdict(p.person) && !isVerdict(p.grader)).length,
+  };
+}
+
 /**
  * Cohen's kappa for two raters over the same labelled pairs, e.g. the grader
  * and a person. Chance agreement comes from each rater's own label counts.

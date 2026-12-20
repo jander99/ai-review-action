@@ -1,9 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
+const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const {
-  CONFIRM_PROMPT_VERSION, VERDICTS, buildGraderRequest, cohenKappa, confirmationMetrics, contextWindow,
+  CONFIRM_PROMPT_VERSION, VERDICTS, agreementReport, buildGraderRequest, cohenKappa, confirmationMetrics, contextWindow,
   gradeHits, hitPair, locationHits, loadCases, loadSuite, parseVerdict, regrade, renderReport, scoreModel, verdictKey,
 } = require('../dist-test/index.cjs');
 
@@ -174,6 +176,54 @@ test('the CLI refuses --confirm with staged runs before any provider call', () =
   const cli = spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), '--stages', '2', '--confirm'], { encoding: 'utf8', env: {} });
   assert.equal(cli.status, 2);
   assert.match(cli.stderr, /--confirm is not supported with --stages > 1/);
+});
+
+test('agreementReport pairs only labels both raters gave', () => {
+  const report = agreementReport([
+    { person: 'describes', grader: 'describes' },
+    { person: 'other', grader: 'other' },
+    { person: 'unsure', grader: 'describes' },
+    { person: null, grader: 'other' },
+    { person: 'other', grader: undefined },
+  ]);
+  assert.equal(report.n, 3);
+  assert.equal(report.unlabelled, 1);
+  assert.equal(report.ungraded, 1);
+  assert.equal(report.agreement, 2 / 3);
+  assert.deepEqual(agreementReport([]), { kappa: null, agreement: null, n: 0, unlabelled: 0, ungraded: 0 });
+});
+
+test('the committed labels file names real bugs and every pair is a location hit', () => {
+  const file = join(__dirname, '..', 'confirmation-labels.json');
+  const labels = JSON.parse(readFileSync(file, 'utf8'));
+  const cases = loadCases(join(__dirname, '..', 'cases'));
+  assert.ok(labels.pairs.length >= 8);
+  for (const [i, pair] of labels.pairs.entries()) {
+    const c = cases.find((x) => x.id === pair.caseId);
+    assert.ok(c, `pairs[${i}]: case ${pair.caseId}`);
+    const bug = c.bugs.find((b) => b.id === pair.bugId);
+    assert.ok(bug, `pairs[${i}]: bug ${pair.bugId}`);
+    assert.equal(pair.finding.file, bug.file);
+    assert.equal(locationHits(c, obs([pair.finding])).length, 1, `pairs[${i}] must overlap the bug`);
+    assert.ok(pair.person === null || VERDICTS.includes(pair.person), `pairs[${i}]: person label`);
+  }
+  const kinds = new Set(labels.pairs.map((p) => p.caseId));
+  assert.ok(kinds.size >= 3, 'spread the pairs over several cases');
+});
+
+test('the agreement command validates labels, then needs the decision key', () => {
+  const cli = (...args) => spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), 'agreement', ...args], { encoding: 'utf8', env: {} });
+  const noKey = cli(join(__dirname, '..', 'confirmation-labels.json'));
+  assert.equal(noKey.status, 2);
+  assert.match(noKey.stderr, /is not set/);
+  const dir = mkdtempSync(join(tmpdir(), 'labels-'));
+  const bad = join(dir, 'labels.json');
+  writeFileSync(bad, JSON.stringify({ pairs: [{ caseId: 'gone', bugId: 'x', finding: { file: 'a', startLine: 1, endLine: 1 }, person: null }] }));
+  const unknown = cli(bad);
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.stderr, /unknown case gone/);
+  writeFileSync(bad, JSON.stringify({ pairs: [] }));
+  assert.match(cli(bad).stderr, /nonempty "pairs"/);
 });
 
 test('cohenKappa reports raw agreement, chance-corrected kappa and the sample size', () => {
