@@ -20,6 +20,7 @@
     "@eslint/js": "10.0.1",
     "@nx/esbuild": "24.1.1",
     "@nx/js": "24.1.1",
+    "@tree-sitter-grammars/tree-sitter-kotlin": "1.1.0",
     "@types/node": "24.19.5",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
@@ -27,7 +28,10 @@
     "globals": "17.15.0",
     "knip": "6.56.2",
     "nx": "24.1.1",
+    "tree-sitter-c-sharp": "0.25.0",
+    "tree-sitter-java": "0.23.5",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.76.0",
+    "web-tree-sitter": "0.25.10"
   }
 }
