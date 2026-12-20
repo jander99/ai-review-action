@@ -292,19 +292,6 @@
     "notice": "jq is copyright (C) 2012 Stephen Dolan"
   },
   {
-    "id": "jq-utf8-overlong-boundary",
-    "repo": "jqlang/jq",
-    "sha": "dd3604ae37f8c0790590aa6c61feefb447ee15a5",
-    "kind": "seeded",
-    "file": "src/jv_unicode.c",
-    "find": "    if (codepoint < utf8_first_codepoint[length]) {",
-    "replace": "    if (codepoint <= utf8_first_codepoint[length]) {",
-    "description": "The shortest legal codepoint for a given length equals utf8_first_codepoint[length]; using <= rejects it as overlong. Valid two-byte characters such as U+0080 are misclassified as invalid.",
-    "license": "MIT",
-    "licenseFile": "COPYING",
-    "notice": "jq is copyright (C) 2012 Stephen Dolan"
-  },
-  {
     "id": "cJSON-equality-order",
     "repo": "DaveGamble/cJSON",
     "sha": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
@@ -822,18 +809,6 @@
     "find": "  for (i in firstNewSegmentIndex until otherSegments.size) {",
     "replace": "  for (i in firstNewSegmentIndex until otherSegments.size - 1) {",
     "description": "The loop that emits one '..' per unmatched segment of the other path stops one short, so relative paths that need exactly one (or any) up-navigation lose a '..' and resolve to the wrong location.",
-    "license": "Apache-2.0",
-    "licenseFile": "LICENSE.txt"
-  },
-  {
-    "id": "okio-utf8-ascii-boundary",
-    "repo": "square/okio",
-    "sha": "73e3bffab444dcc46751816eb2bc012c5850209e",
-    "kind": "seeded",
-    "file": "okio/src/commonMain/kotlin/okio/internal/-Utf8.kt",
-    "find": "    if (b0 >= '\\u0080') {",
-    "replace": "    if (b0 > '\\u0080') {",
-    "description": "U+0080 is the smallest two-byte UTF-8 character, but the ASCII fast path now accepts it as ASCII and writes the single byte 0x80, producing invalid UTF-8 instead of the two-byte encoding C2 80.",
     "license": "Apache-2.0",
     "licenseFile": "LICENSE.txt"
   },

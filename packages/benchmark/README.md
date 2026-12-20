@@ -410,6 +410,20 @@ never go in the file. `timeoutSeconds` sets the deadline for one whole request. 
 sets `min` floors and `max` ceilings on any metric except latency and
 tokens. If a gated metric could not be measured (null), the gate fails.
 
+### Checking an external case against its upstream tests
+
+`verify/run.sh` builds `verify/Dockerfile` (toolchains for all ten languages)
+and runs `scripts/verify-mutants.cjs` in it. For each external case it runs the
+upstream tests on the pinned checkout (must pass), then with the case's edit
+(a seeded edit must fail a test, a clean edit must not), and writes
+`verification.json`. `verify/repos.json` holds each repo's setup and test
+commands and the test filter per case; test output goes to `.cache/verify-logs`.
+`--repo owner/name` or `--case id` limits a run. A test fails if an external
+case is missing from `verification.json` or did not behave as expected, so a
+new case needs a run. An edit that no upstream test catches is not a proven bug:
+leave it out. The image is rebuilt by `.github/workflows/verify-image.yml` when
+its Dockerfile changes, and published to GHCR from main.
+
 ## Outside cases
 
 Rules for using cases from other repositories are in

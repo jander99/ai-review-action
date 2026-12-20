@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { loadCases, validateCase } = require('../dist-test/index.cjs');
 const { parseUnifiedDiff } = require('../../review-contract/dist/index.cjs');
@@ -71,4 +72,14 @@ test('validateCase checks origin', () => {
   assert.throws(() => validateCase({ ...ok, kind: 'mined' }), /seeded or clean/);
   assert.throws(() => validateCase({ ...ok, files: { 'a.ts': 'x'.repeat(200_001) } }), /over 200000 bytes/);
   assert.throws(() => validateCase({ ...ok, diff: 'diff --git a/a.ts b/a.ts\n' + 'x'.repeat(50_001) }), /diff is over/);
+});
+
+test('every external case was checked against its upstream tests (verification.json)', () => {
+  const verified = JSON.parse(readFileSync(join(__dirname, '..', 'verification.json'), 'utf8'));
+  for (const c of cases.filter((x) => x.origin)) {
+    const r = verified[c.id.replace(/^(seeded|clean)-/, '')];
+    assert.ok(r, `${c.id} is not in verification.json; run packages/benchmark/verify/run.sh`);
+    assert.strictEqual(r.ok, true, `${c.id}: upstream tests did not behave as expected (${r.baseline} / ${r.mutant})`);
+    assert.strictEqual(r.kind, c.kind, `${c.id}: verified as ${r.kind}`);
+  }
 });

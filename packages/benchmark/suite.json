@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "hash": "sha256:ee8f26a8ee2dd28cccd0be36646f8928deee5e96f30b64409b1a71118c456170",
+  "hash": "sha256:b608c6114e5b813f54caa59d9653290104ff8cdfe82fb589ab0a659f17d86fe8",
   "tiers": {
     "smoke": [
       "clean-knip-config",
@@ -66,7 +66,6 @@
       "seeded-httparty-invalid-encoding-guard",
       "seeded-httparty-nested-array-key-suffix",
       "seeded-jq-utf8-backtrack-complete",
-      "seeded-jq-utf8-overlong-boundary",
       "seeded-jq-utf8-truncated-boundary",
       "seeded-monolog-buffer-drops-newest",
       "seeded-monolog-normalizer-depth-offbyone",
@@ -76,7 +75,6 @@
       "seeded-multi-supersede",
       "seeded-okio-base64-lowercase-off-by-one",
       "seeded-okio-relative-to-missing-dotdot",
-      "seeded-okio-utf8-ascii-boundary",
       "seeded-p-queue-concurrency-off-by-one",
       "seeded-p-queue-lower-bound-strict-comparison",
       "seeded-p-queue-priority-filter-inverted",
