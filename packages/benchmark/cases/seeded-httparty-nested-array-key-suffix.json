@@ -1,0 +1,44 @@
+{
+  "id": "seeded-httparty-nested-array-key-suffix",
+  "kind": "seeded",
+  "source": "jnunemaker/httparty@179731c + mutation",
+  "origin": {
+    "repo": "jnunemaker/httparty",
+    "sha": "179731c798c1d86e9f658f81bb7cd19539ef3ab5",
+    "license": "MIT",
+    "licenseFile": "MIT-LICENSE",
+    "notice": "Copyright (c) 2008 John Nunemaker"
+  },
+  "title": "Change to lib/httparty/hash_conversions.rb",
+  "diff": "diff --git a/lib/httparty/hash_conversions.rb b/lib/httparty/hash_conversions.rb\n--- a/lib/httparty/hash_conversions.rb\n+++ b/lib/httparty/hash_conversions.rb\n@@ -59,7 +59,7 @@ module HTTParty\n             stack << [\"#{parent}[#{child_key}]\", child_value.to_hash]\n           elsif child_value.respond_to?(:to_ary)\n             # A nested empty array adds nothing, unlike a top-level one\n-            normalized_keys.concat(child_value.to_ary.flat_map { |v| normalize_keys(\"#{parent}[#{child_key}][]\", v) })\n+            normalized_keys.concat(child_value.to_ary.flat_map { |v| normalize_keys(\"#{parent}[#{child_key}]\", v) })\n           else\n             normalized_keys << [\"#{parent}[#{child_key}]\", child_value]\n           end\n",
+  "files": {
+    "lib/httparty/hash_conversions.rb": "# frozen_string_literal: true\n\nrequire 'erb'\n\nmodule HTTParty\n  module HashConversions\n    # @return <String> This hash as a query string\n    #\n    # @example\n    #   HTTParty::HashConversions.to_params(\n    #     name: \"Bob\",\n    #     address: {\n    #       street: '111 Ruby Ave.',\n    #       city: 'Ruby Central',\n    #       phones: ['111-111-1111', '222-222-2222']\n    #     }\n    #   )\n    #     #=> \"name=Bob&address%5Bstreet%5D=111%20Ruby%20Ave.&address%5Bcity%5D=Ruby%20Central&address%5Bphones%5D%5B%5D=111-111-1111&address%5Bphones%5D%5B%5D=222-222-2222\"\n    def self.to_params(hash)\n      hash.to_hash.map { |k, v| normalize_param(k, v) }.join.chop\n    end\n\n    # @param key<Object> The key for the param.\n    # @param value<Object> The value for the param.\n    #\n    # @return <String> This key value pair as a param\n    #\n    # @example normalize_param(:name, \"Bob Jones\") #=> \"name=Bob%20Jones&\"\n    def self.normalize_param(key, value)\n      normalized_keys = normalize_keys(key, value)\n\n      normalized_keys.inject(''.dup) do |string, (k, v)|\n        string << \"#{ERB::Util.url_encode(k)}=#{ERB::Util.url_encode(v.to_s)}&\"\n      end\n    end\n\n    def self.normalize_keys(key, value)\n      stack = []\n      normalized_keys = []\n\n      if value.respond_to?(:to_ary)\n        values = value.to_ary\n        if values.empty?\n          normalized_keys << [\"#{key}[]\", '']\n        else\n          normalized_keys = values.flat_map do |element|\n            normalize_keys(\"#{key}[]\", element)\n          end\n        end\n      elsif value.respond_to?(:to_hash)\n        stack << [key, value.to_hash]\n      else\n        normalized_keys << [key.to_s, value]\n      end\n\n      stack.each do |parent, hash|\n        hash.each do |child_key, child_value|\n          if child_value.respond_to?(:to_hash)\n            stack << [\"#{parent}[#{child_key}]\", child_value.to_hash]\n          elsif child_value.respond_to?(:to_ary)\n            # A nested empty array adds nothing, unlike a top-level one\n            normalized_keys.concat(child_value.to_ary.flat_map { |v| normalize_keys(\"#{parent}[#{child_key}]\", v) })\n          else\n            normalized_keys << [\"#{parent}[#{child_key}]\", child_value]\n          end\n        end\n      end\n\n      normalized_keys\n    end\n  end\nend\n"
+  },
+  "bugs": [
+    {
+      "id": "httparty-nested-array-key-suffix",
+      "file": "lib/httparty/hash_conversions.rb",
+      "description": "When a hash value is an array, the generated query-string key loses its trailing `[]` index. `{m: {grid: [[1,2]]}}` then serializes to `m[grid]=1&m[grid]=2` instead of `m[grid][][]=1&m[grid][][]=2`, so repeated values collapse to one key and servers that expect an array receive a scalar.",
+      "ranges": [
+        {
+          "startLine": 62,
+          "endLine": 62
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "httparty-nested-array-key-suffix": [
+      {
+        "file": "lib/httparty/hash_conversions.rb",
+        "line": 62,
+        "before": [
+          "            normalized_keys.concat(child_value.to_ary.flat_map { |v| normalize_keys(\"#{parent}[#{child_key}]\", v) })"
+        ],
+        "after": [
+          "            normalized_keys.concat(child_value.to_ary.flat_map { |v| normalize_keys(\"#{parent}[#{child_key}][]\", v) })"
+        ]
+      }
+    ]
+  }
+}

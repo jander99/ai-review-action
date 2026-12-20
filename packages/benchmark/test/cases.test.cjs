@@ -52,18 +52,21 @@ test('cases from other repositories name their origin and stay small', () => {
   assert.ok(external.length > 0, 'there are cases from other repositories');
   for (const c of external) {
     assert.match(c.origin.sha, /^[0-9a-f]{40}$/, c.id);
-    assert.ok(c.origin.notice.includes('Copyright'), `${c.id}: keeps the copyright notice`);
+    assert.ok(c.origin.licenseFile, `${c.id}: names its license file`);
+    if (c.origin.notice !== undefined) assert.ok(c.origin.notice.trim(), `${c.id}: notice is not blank`);
     assert.notEqual(c.kind, 'mined', c.id);
   }
 });
 
 test('validateCase checks origin', () => {
-  const origin = { repo: 'a/b', sha: 'a'.repeat(40), license: 'MIT', notice: 'Copyright (c) A' };
+  const origin = { repo: 'a/b', sha: 'a'.repeat(40), license: 'MIT', licenseFile: 'LICENSE', notice: 'Copyright (c) A' };
   const ok = { ...base, kind: 'seeded', bugs: [bug()], origin };
   assert.ok(validateCase(ok));
   assert.throws(() => validateCase({ ...ok, origin: { ...origin, license: 'GPL-3.0' } }), /origin.license/);
   assert.throws(() => validateCase({ ...ok, origin: { ...origin, sha: 'main' } }), /origin.sha/);
   assert.throws(() => validateCase({ ...ok, origin: { ...origin, notice: ' ' } }), /origin.notice/);
+  assert.throws(() => validateCase({ ...ok, origin: { ...origin, licenseFile: '' } }), /origin.licenseFile/);
+  assert.ok(validateCase({ ...ok, origin: { repo: 'a/b', sha: 'a'.repeat(40), license: 'MIT', licenseFile: 'LICENSE' } }), 'a notice is optional');
   assert.throws(() => validateCase({ ...ok, origin: { ...origin, repo: 'nope' } }), /origin.repo/);
   assert.throws(() => validateCase({ ...ok, kind: 'mined' }), /seeded or clean/);
   assert.throws(() => validateCase({ ...ok, files: { 'a.ts': 'x'.repeat(200_001) } }), /over 200000 bytes/);

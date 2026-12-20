@@ -261,7 +261,7 @@ function textDiff(file, before, after) {
     let raw = '';
     try { raw = git(['diff', '--no-index', '-U3', join(dir, 'old'), join(dir, 'new')]); } catch (err) { raw = err.stdout; }
     const hunks = raw.slice(raw.indexOf('\n@@') + 1);
-    return [`diff --git a/${file} b/${file}`, before === null ? '--- /dev/null' : `--- a/${file}`, `+++ b/${file}`, hunks.trimEnd()].join('\n') + '\n';
+    return [`diff --git a/${file} b/${file}`, before === null ? '--- /dev/null' : `--- a/${file}`, `+++ b/${file}`, hunks.replace(/\n+$/, '')].join('\n') + '\n';
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -297,9 +297,10 @@ function mined(m) {
  * Where a mutation landed in the fully mutated text (so line numbers account
  * for every mutation), and the edit that reverts it.
  */
-function locateMutation(after, file, m) {
-  const at = after.indexOf(m.replace);
-  if (at < 0 || after.indexOf(m.replace, at + 1) >= 0) throw new Error(`${m.id}: replacement must occur exactly once in ${file}`);
+function locateMutation(after, file, m, knownAt) {
+  // Without a known offset the replacement must be unique in the mutated text.
+  const at = knownAt ?? after.indexOf(m.replace);
+  if (at < 0 || (knownAt === undefined && after.indexOf(m.replace, at + 1) >= 0)) throw new Error(`${m.id}: replacement must occur exactly once in ${file}`);
   const line = after.slice(0, at).split('\n').length;
   const last = line + m.replace.split('\n').length - 1;
   const before = after.split('\n').slice(line - 1, last);
@@ -370,12 +371,14 @@ function upstream(repo, sha) {
   try { run(['cat-file', '-e', `${sha}^{commit}`]); } catch { run(['fetch', '-q', '--depth', '1', 'origin', sha]); }
   return {
     show: (file) => run(['show', `${sha}:${file}`]),
-    /** License files in the file's directory or any parent of it, at the pinned commit. */
-    licenses: (file) => {
+    /** Text of `path` at the pinned commit, or null. */
+    tryShow: (path) => { try { return run(['show', `${sha}:${path}`]); } catch { return null; } },
+    /** NOTICE files in the file's directory or any parent of it. */
+    notices: (file) => {
       const dirs = new Set();
       for (let d = dirname(file); ; d = dirname(d)) { dirs.add(d === '.' ? '' : d); if (d === '.' || d === '/') break; }
       return run(['ls-tree', '-r', '--name-only', sha]).split('\n')
-        .filter((f) => f && dirs.has(dirname(f) === '.' ? '' : dirname(f)) && /licen[sc]e|copying/i.test(basename(f)))
+        .filter((f) => f && dirs.has(dirname(f) === '.' ? '' : dirname(f)) && /^notice/i.test(basename(f)))
         .map((f) => run(['show', `${sha}:${f}`]));
     },
   };
@@ -383,7 +386,7 @@ function upstream(repo, sha) {
 
 function external(d) {
   const where = `case-definitions.json: ${d.id}`;
-  for (const key of ['id', 'repo', 'sha', 'kind', 'file', 'find', 'replace', 'description', 'license', 'notice']) {
+  for (const key of ['id', 'repo', 'sha', 'kind', 'file', 'find', 'replace', 'description', 'license', 'licenseFile']) {
     if (typeof d[key] !== 'string' || !d[key]) throw new Error(`${where}: ${key} must be a non-empty string`);
   }
   if (!/^[0-9a-f]{40}$/.test(d.sha)) throw new Error(`${where}: sha must be a full 40-character commit id`);
@@ -391,21 +394,38 @@ function external(d) {
   if (!REDISTRIBUTABLE.includes(d.license)) throw new Error(`${where}: license ${d.license} does not allow redistribution here`);
   if (d.find === d.replace) throw new Error(`${where}: find and replace are identical`);
   const up = upstream(d.repo, d.sha);
-  if (!up.licenses(d.file).some((t) => t.includes(d.notice))) throw new Error(`${where}: notice not found in a license file for ${d.file} at ${d.sha}`);
+  // The license file must be in the file's directory or a parent of it, and its text is reproduced in THIRD_PARTY_NOTICES.md.
+  const licenseDir = dirname(d.licenseFile) === '.' ? '' : dirname(d.licenseFile);
+  const fileDir = dirname(d.file) === '.' ? '' : dirname(d.file);
+  if (licenseDir && fileDir !== licenseDir && !fileDir.startsWith(`${licenseDir}/`)) throw new Error(`${where}: ${d.licenseFile} is not in a parent directory of ${d.file}`);
+  const licenseText = up.tryShow(d.licenseFile);
+  if (licenseText === null || !licenseText.trim()) throw new Error(`${where}: license file ${d.licenseFile} not found at ${d.sha}`);
+  if (d.notice !== undefined && ![licenseText, ...up.notices(d.file)].some((t) => t.includes(d.notice))) throw new Error(`${where}: notice not found in ${d.licenseFile} or a NOTICE file at ${d.sha}`);
   const original = up.show(d.file);
   if (Buffer.byteLength(original) > MAX_FILE_BYTES) throw new Error(`${where}: ${d.file} is over ${MAX_FILE_BYTES} bytes`);
   const at = original.indexOf(d.find);
   if (at < 0 || original.indexOf(d.find, at + 1) >= 0) throw new Error(`${where}: find must occur exactly once in ${d.file}`);
   const mutated = original.slice(0, at) + d.replace + original.slice(at + d.find.length);
+  // Keep only the lines the edit changes: shared leading or trailing lines are
+  // context, and would widen the bug range beyond what is wrong.
+  const was = d.find.split('\n');
+  const now = d.replace.split('\n');
+  let head = 0;
+  while (head < was.length - 1 && head < now.length - 1 && was[head] === now[head]) head++;
+  let tail = 0;
+  while (tail < was.length - 1 - head && tail < now.length - 1 - head && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
+  const find = was.slice(head, was.length - tail).join('\n');
+  const replace = now.slice(head, now.length - tail).join('\n');
+  const changedAt = at + was.slice(0, head).reduce((n, line) => n + line.length + 1, 0);
   const diff = textDiff(d.file, original, mutated);
   if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) throw new Error(`${where}: diff is over ${MAX_DIFF_BYTES} bytes`);
   const c = {
     id: `${d.kind}-${d.id}`, kind: d.kind, source: `${d.repo}@${d.sha.slice(0, 7)} + ${d.kind === 'seeded' ? 'mutation' : 'refactor'}`,
-    origin: { repo: d.repo, sha: d.sha, license: d.license, notice: d.notice },
+    origin: { repo: d.repo, sha: d.sha, license: d.license, licenseFile: d.licenseFile, ...(d.notice === undefined ? {} : { notice: d.notice }) },
     title: `Change to ${d.file}`, diff, files: { [d.file]: mutated }, bugs: [],
   };
   if (d.kind === 'clean') return c;
-  const m = { id: d.id, find: d.find, replace: d.replace, ...locateMutation(mutated, d.file, { id: d.id, find: d.find, replace: d.replace }) };
+  const m = { id: d.id, find, replace, ...locateMutation(mutated, d.file, { id: d.id, find, replace }, changedAt) };
   c.bugs = [{ id: d.id, file: d.file, description: d.description, ranges: [m.range] }];
   c.fixes = { [d.id]: [m.edit] };
   checkAllFixed(c, { [d.file]: original });
@@ -413,9 +433,13 @@ function external(d) {
 }
 
 const OUT = join(__dirname, '..', 'cases');
+// Build every case before touching the directory, so a failure keeps the old ones.
+const CASES = [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...JSON.parse(readFileSync(join(__dirname, 'case-definitions.json'), 'utf8')).map(external)];
+const ids = CASES.map((c) => c.id);
+if (new Set(ids).size !== ids.length) throw new Error(`duplicate case ids: ${ids.filter((id, i) => ids.indexOf(id) !== i).join(', ')}`);
 mkdirSync(OUT, { recursive: true });
 for (const f of readdirSync(OUT)) if (f.endsWith('.json')) rmSync(join(OUT, f));
-for (const c of [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...JSON.parse(readFileSync(join(__dirname, 'case-definitions.json'), 'utf8')).map(external)]) {
+for (const c of CASES) {
   writeFileSync(join(OUT, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
   console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}, fixes ${Object.keys(c.fixes ?? {}).length}`);
 }

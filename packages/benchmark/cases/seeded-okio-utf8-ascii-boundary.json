@@ -1,0 +1,43 @@
+{
+  "id": "seeded-okio-utf8-ascii-boundary",
+  "kind": "seeded",
+  "source": "square/okio@73e3bff + mutation",
+  "origin": {
+    "repo": "square/okio",
+    "sha": "73e3bffab444dcc46751816eb2bc012c5850209e",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt"
+  },
+  "title": "Change to okio/src/commonMain/kotlin/okio/internal/-Utf8.kt",
+  "diff": "diff --git a/okio/src/commonMain/kotlin/okio/internal/-Utf8.kt b/okio/src/commonMain/kotlin/okio/internal/-Utf8.kt\n--- a/okio/src/commonMain/kotlin/okio/internal/-Utf8.kt\n+++ b/okio/src/commonMain/kotlin/okio/internal/-Utf8.kt\n@@ -45,7 +45,7 @@ internal fun String.commonAsUtf8ToByteArray(): ByteArray {\n   // about a 2x performance increase for pure ASCII.\n   for (index in 0 until length) {\n     val b0 = this[index]\n-    if (b0 >= '\\u0080') {\n+    if (b0 > '\\u0080') {\n       var size = index\n       processUtf8Bytes(index, length) { c ->\n         bytes[size++] = c\n",
+  "files": {
+    "okio/src/commonMain/kotlin/okio/internal/-Utf8.kt": "// ktlint-disable filename\n/*\n * Copyright (C) 2018 Square, Inc.\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n * http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */\npackage okio.internal\n\nimport okio.ArrayIndexOutOfBoundsException\nimport okio.processUtf16Chars\nimport okio.processUtf8Bytes\n\n// TODO For benchmarking, these methods need to be available but preferably invisible\n// to everything else. Putting them in this file, `-Utf8.kt`, makes them invisible to\n// Java but still visible to Kotlin.\n\ninternal fun ByteArray.commonToUtf8String(beginIndex: Int = 0, endIndex: Int = size): String {\n  if (beginIndex < 0 || endIndex > size || beginIndex > endIndex) {\n    throw ArrayIndexOutOfBoundsException(\"size=$size beginIndex=$beginIndex endIndex=$endIndex\")\n  }\n  val chars = CharArray(endIndex - beginIndex)\n\n  var length = 0\n  processUtf16Chars(beginIndex, endIndex) { c ->\n    chars[length++] = c\n  }\n\n  return chars.concatToString(0, length)\n}\n\ninternal fun String.commonAsUtf8ToByteArray(): ByteArray {\n  val bytes = ByteArray(4 * length)\n\n  // Assume ASCII until a UTF-8 code point is observed. This is ugly but yields\n  // about a 2x performance increase for pure ASCII.\n  for (index in 0 until length) {\n    val b0 = this[index]\n    if (b0 > '\\u0080') {\n      var size = index\n      processUtf8Bytes(index, length) { c ->\n        bytes[size++] = c\n      }\n      return bytes.copyOf(size)\n    }\n    bytes[index] = b0.code.toByte()\n  }\n\n  return bytes.copyOf(length)\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "okio-utf8-ascii-boundary",
+      "file": "okio/src/commonMain/kotlin/okio/internal/-Utf8.kt",
+      "description": "U+0080 is the smallest two-byte UTF-8 character, but the ASCII fast path now accepts it as ASCII and writes the single byte 0x80, producing invalid UTF-8 instead of the two-byte encoding C2 80.",
+      "ranges": [
+        {
+          "startLine": 48,
+          "endLine": 48
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "okio-utf8-ascii-boundary": [
+      {
+        "file": "okio/src/commonMain/kotlin/okio/internal/-Utf8.kt",
+        "line": 48,
+        "before": [
+          "    if (b0 > '\\u0080') {"
+        ],
+        "after": [
+          "    if (b0 >= '\\u0080') {"
+        ]
+      }
+    ]
+  }
+}

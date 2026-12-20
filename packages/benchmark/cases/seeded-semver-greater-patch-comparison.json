@@ -1,0 +1,43 @@
+{
+  "id": "seeded-semver-greater-patch-comparison",
+  "kind": "seeded",
+  "source": "dtolnay/semver@9e60e4c + mutation",
+  "origin": {
+    "repo": "dtolnay/semver",
+    "sha": "9e60e4c214ce1d6df47e0db031eb5bf9453789d4",
+    "license": "MIT",
+    "licenseFile": "LICENSE-MIT"
+  },
+  "title": "Change to src/eval.rs",
+  "diff": "diff --git a/src/eval.rs b/src/eval.rs\n--- a/src/eval.rs\n+++ b/src/eval.rs\n@@ -77,7 +77,7 @@ fn matches_greater(cmp: &Comparator, ver: &Version) -> bool {\n         None => return false,\n         Some(patch) => {\n             if ver.patch != patch {\n-                return ver.patch > patch;\n+                return ver.patch < patch;\n             }\n         }\n     }\n",
+  "files": {
+    "src/eval.rs": "use crate::{Comparator, Op, Version, VersionReq};\n\npub(crate) fn matches_req(req: &VersionReq, ver: &Version) -> bool {\n    for cmp in &req.comparators {\n        if !matches_impl(cmp, ver) {\n            return false;\n        }\n    }\n\n    if ver.pre.is_empty() {\n        return true;\n    }\n\n    // If a version has a prerelease tag (for example, 1.2.3-alpha.3) then it\n    // will only be allowed to satisfy req if at least one comparator with the\n    // same major.minor.patch also has a prerelease tag.\n    for cmp in &req.comparators {\n        if pre_is_compatible(cmp, ver) {\n            return true;\n        }\n    }\n\n    false\n}\n\npub(crate) fn matches_comparator(cmp: &Comparator, ver: &Version) -> bool {\n    matches_impl(cmp, ver) && (ver.pre.is_empty() || pre_is_compatible(cmp, ver))\n}\n\nfn matches_impl(cmp: &Comparator, ver: &Version) -> bool {\n    match cmp.op {\n        Op::Exact | Op::Wildcard => matches_exact(cmp, ver),\n        Op::Greater => matches_greater(cmp, ver),\n        Op::GreaterEq => matches_exact(cmp, ver) || matches_greater(cmp, ver),\n        Op::Less => matches_less(cmp, ver),\n        Op::LessEq => matches_exact(cmp, ver) || matches_less(cmp, ver),\n        Op::Tilde => matches_tilde(cmp, ver),\n        Op::Caret => matches_caret(cmp, ver),\n    }\n}\n\nfn matches_exact(cmp: &Comparator, ver: &Version) -> bool {\n    if ver.major != cmp.major {\n        return false;\n    }\n\n    if let Some(minor) = cmp.minor {\n        if ver.minor != minor {\n            return false;\n        }\n    }\n\n    if let Some(patch) = cmp.patch {\n        if ver.patch != patch {\n            return false;\n        }\n    }\n\n    ver.pre == cmp.pre\n}\n\nfn matches_greater(cmp: &Comparator, ver: &Version) -> bool {\n    if ver.major != cmp.major {\n        return ver.major > cmp.major;\n    }\n\n    match cmp.minor {\n        None => return false,\n        Some(minor) => {\n            if ver.minor != minor {\n                return ver.minor > minor;\n            }\n        }\n    }\n\n    match cmp.patch {\n        None => return false,\n        Some(patch) => {\n            if ver.patch != patch {\n                return ver.patch < patch;\n            }\n        }\n    }\n\n    ver.pre > cmp.pre\n}\n\nfn matches_less(cmp: &Comparator, ver: &Version) -> bool {\n    if ver.major != cmp.major {\n        return ver.major < cmp.major;\n    }\n\n    match cmp.minor {\n        None => return false,\n        Some(minor) => {\n            if ver.minor != minor {\n                return ver.minor < minor;\n            }\n        }\n    }\n\n    match cmp.patch {\n        None => return false,\n        Some(patch) => {\n            if ver.patch != patch {\n                return ver.patch < patch;\n            }\n        }\n    }\n\n    ver.pre < cmp.pre\n}\n\nfn matches_tilde(cmp: &Comparator, ver: &Version) -> bool {\n    if ver.major != cmp.major {\n        return false;\n    }\n\n    if let Some(minor) = cmp.minor {\n        if ver.minor != minor {\n            return false;\n        }\n    }\n\n    if let Some(patch) = cmp.patch {\n        if ver.patch != patch {\n            return ver.patch > patch;\n        }\n    }\n\n    ver.pre >= cmp.pre\n}\n\nfn matches_caret(cmp: &Comparator, ver: &Version) -> bool {\n    if ver.major != cmp.major {\n        return false;\n    }\n\n    let Some(minor) = cmp.minor else {\n        return true;\n    };\n\n    let Some(patch) = cmp.patch else {\n        if cmp.major > 0 {\n            return ver.minor >= minor;\n        } else {\n            return ver.minor == minor;\n        }\n    };\n\n    if cmp.major > 0 {\n        if ver.minor != minor {\n            return ver.minor > minor;\n        } else if ver.patch != patch {\n            return ver.patch > patch;\n        }\n    } else if minor > 0 {\n        if ver.minor != minor {\n            return false;\n        } else if ver.patch != patch {\n            return ver.patch > patch;\n        }\n    } else if ver.minor != minor || ver.patch != patch {\n        return false;\n    }\n\n    ver.pre >= cmp.pre\n}\n\nfn pre_is_compatible(cmp: &Comparator, ver: &Version) -> bool {\n    cmp.major == ver.major\n        && cmp.minor == Some(ver.minor)\n        && cmp.patch == Some(ver.patch)\n        && !cmp.pre.is_empty()\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "semver-greater-patch-comparison",
+      "file": "src/eval.rs",
+      "description": "matches_greater compares patch numbers with < instead of >, so a requirement like >1.2.3 wrongly matches versions with a smaller patch and rejects versions with a larger patch.",
+      "ranges": [
+        {
+          "startLine": 80,
+          "endLine": 80
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "semver-greater-patch-comparison": [
+      {
+        "file": "src/eval.rs",
+        "line": 80,
+        "before": [
+          "                return ver.patch < patch;"
+        ],
+        "after": [
+          "                return ver.patch > patch;"
+        ]
+      }
+    ]
+  }
+}

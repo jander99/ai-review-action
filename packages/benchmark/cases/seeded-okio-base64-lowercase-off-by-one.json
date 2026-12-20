@@ -1,0 +1,43 @@
+{
+  "id": "seeded-okio-base64-lowercase-off-by-one",
+  "kind": "seeded",
+  "source": "square/okio@73e3bff + mutation",
+  "origin": {
+    "repo": "square/okio",
+    "sha": "73e3bffab444dcc46751816eb2bc012c5850209e",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt"
+  },
+  "title": "Change to okio/src/commonMain/kotlin/okio/Base64.kt",
+  "diff": "diff --git a/okio/src/commonMain/kotlin/okio/Base64.kt b/okio/src/commonMain/kotlin/okio/Base64.kt\n--- a/okio/src/commonMain/kotlin/okio/Base64.kt\n+++ b/okio/src/commonMain/kotlin/okio/Base64.kt\n@@ -59,7 +59,7 @@ internal fun String.decodeBase64ToArray(): ByteArray? {\n       // char ASCII value\n       //  a    97    26\n       //  z    122   51 (ASCII - 71)\n-      bits = c.code - 71\n+      bits = c.code - 72\n     } else if (c in '0'..'9') {\n       // char ASCII value\n       //  0    48    52\n",
+  "files": {
+    "okio/src/commonMain/kotlin/okio/Base64.kt": "/*\n *  Licensed to the Apache Software Foundation (ASF) under one or more\n *  contributor license agreements.  See the NOTICE file distributed with\n *  this work for additional information regarding copyright ownership.\n *  The ASF licenses this file to You under the Apache License, Version 2.0\n *  (the \"License\"); you may not use this file except in compliance with\n *  the License.  You may obtain a copy of the License at\n *\n *     http://www.apache.org/licenses/LICENSE-2.0\n *\n *  Unless required by applicable law or agreed to in writing, software\n *  distributed under the License is distributed on an \"AS IS\" BASIS,\n *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n *  See the License for the specific language governing permissions and\n *  limitations under the License.\n */\n@file:JvmName(\"-Base64\") // A leading '-' hides this class from Java.\n\npackage okio\n\nimport kotlin.jvm.JvmName\nimport okio.ByteString.Companion.encodeUtf8\n\n/** @author Alexander Y. Kleymenov */\n\ninternal val BASE64 =\n  \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\".encodeUtf8().data\n\ninternal val BASE64_URL_SAFE =\n  \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_\".encodeUtf8().data\n\ninternal fun String.decodeBase64ToArray(): ByteArray? {\n  // Ignore trailing '=' padding and whitespace from the input.\n  var limit = length\n  while (limit > 0) {\n    val c = this[limit - 1]\n    if (c != '=' && c != '\\n' && c != '\\r' && c != ' ' && c != '\\t') {\n      break\n    }\n    limit--\n  }\n\n  // If the input includes whitespace, this output array will be longer than necessary.\n  val out = ByteArray((limit * 6L / 8L).toInt())\n  var outCount = 0\n  var inCount = 0\n\n  var word = 0\n  for (pos in 0 until limit) {\n    val c = this[pos]\n\n    val bits: Int\n    if (c in 'A'..'Z') {\n      // char ASCII value\n      //  A    65    0\n      //  Z    90    25 (ASCII - 65)\n      bits = c.code - 65\n    } else if (c in 'a'..'z') {\n      // char ASCII value\n      //  a    97    26\n      //  z    122   51 (ASCII - 71)\n      bits = c.code - 72\n    } else if (c in '0'..'9') {\n      // char ASCII value\n      //  0    48    52\n      //  9    57    61 (ASCII + 4)\n      bits = c.code + 4\n    } else if (c == '+' || c == '-') {\n      bits = 62\n    } else if (c == '/' || c == '_') {\n      bits = 63\n    } else if (c == '\\n' || c == '\\r' || c == ' ' || c == '\\t') {\n      continue\n    } else {\n      return null\n    }\n\n    // Append this char's 6 bits to the word.\n    word = word shl 6 or bits\n\n    // For every 4 chars of input, we accumulate 24 bits of output. Emit 3 bytes.\n    inCount++\n    if (inCount % 4 == 0) {\n      out[outCount++] = (word shr 16).toByte()\n      out[outCount++] = (word shr 8).toByte()\n      out[outCount++] = word.toByte()\n    }\n  }\n\n  val lastWordChars = inCount % 4\n  when (lastWordChars) {\n    1 -> {\n      // We read 1 char followed by \"===\". But 6 bits is a truncated byte! Fail.\n      return null\n    }\n    2 -> {\n      // We read 2 chars followed by \"==\". Emit 1 byte with 8 of those 12 bits.\n      word = word shl 12\n      out[outCount++] = (word shr 16).toByte()\n    }\n    3 -> {\n      // We read 3 chars, followed by \"=\". Emit 2 bytes for 16 of those 18 bits.\n      word = word shl 6\n      out[outCount++] = (word shr 16).toByte()\n      out[outCount++] = (word shr 8).toByte()\n    }\n  }\n\n  // If we sized our out array perfectly, we're done.\n  if (outCount == out.size) return out\n\n  // Copy the decoded bytes to a new, right-sized array.\n  return out.copyOf(outCount)\n}\n\ninternal fun ByteArray.encodeBase64(\n  includePadding: Boolean,\n  map: ByteArray = BASE64,\n): String {\n  val length = if (includePadding) {\n    (size + 2) / 3 * 4\n  } else {\n    (size * 4 + 2) / 3\n  }\n  val out = ByteArray(length)\n  var index = 0\n  val end = size - size % 3\n  var i = 0\n  while (i < end) {\n    val b0 = this[i++].toInt()\n    val b1 = this[i++].toInt()\n    val b2 = this[i++].toInt()\n    out[index++] = map[(b0 and 0xff shr 2)]\n    out[index++] = map[(b0 and 0x03 shl 4) or (b1 and 0xff shr 4)]\n    out[index++] = map[(b1 and 0x0f shl 2) or (b2 and 0xff shr 6)]\n    out[index++] = map[(b2 and 0x3f)]\n  }\n  when (size - end) {\n    1 -> {\n      val b0 = this[i].toInt()\n      out[index++] = map[b0 and 0xff shr 2]\n      out[index++] = map[b0 and 0x03 shl 4]\n      if (includePadding) {\n        out[index++] = '='.code.toByte()\n        out[index] = '='.code.toByte()\n      }\n    }\n    2 -> {\n      val b0 = this[i++].toInt()\n      val b1 = this[i].toInt()\n      out[index++] = map[(b0 and 0xff shr 2)]\n      out[index++] = map[(b0 and 0x03 shl 4) or (b1 and 0xff shr 4)]\n      out[index++] = map[(b1 and 0x0f shl 2)]\n      if (includePadding) {\n        out[index] = '='.code.toByte()\n      }\n    }\n  }\n  return out.toUtf8String()\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "okio-base64-lowercase-off-by-one",
+      "file": "okio/src/commonMain/kotlin/okio/Base64.kt",
+      "description": "Lowercase base64 characters map to one less than the correct 26..51 range ('a' = 97 - 71 = 26), so any lowercase character decodes to the wrong 6-bit value and base64 decoding is corrupted.",
+      "ranges": [
+        {
+          "startLine": 62,
+          "endLine": 62
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "okio-base64-lowercase-off-by-one": [
+      {
+        "file": "okio/src/commonMain/kotlin/okio/Base64.kt",
+        "line": 62,
+        "before": [
+          "      bits = c.code - 72"
+        ],
+        "after": [
+          "      bits = c.code - 71"
+        ]
+      }
+    ]
+  }
+}

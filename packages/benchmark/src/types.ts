@@ -52,14 +52,16 @@ export interface FileEdit {
 
 /**
  * Where a case's file text came from when it is not this repo: the upstream
- * repository at a pinned commit, and the license it allows redistribution
- * under, with the copyright notice that license requires keeping.
+ * repository at a pinned commit, the license it is redistributed under and
+ * the license file (at that commit) that holds its text. `notice` is the
+ * upstream copyright line, when its license or NOTICE file states one.
  */
 export interface CaseOrigin {
   readonly repo: string;
   readonly sha: string;
   readonly license: string;
-  readonly notice: string;
+  readonly licenseFile: string;
+  readonly notice?: string;
 }
 
 export interface EvalCase {

@@ -1,0 +1,44 @@
+{
+  "id": "seeded-httparty-decompressor-encoding-lookup",
+  "kind": "seeded",
+  "source": "jnunemaker/httparty@179731c + mutation",
+  "origin": {
+    "repo": "jnunemaker/httparty",
+    "sha": "179731c798c1d86e9f658f81bb7cd19539ef3ab5",
+    "license": "MIT",
+    "licenseFile": "MIT-LICENSE",
+    "notice": "Copyright (c) 2008 John Nunemaker"
+  },
+  "title": "Change to lib/httparty/decompressor.rb",
+  "diff": "diff --git a/lib/httparty/decompressor.rb b/lib/httparty/decompressor.rb\n--- a/lib/httparty/decompressor.rb\n+++ b/lib/httparty/decompressor.rb\n@@ -53,7 +53,7 @@ module HTTParty\n     protected\n \n     def supports_encoding?\n-      SupportedEncodings.keys.include?(encoding)\n+      SupportedEncodings.values.include?(encoding)\n     end\n \n     def decompress_supported_encoding\n",
+  "files": {
+    "lib/httparty/decompressor.rb": "# frozen_string_literal: true\n\nmodule HTTParty\n  # Decompresses the response body based on the Content-Encoding header.\n  #\n  # Net::HTTP automatically decompresses Content-Encoding values \"gzip\" and \"deflate\".\n  # This class will handle \"br\" (Brotli) and \"compress\" (LZW) if the requisite\n  # gems are installed. Otherwise, it returns nil if the body data cannot be\n  # decompressed.\n  #\n  # @abstract Read the HTTP Compression section for more information.\n  class Decompressor\n\n    # \"gzip\" and \"deflate\" are handled by Net::HTTP\n    # hence they do not need to be handled by HTTParty\n    SupportedEncodings = {\n      'none'     => :none,\n      'identity' => :none,\n      'br'       => :brotli,\n      'compress' => :lzw,\n      'zstd'     => :zstd\n    }.freeze\n\n    # The response body of the request\n    # @return [String]\n    attr_reader :body\n\n    # The Content-Encoding algorithm used to encode the body\n    # @return [Symbol] e.g. :gzip\n    attr_reader :encoding\n\n    # @param [String] body - the response body of the request\n    # @param [Symbol] encoding - the Content-Encoding algorithm used to encode the body\n    def initialize(body, encoding)\n      @body = body\n      @encoding = encoding\n    end\n\n    # Perform decompression on the response body\n    # @return [String] the decompressed body\n    # @return [nil] when the response body is nil or cannot decompressed\n    def decompress\n      return nil if body.nil?\n      return body if encoding.nil? || encoding.strip.empty?\n\n      if supports_encoding?\n        decompress_supported_encoding\n      else\n        nil\n      end\n    end\n\n    protected\n\n    def supports_encoding?\n      SupportedEncodings.values.include?(encoding)\n    end\n\n    def decompress_supported_encoding\n      method = SupportedEncodings[encoding]\n      if respond_to?(method, true)\n        send(method)\n      else\n        raise NotImplementedError, \"#{self.class.name} has not implemented a decompression method for #{encoding.inspect} encoding.\"\n      end\n    end\n\n    def none\n      body\n    end\n\n    def brotli\n      return nil unless defined?(::Brotli)\n      begin\n        ::Brotli.inflate(body)\n      rescue StandardError\n        nil\n      end\n    end\n\n    def lzw\n      begin\n        if defined?(::LZWS::String)\n          ::LZWS::String.decompress(body)\n        elsif defined?(::LZW::Simple)\n          ::LZW::Simple.new.decompress(body)\n        end\n      rescue StandardError\n        nil\n      end\n    end\n\n    def zstd\n      return nil unless defined?(::Zstd)\n      begin\n        ::Zstd.decompress(body)\n      rescue StandardError\n        nil\n      end\n    end\n  end\nend\n"
+  },
+  "bugs": [
+    {
+      "id": "httparty-decompressor-encoding-lookup",
+      "file": "lib/httparty/decompressor.rb",
+      "description": "`encoding` is the Content-Encoding header value (a String such as 'none' or 'identity'), but the mutated lookup tests it against the Hash *values* (Symbols like :none). The check is therefore always false and `decompress` silently returns nil for every supported encoding, discarding the response body.",
+      "ranges": [
+        {
+          "startLine": 56,
+          "endLine": 56
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "httparty-decompressor-encoding-lookup": [
+      {
+        "file": "lib/httparty/decompressor.rb",
+        "line": 56,
+        "before": [
+          "      SupportedEncodings.values.include?(encoding)"
+        ],
+        "after": [
+          "      SupportedEncodings.keys.include?(encoding)"
+        ]
+      }
+    ]
+  }
+}

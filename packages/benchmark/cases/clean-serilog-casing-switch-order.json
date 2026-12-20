@@ -1,0 +1,17 @@
+{
+  "id": "clean-serilog-casing-switch-order",
+  "kind": "clean",
+  "source": "serilog/serilog@f951c20 + refactor",
+  "origin": {
+    "repo": "serilog/serilog",
+    "sha": "f951c20cbccf2154eb09920437bd95e8b37f75c0",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE"
+  },
+  "title": "Change to src/Serilog/Rendering/Casing.cs",
+  "diff": "diff --git a/src/Serilog/Rendering/Casing.cs b/src/Serilog/Rendering/Casing.cs\n--- a/src/Serilog/Rendering/Casing.cs\n+++ b/src/Serilog/Rendering/Casing.cs\n@@ -25,8 +25,8 @@ static class Casing\n     {\n         return format switch\n         {\n-            \"u\" => value.ToUpperInvariant(),\n             \"w\" => value.ToLowerInvariant(),\n+            \"u\" => value.ToUpperInvariant(),\n             _ => value\n         };\n     }\n",
+  "files": {
+    "src/Serilog/Rendering/Casing.cs": "// Copyright 2013-2017 Serilog Contributors\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n\nnamespace Serilog.Rendering;\n\nstatic class Casing\n{\n    /// <summary>\n    /// Apply upper or lower casing to <paramref name=\"value\"/> when <paramref name=\"format\"/> is provided.\n    /// Returns <paramref name=\"value\"/> when no or invalid format provided\n    /// </summary>\n    /// <returns>The provided <paramref name=\"value\"/> with formatting applied</returns>\n    public static string Format(string value, string? format = null)\n    {\n        return format switch\n        {\n            \"w\" => value.ToLowerInvariant(),\n            \"u\" => value.ToUpperInvariant(),\n            _ => value\n        };\n    }\n}\n"
+  },
+  "bugs": []
+}

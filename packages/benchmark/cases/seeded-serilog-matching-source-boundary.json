@@ -1,0 +1,43 @@
+{
+  "id": "seeded-serilog-matching-source-boundary",
+  "kind": "seeded",
+  "source": "serilog/serilog@f951c20 + mutation",
+  "origin": {
+    "repo": "serilog/serilog",
+    "sha": "f951c20cbccf2154eb09920437bd95e8b37f75c0",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE"
+  },
+  "title": "Change to src/Serilog/Filters/Matching.cs",
+  "diff": "diff --git a/src/Serilog/Filters/Matching.cs b/src/Serilog/Filters/Matching.cs\n--- a/src/Serilog/Filters/Matching.cs\n+++ b/src/Serilog/Filters/Matching.cs\n@@ -46,7 +46,7 @@ public static class Matching\n #if FEATURE_SPAN\n                 .AsSpan()\n #endif\n-                .StartsWith(source, StringComparison.Ordinal) && (s.Length == source.Length || s[source.Length] == '.'));\n+                .StartsWith(source, StringComparison.Ordinal) && (s.Length == source.Length || s[source.Length] != '.'));\n     }\n \n     /// <summary>\n",
+  "files": {
+    "src/Serilog/Filters/Matching.cs": "// Copyright 2013-2020 Serilog Contributors\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n\nnamespace Serilog.Filters;\n\n/// <summary>\n/// Predicates applied to log events that can be used\n/// </summary>\npublic static class Matching\n{\n    /// <summary>\n    /// Matches events from the specified source type.\n    /// </summary>\n    /// <typeparam name=\"TSource\">The source type.</typeparam>\n    /// <returns>A predicate for matching events.</returns>\n    public static Func<LogEvent, bool> FromSource<TSource>()\n    {\n        return WithProperty(Constants.SourceContextPropertyName, typeof(TSource).FullName!);\n    }\n\n    /// <summary>\n    /// Matches events from the specified source type or namespace and\n    /// nested types or namespaces.\n    /// </summary>\n    /// <param name=\"source\">A dotted source type or namespace identifier.</param>\n    /// <returns>A function that matches log events emitted by the source.</returns>\n    /// <exception cref=\"ArgumentNullException\">When <paramref name=\"source\"/> is <code>null</code></exception>\n    public static Func<LogEvent, bool> FromSource(string source)\n    {\n        Guard.AgainstNull(source);\n\n        return WithProperty<string>(\n            Constants.SourceContextPropertyName,\n            s => s != null && s\n#if FEATURE_SPAN\n                .AsSpan()\n#endif\n                .StartsWith(source, StringComparison.Ordinal) && (s.Length == source.Length || s[source.Length] != '.'));\n    }\n\n    /// <summary>\n    /// Matches events with the specified property attached,\n    /// regardless of its value.\n    /// </summary>\n    /// <param name=\"propertyName\">The name of the property to match.</param>\n    /// <returns>A predicate for matching events.</returns>\n    /// <exception cref=\"ArgumentNullException\">When <paramref name=\"propertyName\"/> is <code>null</code></exception>\n    public static Func<LogEvent, bool> WithProperty(string propertyName)\n    {\n        Guard.AgainstNull(propertyName);\n\n        return e => e.Properties.ContainsKey(propertyName);\n    }\n\n    /// <summary>\n    /// Matches events with the specified property value.\n    /// </summary>\n    /// <param name=\"propertyName\">The name of the property to match.</param>\n    /// <param name=\"scalarValue\">The property value to match; must be a scalar type.\n    /// Null is allowed.</param>\n    /// <returns>A predicate for matching events.</returns>\n    /// <exception cref=\"ArgumentNullException\">When <paramref name=\"propertyName\"/> is <code>null</code></exception>\n    public static Func<LogEvent, bool> WithProperty(string propertyName, object scalarValue)\n    {\n        Guard.AgainstNull(propertyName);\n\n        var scalar = new ScalarValue(scalarValue);\n        return e => e.Properties.TryGetValue(propertyName, out var propertyValue) &&\n                    scalar.Equals(propertyValue);\n    }\n\n    /// <summary>\n    /// Matches events with the specified property value.\n    /// </summary>\n    /// <param name=\"propertyName\">The name of the property to match.</param>\n    /// <param name=\"predicate\">A predicate for testing </param>\n    /// <typeparam name=\"TScalar\">The type of scalar values to match.</typeparam>\n    /// <returns>A predicate for matching events.</returns>\n    /// <exception cref=\"ArgumentNullException\">When <paramref name=\"propertyName\"/> is <code>null</code></exception>\n    /// <exception cref=\"ArgumentNullException\">When <paramref name=\"predicate\"/> is <code>null</code></exception>\n    public static Func<LogEvent, bool> WithProperty<TScalar>(string propertyName, Func<TScalar, bool> predicate)\n    {\n        Guard.AgainstNull(propertyName);\n        Guard.AgainstNull(predicate);\n\n        return e =>\n        {\n            if (!e.Properties.TryGetValue(propertyName, out var propertyValue)) return false;\n\n            return propertyValue is ScalarValue { Value: TScalar value } &&\n                   predicate(value);\n        };\n    }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "serilog-matching-source-boundary",
+      "file": "src/Serilog/Filters/Matching.cs",
+      "description": "Inverts the namespace-boundary check so any source string sharing the prefix matches, e.g. Serilog.TestsLong is treated as being inside Serilog.Tests.",
+      "ranges": [
+        {
+          "startLine": 49,
+          "endLine": 49
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "serilog-matching-source-boundary": [
+      {
+        "file": "src/Serilog/Filters/Matching.cs",
+        "line": 49,
+        "before": [
+          "                .StartsWith(source, StringComparison.Ordinal) && (s.Length == source.Length || s[source.Length] != '.'));"
+        ],
+        "after": [
+          "                .StartsWith(source, StringComparison.Ordinal) && (s.Length == source.Length || s[source.Length] == '.'));"
+        ]
+      }
+    ]
+  }
+}

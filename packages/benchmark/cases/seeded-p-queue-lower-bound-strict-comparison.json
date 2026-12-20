@@ -6,6 +6,7 @@
     "repo": "sindresorhus/p-queue",
     "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
     "license": "MIT",
+    "licenseFile": "license",
     "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
   },
   "title": "Change to source/lower-bound.ts",
