@@ -33,6 +33,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--stability-pool <n>` | 3 | Findings judged at once. |
 | `--stability-max-retries <n>` | 10 | SDK retries per judge call; this step sends far more requests than a review, so it rides out rate limits. Only the `systemone` and `google` decision adapters honor it; a warning is logged for others. |
 | `--no-stability` | off | Skip the judge-stability step. |
+| `--confirm` | off | Grade each location hit: does the finding describe the known bug? See [Hit confirmation](#hit-confirmation). Not with `--stages`. |
 
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
@@ -263,6 +264,7 @@ single-stage metrics.
 | Metric | Meaning |
 |---|---|
 | `keptRecall` | Known bugs posted as findings. The headline number. |
+| `strictRecall` | Like `keptRecall`, but a hit needs real line overlap: no 3-line slack. Free and deterministic, so it shows how much recall comes from nearby lines. |
 | `proposedRecall` | Known bugs the proposer named, before judging. |
 | `surfacedRecall` | Known bugs kept, or shown as uncertain. |
 | `precision` | Kept findings that hit a known bug. Strict: a real but unlisted issue counts as false, so this is a lower bound. |
@@ -276,6 +278,44 @@ single-stage metrics.
 Use recall and the judge metrics together to see which stage regressed. Low
 `proposedRecall` points at the proposer; low `judgeRetention` or
 `judgeRejection` points at the judge or the thresholds.
+
+## Hit confirmation
+
+`--confirm` asks the entry's decision model whether each kept finding that
+overlaps a known bug actually describes it. The report gains a **Hit
+confirmation** section beside the location recall:
+
+| Field | Meaning |
+|---|---|
+| `confirmedRecall` | Bug slots with at least one confirmed hit, over all bug slots. |
+| `hitConfirmationRate` | Confirmed hits over graded hits. |
+| `unsure` | Bug slots whose hits were all marked unsure. |
+| `unconfirmed` | Hits with no verdict: the call failed, or the finding had no text. |
+
+- The grader reuses the decision API with its own prompt, so the judge's own
+  provider confirms the judge's hits. That is circular: read these numbers
+  as a hint, and with the location metrics.
+- `confirmedRecall` is never used in a gate.
+- Verdicts are cached in `results.json`, keyed by grader model, prompt version
+  (`CONFIRM_PROMPT_VERSION`), bug description and ranges, and the exact finding
+  and context text. Regrading recomputes the metrics from the cache and makes
+  no calls. Bump the prompt version when the prompt changes.
+- A failed grader call is counted, never cached, and never counted as a
+  confirmed or denied hit.
+- Before trusting `confirmedRecall`, measure agreement with a person.
+  `confirmation-labels.json` holds kept findings that overlap a known bug,
+  including hard ones such as the right line with the wrong issue. Fill each
+  `person` field with `describes`, `other` or `unsure`, judging only whether
+  the finding describes that bug, then grade and compare:
+
+  ```bash
+  DECISION_API_KEY=... yarn nx run benchmark:benchmark -- agreement confirmation-labels.json --out confirmation-labels.json
+  ```
+
+  It prints Cohen's kappa, raw agreement and the sample size per model.
+  Unlike `regrade` and `compare`, `--out` may name the input here: the write
+  keeps every pair and person label and only adds the grader verdicts, so a
+  later run makes no calls. Paths are relative to `packages/benchmark`.
 
 ## Model matrix and gate
 

@@ -181,6 +181,11 @@ export interface Metrics {
   readonly proposedRecall: number | null;
   /** Share of known bugs that were kept (posted as findings). */
   readonly keptRecall: number | null;
+  /**
+   * Like keptRecall, but a hit needs real line overlap: no slack. It costs
+   * nothing, so it shows how much of keptRecall comes from nearby lines.
+   */
+  readonly strictRecall: number | null;
   /** Share of known bugs kept or shown as uncertain. */
   readonly surfacedRecall: number | null;
   /**

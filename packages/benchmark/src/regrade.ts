@@ -3,6 +3,7 @@
  * called: the saved findings and verdicts are all there is to grade.
  */
 
+import { confirmationMetrics, type ConfirmationFailure, type ConfirmationMetrics, type GraderId, type VerdictCache } from './confirm';
 import { renderReport } from './report';
 import { GRADER_VERSION, scoreModel } from './score';
 import { SCHEMA_VERSION, type ConfigStamp, type GitState, type SelectionStamp } from './stamp';
@@ -29,6 +30,13 @@ export interface SavedResults {
     readonly trajectories?: unknown;
     /** Judge verdicts need no regrading; they are carried over as saved. */
     readonly stability?: StabilityResult;
+    /** Grader verdicts are cached, so regrading confirms hits without a call. */
+    readonly confirmation?: {
+      readonly grader: GraderId;
+      readonly verdicts: VerdictCache;
+      readonly failures?: ReadonlyArray<ConfirmationFailure>;
+      readonly metrics?: ConfirmationMetrics;
+    };
   }>;
 }
 
@@ -77,6 +85,10 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
     score: scoreModel(r.model, selected, r.observations),
     observations: r.observations,
     ...(r.stability ? { stability: r.stability } : {}),
+    // Recomputed from the cached verdicts: regrading never calls the grader.
+    ...(r.confirmation
+      ? { confirmation: { grader: r.confirmation.grader, verdicts: r.confirmation.verdicts, failures: r.confirmation.failures ?? [], metrics: confirmationMetrics(selected, r.observations, r.confirmation.grader, r.confirmation.verdicts) } }
+      : {}),
   }));
   const regradedFrom = {
     graderVersion: saved.graderVersion ?? null,
@@ -100,6 +112,7 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
     violations: [],
     gated: false,
     stability: saved.results.flatMap((r) => (r.stability ? [{ model: r.model, report: r.stability.report }] : [])),
+    confirmation: results.flatMap((r) => (r.confirmation ? [{ model: r.model, grader: r.confirmation.grader, metrics: r.confirmation.metrics }] : [])),
     notes: [note, ...warnings.map((w) => `**Warning:** ${w}`)],
     stamp,
   });
