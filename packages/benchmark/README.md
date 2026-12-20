@@ -30,7 +30,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
 | `--stability-runs <n>` | 3 (20 with `--tier release`) | Judge repeats per fixed finding. See [Judge stability](#judge-stability). |
-| `--stability-pool <n>` | 3 | Findings judged at once. |
+| `--stability-pool <n>` | 3 | Findings judged at once. The benchmark workflow defaults to 5 (its `stability-pool` input). |
 | `--stability-max-retries <n>` | 10 | SDK retries per judge call; this step sends far more requests than a review, so it rides out rate limits. Only the `systemone` and `google` decision adapters honor it; a warning is logged for others. |
 | `--no-stability` | off | Skip the judge-stability step. |
 | `--confirm` | off | Grade each location hit: does the finding describe the known bug? See [Hit confirmation](#hit-confirmation). Not with `--stages`. |

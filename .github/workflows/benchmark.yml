@@ -47,6 +47,10 @@ on:
       stability-runs:
         description: Judge repeats per finding (blank = 3, or 20 for tier release)
         type: string
+      stability-pool:
+        description: Judge calls in flight during the stability measurement
+        type: string
+        default: '5'
       gate:
         description: Fail on gate violations (single stage only)
         type: boolean
@@ -88,6 +92,9 @@ on:
       stability-runs:
         type: string
         default: ''
+      stability-pool:
+        type: string
+        default: '5'
       gate:
         type: boolean
         default: false
@@ -142,6 +149,7 @@ jobs:
           CONCURRENCY: ${{ inputs.concurrency }}
           STABILITY: ${{ inputs.stability }}
           STABILITY_RUNS: ${{ inputs.stability-runs }}
+          STABILITY_POOL: ${{ inputs.stability-pool }}
           GATE: ${{ inputs.gate }}
         run: |
           case "$KIND" in all|mined|seeded|clean) ;; *) echo "kind must be all, mined, seeded or clean" >&2; exit 2 ;; esac
@@ -152,7 +160,11 @@ jobs:
             echo "stability-runs must be a positive integer" >&2
             exit 2
           fi
-          args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY")
+          if ! [[ "$STABILITY_POOL" =~ ^[1-9][0-9]*$ ]]; then
+            echo "stability-pool must be a positive integer" >&2
+            exit 2
+          fi
+          args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY" --stability-pool "$STABILITY_POOL")
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
           if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
