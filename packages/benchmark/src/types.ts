@@ -36,8 +36,11 @@ export interface KnownBug {
  * - `mined`: a real fix commit reversed, so the bug is "the change".
  * - `seeded`: a clean commit with one deliberate mutation.
  * - `clean`: a commit with no known bug; any kept finding is a false positive.
+ * - `external`: a change from an outside review dataset, fetched at run time and
+ *   never committed. Its golden findings are not exhaustive and are reported
+ *   apart from the gated cases.
  */
-export type CaseKind = 'mined' | 'seeded' | 'clean';
+export type CaseKind = 'mined' | 'seeded' | 'clean' | 'external';
 
 /**
  * One whole-line replacement that fixes (part of) a bug: the `before` lines
@@ -70,6 +73,10 @@ export interface EvalCase {
   readonly source: string;
   /** Set on cases built from another repository. */
   readonly origin?: CaseOrigin;
+  /** Set on `external` cases: the dataset id in `sources.json`. */
+  readonly dataset?: string;
+  /** Set on `external` cases: the main language of the changed files. */
+  readonly language?: string;
   readonly title: string;
   readonly diff: string;
   readonly files: Readonly<Record<string, string>>;

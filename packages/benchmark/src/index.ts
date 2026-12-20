@@ -2,6 +2,7 @@ export * from './types';
 export * from './score';
 export * from './config';
 export * from './cases';
+export * from './external';
 export * from './run';
 export * from './snapshot';
 export * from './stage';

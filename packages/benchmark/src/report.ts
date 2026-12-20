@@ -40,6 +40,47 @@ export interface ReportInput {
   readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
+  /** Outside datasets, scored apart from `cases` and `scores`; never gated. */
+  readonly external?: ReadonlyArray<ExternalReport>;
+}
+
+export interface ExternalReport {
+  readonly dataset: string;
+  /** The pinned manifest this run used. */
+  readonly manifestHash: string;
+  readonly cases: ReadonlyArray<EvalCase>;
+  readonly scores: ReadonlyArray<ModelScore>;
+}
+
+function renderExternal(x: ExternalReport): string[] {
+  const bugs = x.cases.reduce((n, c) => n + c.bugs.length, 0);
+  const languages = new Map<string, number>();
+  for (const c of x.cases) languages.set(c.language ?? 'unknown', (languages.get(c.language ?? 'unknown') ?? 0) + 1);
+  const out = [
+    `### External: ${x.dataset}`,
+    '',
+    `${x.cases.length} cases, ${bugs} golden findings (${[...languages].map(([l, n]) => `${l} ${n}`).join(', ')}). Manifest ${x.manifestHash}. These cases are never gated.`,
+    '',
+    'Golden sets are not exhaustive, and most of these labels were written by models and not checked by a person. A finding that matches no golden finding may still be real, so precision here is a lower bound.',
+    '',
+    '| Model | Kept recall | Strict recall | Precision | F1 | FP/run | Failed |',
+    '|---|---|---|---|---|---|---|',
+  ];
+  for (const s of x.scores) {
+    const m = s.metrics;
+    out.push(`| ${s.model} | ${pct(m.keptRecall)} | ${pct(m.strictRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${num(m.falsePositivesPerRun)} | ${pct(m.failureRate)} |`);
+  }
+  out.push('');
+  for (const s of x.scores) {
+    out.push(`<details><summary>${s.model}: ${x.dataset} per case</summary>`, '', '| Case | Language | Runs | Failed | Bugs kept (rate) | Extra kept/run |', '|---|---|---|---|---|---|');
+    for (const c of s.cases) {
+      const lang = x.cases.find((k) => k.id === c.caseId)?.language ?? '–';
+      const rates = Object.entries(c.bugKeptRate).map(([id, rate]) => `${id} ${pct(rate)}`).join(', ') || '–';
+      out.push(`| ${c.caseId} | ${lang} | ${c.runs} | ${c.failed} | ${rates} | ${num(c.meanKeptFalse)} |`);
+    }
+    out.push('', '</details>', '');
+  }
+  return out;
 }
 
 export function renderReport(r: ReportInput): string {
@@ -75,6 +116,7 @@ export function renderReport(r: ReportInput): string {
     );
   }
   out.push('');
+  for (const x of r.external ?? []) out.push(...renderExternal(x));
   if (r.confirmation?.length) {
     out.push(
       '### Hit confirmation',

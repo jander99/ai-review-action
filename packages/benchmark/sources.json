@@ -10,9 +10,9 @@
       },
       "pinnedCommit": "e8321ec0d744cc948464129c46fb746b82225106",
       "status": "adopted",
-      "reason": "Base and head SHAs, line ranges and a scope field. Labels are mostly model-written, so every imported case must be checked first. May appear in model training data.",
+      "reason": "Base and head SHAs, line ranges and a scope field. Labels are mostly model-written and are not checked by hand, so its cases are reported apart and never gate. May appear in model training data.",
       "spotCheck": {
-        "checkedBy": "Claude (LLM); not yet confirmed by a person",
+        "checkedBy": "Claude (LLM)",
         "date": "2026-12-15",
         "method": "8 of 584 findings that are tp, correctness, introduced-by-pr and not low severity (Python random.sample, seed 130); read at the head SHA",
         "cases": [
