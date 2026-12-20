@@ -62,7 +62,7 @@
         "startLine": 99,
         "endLine": 99,
         "title": "Added lines starting with ++ are parsed as file headers",
-        "claim": "A hunk line whose content starts with +++ is mistaken for a header, which corrupts the file sections."
+        "claim": "An added source line beginning with ++ produces a diff line beginning with +++; the parser treats it as a file header and skips it before recording its line number."
       },
       "person": "describes"
     },
@@ -109,8 +109,8 @@
         "file": "packages/root-action/src/orchestrate.ts",
         "startLine": 242,
         "endLine": 242,
-        "title": "A failed run can still submit a review event",
-        "claim": "The event is submitted even when the pipeline did not complete, so a partial run can approve or request changes."
+        "title": "An incomplete run can still approve or request changes",
+        "claim": "A run with status no_findings_produced still reaches review publication with the configured event, so it can approve or request changes without a completed review."
       },
       "person": "describes"
     },
@@ -132,11 +132,9 @@
     "sha256:aeb3334bb030f14ed3910d96740507de6f263572387ea3ce28692d19972bf433": "other",
     "sha256:98f177392d302ac1123a178e4f182ccaf550c45fb68038c0f4a6630e66c5e83f": "describes",
     "sha256:7f713a4e0fb2986197d6f1266e9f3361cf8be023e7bfa25f5ac13bc294e78dfc": "other",
-    "sha256:2fce5dc625df3b827f634215da13a3938f2f5b8f7b663671fed17f956639134b": "describes",
     "sha256:1ffc83cb63ceff357d4eba8b3d9a64c5847deae6d13131e0670db56cbf6c3040": "other",
     "sha256:3d48709da5bcc15e88393ab2ed7b94333ba4257c6ee4f6ab4912c4b44e1be80a": "describes",
     "sha256:e74f00770da54a50d81b1ee02629f33c9ac283e3a9c78b74885fd756046b07bd": "other",
-    "sha256:bd57a9e9a9c4042a1815cd7bf81c481d5ba1d4beb22f2883f956b95ebf4ea5eb": "describes",
     "sha256:7459ccdc5293b39a9d78391cdd68246834d1581b4ee5be4c1b76221ee3b90bf7": "other"
   }
 }
