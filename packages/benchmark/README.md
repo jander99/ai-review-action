@@ -20,7 +20,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
-| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. |
+| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 5 (its `concurrency` input). |
 | `--stages <n>` | 1 | Reviews per trajectory, at most 3. More than 1 turns on the staged loop; `--staged` means 3. |
 | `--fix <mode>` | `reported` | Staged: `reported` fixes what each review detected, `none` re-reviews the same input. |
 | `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). Use 1 or 2 with `--staged` to make later reviews matter. |

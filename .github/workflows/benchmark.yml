@@ -39,7 +39,7 @@ on:
         description: Cases in flight
         required: true
         type: string
-        default: '3'
+        default: '5'
       stability:
         description: Also measure judge stability (about 90 judge calls per model at 3 repeats)
         type: boolean
@@ -81,7 +81,7 @@ on:
         default: ''
       concurrency:
         type: string
-        default: '3'
+        default: '5'
       stability:
         type: boolean
         default: true
