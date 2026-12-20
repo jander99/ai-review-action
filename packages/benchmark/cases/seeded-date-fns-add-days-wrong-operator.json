@@ -1,0 +1,44 @@
+{
+  "id": "seeded-date-fns-add-days-wrong-operator",
+  "kind": "seeded",
+  "source": "date-fns/date-fns@a9739fb + mutation",
+  "origin": {
+    "repo": "date-fns/date-fns",
+    "sha": "a9739fb3e5384a810e90d7376446f6d84ecc5029",
+    "license": "MIT",
+    "licenseFile": "pkgs/core/LICENSE.md",
+    "notice": "Copyright (c) 2021 Sasha Koss and Lesha Koss https://kossnocorp.mit-license.org"
+  },
+  "title": "Change to pkgs/core/src/addDays/index.ts",
+  "diff": "diff --git a/pkgs/core/src/addDays/index.ts b/pkgs/core/src/addDays/index.ts\n--- a/pkgs/core/src/addDays/index.ts\n+++ b/pkgs/core/src/addDays/index.ts\n@@ -64,6 +64,6 @@ export function addDays<\n   // If 0 days, no-op to avoid changing times in the hour before end of DST\n   if (!amount) return _date;\n \n-  _date.setDate(_date.getDate() + amount);\n+  _date.setDate(_date.getDate() - amount);\n   return _date;\n }\n",
+  "files": {
+    "pkgs/core/src/addDays/index.ts": "import { constructFrom } from \"../constructFrom/index.ts\";\nimport { toDate } from \"../toDate/index.ts\";\nimport type { ContextOptions, DateArg } from \"../types.ts\";\n\n/**\n * The {@link addDays} function options.\n */\nexport interface AddDaysOptions<\n  DateType extends Date = Date,\n> extends ContextOptions<DateType> {}\n\n/**\n * @name addDays\n * @category Day Helpers\n * @summary Add the specified number of days to the given date.\n *\n * @description\n * Add the specified number of days to the given date.\n *\n * **You don't need date-fns\\***:\n *\n * Temporal has a built-in `add` method on all its classes:\n *\n * - [`Temporal.Instant.prototype.add()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/Instant/add)\n * - [`Temporal.PlainDate.prototype.add()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/PlainDate/add)\n * - [`Temporal.PlainDateTime.prototype.add()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/PlainDateTime/add)\n * - [`Temporal.PlainTime.prototype.add()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/PlainTime/add)\n * - [`Temporal.PlainYearMonth.prototype.add()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/PlainYearMonth/add)\n * - [`Temporal.ZonedDateTime.prototype.add()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/ZonedDateTime/add)\n *\n * \\* **Not really**, see: https://date-fns.org/you-dont-need-date-fns\n *\n * @typeParam DateType - The `Date` type, the function operates on. Gets inferred from passed arguments. Allows to use extensions like [`UTCDate`](https://github.com/date-fns/utc).\n * @typeParam ResultDate - The result `Date` type, it is the type returned from the context function if it is passed, or inferred from the arguments.\n *\n * @param date - The date to be changed\n * @param amount - The amount of days to be added.\n * @param options - An object with options\n *\n * @returns The new date with the days added\n *\n * @example\n * // Add 10 days to 1 September 2014:\n * const result = addDays(new Date(2014, 8, 1), 10)\n * //=> Thu Sep 11 2014 00:00:00\n *\n * @example\n * // Using Temporal:\n * // Add 10 days to 1 September 2014:\n * Temporal.PlainDate.from(\"2014-09-01\").add({ days: 10 }).toString();\n * //=> \"2014-09-11\"\n */\nexport function addDays<\n  DateType extends Date,\n  ResultDate extends Date = DateType,\n>(\n  date: DateArg<DateType>,\n  amount: number,\n  options?: AddDaysOptions<ResultDate> | undefined,\n): ResultDate {\n  const _date = toDate(date, options?.in);\n  if (isNaN(amount)) return constructFrom(options?.in || date, NaN);\n\n  // If 0 days, no-op to avoid changing times in the hour before end of DST\n  if (!amount) return _date;\n\n  _date.setDate(_date.getDate() - amount);\n  return _date;\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "date-fns-add-days-wrong-operator",
+      "file": "pkgs/core/src/addDays/index.ts",
+      "description": "Subtracts the amount instead of adding it, so addDays moves the date in the opposite direction.",
+      "ranges": [
+        {
+          "startLine": 67,
+          "endLine": 67
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "date-fns-add-days-wrong-operator": [
+      {
+        "file": "pkgs/core/src/addDays/index.ts",
+        "line": 67,
+        "before": [
+          "  _date.setDate(_date.getDate() - amount);"
+        ],
+        "after": [
+          "  _date.setDate(_date.getDate() + amount);"
+        ]
+      }
+    ]
+  }
+}

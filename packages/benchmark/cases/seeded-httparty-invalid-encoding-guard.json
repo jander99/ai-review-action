@@ -1,0 +1,44 @@
+{
+  "id": "seeded-httparty-invalid-encoding-guard",
+  "kind": "seeded",
+  "source": "jnunemaker/httparty@179731c + mutation",
+  "origin": {
+    "repo": "jnunemaker/httparty",
+    "sha": "179731c798c1d86e9f658f81bb7cd19539ef3ab5",
+    "license": "MIT",
+    "licenseFile": "MIT-LICENSE",
+    "notice": "Copyright (c) 2008 John Nunemaker"
+  },
+  "title": "Change to lib/httparty/parser.rb",
+  "diff": "diff --git a/lib/httparty/parser.rb b/lib/httparty/parser.rb\n--- a/lib/httparty/parser.rb\n+++ b/lib/httparty/parser.rb\n@@ -110,7 +110,7 @@ module HTTParty\n       # empty string and blows up instead of being reported as nil.\n       @body = strip_utf8_bom(body)\n       return nil if body == 'null'\n-      return nil if body.valid_encoding? && body.strip.empty?\n+      return nil if body.strip.empty?\n       if supports_format?\n         parse_supported_format\n       else\n",
+  "files": {
+    "lib/httparty/parser.rb": "# frozen_string_literal: true\n\nmodule HTTParty\n  # The default parser used by HTTParty, supports xml, json, html, csv and\n  # plain text.\n  #\n  # == Custom Parsers\n  #\n  # If you'd like to do your own custom parsing, subclassing HTTParty::Parser\n  # will make that process much easier. There are a few different ways you can\n  # utilize HTTParty::Parser as a superclass.\n  #\n  # @example Intercept the parsing for all formats\n  #   class SimpleParser < HTTParty::Parser\n  #     def parse\n  #       perform_parsing\n  #     end\n  #   end\n  #\n  # @example Support the atom format along with the default formats\n  #   class AtomParsingIncluded < HTTParty::Parser\n  #     # merge, not merge!, so HTTParty::Parser itself doesn't gain the format\n  #     SupportedFormats = HTTParty::Parser::SupportedFormats.merge(\n  #       {\"application/atom+xml\" => :atom}\n  #     )\n  #\n  #     def atom\n  #       perform_atom_parsing\n  #     end\n  #   end\n  #\n  # @example Only support the atom format\n  #   class ParseOnlyAtom < HTTParty::Parser\n  #     SupportedFormats = {\"application/atom+xml\" => :atom}\n  #\n  #     def atom\n  #       perform_atom_parsing\n  #     end\n  #   end\n  #\n  # @abstract Read the Custom Parsers section for more information.\n  class Parser\n    SupportedFormats = {\n      'text/xml'                    => :xml,\n      'application/xml'             => :xml,\n      'application/json'            => :json,\n      'application/vnd.api+json'    => :json,\n      'application/hal+json'        => :json,\n      'text/json'                   => :json,\n      'application/javascript'      => :plain,\n      'text/javascript'             => :plain,\n      'text/html'                   => :html,\n      'text/plain'                  => :plain,\n      'text/csv'                    => :csv,\n      'application/csv'             => :csv,\n      'text/comma-separated-values' => :csv\n    }\n\n    # The response body of the request\n    # @return [String]\n    attr_reader :body\n\n    # The intended parsing format for the request\n    # @return [Symbol] e.g. :json\n    attr_reader :format\n\n    # Instantiate the parser and call {#parse}.\n    # @param [String] body the response body\n    # @param [Symbol] format the response format\n    # @return parsed response\n    def self.call(body, format)\n      new(body, format).parse\n    end\n\n    # @return [Hash] the SupportedFormats hash\n    def self.formats\n      const_get(:SupportedFormats)\n    end\n\n    # @param [String] mimetype response MIME type\n    # @return [Symbol]\n    # @return [nil] mime type not supported\n    def self.format_from_mimetype(mimetype)\n      mimetype = mimetype.downcase\n      formats[formats.keys.detect {|k| mimetype.include?(k.downcase)}]\n    end\n\n    # @return [Array<Symbol>] list of supported formats\n    def self.supported_formats\n      formats.values.uniq\n    end\n\n    # @param [Symbol] format e.g. :json, :xml\n    # @return [Boolean]\n    def self.supports_format?(format)\n      supported_formats.include?(format)\n    end\n\n    def initialize(body, format)\n      @body = body\n      @format = format\n    end\n\n    # @return [Object] the parsed body\n    # @return [nil] when the response body is nil, an empty string, spaces only or \"null\"\n    def parse\n      return nil if body.nil?\n      # The bom has to be removed before the blank body checks below, otherwise a\n      # body that is nothing but a bom is handed to the format parser as an\n      # empty string and blows up instead of being reported as nil.\n      @body = strip_utf8_bom(body)\n      return nil if body == 'null'\n      return nil if body.strip.empty?\n      if supports_format?\n        parse_supported_format\n      else\n        body\n      end\n    end\n\n    protected\n\n    def xml\n      require 'multi_xml'\n      (defined?(MultiXML) ? MultiXML : MultiXml).parse(body)\n    end\n\n    UTF8_BOM = \"\\xEF\\xBB\\xBF\"\n    UTF8_BOM_ENCODINGS = [Encoding::UTF_8, Encoding::US_ASCII, Encoding::BINARY].freeze\n\n    # Compares bytes rather than characters because Net::HTTP hands bodies\n    # over as ASCII-8BIT when the response has no charset, and a UTF-8 regex\n    # would never match those. ASCII-8BIT bodies in a format we don't parse\n    # are left alone, since they may be genuine binary data (images, files).\n    def strip_utf8_bom(string)\n      return string unless UTF8_BOM_ENCODINGS.include?(string.encoding)\n      return string if string.encoding == Encoding::BINARY && !supports_format?\n      return string.byteslice(UTF8_BOM.bytesize..-1) if utf8_bom?(string)\n\n      # Valid UTF-8 bodies have always been handed back as a copy, so mutating\n      # parsed_response doesn't also change response.body. Other encodings\n      # (ASCII-8BIT, US-ASCII, ISO-8859-1, invalid UTF-8) have always been\n      # handed back as the same object, and still are.\n      if string.encoding == Encoding::UTF_8 && string.valid_encoding?\n        string.dup\n      else\n        string\n      end\n    end\n\n    # Checks bytes one at a time so the common no-BOM case allocates nothing.\n    def utf8_bom?(string)\n      string.getbyte(0) == 0xEF && string.getbyte(1) == 0xBB && string.getbyte(2) == 0xBF\n    end\n\n    def json\n      require 'json'\n      if JSON::VERSION.to_i >= 3\n        JSON.parse(body, :allow_nan => true)\n      else\n        JSON.parse(body, :quirks_mode => true, :allow_nan => true)\n      end\n    end\n\n    def csv\n      require 'csv'\n      CSV.parse(body)\n    end\n\n    def html\n      body\n    end\n\n    def plain\n      body\n    end\n\n    def supports_format?\n      self.class.supports_format?(format)\n    end\n\n    def parse_supported_format\n      if respond_to?(format, true)\n        send(format)\n      else\n        raise NotImplementedError, \"#{self.class.name} has not implemented a parsing method for the #{format.inspect} format.\"\n      end\n    end\n  end\nend\n"
+  },
+  "bugs": [
+    {
+      "id": "httparty-invalid-encoding-guard",
+      "file": "lib/httparty/parser.rb",
+      "description": "Dropping the `body.valid_encoding?` guard makes `String#strip` run on binary or invalidly encoded bodies, which raises ArgumentError (invalid byte sequence) instead of passing the body through to the caller.",
+      "ranges": [
+        {
+          "startLine": 113,
+          "endLine": 113
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "httparty-invalid-encoding-guard": [
+      {
+        "file": "lib/httparty/parser.rb",
+        "line": 113,
+        "before": [
+          "      return nil if body.strip.empty?"
+        ],
+        "after": [
+          "      return nil if body.valid_encoding? && body.strip.empty?"
+        ]
+      }
+    ]
+  }
+}

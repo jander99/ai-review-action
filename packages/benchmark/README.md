@@ -20,7 +20,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
-| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. |
+| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 5 (its `concurrency` input). |
 | `--stages <n>` | 1 | Reviews per trajectory, at most 3. More than 1 turns on the staged loop; `--staged` means 3. |
 | `--fix <mode>` | `reported` | Staged: `reported` fixes what each review detected, `none` re-reviews the same input. |
 | `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). Use 1 or 2 with `--staged` to make later reviews matter. |
@@ -30,7 +30,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
 | `--stability-runs <n>` | 3 (20 with `--tier release`) | Judge repeats per fixed finding. See [Judge stability](#judge-stability). |
-| `--stability-pool <n>` | 3 | Findings judged at once. |
+| `--stability-pool <n>` | 3 | Findings judged at once. The benchmark workflow defaults to 5 (its `stability-pool` input). |
 | `--stability-max-retries <n>` | 10 | SDK retries per judge call; this step sends far more requests than a review, so it rides out rate limits. Only the `systemone` and `google` decision adapters honor it; a warning is logged for others. |
 | `--no-stability` | off | Skip the judge-stability step. |
 | `--confirm` | off | Grade each location hit: does the finding describe the known bug? See [Hit confirmation](#hit-confirmation). Not with `--stages`. |
@@ -258,6 +258,45 @@ node packages/benchmark/scripts/generate-cases.cjs
 - **clean**: a commit with no known bug. Any kept finding counts as a false
   positive.
 
+### Cases from other repositories
+
+`scripts/case-definitions.json` lists seeded and clean cases built from other
+repositories, so the review loop is tested on other code and languages:
+`{id, repo, sha, kind, file, find, replace, description, license, licenseFile, notice?}`.
+The generator reads the file at the pinned commit from a cache clone
+(`CASE_REPO_CACHE`, default `.cache/case-repos`, gitignored), applies the one
+`find`/`replace`, and writes the case with an `origin` (repo, commit, license,
+license file and, when the project states one, its copyright notice). The diff
+is that single edit, and the bug range is the lines the edit changes: lines
+`find` and `replace` share at either end are dropped as context. Generating
+twice gives identical output.
+
+Rules, enforced by the generator and `validateCase`:
+
+- Only MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause and ISC. For a project
+  offered under several licenses, pick one allowed license and record it.
+  `licenseFile` must exist at the pinned commit, in the case file's directory or
+  a parent of it. A `notice`, if given, must appear in that file or a
+  `NOTICE` file. Add the license text to `THIRD_PARTY_NOTICES.md`.
+- `find` matches exactly once. The file is at most 200 KB and the diff at most
+  50 KB.
+- A person must confirm that a seeded edit is a real bug a reviewer should catch.
+  Prefer edits that break an existing upstream test, and say which in the PR.
+- Every file's language needs a syntax checker in `test/snapshot.test.cjs`
+  (`CHECKERS`). Go, Python, Rust, C, Ruby and PHP use the language's own tool
+  (`gofmt`, `python3`, `rustfmt`, `gcc`, `ruby`, `php`); TypeScript uses the
+  compiler; Java, C# and Kotlin use tree-sitter grammars (dev dependencies, no
+  toolchain). The test checks every partial-fix state, and that each case's
+  edit adds no syntax problems the upstream file did not have. CI installs
+  them (`node packages/benchmark/scripts/check-tools.cjs` lists what is missing
+  locally); a local run without one skips that language.
+- Adding or changing a case changes the suite hash: bump `suite.json`
+  `version`, update the hash, add the case to a tier, and refresh
+  `baseline.json` (see Release baseline).
+
+This repo's own cases are still defined in `generate-cases.cjs`. The generator
+builds every case before it replaces `cases/`, so a failure keeps the old files.
+
 A finding **hits** a bug when it is in the same file and its lines overlap a
 ground-truth range, with 3 lines of slack either side.
 
@@ -370,6 +409,20 @@ Each entry in `models.json` names a proposer (`llm`) and a judge
 never go in the file. `timeoutSeconds` sets the deadline for one whole request. `thresholds` overrides the policy defaults, `maxOutputTokens` the proposer's output budget, and `llm.options` (for example `{ "reasoningEffort": "low" }`) goes to the adapter. `gate`
 sets `min` floors and `max` ceilings on any metric except latency and
 tokens. If a gated metric could not be measured (null), the gate fails.
+
+### Checking an external case against its upstream tests
+
+`verify/run.sh` builds `verify/Dockerfile` (toolchains for all ten languages)
+and runs `scripts/verify-mutants.cjs` in it. For each external case it runs the
+upstream tests on the pinned checkout (must pass), then with the case's edit
+(a seeded edit must fail a test, a clean edit must not), and writes
+`verification.json`. `verify/repos.json` holds each repo's setup and test
+commands and the test filter per case; test output goes to `.cache/verify-logs`.
+`--repo owner/name` or `--case id` limits a run. A test fails if an external
+case is missing from `verification.json` or did not behave as expected, so a
+new case needs a run. An edit that no upstream test catches is not a proven bug:
+leave it out. The image is rebuilt by `.github/workflows/verify-image.yml` when
+its Dockerfile changes, and published to GHCR from main.
 
 ## Outside cases
 

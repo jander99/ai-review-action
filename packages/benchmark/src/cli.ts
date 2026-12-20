@@ -219,7 +219,7 @@ function baselineMain(argv: ReadonlyArray<string>): number {
   try {
     saved = JSON.parse(readFileSync(inputs[0], 'utf8')) as SavedResults;
   } catch (err) {
-    throw new Error(`cannot read ${inputs[0]}: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    throw Object.assign(new Error(`cannot read ${inputs[0]}: ${err instanceof Error ? err.message : String(err)}`), { cause: err });
   }
   if (sub === 'write') {
     const out = flags.get('--out');

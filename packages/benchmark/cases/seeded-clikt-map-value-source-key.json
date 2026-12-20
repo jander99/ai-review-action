@@ -1,0 +1,43 @@
+{
+  "id": "seeded-clikt-map-value-source-key",
+  "kind": "seeded",
+  "source": "ajalt/clikt@2abee89 + mutation",
+  "origin": {
+    "repo": "ajalt/clikt",
+    "sha": "2abee8970c351100a07a7ea5f627fda56088b115",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt"
+  },
+  "title": "Change to clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt",
+  "diff": "diff --git a/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt b/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt\n--- a/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt\n+++ b/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt\n@@ -19,7 +19,7 @@ class MapValueSource(\n     private val getKey: (Context, Option) -> String = ValueSource.getKey(joinSubcommands = \".\"),\n ) : ValueSource {\n     override fun getValues(context: Context, option: Option): List<ValueSource.Invocation> {\n-        val key = option.valueSourceKey ?: getKey(context, option)\n+        val key = getKey(context, option)\n         return values[key]\n             ?.let { ValueSource.Invocation.just(value = it, location = key) }.orEmpty()\n     }\n",
+  "files": {
+    "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt": "package com.github.ajalt.clikt.sources\n\nimport com.github.ajalt.clikt.core.Context\nimport com.github.ajalt.clikt.parameters.options.Option\nimport com.github.ajalt.clikt.parameters.options.pair\nimport com.github.ajalt.clikt.parameters.options.triple\n\n/**\n * A [ValueSource] that reads values from a map.\n *\n * This implementation will only return a single value for each option. If you use conversions like\n * [pair] or [triple], you'll need to implement a [ValueSource] yourself.\n *\n * @param values The map of key to value for each option\n * @param getKey A function that return the key in [values] for a given option. By default, it joins the\n */\nclass MapValueSource(\n    private val values: Map<String, String>,\n    private val getKey: (Context, Option) -> String = ValueSource.getKey(joinSubcommands = \".\"),\n) : ValueSource {\n    override fun getValues(context: Context, option: Option): List<ValueSource.Invocation> {\n        val key = getKey(context, option)\n        return values[key]\n            ?.let { ValueSource.Invocation.just(value = it, location = key) }.orEmpty()\n    }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "clikt-map-value-source-key",
+      "file": "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt",
+      "description": "The explicit per-option valueSourceKey is ignored, so options that pin a custom configuration key (e.g. option(valueSourceKey = \"FX\")) look up a derived key instead and silently lose their configured value.",
+      "ranges": [
+        {
+          "startLine": 22,
+          "endLine": 22
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "clikt-map-value-source-key": [
+      {
+        "file": "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/sources/MapValueSource.kt",
+        "line": 22,
+        "before": [
+          "        val key = getKey(context, option)"
+        ],
+        "after": [
+          "        val key = option.valueSourceKey ?: getKey(context, option)"
+        ]
+      }
+    ]
+  }
+}

@@ -10,8 +10,10 @@
       // knip analyses them as part of the root workspace.
       "entry": ["packages/{post-check-run,post-comment,run-reviews}/{src/{index,main,action}.ts,test/**/*.test.cjs}"],
       "project": ["packages/{post-check-run,post-comment,run-reviews}/{src,test}/**/*.{ts,cjs}"],
-      // Required by @nx/esbuild, not imported from source.
-      "ignoreDependencies": ["@nx/js"]
+      // @nx/js is required by @nx/esbuild, not imported from source. The
+      // grammars hold wasm files that packages/benchmark/test/snapshot.test.cjs
+      // loads by path to syntax-check Java, C# and Kotlin cases.
+      "ignoreDependencies": ["@nx/js", "tree-sitter-java", "tree-sitter-c-sharp", "@tree-sitter-grammars/tree-sitter-kotlin"]
     },
     "packages/*": {
       // Entries mirror the Nx esbuild targets in each project.json: bundle

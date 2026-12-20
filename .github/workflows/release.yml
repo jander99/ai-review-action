@@ -114,6 +114,8 @@ jobs:
     uses: ./.github/workflows/benchmark.yml
     with:
       runs: '3'
+      concurrency: '5'
+      stability-pool: '5'
       tier: release
       stages: '1'
       gate: true

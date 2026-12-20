@@ -34,6 +34,15 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
+      - name: Install syntax-check tools
+        # The benchmark snapshot tests syntax-check external cases in six
+        # languages with their own tools. Pre-installed on ubuntu-latest today;
+        # this keeps that from depending on the runner image.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gcc golang-go php-cli python3 ruby rustfmt
+          node packages/benchmark/scripts/check-tools.cjs
+
       - name: Check the benchmark suite version
         # A case change needs a new version, which only a base comparison shows.
         if: ${{ github.event_name == 'pull_request' }}

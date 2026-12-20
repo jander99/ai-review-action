@@ -1,0 +1,182 @@
+{
+ "sindresorhus/p-queue": {
+  "setup": "npm install --ignore-scripts --no-audit --no-fund",
+  "test": "node --import=tsx/esm --test --test-timeout=60000 {filter}",
+  "default": "test/*.ts",
+  "cases": {
+   "p-queue-lower-bound-strict-comparison": "test/priority-queue.ts",
+   "p-queue-priority-filter-inverted": "test/priority-queue.ts",
+   "p-queue-concurrency-off-by-one": "test/basic.ts"
+  }
+ },
+ "date-fns/date-fns": {
+  "setup": "corepack pnpm install --ignore-scripts --frozen-lockfile",
+  "test": "cd pkgs/core && corepack pnpm exec vitest run --project main {filter}",
+  "default": "src/isSameDay/test.ts",
+  "cases": {
+   "date-fns-start-of-week-off-by-one": "src/startOfWeek/test.ts",
+   "date-fns-is-same-day-inverted": "src/isSameDay/test.ts",
+   "date-fns-add-days-wrong-operator": "src/addDays/test.ts"
+  }
+ },
+ "google/uuid": {
+  "setup": "go mod download",
+  "test": "go test -count=1 ./... -run '^({filter})$'",
+  "default": ".*",
+  "cases": {
+   "google-uuid-invalid-hex-accepted": "TestValidate",
+   "google-uuid-scan-bytes-inverted": "TestScan",
+   "google-uuid-null-json-valid-inverted": "TestNullUUIDUnmarshalJSON"
+  }
+ },
+ "dtolnay/semver": {
+  "setup": "cargo fetch",
+  "test": "cargo test --all-features {filter}",
+  "default": "",
+  "cases": {
+   "semver-leading-zero-numeric": "test_parse",
+   "semver-prerelease-leading-zero": "test_parse",
+   "semver-greater-patch-comparison": "test_multiple"
+  }
+ },
+ "dtolnay/anyhow": {
+  "setup": "cargo fetch",
+  "test": "cargo test {filter}",
+  "default": "",
+  "cases": {
+   "anyhow-root-cause-returns-outer": "test_root_cause",
+   "anyhow-chain-stops-after-head": "test_clone",
+   "anyhow-is-inverted": "test_downcast_ref"
+  }
+ },
+ "DaveGamble/cJSON": {
+  "setup": "cmake -B build -DENABLE_CJSON_TEST=ON -DENABLE_CJSON_UNINSTALL=OFF",
+  "test": "cmake --build build -j && ctest --test-dir build --output-on-failure",
+  "default": "",
+  "cases": {}
+ },
+ "jqlang/jq": {
+  "setup": "autoreconf -i && ./configure --disable-docs --disable-valgrind --with-oniguruma=yes",
+  "test": "make -j && make check",
+  "default": "",
+  "cases": {}
+ },
+ "jnunemaker/httparty": {
+  "setup": "mkdir -p /tmp/cc && printf '#!/bin/sh\\nexec /usr/bin/gcc \"$@\" -Wno-error=format-security\\n' > /tmp/cc/gcc && cp /tmp/cc/gcc /tmp/cc/x86_64-linux-gnu-gcc && chmod +x /tmp/cc/* && export PATH=/tmp/cc:$PATH && bundle config set --local path vendor/bundle && bundle install --quiet",
+  "test": "bundle exec rspec {filter}",
+  "default": "spec/httparty/hash_conversions_spec.rb",
+  "cases": {
+   "httparty-invalid-encoding-guard": "spec/httparty/parser_spec.rb spec/httparty/request_spec.rb spec/httparty/response_spec.rb",
+   "httparty-decompressor-encoding-lookup": "spec/httparty/decompressor_spec.rb spec/httparty/request_spec.rb"
+  }
+ },
+ "sinatra/sinatra": {
+  "setup": "bundle config set --local path vendor/bundle && bundle install --quiet",
+  "test": "bundle exec ruby -Ilib -Itest test/indifferent_hash_test.rb {filter}",
+  "default": "",
+  "cases": {
+   "sinatra-transform-keys-renormalize": "-n 'test_transform_keys!'",
+   "sinatra-values-at-indifferent-keys": "-n 'test_values_at'"
+  }
+ },
+ "serilog/serilog": {
+  "setup": "rm -f global.json && dotnet restore test/Serilog.Tests",
+  "test": "dotnet test test/Serilog.Tests --no-restore {filter}",
+  "default": "",
+  "cases": {
+   "serilog-level-override-order": "--filter \"FullyQualifiedName~LevelOverrideMapTests\"",
+   "serilog-matching-source-boundary": "--filter \"FullyQualifiedName~MatchingTests\"",
+   "serilog-dictionary-render-delimiter": "--filter \"FullyQualifiedName~DictionaryValueTests\""
+  }
+ },
+ "FluentValidation/FluentValidation": {
+  "setup": "rm -f global.json && dotnet restore src/FluentValidation.Tests",
+  "test": "dotnet test src/FluentValidation.Tests --no-restore {filter}",
+  "default": "",
+  "cases": {
+   "fluentvalidation-length-min-off-by-one": "--filter \"FullyQualifiedName~LengthValidatorTests\"",
+   "fluentvalidation-equal-inverted": "--filter \"FullyQualifiedName~EqualValidatorTests\"",
+   "fluentvalidation-ruleset-intersect": "--filter \"FullyQualifiedName~RulesetTests\""
+  }
+ },
+ "guzzle/psr7": {
+  "setup": "export COMPOSER_ROOT_VERSION=2.99.0; composer install --no-interaction --quiet --ignore-platform-reqs",
+  "test": "vendor/bin/phpunit {filter}",
+  "default": "",
+  "cases": {
+   "psr7-query-explode-limit": "--filter QueryTest",
+   "psr7-limitstream-getsize-max": "--filter LimitStreamTest",
+   "psr7-uriresolver-drops-separator": "--filter UriResolverTest"
+  }
+ },
+ "Seldaek/monolog": {
+  "setup": "export COMPOSER_ROOT_VERSION=3.99.0; composer install --no-interaction --quiet --ignore-platform-reqs",
+  "test": "vendor/bin/phpunit {filter}",
+  "default": "",
+  "cases": {
+   "monolog-normalizer-depth-offbyone": "--filter NormalizerFormatterTest",
+   "monolog-rotating-sort-direction": "--filter RotatingFileHandlerTest",
+   "monolog-buffer-drops-newest": "--filter BufferHandlerTest"
+  }
+ },
+ "psf/requests": {
+  "setup": "python3 -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt && .venv/bin/pip install -q -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
+  "test": ".venv/bin/python -m pytest -q -p no:cacheprovider {filter}",
+  "default": "tests/test_structures.py",
+  "cases": {
+   "requests-case-insensitive-getitem-index": "tests/test_structures.py::TestCaseInsensitiveDict::test_getitem",
+   "requests-lower-items-value-index": "tests/test_structures.py::TestCaseInsensitiveDict::test_lower_items",
+   "requests-text-content-type-encoding": "tests/test_utils.py::test_get_encoding_from_headers"
+  }
+ },
+ "pallets/click": {
+  "setup": "python3 -m venv .venv && .venv/bin/pip install -q pytest -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
+  "test": ".venv/bin/python -m pytest -q -p no:cacheprovider {filter}",
+  "default": "tests/test_compat.py",
+  "cases": {
+   "click-term-len-counts-ansi": "tests/test_compat.py::test_term_len",
+   "click-wrap-chunks-off-by-one": "tests/test_formatting.py::test_wrap_text_keeps_words_whole",
+   "click-raw-paragraph-inverted": "tests/test_formatting.py::test_basic_functionality"
+  }
+ },
+ "apache/commons-lang": {
+  "setup": "true",
+  "test": "mvn -B -q test -Drat.skip -Dcheckstyle.skip -Dsurefire.failIfNoSpecifiedTests=false {filter}",
+  "default": "-Dtest=CharUtilsTest",
+  "cases": {
+   "commons-lang-fraction-compare-inverted": "-Dtest=FractionTest#testCompareTo",
+   "commons-lang-boolean-compare-inverted": "-Dtest=BooleanUtilsTest#testCompare",
+   "commons-lang-duration-format-minutes-not-subtracted": "-Dtest=DurationFormatUtilsTest#testFormatDuration"
+  }
+ },
+ "google/gson": {
+  "setup": "true",
+  "test": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false {filter}",
+  "default": "-Dtest=ISO8601UtilsTest",
+  "cases": {
+   "gson-iso8601-month-off-by-one": "-Dtest=ISO8601UtilsTest#testDateParseWithTimezone",
+   "gson-linkedtree-insert-wrong-subtree": "-Dtest=LinkedTreeMapTest#testLargeSetOfRandomKeys",
+   "gson-iso8601-format-offset-sign-inverted": "-Dtest=ISO8601UtilsTest#testDateFormatWithTimezone"
+  }
+ },
+ "ajalt/clikt": {
+  "setup": "true",
+  "test": "./gradlew --no-daemon --console=plain :test:jvmTest {filter}",
+  "default": "--tests 'com.github.ajalt.clikt.parameters.types.RangeTest'",
+  "cases": {
+   "clikt-range-max-off-by-one": "--tests 'com.github.ajalt.clikt.parameters.types.RangeTest'",
+   "clikt-chained-value-source-last": "--tests 'com.github.ajalt.clikt.sources.ChainedValueSourceTest'",
+   "clikt-map-value-source-key": "--tests 'com.github.ajalt.clikt.sources.MapValueSourceTest'"
+  }
+ },
+ "square/okio": {
+  "setup": "true",
+  "test": "./gradlew --no-daemon --console=plain :okio:jvmTest {filter}",
+  "default": "--tests 'okio.PathTest'",
+  "cases": {
+   "okio-base64-lowercase-off-by-one": "--tests 'okio.ByteString*'",
+   "okio-relative-to-missing-dotdot": "--tests 'okio.PathTest'",
+   "okio-utf8-ascii-boundary": "--tests 'okio.*Utf8*' --tests 'okio.BufferTest' --tests 'okio.ByteString*'"
+  }
+ }
+}

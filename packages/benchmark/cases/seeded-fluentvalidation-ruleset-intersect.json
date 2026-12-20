@@ -1,0 +1,43 @@
+{
+  "id": "seeded-fluentvalidation-ruleset-intersect",
+  "kind": "seeded",
+  "source": "FluentValidation/FluentValidation@5903fa6 + mutation",
+  "origin": {
+    "repo": "FluentValidation/FluentValidation",
+    "sha": "5903fa65863ec66dabf10646b9c09b33130a03e8",
+    "license": "Apache-2.0",
+    "licenseFile": "License.txt"
+  },
+  "title": "Change to src/FluentValidation/Internal/RulesetValidatorSelector.cs",
+  "diff": "diff --git a/src/FluentValidation/Internal/RulesetValidatorSelector.cs b/src/FluentValidation/Internal/RulesetValidatorSelector.cs\n--- a/src/FluentValidation/Internal/RulesetValidatorSelector.cs\n+++ b/src/FluentValidation/Internal/RulesetValidatorSelector.cs\n@@ -54,7 +54,7 @@ public class RulesetValidatorSelector : IValidatorSelector {\n \t\t}\r\n \r\n \t\tif (rule.RuleSets != null && rule.RuleSets.Length > 0 && _rulesetsToExecute.Any()) {\r\n-\t\t\tvar intersection = rule.RuleSets.Intersect(_rulesetsToExecute, StringComparer.OrdinalIgnoreCase).ToList();\r\n+\t\t\tvar intersection = rule.RuleSets.Except(_rulesetsToExecute, StringComparer.OrdinalIgnoreCase).ToList();\r\n \t\t\tif (intersection.Any()) {\r\n \t\t\t\tintersection.ForEach(r => executed.Add(r));\r\n \t\t\t\treturn true;\r\n",
+  "files": {
+    "src/FluentValidation/Internal/RulesetValidatorSelector.cs": "namespace FluentValidation.Internal;\r\n\r\nusing System;\r\nusing System.Collections.Generic;\r\nusing System.Linq;\r\n\r\n/// <summary>\r\n/// Selects validators that belong to the specified rulesets.\r\n/// </summary>\r\npublic class RulesetValidatorSelector : IValidatorSelector {\r\n\treadonly IEnumerable<string> _rulesetsToExecute;\r\n\tpublic const string DefaultRuleSetName = \"default\";\r\n\tpublic const string WildcardRuleSetName = \"*\";\r\n\tinternal static readonly string[] DefaultRuleSetNameInArray = new string[] { DefaultRuleSetName };\r\n\r\n\t/// <summary>\r\n\t/// Rule sets\r\n\t/// </summary>\r\n\tpublic IEnumerable<string> RuleSets => _rulesetsToExecute;\r\n\r\n\t/// <summary>\r\n\t/// Creates a new instance of the RulesetValidatorSelector.\r\n\t/// </summary>\r\n\tpublic RulesetValidatorSelector(IEnumerable<string> rulesetsToExecute) {\r\n\t\t_rulesetsToExecute = rulesetsToExecute;\r\n\t}\r\n\r\n\t/// <summary>\r\n\t/// Determines whether or not a rule should execute.\r\n\t/// </summary>\r\n\t/// <param name=\"rule\">The rule</param>\r\n\t/// <param name=\"propertyPath\">Property path (eg Customer.Address.Line1)</param>\r\n\t/// <param name=\"context\">Contextual information</param>\r\n\t/// <returns>Whether or not the validator can execute.</returns>\r\n\tpublic virtual bool CanExecute(IValidationRule rule, string propertyPath, IValidationContext context) {\r\n\t\tvar executed = context.RootContextData.GetOrAdd(\"_FV_RuleSetsExecuted\", () => new HashSet<string>());\r\n\r\n\t\tif ((rule.RuleSets == null || rule.RuleSets.Length == 0) && _rulesetsToExecute.Any()) {\r\n\t\t\tif (IsIncludeRule(rule)) {\r\n\t\t\t\treturn true;\r\n\t\t\t}\r\n\t\t}\r\n\r\n\t\tif ((rule.RuleSets == null || rule.RuleSets.Length == 0) && !_rulesetsToExecute.Any()) {\r\n\t\t\texecuted.Add(DefaultRuleSetName);\r\n\t\t\treturn true;\r\n\t\t}\r\n\r\n\t\tif (_rulesetsToExecute.Contains(DefaultRuleSetName, StringComparer.OrdinalIgnoreCase)) {\r\n\t\t\tif (rule.RuleSets == null || rule.RuleSets.Length == 0 || rule.RuleSets.Contains(DefaultRuleSetName, StringComparer.OrdinalIgnoreCase)) {\r\n\t\t\t\texecuted.Add(DefaultRuleSetName);\r\n\t\t\t\treturn true;\r\n\t\t\t}\r\n\t\t}\r\n\r\n\t\tif (rule.RuleSets != null && rule.RuleSets.Length > 0 && _rulesetsToExecute.Any()) {\r\n\t\t\tvar intersection = rule.RuleSets.Except(_rulesetsToExecute, StringComparer.OrdinalIgnoreCase).ToList();\r\n\t\t\tif (intersection.Any()) {\r\n\t\t\t\tintersection.ForEach(r => executed.Add(r));\r\n\t\t\t\treturn true;\r\n\t\t\t}\r\n\t\t}\r\n\r\n\t\tif (_rulesetsToExecute.Contains(WildcardRuleSetName)) {\r\n\t\t\tif (rule.RuleSets == null || rule.RuleSets.Length == 0) {\r\n\t\t\t\texecuted.Add(DefaultRuleSetName);\r\n\t\t\t}\r\n\t\t\telse {\r\n\t\t\t\tforeach (var r in rule.RuleSets) {\r\n\t\t\t\t\texecuted.Add(r);\r\n\t\t\t\t}\r\n\t\t\t}\r\n\t\t\treturn true;\r\n\t\t}\r\n\r\n\t\treturn false;\r\n\t}\r\n\r\n\t/// <summary>\r\n\t/// Checks if the rule is an IncludeRule\r\n\t/// </summary>\r\n\t/// <param name=\"rule\"></param>\r\n\t/// <returns></returns>\r\n\tprotected bool IsIncludeRule(IValidationRule rule) {\r\n\t\treturn rule is IIncludeRule;\r\n\t}\r\n}\r\n"
+  },
+  "bugs": [
+    {
+      "id": "fluentvalidation-ruleset-intersect",
+      "file": "src/FluentValidation/Internal/RulesetValidatorSelector.cs",
+      "description": "Uses set difference instead of intersection, so a rule whose ruleset is being executed is no longer selected.",
+      "ranges": [
+        {
+          "startLine": 57,
+          "endLine": 57
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "fluentvalidation-ruleset-intersect": [
+      {
+        "file": "src/FluentValidation/Internal/RulesetValidatorSelector.cs",
+        "line": 57,
+        "before": [
+          "\t\t\tvar intersection = rule.RuleSets.Except(_rulesetsToExecute, StringComparer.OrdinalIgnoreCase).ToList();\r"
+        ],
+        "after": [
+          "\t\t\tvar intersection = rule.RuleSets.Intersect(_rulesetsToExecute, StringComparer.OrdinalIgnoreCase).ToList();\r"
+        ]
+      }
+    ]
+  }
+}

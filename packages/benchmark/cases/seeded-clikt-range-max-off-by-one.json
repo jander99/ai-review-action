@@ -1,0 +1,43 @@
+{
+  "id": "seeded-clikt-range-max-off-by-one",
+  "kind": "seeded",
+  "source": "ajalt/clikt@2abee89 + mutation",
+  "origin": {
+    "repo": "ajalt/clikt",
+    "sha": "2abee8970c351100a07a7ea5f627fda56088b115",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt"
+  },
+  "title": "Change to clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt",
+  "diff": "diff --git a/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt b/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt\n--- a/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt\n+++ b/clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt\n@@ -13,7 +13,7 @@ private fun <T : Comparable<T>> TransformContext.checkRange(\n     if (clamp) {\n         if (min != null && it < min) return min\n         if (max != null && it > max) return max\n-    } else if (min != null && it < min || max != null && it > max) {\n+    } else if (min != null && it < min || max != null && it >= max) {\n         val message = when {\n             min == null -> context.localization.rangeExceededMax(it.toString(), max.toString())\n             max == null -> context.localization.rangeExceededMin(it.toString(), min.toString())\n",
+  "files": {
+    "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt": "package com.github.ajalt.clikt.parameters.types\n\nimport com.github.ajalt.clikt.parameters.arguments.ProcessedArgument\nimport com.github.ajalt.clikt.parameters.arguments.convert\nimport com.github.ajalt.clikt.parameters.options.OptionWithValues\nimport com.github.ajalt.clikt.parameters.options.convert\nimport com.github.ajalt.clikt.parameters.transform.TransformContext\n\nprivate fun <T : Comparable<T>> TransformContext.checkRange(\n    it: T, min: T?, max: T?, clamp: Boolean,\n): T {\n    require(min == null || max == null || min < max) { \"min must be less than max\" }\n    if (clamp) {\n        if (min != null && it < min) return min\n        if (max != null && it > max) return max\n    } else if (min != null && it < min || max != null && it >= max) {\n        val message = when {\n            min == null -> context.localization.rangeExceededMax(it.toString(), max.toString())\n            max == null -> context.localization.rangeExceededMin(it.toString(), min.toString())\n            else -> context.localization.rangeExceededBoth(\n                it.toString(), min.toString(), max.toString()\n            )\n        }\n        fail(message)\n    }\n    return it\n}\n\n\n// Arguments\n/**\n * Restrict the argument values to fit into a range.\n *\n * By default, conversion fails if the value is outside the range, but if [clamp] is true, the value will be\n * silently clamped to fit in the range.\n *\n * This must be called before transforms like `pair`, `default`, or `multiple`, since it checks each\n * individual value.\n *\n * ### Example:\n *\n * ```\n * argument().int().restrictTo(max=10, clamp=true).default(10)\n * ```\n */\nfun <T : Comparable<T>> ProcessedArgument<T, T>.restrictTo(\n    min: T? = null,\n    max: T? = null,\n    clamp: Boolean = false,\n): ProcessedArgument<T, T> = convert { checkRange(it, min, max, clamp) }\n\n/**\n * Restrict the argument values to fit into a range.\n *\n * By default, conversion fails if the value is outside the range, but if [clamp] is true, the value will be\n * silently clamped to fit in the range.\n *\n * This must be called before transforms like `pair`, `default`, or `multiple`, since it checks each\n * individual value.\n *\n * ### Example:\n *\n * ```\n * argument().int().restrictTo(1..10, clamp=true).default(10)\n * ```\n */\nfun <T : Comparable<T>> ProcessedArgument<T, T>.restrictTo(\n    range: ClosedRange<T>,\n    clamp: Boolean = false,\n): ProcessedArgument<T, T> = restrictTo(range.start, range.endInclusive, clamp)\n\n// Options\n\n/**\n * Restrict the option values to fit into a range.\n *\n * By default, conversion fails if the value is outside the range, but if [clamp] is true, the value will be\n * silently clamped to fit in the range.\n *\n * This must be called before transforms like `pair`, `default`, or `multiple`, since it checks each\n * individual value.\n *\n * ### Example:\n *\n * ```\n * option().int().restrictTo(max=10, clamp=true).default(10)\n * ```\n */\nfun <T : Comparable<T>> OptionWithValues<T?, T, T>.restrictTo(\n    min: T? = null,\n    max: T? = null,\n    clamp: Boolean = false,\n): OptionWithValues<T?, T, T> = convert { checkRange(it, min, max, clamp) }\n\n\n/**\n * Restrict the option values to fit into a range.\n *\n * By default, conversion fails if the value is outside the range, but if [clamp] is true, the value will be\n * silently clamped to fit in the range.\n *\n * This must be called before transforms like `pair`, `default`, or `multiple`, since it checks each\n * individual value.\n *\n * ### Example:\n *\n * ```\n * option().int().restrictTo(1..10, clamp=true).default(10)\n * ```\n */\nfun <T : Comparable<T>> OptionWithValues<T?, T, T>.restrictTo(\n    range: ClosedRange<T>,\n    clamp: Boolean = false,\n): OptionWithValues<T?, T, T> = restrictTo(range.start, range.endInclusive, clamp)\n"
+  },
+  "bugs": [
+    {
+      "id": "clikt-range-max-off-by-one",
+      "file": "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt",
+      "description": "The upper-bound check in the non-clamping branch uses >= instead of >, so a value exactly equal to max is rejected as out of range. The clamp branch and the documented semantics (a ClosedRange is inclusive) both treat max as valid, so the two code paths disagree.",
+      "ranges": [
+        {
+          "startLine": 16,
+          "endLine": 16
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "clikt-range-max-off-by-one": [
+      {
+        "file": "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt",
+        "line": 16,
+        "before": [
+          "    } else if (min != null && it < min || max != null && it >= max) {"
+        ],
+        "after": [
+          "    } else if (min != null && it < min || max != null && it > max) {"
+        ]
+      }
+    ]
+  }
+}

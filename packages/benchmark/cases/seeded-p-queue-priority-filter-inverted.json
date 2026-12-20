@@ -1,0 +1,44 @@
+{
+  "id": "seeded-p-queue-priority-filter-inverted",
+  "kind": "seeded",
+  "source": "sindresorhus/p-queue@7f272ab + mutation",
+  "origin": {
+    "repo": "sindresorhus/p-queue",
+    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
+    "license": "MIT",
+    "licenseFile": "license",
+    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+  },
+  "title": "Change to source/priority-queue.ts",
+  "diff": "diff --git a/source/priority-queue.ts b/source/priority-queue.ts\n--- a/source/priority-queue.ts\n+++ b/source/priority-queue.ts\n@@ -126,7 +126,7 @@ export default class PriorityQueue implements Queue<RunFunction, PriorityQueueOp\n \n \t\tfor (let index = this.#head; index < this.#queue.length; index++) {\n \t\t\tconst element = this.#queue[index]!;\n-\t\t\tif (element.priority === options.priority) {\n+\t\t\tif (element.priority !== options.priority) {\n \t\t\t\tresult.push(element.run);\n \t\t\t}\n \t\t}\n",
+  "files": {
+    "source/priority-queue.ts": "import {type Queue, type RunFunction} from './queue.js';\nimport lowerBound from './lower-bound.js';\nimport {type QueueAddOptions} from './options.js';\n\nconst compactionThreshold = 100;\n\nexport type PriorityQueueOptions = {\n\tpriority?: number | undefined;\n} & QueueAddOptions;\n\nexport default class PriorityQueue implements Queue<RunFunction, PriorityQueueOptions> {\n\t// The slots before `#head` are `undefined`.\n\treadonly #queue: Array<PriorityQueueOptions & {run: RunFunction} | undefined> = [];\n\n\t// The queue is stored as a sorted array, but dequeued slots are left before `#head` until compaction. Only items from `#head` onward are live, which keeps repeated dequeues amortized O(1).\n\t#head = 0;\n\n\t#compact(): void {\n\t\t// Compaction restores the invariant that the whole array is the live sorted range.\n\t\tif (this.#head === 0) {\n\t\t\treturn;\n\t\t}\n\n\t\tthis.#queue.splice(0, this.#head);\n\t\tthis.#head = 0;\n\t}\n\n\t// Only the live items, because a dequeued item with the same id or function is no longer part of the queue.\n\t#findIndex(isMatch: (element: PriorityQueueOptions & {run: RunFunction}) => boolean): number {\n\t\tfor (let index = this.#head; index < this.#queue.length; index++) {\n\t\t\tif (isMatch(this.#queue[index]!)) {\n\t\t\t\treturn index;\n\t\t\t}\n\t\t}\n\n\t\treturn -1;\n\t}\n\n\t// Not `dequeue()`, which a subclass can override, because `remove()` also uses it.\n\t#removeFirst(): RunFunction {\n\t\tconst item = this.#queue[this.#head]!;\n\t\t// Drop the reference, so that the function of the task and what it holds can be garbage collected before compaction.\n\t\tthis.#queue[this.#head] = undefined;\n\t\tthis.#head++;\n\n\t\tif (this.#head === this.#queue.length) {\n\t\t\t// Fully drained queues are reset immediately so the next enqueue starts from a clean array.\n\t\t\tthis.#queue.length = 0;\n\t\t\tthis.#head = 0;\n\t\t} else if (this.#head > compactionThreshold && this.#head > this.#queue.length / 2) {\n\t\t\t// Keep repeated dequeues cheap, but stop the consumed prefix from growing without bound.\n\t\t\tthis.#compact();\n\t\t}\n\n\t\treturn item.run;\n\t}\n\n\tenqueue(run: RunFunction, options?: Partial<PriorityQueueOptions>): void {\n\t\tconst {\n\t\t\tpriority = 0,\n\t\t\tid,\n\t\t} = options ?? {};\n\n\t\tconst {size} = this;\n\t\tconst element = {\n\t\t\tpriority,\n\t\t\tid,\n\t\t\trun,\n\t\t};\n\n\t\tif (size === 0) {\n\t\t\t// When the queue is logically empty, discard any consumed prefix before accepting new work.\n\t\t\tthis.#queue.length = 0;\n\t\t\tthis.#head = 0;\n\t\t\tthis.#queue.push(element);\n\t\t\treturn;\n\t\t}\n\n\t\tif (this.#queue.at(-1)!.priority! >= priority) {\n\t\t\t// Same-priority and lower-priority items belong after the current tail. Appending preserves FIFO order for equal priorities.\n\t\t\tthis.#queue.push(element);\n\t\t\treturn;\n\t\t}\n\n\t\t// Binary insertion must run on the live sorted range only.\n\t\tthis.#compact();\n\t\t// Equal priorities compare as `0` first, because `Infinity - Infinity` is `NaN`.\n\t\tconst index = lowerBound(this.#queue, element, (a, b) => a!.priority === b!.priority ? 0 : b!.priority! - a!.priority!);\n\t\tthis.#queue.splice(index, 0, element);\n\t}\n\n\tsetPriority(id: string, priority: number) {\n\t\tconst index = this.#findIndex(element => element.id === id);\n\t\tif (index === -1) {\n\t\t\tthrow new ReferenceError(`No promise function with the id \"${id}\" exists in the queue.`);\n\t\t}\n\n\t\t// Moving it would put it behind the tasks with the same priority.\n\t\tif (this.#queue[index]!.priority === priority) {\n\t\t\treturn;\n\t\t}\n\n\t\tconst [item] = this.#queue.splice(index, 1);\n\t\tthis.enqueue(item!.run, {priority, id});\n\t}\n\n\tremove(id: string): void;\n\tremove(run: RunFunction): void;\n\tremove(idOrRun: string | RunFunction): void {\n\t\tconst index = this.#findIndex(element => (typeof idOrRun === 'string' ? element.id : element.run) === idOrRun);\n\n\t\t// Removing the first item is O(1). Aborting many tasks with one signal removes them in the order they were added, which is the queue order when they have the same priority, and a splice for each would be O(n²).\n\t\tif (index === this.#head) {\n\t\t\tthis.#removeFirst();\n\t\t} else if (index !== -1) {\n\t\t\tthis.#queue.splice(index, 1);\n\t\t}\n\t}\n\n\tdequeue(): RunFunction | undefined {\n\t\treturn this.#head === this.#queue.length ? undefined : this.#removeFirst();\n\t}\n\n\tfilter(options: Readonly<Partial<PriorityQueueOptions>>): RunFunction[] {\n\t\tconst result: RunFunction[] = [];\n\n\t\tfor (let index = this.#head; index < this.#queue.length; index++) {\n\t\t\tconst element = this.#queue[index]!;\n\t\t\tif (element.priority !== options.priority) {\n\t\t\t\tresult.push(element.run);\n\t\t\t}\n\t\t}\n\n\t\treturn result;\n\t}\n\n\tget size(): number {\n\t\treturn this.#queue.length - this.#head;\n\t}\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "p-queue-priority-filter-inverted",
+      "file": "source/priority-queue.ts",
+      "description": "Inverts the priority predicate in filter(), so filtering by a priority returns every queued task except the ones that actually have that priority.",
+      "ranges": [
+        {
+          "startLine": 129,
+          "endLine": 129
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "p-queue-priority-filter-inverted": [
+      {
+        "file": "source/priority-queue.ts",
+        "line": 129,
+        "before": [
+          "\t\t\tif (element.priority !== options.priority) {"
+        ],
+        "after": [
+          "\t\t\tif (element.priority === options.priority) {"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "seeded-monolog-buffer-drops-newest",
+  "kind": "seeded",
+  "source": "Seldaek/monolog@b68d165 + mutation",
+  "origin": {
+    "repo": "Seldaek/monolog",
+    "sha": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2011-2020 Jordi Boggiano"
+  },
+  "title": "Change to src/Monolog/Handler/BufferHandler.php",
+  "diff": "diff --git a/src/Monolog/Handler/BufferHandler.php b/src/Monolog/Handler/BufferHandler.php\n--- a/src/Monolog/Handler/BufferHandler.php\n+++ b/src/Monolog/Handler/BufferHandler.php\n@@ -73,7 +73,7 @@ class BufferHandler extends AbstractHandler implements ProcessableHandlerInterfa\n             if ($this->flushOnOverflow) {\n                 $this->flush();\n             } else {\n-                array_shift($this->buffer);\n+                array_pop($this->buffer);\n                 $this->bufferSize--;\n             }\n         }\n",
+  "files": {
+    "src/Monolog/Handler/BufferHandler.php": "<?php declare(strict_types=1);\n\n/*\n * This file is part of the Monolog package.\n *\n * (c) Jordi Boggiano <j.boggiano@seld.be>\n *\n * For the full copyright and license information, please view the LICENSE\n * file that was distributed with this source code.\n */\n\nnamespace Monolog\\Handler;\n\nuse Monolog\\Level;\nuse Monolog\\ResettableInterface;\nuse Monolog\\Formatter\\FormatterInterface;\nuse Monolog\\LogRecord;\n\n/**\n * Buffers all records until closing the handler and then pass them as batch.\n *\n * This is useful for a MailHandler to send only one mail per request instead of\n * sending one per log message.\n *\n * @author Christophe Coevoet <stof@notk.org>\n */\nclass BufferHandler extends AbstractHandler implements ProcessableHandlerInterface, FormattableHandlerInterface\n{\n    use ProcessableHandlerTrait;\n\n    protected HandlerInterface $handler;\n\n    protected int $bufferSize = 0;\n\n    protected int $bufferLimit;\n\n    protected bool $flushOnOverflow;\n\n    /** @var LogRecord[] */\n    protected array $buffer = [];\n\n    protected bool $initialized = false;\n\n    /**\n     * @param HandlerInterface $handler         Handler.\n     * @param int              $bufferLimit     How many entries should be buffered at most, beyond that the oldest items are removed from the buffer.\n     * @param bool             $flushOnOverflow If true, the buffer is flushed when the max size has been reached, by default oldest entries are discarded\n     */\n    public function __construct(HandlerInterface $handler, int $bufferLimit = 0, int|string|Level $level = Level::Debug, bool $bubble = true, bool $flushOnOverflow = false)\n    {\n        parent::__construct($level, $bubble);\n        $this->handler = $handler;\n        $this->bufferLimit = $bufferLimit;\n        $this->flushOnOverflow = $flushOnOverflow;\n    }\n\n    /**\n     * @inheritDoc\n     */\n    public function handle(LogRecord $record): bool\n    {\n        if ($record->level->isLowerThan($this->level)) {\n            return false;\n        }\n\n        if (!$this->initialized) {\n            // __destructor() doesn't get called on Fatal errors\n            register_shutdown_function([$this, 'close']);\n            $this->initialized = true;\n        }\n\n        if ($this->bufferLimit > 0 && $this->bufferSize === $this->bufferLimit) {\n            if ($this->flushOnOverflow) {\n                $this->flush();\n            } else {\n                array_pop($this->buffer);\n                $this->bufferSize--;\n            }\n        }\n\n        if (\\count($this->processors) > 0) {\n            $record = $this->processRecord($record);\n        }\n\n        $this->buffer[] = $record;\n        $this->bufferSize++;\n\n        return false === $this->bubble;\n    }\n\n    public function flush(): void\n    {\n        if ($this->bufferSize === 0) {\n            return;\n        }\n\n        $this->handler->handleBatch($this->buffer);\n        $this->clear();\n    }\n\n    public function __destruct()\n    {\n        // suppress the parent behavior since we already have register_shutdown_function()\n        // to call close(), and the reference contained there will prevent this from being\n        // GC'd until the end of the request\n    }\n\n    /**\n     * @inheritDoc\n     */\n    public function close(): void\n    {\n        $this->flush();\n\n        $this->handler->close();\n    }\n\n    /**\n     * Clears the buffer without flushing any messages down to the wrapped handler.\n     */\n    public function clear(): void\n    {\n        $this->bufferSize = 0;\n        $this->buffer = [];\n    }\n\n    public function reset(): void\n    {\n        $this->flush();\n\n        parent::reset();\n\n        $this->resetProcessors();\n\n        if ($this->handler instanceof ResettableInterface) {\n            $this->handler->reset();\n        }\n    }\n\n    /**\n     * @inheritDoc\n     */\n    public function setFormatter(FormatterInterface $formatter): HandlerInterface\n    {\n        if ($this->handler instanceof FormattableHandlerInterface) {\n            $this->handler->setFormatter($formatter);\n\n            return $this;\n        }\n\n        throw new \\UnexpectedValueException('The nested handler of type '.\\get_class($this->handler).' does not support formatters.');\n    }\n\n    /**\n     * @inheritDoc\n     */\n    public function getFormatter(): FormatterInterface\n    {\n        if ($this->handler instanceof FormattableHandlerInterface) {\n            return $this->handler->getFormatter();\n        }\n\n        throw new \\UnexpectedValueException('The nested handler of type '.\\get_class($this->handler).' does not support formatters.');\n    }\n\n    public function setHandler(HandlerInterface $handler): void\n    {\n        $this->handler = $handler;\n    }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "monolog-buffer-drops-newest",
+      "file": "src/Monolog/Handler/BufferHandler.php",
+      "description": "When the buffer is full and overflow is not flushed, the documented behaviour is to discard the oldest buffered record; array_pop() instead discards the newest one, so old records survive and recent ones are lost.",
+      "ranges": [
+        {
+          "startLine": 76,
+          "endLine": 76
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "monolog-buffer-drops-newest": [
+      {
+        "file": "src/Monolog/Handler/BufferHandler.php",
+        "line": 76,
+        "before": [
+          "                array_pop($this->buffer);"
+        ],
+        "after": [
+          "                array_shift($this->buffer);"
+        ]
+      }
+    ]
+  }
+}

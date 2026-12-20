@@ -1,0 +1,43 @@
+{
+  "id": "seeded-fluentvalidation-length-min-off-by-one",
+  "kind": "seeded",
+  "source": "FluentValidation/FluentValidation@5903fa6 + mutation",
+  "origin": {
+    "repo": "FluentValidation/FluentValidation",
+    "sha": "5903fa65863ec66dabf10646b9c09b33130a03e8",
+    "license": "Apache-2.0",
+    "licenseFile": "License.txt"
+  },
+  "title": "Change to src/FluentValidation/Validators/LengthValidator.cs",
+  "diff": "diff --git a/src/FluentValidation/Validators/LengthValidator.cs b/src/FluentValidation/Validators/LengthValidator.cs\n--- a/src/FluentValidation/Validators/LengthValidator.cs\n+++ b/src/FluentValidation/Validators/LengthValidator.cs\n@@ -56,7 +56,7 @@ public class LengthValidator<T> : PropertyValidator<T,string>, ILengthValidator\n \r\n \t\tint length = value.Length;\r\n \r\n-\t\tif (length < min || (length > max && max != -1)) {\r\n+\t\tif (length <= min || (length > max && max != -1)) {\r\n \t\t\tcontext.MessageFormatter\r\n \t\t\t\t.AppendArgument(\"MinLength\", min)\r\n \t\t\t\t.AppendArgument(\"MaxLength\", max)\r\n",
+  "files": {
+    "src/FluentValidation/Validators/LengthValidator.cs": "#region License\r\n// Copyright (c) .NET Foundation and contributors.\r\n//\r\n// Licensed under the Apache License, Version 2.0 (the \"License\");\r\n// you may not use this file except in compliance with the License.\r\n// You may obtain a copy of the License at\r\n//\r\n// http://www.apache.org/licenses/LICENSE-2.0\r\n//\r\n// Unless required by applicable law or agreed to in writing, software\r\n// distributed under the License is distributed on an \"AS IS\" BASIS,\r\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\r\n// See the License for the specific language governing permissions and\r\n// limitations under the License.\r\n//\r\n// The latest version of this file can be found at https://github.com/FluentValidation/FluentValidation\r\n#endregion\r\n\r\nnamespace FluentValidation.Validators;\r\n\r\nusing System;\r\n\r\npublic class LengthValidator<T> : PropertyValidator<T,string>, ILengthValidator {\r\n\tpublic override string Name => \"LengthValidator\";\r\n\r\n\tpublic int Min { get; }\r\n\tpublic int Max { get; }\r\n\r\n\tpublic Func<T, int> MinFunc { get; set; }\r\n\tpublic Func<T, int> MaxFunc { get; set; }\r\n\r\n\tpublic LengthValidator(int min, int max) {\r\n\t\tMax = max;\r\n\t\tMin = min;\r\n\r\n\t\tif (max != -1 && max < min) {\r\n\t\t\tthrow new ArgumentOutOfRangeException(nameof(max), \"Max should be larger than min.\");\r\n\t\t}\r\n\t}\r\n\r\n\tpublic LengthValidator(Func<T, int> min, Func<T, int> max) {\r\n\t\tMaxFunc = max;\r\n\t\tMinFunc = min;\r\n\t}\r\n\r\n\tpublic override bool IsValid(ValidationContext<T> context, string value) {\r\n\t\tif (value == null) return true;\r\n\r\n\t\tvar min = Min;\r\n\t\tvar max = Max;\r\n\r\n\t\tif (MaxFunc != null && MinFunc != null) {\r\n\t\t\tmax = MaxFunc(context.InstanceToValidate);\r\n\t\t\tmin = MinFunc(context.InstanceToValidate);\r\n\t\t}\r\n\r\n\t\tint length = value.Length;\r\n\r\n\t\tif (length <= min || (length > max && max != -1)) {\r\n\t\t\tcontext.MessageFormatter\r\n\t\t\t\t.AppendArgument(\"MinLength\", min)\r\n\t\t\t\t.AppendArgument(\"MaxLength\", max)\r\n\t\t\t\t.AppendArgument(\"TotalLength\", length);\r\n\r\n\t\t\treturn false;\r\n\t\t}\r\n\r\n\t\treturn true;\r\n\t}\r\n\r\n\tprotected override string GetDefaultMessageTemplate(string errorCode) {\r\n\t\treturn Localized(errorCode, Name);\r\n\t}\r\n}\r\n\r\npublic class ExactLengthValidator<T> : LengthValidator<T>, IExactLengthValidator {\r\n\tpublic override string Name => \"ExactLengthValidator\";\r\n\r\n\tpublic ExactLengthValidator(int length) : base(length,length) {\r\n\r\n\t}\r\n\r\n\tpublic ExactLengthValidator(Func<T, int> length)\r\n\t\t: base(length, length) {\r\n\r\n\t}\r\n\r\n\tprotected override string GetDefaultMessageTemplate(string errorCode) {\r\n\t\treturn Localized(errorCode, Name);\r\n\t}\r\n}\r\n\r\npublic class MaximumLengthValidator<T> : LengthValidator<T>, IMaximumLengthValidator {\r\n\tpublic override string Name => \"MaximumLengthValidator\";\r\n\r\n\tpublic MaximumLengthValidator(int max)\r\n\t\t: base(0, max) {\r\n\r\n\t}\r\n\r\n\tpublic MaximumLengthValidator(Func<T, int> max)\r\n\t\t: base(obj => 0, max) {\r\n\r\n\t}\r\n\r\n\tprotected override string GetDefaultMessageTemplate(string errorCode) {\r\n\t\treturn Localized(errorCode, Name);\r\n\t}\r\n}\r\n\r\npublic class MinimumLengthValidator<T> : LengthValidator<T>, IMinimumLengthValidator {\r\n\r\n\tpublic override string Name => \"MinimumLengthValidator\";\r\n\r\n\tpublic MinimumLengthValidator(int min)\r\n\t\t: base(min, -1) {\r\n\t}\r\n\r\n\tpublic MinimumLengthValidator(Func<T, int> min)\r\n\t\t: base(min, obj => -1) {\r\n\r\n\t}\r\n\r\n\tprotected override string GetDefaultMessageTemplate(string errorCode) {\r\n\t\treturn Localized(errorCode, Name);\r\n\t}\r\n}\r\n\r\npublic interface ILengthValidator : IPropertyValidator {\r\n\tint Min { get; }\r\n\tint Max { get; }\r\n}\r\n\r\npublic interface IMaximumLengthValidator : ILengthValidator { }\r\n\r\npublic interface IMinimumLengthValidator : ILengthValidator { }\r\n\r\npublic interface IExactLengthValidator : ILengthValidator { }\r\n"
+  },
+  "bugs": [
+    {
+      "id": "fluentvalidation-length-min-off-by-one",
+      "file": "src/FluentValidation/Validators/LengthValidator.cs",
+      "description": "Off-by-one in the lower bound: a string exactly at the minimum length is now rejected even though the range is inclusive.",
+      "ranges": [
+        {
+          "startLine": 59,
+          "endLine": 59
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "fluentvalidation-length-min-off-by-one": [
+      {
+        "file": "src/FluentValidation/Validators/LengthValidator.cs",
+        "line": 59,
+        "before": [
+          "\t\tif (length <= min || (length > max && max != -1)) {\r"
+        ],
+        "after": [
+          "\t\tif (length < min || (length > max && max != -1)) {\r"
+        ]
+      }
+    ]
+  }
+}

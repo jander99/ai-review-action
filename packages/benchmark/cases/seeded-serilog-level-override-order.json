@@ -1,0 +1,43 @@
+{
+  "id": "seeded-serilog-level-override-order",
+  "kind": "seeded",
+  "source": "serilog/serilog@f951c20 + mutation",
+  "origin": {
+    "repo": "serilog/serilog",
+    "sha": "f951c20cbccf2154eb09920437bd95e8b37f75c0",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE"
+  },
+  "title": "Change to src/Serilog/Core/LevelOverrideMap.cs",
+  "diff": "diff --git a/src/Serilog/Core/LevelOverrideMap.cs b/src/Serilog/Core/LevelOverrideMap.cs\n--- a/src/Serilog/Core/LevelOverrideMap.cs\n+++ b/src/Serilog/Core/LevelOverrideMap.cs\n@@ -52,7 +52,7 @@ class LevelOverrideMap\n \n         // Descending order means that if we have a match, we're sure about it being the most specific.\n         _overrides = overrides\n-            .OrderByDescending(o => o.Key, StringComparer.OrdinalIgnoreCase)\n+            .OrderBy(o => o.Key, StringComparer.OrdinalIgnoreCase)\n             .Select(o => new LevelOverride(o.Key, o.Value))\n             .ToArray();\n     }\n",
+  "files": {
+    "src/Serilog/Core/LevelOverrideMap.cs": "// Copyright 2016-2020 Serilog Contributors\n//\n// Licensed under the Apache License, Version 2.0 (the \"License\");\n// you may not use this file except in compliance with the License.\n// You may obtain a copy of the License at\n//\n//     http://www.apache.org/licenses/LICENSE-2.0\n//\n// Unless required by applicable law or agreed to in writing, software\n// distributed under the License is distributed on an \"AS IS\" BASIS,\n// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n// See the License for the specific language governing permissions and\n// limitations under the License.\n\nnamespace Serilog.Core;\n\nclass LevelOverrideMap\n{\n    readonly LogEventLevel _defaultMinimumLevel;\n    readonly LoggingLevelSwitch? _defaultLevelSwitch;\n\n    readonly struct LevelOverride\n    {\n        public LevelOverride(string context, LoggingLevelSwitch levelSwitch)\n        {\n            Context = context;\n            LevelSwitch = levelSwitch;\n        }\n\n        public string Context { get; }\n\n        public LoggingLevelSwitch LevelSwitch { get; }\n    }\n\n    // There are two possible strategies to apply:\n    //   1. Keep some bookkeeping data to consult when a new context is encountered, and a concurrent dictionary\n    //        for exact matching ~ O(1), but slow and requires fences/locks; or,\n    //   2. O(n) search over the raw configuration data every time (fast for small sets of overrides).\n    // This implementation assumes there will only be a few overrides in each application, so chooses (2). This\n    // is an assumption that's up for debate.\n    readonly LevelOverride[] _overrides;\n\n    public LevelOverrideMap(\n        IDictionary<string, LoggingLevelSwitch> overrides,\n        LogEventLevel defaultMinimumLevel,\n        LoggingLevelSwitch? defaultLevelSwitch)\n    {\n        Guard.AgainstNull(overrides);\n\n        _defaultLevelSwitch = defaultLevelSwitch;\n        _defaultMinimumLevel = defaultLevelSwitch != null ? LevelAlias.Minimum : defaultMinimumLevel;\n\n        // Descending order means that if we have a match, we're sure about it being the most specific.\n        _overrides = overrides\n            .OrderBy(o => o.Key, StringComparer.OrdinalIgnoreCase)\n            .Select(o => new LevelOverride(o.Key, o.Value))\n            .ToArray();\n    }\n\n    public void GetEffectiveLevel(\n#if FEATURE_SPAN\n        ReadOnlySpan<char> context,\n#else\n        string context,\n#endif\n        out LogEventLevel minimumLevel,\n        out LoggingLevelSwitch? levelSwitch)\n    {\n        foreach (var levelOverride in _overrides)\n        {\n            if (\n                (\n                    context.Length == levelOverride.Context.Length ||\n                    (context.Length > levelOverride.Context.Length && context[levelOverride.Context.Length] == '.')\n                ) &&\n                context.StartsWith(levelOverride.Context, StringComparison.OrdinalIgnoreCase))\n            {\n                minimumLevel = LevelAlias.Minimum;\n                levelSwitch = levelOverride.LevelSwitch;\n                return;\n            }\n        }\n\n        minimumLevel = _defaultMinimumLevel;\n        levelSwitch = _defaultLevelSwitch;\n    }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "serilog-level-override-order",
+      "file": "src/Serilog/Core/LevelOverrideMap.cs",
+      "description": "Sorts level overrides least-specific first, so a broad context such as MyApp shadows the more specific MyApp.Api override and the wrong minimum level is applied.",
+      "ranges": [
+        {
+          "startLine": 55,
+          "endLine": 55
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "serilog-level-override-order": [
+      {
+        "file": "src/Serilog/Core/LevelOverrideMap.cs",
+        "line": 55,
+        "before": [
+          "            .OrderBy(o => o.Key, StringComparer.OrdinalIgnoreCase)"
+        ],
+        "after": [
+          "            .OrderByDescending(o => o.Key, StringComparer.OrdinalIgnoreCase)"
+        ]
+      }
+    ]
+  }
+}
