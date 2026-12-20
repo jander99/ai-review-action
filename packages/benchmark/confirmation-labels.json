@@ -1,5 +1,10 @@
 {
   "purpose": "Hand-labelled (finding, bug) pairs for hit confirmation. Each pair is a kept finding that overlaps a known bug's lines. A person fills `person` with describes, other or unsure, judging only whether the finding describes that bug. Then run `yarn nx run benchmark:benchmark -- agreement packages/benchmark/confirmation-labels.json` to grade the pairs and print Cohen's kappa, raw agreement and the sample size. `--out` writes the grader verdicts back here so a later run makes no calls. confirmedRecall must not gate anything until agreement is measured and documented.",
+  "definitions": {
+    "describes": "The finding names the same defect as the known bug, in the same code. Same failure or root cause; the wording need not match. Extra unrelated material does not disqualify it.",
+    "other": "The finding is about a different problem, even on the right lines: another defect, another root cause, or a generic concern such as style, missing error handling or performance. A correct finding of a second, unrelated bug is other.",
+    "unsure": "The text is missing, too vague, or relies on evidence not visible in the provided context. Use it only when you cannot tell, not when you can tell it is a different issue."
+  },
   "pairs": [
     {
       "caseId": "mined-copilot-exec-unchecked",
