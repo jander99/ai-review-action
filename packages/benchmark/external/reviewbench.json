@@ -22,19 +22,19 @@
       "pr": "CLJunge_REFW.Umbra_88-600fa7cb",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 222617 bytes"
+      "detail": "diff is 222529 bytes"
     },
     {
       "pr": "CLJunge_REFW.Umbra_88-600fa7cb",
       "finding": 12,
       "reason": "too_large",
-      "detail": "diff is 222617 bytes"
+      "detail": "diff is 222529 bytes"
     },
     {
       "pr": "CLJunge_REFW.Umbra_88-600fa7cb",
       "finding": 13,
       "reason": "too_large",
-      "detail": "diff is 222617 bytes"
+      "detail": "diff is 222529 bytes"
     },
     {
       "pr": "EdV4H_usketch_534-719aa834",
@@ -70,25 +70,25 @@
       "pr": "Gibbs-Morris_mississippi_471-fdc4ff8d",
       "finding": 12,
       "reason": "too_large",
-      "detail": "diff is 856989 bytes"
+      "detail": "diff is 856281 bytes"
     },
     {
       "pr": "Gibbs-Morris_mississippi_471-fdc4ff8d",
       "finding": 18,
       "reason": "too_large",
-      "detail": "diff is 856989 bytes"
+      "detail": "diff is 856281 bytes"
     },
     {
       "pr": "Gibbs-Morris_mississippi_471-fdc4ff8d",
       "finding": 20,
       "reason": "too_large",
-      "detail": "diff is 856989 bytes"
+      "detail": "diff is 856281 bytes"
     },
     {
       "pr": "Hermione-Granger-1176_artifacts_24-5d880a71",
       "finding": 16,
       "reason": "too_large",
-      "detail": "diff is 1056166 bytes"
+      "detail": "diff is 1055776 bytes"
     },
     {
       "pr": "Nixbug_entebus-android-operator_67-21b50bbb",
@@ -136,85 +136,85 @@
       "pr": "SolidOS_solid-panes_598-38141b1f",
       "finding": 2,
       "reason": "too_large",
-      "detail": "diff is 727822 bytes"
+      "detail": "diff is 727694 bytes"
     },
     {
       "pr": "SolidOS_solid-panes_598-38141b1f",
       "finding": 3,
       "reason": "too_large",
-      "detail": "diff is 727822 bytes"
+      "detail": "diff is 727694 bytes"
     },
     {
       "pr": "SolidOS_solid-panes_598-38141b1f",
       "finding": 4,
       "reason": "too_large",
-      "detail": "diff is 727822 bytes"
+      "detail": "diff is 727694 bytes"
     },
     {
       "pr": "SolidOS_solid-panes_598-38141b1f",
       "finding": 20,
       "reason": "too_large",
-      "detail": "diff is 727822 bytes"
+      "detail": "diff is 727694 bytes"
     },
     {
       "pr": "SolidOS_solid-panes_598-38141b1f",
       "finding": 36,
       "reason": "too_large",
-      "detail": "diff is 727822 bytes"
+      "detail": "diff is 727694 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 5,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 11,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 12,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 13,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 14,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 15,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 16,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "SpanPanel_span_207-212c534d",
       "finding": 18,
       "reason": "too_large",
-      "detail": "diff is 2590693 bytes"
+      "detail": "diff is 2590439 bytes"
     },
     {
       "pr": "Tzeusy_butlers_990-d66a3fe8",
@@ -256,37 +256,37 @@
       "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 569537 bytes"
+      "detail": "diff is 569343 bytes"
     },
     {
       "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
       "finding": 14,
       "reason": "too_large",
-      "detail": "diff is 569537 bytes"
+      "detail": "diff is 569343 bytes"
     },
     {
       "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
       "finding": 15,
       "reason": "too_large",
-      "detail": "diff is 569537 bytes"
+      "detail": "diff is 569343 bytes"
     },
     {
       "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
       "finding": 16,
       "reason": "too_large",
-      "detail": "diff is 569537 bytes"
+      "detail": "diff is 569343 bytes"
     },
     {
       "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
       "finding": 21,
       "reason": "too_large",
-      "detail": "diff is 569537 bytes"
+      "detail": "diff is 569343 bytes"
     },
     {
       "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
       "finding": 28,
       "reason": "too_large",
-      "detail": "diff is 569537 bytes"
+      "detail": "diff is 569343 bytes"
     },
     {
       "pr": "anokye-labs_kbexplorer_38-cf24fe27",
@@ -376,61 +376,61 @@
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 16,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 18,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 20,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 21,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 22,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 23,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 24,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 26,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 32,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "auspatious_ldn-lulc_44-bc5877c7",
       "finding": 36,
       "reason": "too_large",
-      "detail": "diff is 5746055 bytes"
+      "detail": "diff is 5745997 bytes"
     },
     {
       "pr": "bndF1_wavely_133-70f0d898",
@@ -478,139 +478,139 @@
       "pr": "burglekitt_worktree_17-276940da",
       "finding": 15,
       "reason": "too_large",
-      "detail": "diff is 317425 bytes"
+      "detail": "diff is 317283 bytes"
     },
     {
       "pr": "burglekitt_worktree_17-276940da",
       "finding": 21,
       "reason": "too_large",
-      "detail": "diff is 317425 bytes"
+      "detail": "diff is 317283 bytes"
     },
     {
       "pr": "burglekitt_worktree_17-276940da",
       "finding": 26,
       "reason": "too_large",
-      "detail": "diff is 317425 bytes"
+      "detail": "diff is 317283 bytes"
     },
     {
       "pr": "cds-snc_notification-terraform_2458-f3a830d5",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 243520 bytes"
+      "detail": "diff is 243048 bytes"
     },
     {
       "pr": "cds-snc_notification-terraform_2458-f3a830d5",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 243520 bytes"
+      "detail": "diff is 243048 bytes"
     },
     {
       "pr": "cds-snc_notification-terraform_2458-f3a830d5",
       "finding": 5,
       "reason": "too_large",
-      "detail": "diff is 243520 bytes"
+      "detail": "diff is 243048 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 2,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 3,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 15,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 16,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 17,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 18,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 19,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 20,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 21,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 22,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 23,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 26,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 27,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 30,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
       "finding": 31,
       "reason": "too_large",
-      "detail": "diff is 476633 bytes"
+      "detail": "diff is 476467 bytes"
     },
     {
       "pr": "control-theory_gonzo_129-0b9dd56f",
@@ -814,229 +814,229 @@
       "pr": "github_gh-aw_26515-b028adc4",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 633459 bytes"
+      "detail": "diff is 632109 bytes"
     },
     {
       "pr": "github_gh-aw_26515-b028adc4",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 633459 bytes"
+      "detail": "diff is 632109 bytes"
     },
     {
       "pr": "github_gh-aw_26515-b028adc4",
       "finding": 9,
       "reason": "too_large",
-      "detail": "diff is 633459 bytes"
+      "detail": "diff is 632109 bytes"
     },
     {
       "pr": "handlebars-lang_handlebars.js_2132-dcaafb42",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 241899 bytes"
+      "detail": "diff is 241751 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 2,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 3,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 5,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 8,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 31,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 32,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 35,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 36,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 38,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 39,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 40,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 41,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 42,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 43,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 44,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 45,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 46,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 47,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 48,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 49,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 50,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 51,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 52,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 53,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 54,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 55,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 56,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 57,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 58,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 59,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 60,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
       "finding": 61,
       "reason": "too_large",
-      "detail": "diff is 595923 bytes"
+      "detail": "diff is 595471 bytes"
     },
     {
       "pr": "hughdidit_DAISy-Agency_274-1c88a238",
@@ -1114,67 +1114,67 @@
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 3,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 5,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 19,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 24,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 26,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 30,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 32,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 33,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 34,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 35,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "khanjal_gig-logger_430-f5e5bf9b",
       "finding": 36,
       "reason": "too_large",
-      "detail": "diff is 449811 bytes"
+      "detail": "diff is 449203 bytes"
     },
     {
       "pr": "konturio_disaster-ninja-fe_1081-d2c0c636",
@@ -1216,7 +1216,7 @@
       "pr": "pnpm_pnpm_11268-e4127110",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 1378071 bytes"
+      "detail": "diff is 1377735 bytes"
     },
     {
       "pr": "psxsplash_splashedit_22-431d5728",
@@ -1276,19 +1276,19 @@
       "pr": "saasquatch_program-tools_490-7a9aa6b4",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 6219923 bytes"
+      "detail": "diff is 6219635 bytes"
     },
     {
       "pr": "saasquatch_program-tools_490-7a9aa6b4",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 6219923 bytes"
+      "detail": "diff is 6219635 bytes"
     },
     {
       "pr": "saasquatch_program-tools_490-7a9aa6b4",
       "finding": 5,
       "reason": "too_large",
-      "detail": "diff is 6219923 bytes"
+      "detail": "diff is 6219635 bytes"
     },
     {
       "pr": "shartma2_TTP_v2_33-e249f90f",
@@ -1300,19 +1300,19 @@
       "pr": "simnaut_emdash_2-41d75006",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 854722 bytes"
+      "detail": "diff is 852286 bytes"
     },
     {
       "pr": "simnaut_emdash_2-41d75006",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 854722 bytes"
+      "detail": "diff is 852286 bytes"
     },
     {
       "pr": "simnaut_emdash_2-41d75006",
       "finding": 4,
       "reason": "too_large",
-      "detail": "diff is 854722 bytes"
+      "detail": "diff is 852286 bytes"
     },
     {
       "pr": "superhighfives_pika_200-b227aff0",
@@ -1324,169 +1324,169 @@
       "pr": "swarmbase_swarmbase_161-46963834",
       "finding": 2,
       "reason": "too_large",
-      "detail": "diff is 228322 bytes"
+      "detail": "diff is 228178 bytes"
     },
     {
       "pr": "swarmbase_swarmbase_161-46963834",
       "finding": 42,
       "reason": "too_large",
-      "detail": "diff is 228322 bytes"
+      "detail": "diff is 228178 bytes"
     },
     {
       "pr": "swarmbase_swarmbase_161-46963834",
       "finding": 43,
       "reason": "too_large",
-      "detail": "diff is 228322 bytes"
+      "detail": "diff is 228178 bytes"
     },
     {
       "pr": "swarmbase_swarmbase_161-46963834",
       "finding": 44,
       "reason": "too_large",
-      "detail": "diff is 228322 bytes"
+      "detail": "diff is 228178 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 26,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 27,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 28,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 29,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 30,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 31,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 32,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 33,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 34,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 35,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 36,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 37,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 38,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 39,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 40,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 41,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 42,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 43,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 44,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 45,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 49,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 50,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 51,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tallclub_matimo_77-7e783139",
       "finding": 52,
       "reason": "too_large",
-      "detail": "diff is 3224725 bytes"
+      "detail": "diff is 3224007 bytes"
     },
     {
       "pr": "tforster_gilbert_39-9ccd6995",
@@ -1522,19 +1522,19 @@
       "pr": "vanyastaff_nebula_224-d5ba86dd",
       "finding": 0,
       "reason": "too_large",
-      "detail": "diff is 234580 bytes"
+      "detail": "diff is 234304 bytes"
     },
     {
       "pr": "vanyastaff_nebula_224-d5ba86dd",
       "finding": 1,
       "reason": "too_large",
-      "detail": "diff is 234580 bytes"
+      "detail": "diff is 234304 bytes"
     },
     {
       "pr": "vanyastaff_nebula_224-d5ba86dd",
       "finding": 5,
       "reason": "too_large",
-      "detail": "diff is 234580 bytes"
+      "detail": "diff is 234304 bytes"
     },
     {
       "pr": "whispr-messenger_mobile-app_64-9e7742e5",
@@ -1587,7 +1587,7 @@
           "description": "The `aiRatio` calculation is flawed. It calculates `totalCommits` from only human contributors, but `allCommits` can fall back to this human-only total. The `aiTotal` is then divided by a potentially human-only `allCommits`, which can lead to an inflated and incorrect AI ratio if `map.git.totalCommitsAnalyzed` is not present. The total should consistently include both human and AI commits for an accurate ratio."
         }
       ],
-      "contentHash": "sha256:37fb78d432345c7b717b25aa2cf8d5154da7a57113a8957504434606690813a9"
+      "contentHash": "sha256:7282201321c1a639fd384c7c6837f2b829f09d6adb4fe1e508fc8b9c2c332ef8"
     },
     {
       "id": "external-reviewbench-agentparadise-agent-paradise-standards-system-61-fbdecd6b",
@@ -1642,7 +1642,7 @@
           "description": "`write_indexes` only checks `docs.index.auto_generate`, so `aps run docs index --write` will still modify README files when the docs standard is disabled (`docs.enabled = false`) or index enforcement is disabled (`docs.index.enabled = false`). The config describes `docs.enabled` as the master switch and `docs.index.enabled` as controlling README indexes, so the write path should honor those flags before making changes."
         }
       ],
-      "contentHash": "sha256:df4fb5b91423a59605e03656e62ac486e9dc9874f36c93c3f3f7624952578f61"
+      "contentHash": "sha256:e285df68b37428ca839ab3370750e03472c7af3e3e60da9f14429bb3fbe12954"
     },
     {
       "id": "external-reviewbench-alexbol99-flatten-js-244-2f55807e",
@@ -1662,7 +1662,7 @@
           "description": "The `!EQ_0(r_cross_s)` guard is not scale-normalized. Since `r_cross_s = r.cross(s) = |r|·|s|·sin(θ)` uses unnormalized segment vectors, while `parallelTo` checks `EQ_0(norm1.cross(norm2)) = EQ_0(sin(θ))` using unit normals, the relationship is `r_cross_s = norm_cross · |r| · |s|`. The branch body only executes when `DP_TOL < r_cross_s < DP_TOL · |r| · |s|`. For short segments (L < 1), `r_cross_s` is always EQ_0 when `parallelTo=true`, making the branch dead code. For long segments where r_cross_s is close to DP_TOL, the division `t = q_p.cross(s) / r_cross_s` suffers catastrophic cancellation with relative error O(ε_machine · |r|·|s| / r_cross_s) = O(ε_machine · L² / DP_TOL), which can be >> 1 for large segment lengths. This produces unreliable t/u values and potentially wrong or phant..."
         }
       ],
-      "contentHash": "sha256:22898e13ab764321ad0d20e6fe0c5cd91aef968beccc9cbef92cbcb0923e8afb"
+      "contentHash": "sha256:ad06ef1858ba493e488039919be6f5e9308765119320e1a1d3b614e98c2f898d"
     },
     {
       "id": "external-reviewbench-andresharpe-dotbot-131-cf5016a1",
@@ -1689,7 +1689,7 @@
           "description": "Switching from `-Filter '*.md'` to all files causes user-uploaded kickstart briefing files (PDFs, images, docs) stored in `workspace/product/briefing/` to appear in the product navigation tree. `Start-ProductKickstart` writes decoded uploads to that subdirectory and it is never excluded by the new filter. These are input/staging files, not product documents, and their unexpected appearance in the sidebar is likely unintentional. The filter should at minimum exclude the `briefing` subdirectory."
         }
       ],
-      "contentHash": "sha256:766be969822ceb4ceb2f1b608e35bf5096cc6a3b8ff9bc11c70ffa8700e378ed"
+      "contentHash": "sha256:1d044eb9ae8e6d8c97602691d96f44ccfa3cce8bf16060e536ce807694588ea9"
     },
     {
       "id": "external-reviewbench-ardevd-jadx-collaboration-3-853179dc",
@@ -1743,7 +1743,7 @@
           "description": "This setup command invokes `npm run generate` without any generation flags. The generator’s entrypoint only prints help and selects no tasks when called with no arguments, so the post-start hook does not actually generate the env/i18n/GraphQL files that the devcontainer setup is intended to prepare."
         }
       ],
-      "contentHash": "sha256:b05efcf1bc2cc3418f2c8e549760befdd1c7d349ee714e956fc384dd4a832b8c"
+      "contentHash": "sha256:b3b4afac731c8fa46f549f892e8d00a3956123331e3cebc591dd61c2fd230142"
     },
     {
       "id": "external-reviewbench-basecamp-basecamp-cli-415-f78f6fb8",
@@ -1770,7 +1770,7 @@
           "description": "Phase 2 of trixTransformer.Transform inserts TrixBreak before any document-level child that has HasBlankPreviousLines()==true, correctly handling blank-line gaps at the top level. But inside blockquotes the transformer relies only on insertBreaksBetweenTextBlocks, which checks adjacent TextBlock pairs rather than HasBlankPreviousLines. This means a List or nested Blockquote that has HasBlankPreviousLines()==true (i.e. was preceded by a blank `>` line) never gets a TrixBreak before it, while an equivalent top-level block would. The two mechanisms are logically inconsistent and the blockquote-interior case silently drops blank-line separators."
         }
       ],
-      "contentHash": "sha256:e0a1b42cd3695f79de98404a1726268f70bcd4ad8dc68a73bde320726f7e01b0"
+      "contentHash": "sha256:f0b531164bd5f4f20dc491bcc7cfdd37ddc0d12cbc6426da5194483aec859e59"
     },
     {
       "id": "external-reviewbench-bitmovin-bitmovin-player-ui-848-9d3d63c3",
@@ -1790,7 +1790,7 @@
           "description": "For non-region VTT cues, the `windowcolor` setting (specificity: 4 classes) and the `bgcolor` setting (specificity: 2 classes) both target `background-color` on the same `ui-subtitle-label` element. Because `windowcolor` has higher CSS specificity, it silently overrides `bgcolor` whenever both are configured simultaneously. For CEA608 and VTT-region cues, the two settings target different elements (container vs label) and coexist independently. This inconsistency means a user who configures both `bgcolor` and `windowcolor` will find `bgcolor` has no visible effect for non-region VTT subtitles."
         }
       ],
-      "contentHash": "sha256:833640ef3288a5a434a88440cc4c18e9b959438cab531409e671b06ea101cd53"
+      "contentHash": "sha256:e7c46844ebd70a310fdf0b1ee3c973eacadfe0599d50f3f07d9b27b11b4f21a1"
     },
     {
       "id": "external-reviewbench-blamechris-chroxy-2266-7febfc48",
@@ -1824,7 +1824,7 @@
           "description": "The Cargo.toml check (`grep -q '^version = \"'`) is a no-op guard. It will always succeed because Cargo.toml always contains at least one line starting with `version = \"` (the `[package]` section) regardless of whether the bump succeeded or failed. It does not verify the version was actually updated to the new value, only that some version line exists."
         }
       ],
-      "contentHash": "sha256:a46b2c148cbdb2f901bc7cdf6d8c2004f522b809dbdd758df2170049ccab6fca"
+      "contentHash": "sha256:a2f2a70ead867c640f828969f474a59a9b1b6c4f5e3b9d1c102d4b20b54dfaec"
     },
     {
       "id": "external-reviewbench-brendanjerwin-simple-wiki-766-dc1bd9ae",
@@ -1872,7 +1872,7 @@
           "description": "The old `--color-background-primary`, `--color-border-primary`, and `--color-hover-light` tokens were removed without keeping aliases, but they are still consumed by existing components (`page-chat-panel.ts` uses the background/border tokens and `toast-message.ts` uses `--color-hover-light`). Those styles will resolve to invalid values after this change, breaking the chat panel surfaces/borders and toast hover state."
         }
       ],
-      "contentHash": "sha256:b8c1d5000ed5eb18c90d6b37398a9353790a83a3953f4e394708d614f4565641"
+      "contentHash": "sha256:5750af5507c37041f7ff35b78b75ef944f250efd548fab5ab8b8bfab1d8efe2b"
     },
     {
       "id": "external-reviewbench-brexhq-crabtrap-15-5ef0884c",
@@ -1940,7 +1940,7 @@
           "description": "The diagnostics hooks are only wired into the pure-JS Client. The package also exposes a native Client (`pg.native` / `NODE_PG_FORCE_NATIVE`), whose `connect` and `query` implementations remain uninstrumented, so `pg:query` and `pg:connection` subscribers get inconsistent behavior depending on which supported client implementation is selected."
         }
       ],
-      "contentHash": "sha256:cdff44f6be9239b5f17cf35a0d9ec5877be5506de08c72139af6f6cbe32f1e35"
+      "contentHash": "sha256:0ac39ef31df083cbc71b09e4fd4aa54ae5782b746e040c382a07492b3dd983e1"
     },
     {
       "id": "external-reviewbench-caasi-town-zero-6-f6ef91ce",
@@ -2071,7 +2071,7 @@
           "description": "When the inferred/provided Docker environment already exists, this branch skips creating an override and later reuses the existing environment as-is. If that environment lacks `command_mode: entrypoint` (or has `shell`), `xr` still creates a plain `command` stage for the entrypoint image, but replay runs it through the Docker shell mode and the Mermaid-style arguments fail. The existing environment should be validated/updated or the stage should not be converted to `command` unless entrypoint mode is actually configured."
         }
       ],
-      "contentHash": "sha256:5310ffdd9467640c2b882173070740a883f3ab3a5cb311df6cdc82d0fbe5021d"
+      "contentHash": "sha256:2ae8969604f7ea63fcaac908e8c975384b653b9c9fbccc6b7a74bdabb31a5024"
     },
     {
       "id": "external-reviewbench-capawesome-team-cli-126-2d997db6",
@@ -2194,7 +2194,7 @@
           "description": "The loop exits as `done` solely based on the refreshed issue status, even when the validation that just ran failed. Because validation happens after the agent turn, an agent can mark the issue done before seeing those results, causing `runIssueLoop` to report `all_issues_done` with a failing `lastValidation` instead of feeding the failures into another iteration."
         }
       ],
-      "contentHash": "sha256:2deabca8c609904e192f665005a232493442a9e432a865883f42f9bb0156abaa"
+      "contentHash": "sha256:0b386c65b5c1012786d842b5ab8d0e2533c745568f0a6006151f76275216aaaf"
     },
     {
       "id": "external-reviewbench-charmbracelet-catwalk-268-69124a43",
@@ -2221,7 +2221,7 @@
           "description": "zai-org/GLM-5.1-FP8 previously had reasoning_levels=[\"low\",\"medium\",\"high\"] and default_reasoning_effort=\"medium\" alongside can_reason:true. The regenerated JSON now has can_reason:true but no reasoning_levels or default_reasoning_effort. The same applies to MiniMaxAI/MiniMax-M2.5 and Qwen/Qwen3.5-397B-A17B-FP8. If the API now reports Reasoning=true, ReasoningEffort=false for these models, this is a silent breaking change for any client that previously sent reasoning_effort parameters to these models."
         }
       ],
-      "contentHash": "sha256:9c79b85aae3084ba40cbe004bdecd4aa77851eaf9c7db9032efad20090728d5f"
+      "contentHash": "sha256:bb81494f195db36f39d74e297db98f2bb2428c0733dde69ae28213a50222c965"
     },
     {
       "id": "external-reviewbench-cjolivier01-hm-cupano-14-03aa0246",
@@ -2262,7 +2262,7 @@
           "description": "If CUDA is installed outside `/usr/local/cuda` and only `nvcc` is on `PATH`, the `command -v nvcc` check can pass via the inherited PATH while `cuda_home` remains `/usr/local/cuda`. The subsequent configure arguments then point at `/usr/local/cuda/include`, `/usr/local/cuda/lib64`, and `/usr/local/cuda/bin/nvcc`, so repository creation fails despite a usable CUDA toolkit being available. Derive `cuda_home` from the resolved `nvcc` path or validate the selected root before using it."
         }
       ],
-      "contentHash": "sha256:bf6a781594684c1bda6ee2dbca2a9e3f3b43304d8cdcf4599b8cbfd467e805a7"
+      "contentHash": "sha256:948c89352463be2b5c1edbd42bbbdd6362b92cc71f446861f31ab5e060d14605"
     },
     {
       "id": "external-reviewbench-cli-cli-13175-75909ed2",
@@ -2289,7 +2289,7 @@
           "description": "The official extension check fires on any error whose message starts with 'unknown command', but only after the extError (ExternalCommandExitError) check. If an installed extension exits with a non-zero code and its output coincidentally starts with 'unknown command', the path would not be reached (correctly caught by extError). However, Cobra itself can generate 'unknown command' errors for subcommands of real commands (e.g. `gh pr unknownSub`), and expandedArgs for such a case would include 'pr', 'unknownSub', and any positional args — any of which matching an official extension name would produce a spurious suggestion. The root cause is the same as the all-args scanning issue: the actual unknown token is always the first argument embedded in the error string and should be extracted f..."
         }
       ],
-      "contentHash": "sha256:413ab12d6377e45c88adc7924760b75963632234894580a68dfea1fa5b031136"
+      "contentHash": "sha256:108c52bd036da589af3e8a3249481974dcba1cb0c8d4461da979e4f16fd9f504"
     },
     {
       "id": "external-reviewbench-cmik-apilix-12-0c34439a",
@@ -2386,7 +2386,7 @@
           "description": "Creating a new workspace switches `activeWorkspaceId` without first persisting the current workspace. With the debounced save in `AppProvider`, any edits made shortly before creating the workspace can be discarded when the pending save is cancelled."
         }
       ],
-      "contentHash": "sha256:f81a4696844e488c81293938aaa84027631ec937763a222447d08b09c29329c3"
+      "contentHash": "sha256:8c614e578e3aba1c1865453fd63980cae8c217f566a9af07c43937d1391c9864"
     },
     {
       "id": "external-reviewbench-communitytoolkit-maui-3181-1e8d2e2f",
@@ -2462,7 +2462,7 @@
           "description": "`Stream.Read` is allowed to return fewer bytes than requested, but this loader responds with only a single read and then the request is finished by the caller. Partial reads will truncate the requested range and can cause playback stalls or corrupted media; keep reading/responding until the requested length is satisfied or EOF is reached."
         }
       ],
-      "contentHash": "sha256:11b7c5a6834ca8c004afb3f7eec10b480db1ecd5326deea85702758d3cc48ed9"
+      "contentHash": "sha256:cd610f0b30632186692f25da1ae61c84cbb3470b587abefb3f8a3499b3547823"
     },
     {
       "id": "external-reviewbench-composiohq-agent-orchestrator-1277-76652c7c",
@@ -2496,7 +2496,7 @@
           "description": "Removing the `scripts/ao-update.sh` check makes the `git` classification rely solely on a `.git` directory four levels up from `import.meta.url`. Any vendored copy of the built CLI dropped inside another git repo (sub-tree, build artifact checked into a parent monorepo, symlinked workspace) now gets classified as a `git` install. `ao update` will then try to run `git pull && pnpm install && pnpm build && npm link` against the *enclosing* repo.\n\n**Suggested fix:** combine the `.git` check with a stable AO marker, e.g.:\n\n```ts\nconst aoPkgPath = resolve(repoRoot, \"packages/ao/package.json\");\nif (existsSync(resolve(repoRoot, \".git\")) && existsSync(aoPkgPath)) {\n  try {\n    const pkg = JSON.parse(readFileSync(aoPkgPath, \"utf8\"));\n    if (pkg.name === \"@aoagents/ao\") return \"git\";\n  } catch {..."
         }
       ],
-      "contentHash": "sha256:b7fbef438d0b07252e603cec5bb26fbb0b26ab6b13022b7b8ac7bf2d36ecae36"
+      "contentHash": "sha256:786ae0fce5d05b64d32d728a1b211d2ee1c6f967a256648fb56900a3c4807ed6"
     },
     {
       "id": "external-reviewbench-concord-consortium-collaborative-learning-2816-16329ddc",
@@ -2516,7 +2516,7 @@
           "description": "When focus is on the content container itself, it is not part of the descendant-only `focusables` list, so Tab immediately exits the content area and skips any focusable children. This breaks the new within-content tab cycling for tiles whose `focusContent` focuses the container rather than the first child."
         }
       ],
-      "contentHash": "sha256:354e08c10af93eaf35e67b8db5761f6a92cd70a74e1b080c80a63f8268f41911"
+      "contentHash": "sha256:b39f86ce3caa17e5f4cf1927cde4d3c20ec420ee21bc80a7fc3d5d7ed16c0a11"
     },
     {
       "id": "external-reviewbench-cybershoe-pingbar-4-e40744b3",
@@ -2556,7 +2556,7 @@
           "description": "The configured audience uses `api://{clientId}`, while the PR's documented exposed scopes use `api://sentencestudio/...`. Tokens requested for those documented scopes will have the `api://sentencestudio` audience and be rejected by JWT validation against this value; align the Audience with the actual App ID URI."
         }
       ],
-      "contentHash": "sha256:79eb5fd02375e9f05d2a9e9d6c9e35b1fd09ea437126ce998b02d0df334742ee"
+      "contentHash": "sha256:7d6629789f28f50961967e35f8f7491ffdfed01f5ebb9135872338a99aa3e261"
     },
     {
       "id": "external-reviewbench-disciplinedsoftware-codebase-conversion-1-4b46d68c",
@@ -2680,7 +2680,7 @@
           "description": "When FixLegacyResourceDesignerStep.ProcessAssemblyDesigner() returns false because the designer assembly cannot be resolved (LoadDesigner() only logs at debug level), the library assembly is silently not written to the prelink directory. _PreTrimmingFixLegacyDesignerUpdateItems then won't swap it, so ILLink receives the original unrewritten assembly. Without the TrimmerRootDescriptor that this PR removes, ILLink may trim designer types that the unrewritten code depends on, causing wrong resource IDs at runtime. The failure should be treated as an error, or the root descriptor should be kept as a fallback."
         }
       ],
-      "contentHash": "sha256:15efc95d47aa2a4e40cf0fbc55c66c13fa7a7aecd252ae5f54d0aa8b9c1a71ba"
+      "contentHash": "sha256:d247fc9c75b85f956cf84b0a1de134363af229973ab1e62f01c2a2c87ceaebd8"
     },
     {
       "id": "external-reviewbench-dotnet-efcore-38115-009f4190",
@@ -2700,7 +2700,7 @@
           "description": "The fix unconditionally overwrites original values for Throw properties in the modifyProperties block regardless of oldState. For connected (non-Detached) entities, if a non-shadow Throw property's CLR value was changed without going through EF property APIs (bypassing change notifications, so the entity stays in Unchanged state), and then the user calls `entry.State = Modified`, the fix sets original = current (the changed value). This means original and current match, DetectChanges finds no mismatch, and SaveChanges does not throw PropertyReadOnlyAfterSave — silencing the enforcement that AfterSaveBehavior.Throw is meant to provide. The fix should be conditioned on `oldState == EntityState.Detached` to restrict it to the actual root cause: freshly-attached entities whose snapshots are..."
         }
       ],
-      "contentHash": "sha256:d0e473f8551df41c0e0b9c63a4cf33e81bfa01b8a34990b503f0801b2212d3c7"
+      "contentHash": "sha256:41f6fcc61325ef1d97581482f233f3287d36c3792448dddca42be548372aa47b"
     },
     {
       "id": "external-reviewbench-dotnet-sdk-53906-a2a01660",
@@ -2720,7 +2720,7 @@
           "description": "The fix is incomplete for mixed `targetFiles` lists. When `targetFiles` specifies multiple files and at least one is found in `creationEffects` (a newly created file), `projectsToProcess.Any()` returns true, so the `FindExistingTargetFiles` fallback is never reached for the remaining files that are pre-existing on disk. Those pre-existing files are silently skipped with no error. The PR description frames this as fixing the pre-existing file case, but it only works when ALL targeted files are absent from `creationEffects`."
         }
       ],
-      "contentHash": "sha256:c83c44eafb9a9bfbefa2bf2db318b41912a7997c0ad19c64634b3dd7de1cd0e4"
+      "contentHash": "sha256:2fc303f51d5716c7ddb876621cc6bbc47f2af7d0f771daf41b405ca7ea1add46"
     },
     {
       "id": "external-reviewbench-dougborg-katana-openapi-client-309-dfc5d17b",
@@ -2789,7 +2789,7 @@
           "description": "Variant updates now depend on `services.cache.get_by_sku()`, but this implementation is not wrapped with `@cache_read(EntityType.VARIANT)` like the existing SKU-based read tools. On a cold/stale cache, updating valid variant-level fields can fail with `SKU not found`."
         }
       ],
-      "contentHash": "sha256:da11890337f1c67c64706f322be49f386201c297e5f70c7e32543e18eb67a869"
+      "contentHash": "sha256:e79764e5668cd0991295e3fbfe6c98cf16b95a0f79ada035e2ce7f6ea63433d4"
     },
     {
       "id": "external-reviewbench-edv4h-usketch-534-719aa834",
@@ -2823,7 +2823,7 @@
           "description": "The rotated hit tests make these GPU-backed shapes selectable as if rotated, but their GPU rendering path still ignores `rotation`: `rectGpuPrimitive`/`ellipseGpuPrimitive` are claimed by `createGpuRendererPlugin()` in the app, and `packages/gpu-renderer/src/pipelines/shape-sdf-pipeline.ts:119-122` stores only corner radius, stroke width, opacity, and shape kind. Rectangles/ellipses can therefore hit-test as rotated while still drawing unrotated."
         }
       ],
-      "contentHash": "sha256:8d2a3b69c9e670fd2ac115328813c990730b9297cc52132b8a1e0adeeb198e46"
+      "contentHash": "sha256:70d8454a921cb0656a71765716d9dfdd1b5bb25c8a5bbf4bad9d26656698901a"
     },
     {
       "id": "external-reviewbench-etiennelescot-n8n-as-code-295-c85d30b5",
@@ -2843,7 +2843,7 @@
           "description": "`workflowDir` is not cleared when its computed dependencies become unavailable. `sanitizeLocalConfig` copies an existing `workflowDir` string from the profile, then the recompute condition (`localConfig.syncFolder && localConfig.instanceIdentifier && localConfig.projectName`) is checked. If any dependency is absent (e.g. `saveBootstrapState` sets `projectName: undefined` — the spread of `{ ...current, ...bootstrapConfig }` passes the old `workflowDir` through `sanitizeLocalConfig` while making `projectName` falsy), the stale value from the prior project persists in the stored profile and is exposed at the top level of `n8nac-config.json`. Agents reading `workflowDir` immediately after a bootstrap/auth-refresh will see the wrong project directory."
         }
       ],
-      "contentHash": "sha256:c5d5348383fa278164dd99e87260fa9cda00dc009edaa1d1cd807632e6292483"
+      "contentHash": "sha256:8dbcf200fd482b93ca70d3c0700c344bfd6588e49141a00037a263358e05e243"
     },
     {
       "id": "external-reviewbench-fentas-b-136-6423e610",
@@ -2959,7 +2959,7 @@
           "description": "This only accepts `content` when its dynamic type is `[]any`. A common Go literal such as `map[string]any{\"content\": []map[string]any{...}}` has a different slice type, so it falls through to JSON serialization and the CallToolResult is still sent as raw JSON. Consider normalizing non-`[]any` slices (or always using the JSON round-trip) before rejecting the shape."
         }
       ],
-      "contentHash": "sha256:2449318f096ef681c31070941a79e2d023e5ad023e3ce64a9c1b1208af7b5746"
+      "contentHash": "sha256:e1b03983bb1ca86612de3955c2cb16e64bb4595986c376146ca16f49ec6027e3"
     },
     {
       "id": "external-reviewbench-gtronset-tablo-legacy-m3u-30-051c9cf3",
@@ -3080,7 +3080,7 @@
           "description": "When a file's YAML front matter contains anchors, RejectYAMLAliases returns an error and readFrontMatter returns nil with no diagnostic. The caller at line 261 iterates over the nil map (a no-op), so the catalog entry silently contains only its filename with all other front matter fields missing. No error or warning is surfaced to the user. A file with anchor syntax in its front matter would silently produce an incomplete catalog entry, which could lead to incorrect catalog output (missing rows, wrong sort order, failed CUE path resolution) without any indication of why."
         }
       ],
-      "contentHash": "sha256:6f90053ad99d317b223507c85289a4d3e5f09e16cb98836f9cc293825626862c"
+      "contentHash": "sha256:90e4236fc343f1141070920417c43e01a6242bb8fcd82f39261feb0d3f9f38b7"
     },
     {
       "id": "external-reviewbench-jenreh-appkit-48-0c634d30",
@@ -3121,7 +3121,7 @@
           "description": "This change allows an `endEvent` to pass validation with a non-empty `branches` list because only `next` is rejected for end events and non-gateway branches are now generally allowed. The flow builder then ignores endEvent outgoing flows, so invalid model output can be accepted and silently lose branches; end events should still reject `branches`."
         }
       ],
-      "contentHash": "sha256:882225090ea1e76db575d280f966fd34acf9eef10faa8628cb7a5bb5784cf34f"
+      "contentHash": "sha256:576955f878a3a42434905e8d6412db000fdfc7daacc0eab25bedc099667951f9"
     },
     {
       "id": "external-reviewbench-jongalloway-diagramforge-101-8be727e4",
@@ -3271,7 +3271,7 @@
           "description": "Kind filtering happens after each scoped query has already applied `limit`. If the top `limit` matches are other kinds, this can return an empty or incomplete result even when matching memories of the requested kind exist just beyond that limit. Apply the kind predicate before limiting, or fetch enough candidates to filter safely."
         }
       ],
-      "contentHash": "sha256:a314df27fde800ebbd8eae82ca2a83992bf39bd542c83b7f3e1564fdd2e1da46"
+      "contentHash": "sha256:9020b620fcbd535577ae3c806c590b3bb76c3c26a3159c222234051456946d46"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1081-d2c0c636",
@@ -3340,7 +3340,7 @@
           "description": "These raw bivariate axis steps are passed to the multivariate bivariate classifier, but the converted dimensions are MCDA layers with `normalization: 'max-min'`, so `linearNormalization()` produces 0–1 scores before classification. The old bivariate style compared raw quotient values against these raw steps; after this conversion, thresholds such as 10/30/50 are compared against normalized scores, which puts most features in the wrong legend cell. Either preserve raw scoring for converted bivariate axes or convert the step overrides to the same normalized scale."
         }
       ],
-      "contentHash": "sha256:3adf55aa44b29fce5fb9f4f650032c11356512c8972f9b2778490ab5a84170d1"
+      "contentHash": "sha256:b158e44e736b42e401b2ec8eccadf6b0413a04c6dbc1cad9a8b990f2b8dd3900"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1082-a54020e9",
@@ -3360,7 +3360,7 @@
           "description": "lineWidthUnits: 'pixels' is placed only inside _subLayerProps.guides, but LocalEditableGeojsonLayer.renderLayers() (line 36) creates a geojson sub-layer for the actual drawn features by reading this.props.lineWidthUnits from the outer layer props. Since modifyDeckLayerConfig never sets lineWidthUnits at the top level, the geojson sub-layer defaults to 'meters', meaning the drawn geometry lines in modify mode still use meter-based widths and remain invisible on high-DPI mobile screens. The fix should also set lineWidthUnits: 'pixels' at the top level of modifyDeckLayerConfig (alongside id, type, mode, etc.) to affect the drawn data layer, not just the guides."
         }
       ],
-      "contentHash": "sha256:bad678cdad58c216c4b3b4b8f8d32a21addcb1a830184583f7793ca507dd082d"
+      "contentHash": "sha256:d600a054dd44a4fe979ab292bd4d7b456746f8aafc850b6d1d68bce594656f8c"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1166-72806601",
@@ -3380,7 +3380,7 @@
           "description": "When `editableLayersListResource` has not yet loaded (initial state) or failed to load, `existingLayers.data` is null. `existingLayers.data?.some(...)` returns `undefined`, which is falsy, so `duplicateName` is false and the check is silently bypassed. A user who clicks Save before the layers list finishes loading can create a duplicate name with no error shown. The code should either block saving while the list is loading/errored, or explicitly check `existingLayers.loading` and `existingLayers.error`."
         }
       ],
-      "contentHash": "sha256:c22f3f20f29882d7437d98e90627784ada124b740a36fcce9d1a9aeb2d7ab96a"
+      "contentHash": "sha256:1e684baea9e653edb925c0fcd08dd3971e3aaf06c4e4430f563c4eacff1d7cdf"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1203-65f8e8d6",
@@ -3407,7 +3407,7 @@
           "description": "Because `onStateChange` callbacks are not awaited by the toolbar, the control can leave the `active` state while this modal is open. If the user then clicks either modal action, this suspended handler continues and starts `drawTools.edit(...)` even though the toolbar is already back in `regular` state, leaving draw tools active without the corresponding active toolbar UI. The modal path needs to guard against stale state (or cancel/close the modal when the control is deactivated) before proceeding."
         }
       ],
-      "contentHash": "sha256:7673f74151448440cb8c264ce088a7984bba53f6440e7b99e2b72da8a65da384"
+      "contentHash": "sha256:9b7d326189eee44e363728716b7e34345ee80ba2a9f2c40b7cafe807e87563a8"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1230-d169e9da",
@@ -3448,7 +3448,7 @@
           "description": "The remount snapshot includes any previously mounted basemap because it only filters out the newly selected layer. Base layers are mutually exclusive (`src/core/logical_layers/constants.ts:14-17`), but during a switch the old basemap can still be in `mountedLayersAtom`; the later `disable`/`enable` remount sequence will re-enable that old basemap and can switch the style back. Filter remounts to non-basemap overlay layers or use the current enabled set after mutual exclusion has settled."
         }
       ],
-      "contentHash": "sha256:78dda96220356680b1d1d5c8490ce95e1524a60ac8ee3bc32487d2d92c0f934b"
+      "contentHash": "sha256:a3a53c0cbe15391d3833d77ec1f5a55e83f53211a9806f2306a438fc9c171efd"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1234-2271e590",
@@ -3468,7 +3468,7 @@
           "description": "This branch changes every circle legend with no fill into a line, but `CircleIcon` is also used for point/circle layer legends that currently provide only `style.color` and no fill color (for example `src/features/create_layer/constants.ts:37-46` and `src/core/logical_layers/utils/registerNewGeometryLayer.ts:33-38`). Those existing point legends will now render as horizontal lines instead of circles, so the condition needs to distinguish line-style legends from unfilled point/circle legends rather than applying to all missing fills."
         }
       ],
-      "contentHash": "sha256:35902e4e983db44926919a95908d04b9f2e21e7d0d8fde48846eab33114dd316"
+      "contentHash": "sha256:9686e5186f2b388b74e116d44134abffe664e9eaa1f092b18ba0ee8ba0c66c63"
     },
     {
       "id": "external-reviewbench-konturio-disaster-ninja-fe-1237-09807d0d",
@@ -3488,7 +3488,7 @@
           "description": "Both the declarative selected prop (line 103) and the imperative api.setSelection call (line 95) manage the timeline's selection state, creating dual ownership. Every selectedEpisode change (including those originating from user clicks via onSelect) triggers a redundant api.setSelection call. If the underlying timeline library fires its onSelect callback when setSelection is called programmatically, this creates an infinite update loop: onSelect → setCurrentEpisode → selectedEpisode changes → useEffect → api.setSelection → onSelect → …"
         }
       ],
-      "contentHash": "sha256:f9c2549800edc74cedc9a3bb53b59dca2c398472f7c7d3aab1d9171ce4733ac8"
+      "contentHash": "sha256:90f9c8b0063819b09897b6846463b16de6416d13a27e9ac0b3ce3d692ba47464"
     },
     {
       "id": "external-reviewbench-kutanti-litmusai-67-48e73983",
@@ -3624,7 +3624,7 @@
           "description": "This instruction currently overstates what the container setup installs: `uv pip install -e \".[dev]\"` is driven by `pyproject.toml`, which has no `dev` optional dependency, so the dev/test tools listed elsewhere in the repo are not installed automatically. Update the packaging metadata or document/install the actual dev requirements so contributors don't start with a partially configured environment."
         }
       ],
-      "contentHash": "sha256:7cba88d0b7b38435862806ea4f82f515229ded3fdd63c2f7f8d99e90e9f24225"
+      "contentHash": "sha256:1bdbd28aaf6bdf4bd344424ad55e17fc1e6bed1c2a8084ff24cf1fbb562a77bd"
     },
     {
       "id": "external-reviewbench-mirkiux-featkit-17-de0187b0",
@@ -3734,7 +3734,7 @@
           "description": "The explicit `size=\"xxs\"` prop (which mapped to font-size 16x) was dropped when switching from `<Icon name={icon} size=\"xxs\" />` to `<GlobalIconWrapper icon={icon} className={styles.icon} />`. For string icons, GlobalIconWrapper now calls `<Icon name={icon} className={styles.icon} />`, which defaults to `size=\"md\"` (22x). The Badge's `.icon { font-size: var(--base-sizing-16x) }` class and Icon's `.md { font-size: var(--base-sizing-22x) }` class are both applied to the same span with equal CSS specificity (single class each), making the rendered size non-deterministic and dependent on stylesheet injection order."
         }
       ],
-      "contentHash": "sha256:68be135fea8842f2b689f6406801f6189f357053327cd01825f43a3a6f3c9347"
+      "contentHash": "sha256:37ab83cad3b948be9b505bb2a8be27103a6285a8a9fbc7e64a34cbaec7dcc5f5"
     },
     {
       "id": "external-reviewbench-navikt-k9-brukerdialog-prosessering-480-f828e2d8",
@@ -3754,7 +3754,7 @@
           "description": "AKTIVITETSPENGER_INNTEKTRAPPORTERING uses 'FIXME_AVP_INNTEKT_BREVKODE' as the brevkode. This placeholder will be sent to Dokarkiv (journalpost archive) in production, causing journalføring to either fail or produce invalid/misclassified archival records for every income report submitted."
         }
       ],
-      "contentHash": "sha256:ca9e94b48992c5a1a739ad810c565fad64b4aca6585fded6296c5a3b15596ab2"
+      "contentHash": "sha256:33de34f32de1ed6128e5510c7036182de383b7e280a24457101d91c699dfc39e"
     },
     {
       "id": "external-reviewbench-ncatstranslator-translator-ingests-336-efb31e9c",
@@ -3809,7 +3809,7 @@
           "description": "For `Type='Allosteric modulator'`, `Action='Neutral'` and `Action=None` are both included in `allosteric_modulator_list_with_separate_directly_physically_interacts_with_edge` (line 331), so both enter the outer `if` block. The inner `elif` at line 411 then hits `break`, which (per finding #1) terminates the entire loop. Because `None` is explicitly in the list, any record in the real data with `Type='Allosteric modulator'` and a null Action value will kill the transform mid-stream regardless of the `break`→`continue` fix described separately."
         }
       ],
-      "contentHash": "sha256:9b8011721772386f039e287432a5563d003cc591fda01d0d98901d769664383d"
+      "contentHash": "sha256:5125dd4eab124561c93c3ac82a6dfc66648825b012378595fdd42c4641190fea"
     },
     {
       "id": "external-reviewbench-nestdevlab-nestjs-yalc-123-3ce6ba57",
@@ -3871,7 +3871,7 @@
           "description": "The generic record CRUD path accepts any `kind`, including reserved values such as `document` and `collection`, while the semantics helpers classify records solely by this field. That lets callers create plain `OmniRecordEntity` rows that masquerade as concrete documents/collections without the STI discriminator or subtype columns, which can break query helpers and relation rules; reserve those kinds or route them through the concrete services."
         }
       ],
-      "contentHash": "sha256:ee5b195e4824564f44e535f15de034385e5a176f75b00e720f3fdc797f32196d"
+      "contentHash": "sha256:759c721223dde14690cea5b69f0c860044d9a05b5c8abc4519d9be0223ee1f92"
     },
     {
       "id": "external-reviewbench-niaefeup-enei-194-0442935c",
@@ -3912,7 +3912,7 @@
           "description": "The QR-code check-in button is placed inside the `{!isRegistered && ...}` block, so it only appears to a staff user who is not themselves registered for the event. A staff user who is registered (or viewing events where registration is irrelevant) will never see the check-in button. The check-in trigger should be rendered independently of the current user's registration status."
         }
       ],
-      "contentHash": "sha256:c401001013471ad96e2f2696c89b06ce7ba013e37359645902c5ba502dfa351b"
+      "contentHash": "sha256:ecb7c37cf8dfbdeea3b490c68a610c2fe518a8dddc1f23a42176d578e02fc61d"
     },
     {
       "id": "external-reviewbench-nighthawkatl-ntp-dashboard-84-2f4b8699",
@@ -3986,7 +3986,7 @@
           "description": "The doc says recruitment.tsv 'can also include `participant_dicom_dir` column... to handle cases where DICOMs and participant IDs are not the same', implying Nipoppy reads this column from recruitment.tsv. It does not — the DICOM directory mapping is loaded exclusively from the file set via `DICOM_DIR_MAP_FILE` in the global config (see `nipoppy/workflows/base.py:322-333`). The recruitment.tsv is never read by any Nipoppy workflow. The text should clarify that this column is for the user's own reference only, and that a separate file must be configured via `DICOM_DIR_MAP_FILE` for Nipoppy to use the mapping."
         }
       ],
-      "contentHash": "sha256:43df9ed23d3b6a74d102ee263ce9eb59b4a35821f5c18eba379303b27432ae25"
+      "contentHash": "sha256:ef878ae893f957be8877b304ef426f65fd7b1879d098fb4b845552b89fae88f3"
     },
     {
       "id": "external-reviewbench-nixbug-entebus-web-executive-120-630b29d5",
@@ -4034,7 +4034,7 @@
           "description": "Changing the dashboard URL to pass the raw `apiId` breaks the existing company-scoped dashboard pages: they read `?id=` and compare it directly to dummy data `companyId` values such as `COMP-001` (for example `src/routes/company/operator-account/+page.svelte:33`). Passing `1` instead of `COMP-1`/`COMP-001` makes those pages filter to empty results."
         }
       ],
-      "contentHash": "sha256:c14ece0305295303a810e31644c44a757ca5e9271325e7c955b299d4e7440f41"
+      "contentHash": "sha256:4f8b9e99b1d5db070cadb1f34a673fc44c1fbe4bb5a3a550645f0413f4af7366"
     },
     {
       "id": "external-reviewbench-nkust-itc-nkust-ap-flutter-349-9586cd0a",
@@ -4061,7 +4061,7 @@
           "description": "When joining an in-flight handshake via `_serviceHandshakeFutures[service]`, the caller returns the future directly without any epoch validation. If the existing future was started in a previous session epoch (before a `resetSessionMachine` call that cleared the map), a new concurrent caller would not find it. However, there is a narrow window: between `_serviceHandshakeFutures.clear()` inside `resetSessionMachine` and the old future completing its `finally` block that removes itself, a new caller could never see the old future (since `clear()` already removed it). The real risk is that a caller that obtained `existingHandshake` before a reset, and is now awaiting it, gets back a `LoginResponse` referencing cookies that were wiped by `dioInit()` (which creates a new `cookieJar`). The ca..."
         }
       ],
-      "contentHash": "sha256:8c7c8cc74797fc075d397c0b11aac40ff5e31f47cd9337821a42c8ef8728d64d"
+      "contentHash": "sha256:6265ac62243b2031d2af3dc91c5017ed964d8f6834075ae973bbbc39aebfafe2"
     },
     {
       "id": "external-reviewbench-obot-platform-obot-6351-343e5688",
@@ -4102,7 +4102,7 @@
           "description": "The credential map is persisted with the raw source URL as the Env key and the catalog name as context, but the PR describes storing tokens under catalog UID + URL hash. Besides leaking private repository URLs into credential metadata, using the raw URL key is what prevents safe credential transfer when a source URL is edited."
         }
       ],
-      "contentHash": "sha256:c408430049ad6d442c5e9515fdaa3ef04975c58ba486947644e2d4bf3af452f0"
+      "contentHash": "sha256:2fb4f87498ba585ce2e462013f2c843858b55150fb6d1295f196d91d9c23864d"
     },
     {
       "id": "external-reviewbench-pacnpal-callis-3-27a4c218",
@@ -4245,7 +4245,7 @@
           "description": "This also applies `Collection<int, V>` to `collapse()`, but `collapse()` preserves string keys from the nested arrays/collections whereas `flatten(1)` discards keys. For a collection of arrays keyed by strings, the returned collection can have string keys, so forcing `int` here will produce false positives when callers iterate or access by those keys."
         }
       ],
-      "contentHash": "sha256:55c95b41efeefda4786d80c53b7809292f172219fee62c8ce77e9f0e859212b2"
+      "contentHash": "sha256:43b5d5b514be18ab7b79817f94b73134f72edaaef4f03e3f4c1e5187efb59411"
     },
     {
       "id": "external-reviewbench-pushedskydiver-chief-clancy-216-6baec2ab",
@@ -4356,7 +4356,7 @@
           "description": "The failure semantics require logging the literal HTTP status for non-2xx responses, but the six curl snippets above all use plain `curl -s` without capturing `%{http_code}` or making non-2xx responses distinguishable from successful responses. Without adding status capture to the transport instructions, an implementation cannot reliably populate `{http_status_or_error_class}` and may treat a 4xx/5xx body as a successful push."
         }
       ],
-      "contentHash": "sha256:12c369e49688798b797b6b1101e9d302f8e186f4312dc1df9ffa0568ba36234a"
+      "contentHash": "sha256:9a89ad01c17edd2abdea6c27ae50e9eae30d21dd70df07ea37fd8838799f039c"
     },
     {
       "id": "external-reviewbench-rcrsr-rill-53-2ed44caf",
@@ -4404,7 +4404,7 @@
           "description": "This `capture` fixture also omits `returnType`, which is required by `RillFunction` and used when `createRuntimeContext` wraps application functions. The new test file should match the existing fixture pattern by declaring a return type."
         }
       ],
-      "contentHash": "sha256:65cb2dcfcc58e3650f7596c1040aea2ba53dd8475f3df2905a64a3c11d2877fa"
+      "contentHash": "sha256:b2c0c5555ccedd4d7968361e09f7c9a87bab8c52f62d0b6c26d3cf35f495feac"
     },
     {
       "id": "external-reviewbench-reactiveui-akavache-1174-14146ee2",
@@ -4424,7 +4424,7 @@
           "description": "In `GetSettingsStore<T>(IAkavacheInstance, IBlobCache, overrideDatabaseName)`, the cache is stored in `BlobCaches[validatedKey]` where `validatedKey` is `overrideDatabaseName ?? typeof(T).Name`. However, `new T()` internally calls `SettingsBase.GetBlobCacheForClass(className)` where `className` is the hardcoded class name (e.g. `\"ViewSettings\"`), NOT `overrideDatabaseName`. When `overrideDatabaseName != typeof(T).Name`, the direct lookup `BlobCaches[className]` fails and the code falls back to `BlobCaches.FirstOrDefault(...)`. If multiple caches are registered, the first one in dictionary iteration order is returned rather than the intended cache, causing the settings object to silently use the wrong backing store."
         }
       ],
-      "contentHash": "sha256:5a96e211bfe0a6aae3a3833257e066371890f281711b5671291434cd97e6ae94"
+      "contentHash": "sha256:32c98c33ecc6dc185f9b73ce46d7c56a29406d3dd85d711ba0f2162d686d3b24"
     },
     {
       "id": "external-reviewbench-renedierking-landalf-88-bc1698f4",
@@ -4471,7 +4471,7 @@
           "description": "When `ev.outputToCsv` is true, `sep` is set to `,`, but the format strings on lines 89 and 103 still hard-code multi-space padding around `%c` (e.g. `\" WvO %c WSz %c ...\"` and `\"  %d  %c  %d  %c ...\"`). The resulting CSV output therefore contains extra whitespace inside every field (e.g. `\" WvO , WSz ,...\"` and `\"  0  ,  0  ,...\"`), which spreadsheet importers will preserve as part of the cell values and which defeats the purpose of CSV mode. Consider building the format string conditionally so no surrounding spaces are emitted when `sep == ','` (or trim the columns to match the CSV use case the PR description targets)."
         }
       ],
-      "contentHash": "sha256:70230eefc2f00782b8f8b81005cd32fa17cd98905c9df4d5568cf4406f9f0587"
+      "contentHash": "sha256:a69315908f875a728d32754fd881f893e6f5c7312ef879b2c4d4d22374b66d08"
     },
     {
       "id": "external-reviewbench-rulecom-rule-io-sdk-35-9b3046d9",
@@ -4491,7 +4491,7 @@
           "description": "`updateApiKey` uses HTTP PUT, but `RuleApiKeyUpdateRequest` only carries an optional `name` field. PUT semantics imply full resource replacement — if the API key resource has other server-side fields, a PUT with a partial body may silently reset or lose them. `updateBrandStyle` in the same PR correctly uses PATCH for partial updates; `updateApiKey` should be reviewed against the actual API spec to confirm PUT vs PATCH."
         }
       ],
-      "contentHash": "sha256:cc9a537722e40cc6e2564e1d0423dc6018fdb3b9f163f7b3472fd0b7ff8392ec"
+      "contentHash": "sha256:ddf03197df6ba96cd4b857975ed7a5c9cdb908da484becfab67e12addfa798ba"
     },
     {
       "id": "external-reviewbench-rulecom-rule-io-sdk-36-778a137b",
@@ -4511,7 +4511,7 @@
           "description": "The PR description mentions handling an unusual API pattern of sending a JSON request body on GET requests for pagination. However, the implementation uses query string parameters instead. This contradicts the description and may not work with the API if it truly expects a request body."
         }
       ],
-      "contentHash": "sha256:3a369ae89c866da2a5b15947837eaeb176728b3e721a7b25f9eca131ffdcb61c"
+      "contentHash": "sha256:f83ae9abf996c8efeb65b284532543a4427b5c876e7658b94b44400b841d73d3"
     },
     {
       "id": "external-reviewbench-s205109-ahkflowapp-35-9ec13217",
@@ -4538,7 +4538,7 @@
           "description": "The `InsertData` call in the migration UP body inserts the test seed row into every environment. If this migration is ever run against a production database, the `TestMessages` table will contain `Id=1, Message=\"hello test record\"`. This is a consequence of the `HasData()` call in `TestMessageConfiguration` — both need to be removed together. The migration `Down()` correctly drops the whole table, but any environment that has already applied this migration will retain the spurious data until manually cleaned."
         }
       ],
-      "contentHash": "sha256:3f12f095d13c29906d3578fd52b7265c271d5a46fa17a0d2863e0b20093b1a33"
+      "contentHash": "sha256:3aa61888c257481a9b0f5a3a7d361287309797849996c3154f6c66b29ae9c683"
     },
     {
       "id": "external-reviewbench-scorbo2-ext-sn-statistics-15-05bd0901",
@@ -4653,7 +4653,7 @@
           "description": "The old template used bare `@AGENT-PERSONA.md` / `@USER-PERSONA.md` directives which Claude Code expands directly at parse time. The new form wraps them in natural-language prose (`Read the contents of @INSTRUCTIONS.md …`). Whether Claude Code still performs file inclusion when the `@` reference appears inside a sentence is unverified — the PR test plan explicitly marks this item as unchecked. If Claude Code requires the bare `@file` form for inclusion, the entire shared-instructions chain silently becomes a no-op."
         }
       ],
-      "contentHash": "sha256:dc51ad465ac95ef09e6ec0a881fb2a89f8d76abc155d1dadc0b7372e2ed6d7ea"
+      "contentHash": "sha256:c3b1c28c64e44b59f6f57a8f5d47325226bd34416ecbc6ca0f51147e2d310b09"
     },
     {
       "id": "external-reviewbench-scottlz0310-mcp-docker-29-e7705d26",
@@ -4673,7 +4673,7 @@
           "description": "GitHub OAuth error callbacks (for example `?error=access_denied&state=...` when the user denies consent) are treated as a generic missing-code 400 and are not redirected back to the original client redirect URI. That leaves the MCP client without the OAuth error response it needs to finish the flow; look up the session by state and redirect with the error parameters when GitHub returns an OAuth error."
         }
       ],
-      "contentHash": "sha256:5a4eccea1fb86df0a6764d448c98c1f074b287e45f2a520f57c0a4767d110a6e"
+      "contentHash": "sha256:4f16916517ba279cad00227007077ddf6eff526862fda188d823e659059e0e32"
     },
     {
       "id": "external-reviewbench-semitexa-semitexa-core-38-bc76e026",
@@ -4693,7 +4693,7 @@
           "description": "The named index uses last-write-wins semantics: if two routes share the same name (e.g. a module base route and a tenant-scoped override both named 'error.404'), only the last registered one is stored. The old AttributeDiscovery::findRouteByName() returned the first match. Neither applied tenant filtering, but the semantics changed in a way that reverses which route wins. For the error.404 named route used in Application.php, this can silently return the wrong handler in multi-tenant deployments."
         }
       ],
-      "contentHash": "sha256:5ae841f86eae72586cbee2ba7e11a27b6a67a923c57d9b6605d4f5c2f11db0fe"
+      "contentHash": "sha256:00e9b79c74cad05ff9cd40d29d3a3589576e71e0ab9f98353479ec1077f5f150"
     },
     {
       "id": "external-reviewbench-shartma2-ttp-v2-33-e249f90f",
@@ -4733,7 +4733,7 @@
           "description": "AppStats and host stats are fetched with a hardcoded limit of 1000. Both `a.store.AppStats(0, 1000)` and `a.hosts.Stats(jc.Request.Context(), 0, 1000)` use SQL LIMIT clauses in the underlying store (postgres/stats.go lines 165, 324). If there are more than 1000 apps or hosts, the Prometheus endpoint silently returns incomplete metrics with no indication of truncation, which will cause a Prometheus scraper to record permanently wrong aggregates."
         }
       ],
-      "contentHash": "sha256:c58ff0981c7ed8317c6fc0473a6a6dab5dbcce33b3150cd2978b44492b2a26fa"
+      "contentHash": "sha256:0af594dead5add24289ee2f54eed30bf64e0f95370143df036f61f1437b108cc"
     },
     {
       "id": "external-reviewbench-sirosfoundation-go-wallet-backend-76-28ffb41a",
@@ -4753,7 +4753,7 @@
           "description": "Switching from the sirosfoundation/webauthn fork to upstream v0.16.3 reintroduces a known bug: BER-encoded ECDSA signatures in x5c attestation certificate chains are not normalized before CheckSignature(). The fork (v0.16.2-siros2) contained a BER→DER normalization fix for the full-attestation code path. The upstream v0.16.3 still uses Go's strict DER-only x509.Certificate.CheckSignature(). The commit message for this change explicitly states 'no BER attestation fix'. Any deployment that configures attestation_conveyance=direct (e.g., for YubiKey 5.8 beta3 firmware) will see registration failures."
         }
       ],
-      "contentHash": "sha256:eef4b254d010e37d832af9f14f6be3d82fc6d62a85f684731094b32324a67668"
+      "contentHash": "sha256:43773a75127258041505660332545b053d250c35fec44853b63730e92681981a"
     },
     {
       "id": "external-reviewbench-snb4crazy-ai-agent-laravel-backend-2-cbd7b532",
@@ -4821,7 +4821,7 @@
           "description": "Each batch starts with an empty locality state, and `syncBatchEdges` only restores locality for video. For audio tracks this means the first packet of every batch loses the cross-packet hint that the existing DTS Phase 2 tests rely on to avoid the expensive/capped full search, so repeated-header audio can regress every 64 packets. Consider carrying deterministic tail locality between same-track batches for all track types before processing the next batch, or otherwise seeding audio batch heads."
         }
       ],
-      "contentHash": "sha256:50abc11b065134478105e2b555f9dbe9c0d2f32bc127541d589078686f6d4ce6"
+      "contentHash": "sha256:80e8409c4e808a10a9265ace017bcfede8a55350e082a348eaf2355787966b2d"
     },
     {
       "id": "external-reviewbench-supa-magic-spm-19-c60d2e03",
@@ -4903,7 +4903,7 @@
           "description": "This notification is only observed by `PaletteTabBar`, which exists only while `ColorHistoryDrawer` is mounted. If the drawer is hidden (the default), choosing “New palette” from this menu posts to no active receiver, so nothing opens and no palette can be created from the menu."
         }
       ],
-      "contentHash": "sha256:336005a3a903fd421b922ae5cb012c585fd6ee09ac1a68d7f9a476e9f2785edc"
+      "contentHash": "sha256:fd55cabd4eddde1313016281bdea5c6ecdb3d03c0ca7c4a58e0dc6a018e34abf"
     },
     {
       "id": "external-reviewbench-sw5005-sus-ceramicraft-argocd-deploy-89-d7a45321",
@@ -4964,7 +4964,7 @@
           "description": "This allows `known_issue_outcomes` to override known issues that QA just returned as unresolved in the current round verification. Because `sync-verification` writes current `pre_existing_issues` into `known-issues.json`, a still-blocking issue can be present in the live registry and still satisfy this coverage check if the summary claims it was resolved/accepted, causing the gate to proceed despite QA reporting it unresolved."
         }
       ],
-      "contentHash": "sha256:532f7932fc82f1adb54775198d9870ad168d63cd4eeff132cdc0f4cde7562a9b"
+      "contentHash": "sha256:d2625f8f5f3b4b85b1ff992153bdca77adcba85edbcbe2a3260fc4076f94437c"
     },
     {
       "id": "external-reviewbench-t-k-233-actuator-control-7-87a346b7",
@@ -5004,7 +5004,7 @@
           "description": "checkStaleness detects the .agents/ fallback by checking for any directory at that path, not one created by Taskless. Any pre-existing .agents/ directory (GitHub Copilot config, generic agent framework config, user-created) will cause AGENTS_FALLBACK to appear in results with all embedded skills reported as missing/stale. This is a false positive visible in `taskless info` output. A more targeted check would look for the presence of the skills subdirectory (e.g., .agents/skills/) or a known Taskless-owned file within it."
         }
       ],
-      "contentHash": "sha256:66a1f6a2ef02a5351990aaa86bc958b4ed2155f3c4f35050e39ae9bcc21fbdb2"
+      "contentHash": "sha256:a77d818046709544aeef870cb93ebd57baef5330e366b9fd2adca74adc1c5915"
     },
     {
       "id": "external-reviewbench-trossenrobotics-trumi-7-65b522c8",
@@ -5072,7 +5072,7 @@
           "description": "This mutates the shared Recorder Window/global settings to Manual mode but `CleanupRecordingState` only restores frame-rate related fields. After recording stops or fails, users' previous RecorderController record mode is left changed, which can break subsequent Recorder Window usage. Save and restore the prior record mode along with the frame-rate settings."
         }
       ],
-      "contentHash": "sha256:a6a138d0bb9a5c0a4d281c45808ec9bbb959240b7e9158ab1368978136fd3ce1"
+      "contentHash": "sha256:88ff57921384e25c08ad608fa91b3268be1b212ea3ad06ea26f73e890fcdcbc9"
     },
     {
       "id": "external-reviewbench-vriesdemichael-keycloak-operator-696-4db0ddea",
@@ -5113,7 +5113,7 @@
           "description": "The command starts importing immediately after resolving the Keycloak instance, but it never verifies that the target realm and referenced clients have been materialized first. That was an explicit requirement of the linked issue, and without a preflight check user imports with client role mappings can partially fail after earlier batches/users have already been written."
         }
       ],
-      "contentHash": "sha256:414036455f91097b27407e0b81c61a79ac7df69619903968556d24e69ea6dc92"
+      "contentHash": "sha256:3b4b72b97c7e8c76780151fa25ec89ebdb431152cdcdcfcebea48ee0acc6667d"
     },
     {
       "id": "external-reviewbench-waferguard-waferguard-ml-17-62d4f66f",
@@ -5174,7 +5174,7 @@
           "description": "The initial auto-scroll window now ends after 220ms, and `onAnyMediaLoad()` only keeps the chat pinned to the bottom while `initializing` is true. Images or videos in the initially rendered messages that load after this timer can increase `scrollHeight` after the final scroll, leaving the user above the newest messages when opening a chat; the previous media wait/longer fallback avoided that case."
         }
       ],
-      "contentHash": "sha256:b06d320ec957c8535d76ccd1e43e27b42494c790f539d6643113048b9f036578"
+      "contentHash": "sha256:8521964a80ed588df12cdfeb9c72bfb31e56f2804d44676e278978f39c2a4156"
     },
     {
       "id": "external-reviewbench-yassershkeir-django-smart-ratelimit-25-d7c5c7c2",

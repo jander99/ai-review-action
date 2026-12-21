@@ -65,11 +65,23 @@ test('generate refuses a case whose content no longer matches the manifest', asy
   assert.deepEqual(Object.keys(readExternalManifest(out)), ['reviewbench']);
   FILES['src/a.py'] = 'one\nTWO\nthree\nfour\n';
   try {
-    await assert.rejects(imp.generate({ manifestPath: path, outDir: out, get: fake() }), /does not match the manifest/);
-    assert.equal(existsSync(out), false, 'a failed run leaves no cases behind');
+    const warned = [];
+    assert.equal(await imp.generate({ manifestPath: path, outDir: out, get: fake(), warn: (m) => warned.push(m) }), 0, 'the changed case is left out');
+    assert.match(warned.join('\n'), /does not match the manifest/);
+    assert.deepEqual(loadExternalCases(out), []);
+    await assert.rejects(imp.generate({ manifestPath: path, outDir: out, get: fake(), strict: true }), /does not match the manifest/);
+    assert.equal(existsSync(out), false, 'a strict failure leaves no cases behind');
   } finally {
     FILES['src/a.py'] = 'one\ntwo\nthree\nfour\n';
   }
+});
+
+test('buildCase pins abbreviated blob ids so the hash survives GitHub changing their length', async () => {
+  const withIndex = (a, b) => ({ [CMP]: { status: 200, text: DIFF.replace('--- a/src/a.py', `index ${a}..${b} 100644\n--- a/src/a.py`) } });
+  const x = await imp.buildCase(entry([f()]), fake(withIndex('c54ed6f65', '3a30365d9')));
+  const y = await imp.buildCase(entry([f()]), fake(withIndex('c54ed6f652', '3a30365d9e')));
+  assert.equal(x.contentHash, y.contentHash);
+  assert.match(x.content.diff, /index c54ed6f\.\.3a30365 100644/);
 });
 
 const ext = (over = {}) => ({ id: 'external-reviewbench-x', kind: 'external', source: 's', dataset: 'reviewbench', language: 'python', origin: { repo: 'o/r', sha: 'a'.repeat(40), license: 'unknown', licenseFile: '' }, title: 't', diff: DIFF, files: FILES, bugs: [{ id: 'rb0', file: 'src/a.py', description: 'd', ranges: [{ startLine: 2, endLine: 2 }] }], ...over });

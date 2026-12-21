@@ -3,7 +3,7 @@
  * the one adopted outside source in sources.json.
  *
  *   node scripts/import-reviewbench.cjs select   --dataset <ReviewBench clone> --manifest external/reviewbench.json
- *   node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external/
+ *   node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external/ [--strict]
  *
  * `select` reads the golden sets of a clone checked out at the pinned commit,
  * keeps true positives that are correctness bugs introduced by the PR, fetches
@@ -13,7 +13,8 @@
  *
  * `generate` fetches the same diffs and files by SHA, refuses a case whose
  * content hash differs from the manifest, and writes case files into a
- * gitignored directory for `--external`. Nothing from the upstream repos is
+ * gitignored directory for `--external`. A case that no longer matches is left
+ * out with a warning; --strict makes it fail the whole run instead. Nothing from the upstream repos is
  * committed. Needs GITHUB_TOKEN, or a logged-in `gh`.
  */
 const { createHash } = require('node:crypto');
@@ -120,7 +121,10 @@ async function buildCase(entry, get) {
     return { skipped: entry.findings.map((f) => ({ finding: f.index, reason: 'missing_commit', detail: `compare ${cmp.status}` })) };
   }
   if (cmp.status !== 200) throw new Error(`${repo}: compare answered ${cmp.status}`);
-  const diff = cmp.text.endsWith('\n') ? cmp.text : `${cmp.text}\n`;
+  // GitHub abbreviates blob ids on `index` lines, and the length grows with the
+  // repo, so the same diff hashes differently over time. Pin them to 7.
+  const raw = cmp.text.replace(/^index ([0-9a-f]+)\.\.([0-9a-f]+)/gm, (_, a, b) => `index ${a.slice(0, 7)}..${b.slice(0, 7)}`);
+  const diff = raw.endsWith('\n') ? raw : `${raw}\n`;
   if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) {
     return { skipped: entry.findings.map((f) => ({ finding: f.index, reason: 'too_large', detail: `diff is ${Buffer.byteLength(diff)} bytes` })) };
   }
@@ -266,7 +270,7 @@ async function select({ datasetDir, manifestPath, get, log = () => {}, limit }) 
 }
 
 /** Fetch every case in a manifest by SHA and write it. A changed hash fails the run. */
-async function generate({ manifestPath, outDir, get, log = () => {} }) {
+async function generate({ manifestPath, outDir, get, log = () => {}, warn = () => {}, strict = false }) {
   const bytes = readFileSync(manifestPath, 'utf8');
   const manifest = JSON.parse(bytes);
   if (manifest.dataset !== DATASET) throw new Error(`${manifestPath} is for ${manifest.dataset}`);
@@ -293,12 +297,15 @@ async function generate({ manifestPath, outDir, get, log = () => {} }) {
     writeFileSync(join(outDir, `${c.id}.json`), `${JSON.stringify(out, null, 2)}\n`);
     log(`${i + 1}/${manifest.cases.length} ${c.id}`);
   });
-  if (problems.length) {
+  if (problems.length && strict) {
     rmSync(outDir, { recursive: true, force: true });
     throw new Error(`${problems.length} case(s) failed:\n${problems.join('\n')}`);
   }
+  // Otherwise a case that cannot be rebuilt or no longer matches its hash is
+  // left out, so one upstream change does not take the whole set with it.
+  for (const p of problems) warn(`left out: ${p}`);
   writeFileSync(join(outDir, 'MANIFEST'), `${DATASET} ${sha256(bytes)}\n`);
-  return manifest.cases.length;
+  return manifest.cases.length - problems.length;
 }
 
 function parseArgs(argv) {
@@ -311,6 +318,7 @@ function parseArgs(argv) {
     else if (flag === '--manifest') args.manifest = value();
     else if (flag === '--out') args.out = value();
     else if (flag === '--limit') args.limit = Number(value());
+    else if (flag === '--strict') args.strict = true;
     else throw new Error(`unknown option ${flag}`);
   }
   return args;
@@ -326,7 +334,8 @@ async function main(argv) {
     console.log(`${m.cases.length} cases; skipped: ${Object.entries(m.skipped).map(([k, v]) => `${k} ${v}`).join(', ')}`);
   } else if (args.cmd === 'generate') {
     if (!args.manifest || !args.out) throw new Error('usage: generate --manifest <file> --out <dir>');
-    console.log(`${await generate({ manifestPath: args.manifest, outDir: args.out, get, log })} cases written to ${args.out}`);
+    const warn = (m) => console.error(process.env.GITHUB_ACTIONS ? `::warning::${m}` : `warning: ${m}`);
+    console.log(`${await generate({ manifestPath: args.manifest, outDir: args.out, get, log, warn, strict: args.strict })} cases written to ${args.out}`);
   } else throw new Error('usage: import-reviewbench.cjs select|generate ...');
 }
 
