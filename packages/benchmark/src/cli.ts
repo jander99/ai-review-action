@@ -407,7 +407,7 @@ async function main(): Promise<number> {
 
   const stabilityRuns = args.stability ? stabilityRunsFor(args) : undefined;
   const fixtures = stabilityRuns ? loadStabilityFixtures(stabilityFixturesDir(join(__dirname, '..'))) : [];
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult; confirmation?: ConfirmationResult }> = [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult; confirmation?: ConfirmationResult; externalConfirmation?: Record<string, { grader: GraderId; metrics: ConfirmationResult['metrics'] }> }> = [];
   const stabilityReports: ModelStability[] = [];
   const confirmationReports: Array<{ model: string; grader: GraderId; metrics: ConfirmationResult['metrics'] }> = [];
   const stagedScores: StagedScore[] = [];
@@ -476,7 +476,17 @@ async function main(): Promise<number> {
     // The score and the gate see only the internal cases.
     const score = scoreModel(entry.name, internalCases, observations.filter((o) => !externalIds.has(o.caseId)));
     const confirmation = args.confirm ? await confirmHits(decisions, entry, internalCases, observations.filter((o) => !externalIds.has(o.caseId)), args, progress) : undefined;
-    results.push({ model: entry.name, score, observations, ...(confirmation ? { confirmation } : {}) });
+    // The same hit confirmation, per external dataset.
+    const externalConfirmation: Record<string, { grader: GraderId; metrics: ConfirmationResult['metrics'] }> = {};
+    if (args.confirm) {
+      for (const dataset of new Set(externalCases.map((c) => c.dataset ?? 'unknown'))) {
+        const mine = externalCases.filter((c) => (c.dataset ?? 'unknown') === dataset);
+        const ids = new Set(mine.map((c) => c.id));
+        const r = await confirmHits(decisions, entry, mine, observations.filter((o) => ids.has(o.caseId)), args, progress);
+        externalConfirmation[dataset] = { grader: r.grader, metrics: r.metrics };
+      }
+    }
+    results.push({ model: entry.name, score, observations, ...(confirmation ? { confirmation } : {}), ...(Object.keys(externalConfirmation).length ? { externalConfirmation } : {}) });
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 

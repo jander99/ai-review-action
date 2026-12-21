@@ -8,6 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadCases } from './cases';
+import type { ConfirmationMetrics, GraderId } from './confirm';
 import type { ExternalReport } from './report';
 import { scoreModel } from './score';
 import type { EvalCase, ModelScore, RunObservation } from './types';
@@ -38,7 +39,12 @@ export function readExternalManifest(dir: string): Record<string, string> {
 export function externalReports(
   cases: ReadonlyArray<EvalCase>,
   manifests: Readonly<Record<string, string>>,
-  results: ReadonlyArray<{ readonly model: string; readonly observations: ReadonlyArray<RunObservation> }>,
+  results: ReadonlyArray<{
+    readonly model: string;
+    readonly observations: ReadonlyArray<RunObservation>;
+    /** Hit confirmation on external cases, by dataset. */
+    readonly externalConfirmation?: Readonly<Record<string, { readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>>;
+  }>,
 ): ExternalReport[] {
   const datasets = [...new Set(cases.map((c) => c.dataset ?? 'unknown'))].sort();
   return datasets.map((dataset) => {
@@ -47,6 +53,10 @@ export function externalReports(
     const scores: ModelScore[] = results.map((r) => scoreModel(r.model, mine, r.observations.filter((o) => ids.has(o.caseId))));
     const manifestHash = manifests[dataset];
     if (!manifestHash) throw new Error(`MANIFEST has no line for dataset ${dataset}`);
-    return { dataset, manifestHash, cases: mine, scores };
+    const confirmation = results.flatMap((r) => {
+      const c = r.externalConfirmation?.[dataset];
+      return c ? [{ model: r.model, grader: c.grader, metrics: c.metrics }] : [];
+    });
+    return { dataset, manifestHash, cases: mine, scores, ...(confirmation.length ? { confirmation } : {}) };
   });
 }

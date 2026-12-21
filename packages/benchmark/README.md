@@ -451,7 +451,7 @@ Both commands need `GITHUB_TOKEN` or a logged-in `gh`. `select` keeps true
 positives that are correctness bugs introduced by the PR and not low severity,
 and skips diffs over the 200 KB review cap. Labels are mostly written by
 models and nobody checks them by hand; the report says so. External cases are
-scored and reported apart from the suite, per dataset, and the gate and the
+scored with the same metrics and columns as the suite (clean pass is blank, since they have no clean cases; `--confirm` grades them too), reported apart per dataset, and the gate and the
 release baseline use the internal cases only. They have no fixes, so
 `--stages` above 1 skips them. The manifest hash goes into `meta.json` and the
 report, not into `suite.json`, so adding a dataset does not invalidate the
