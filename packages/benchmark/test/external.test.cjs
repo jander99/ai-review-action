@@ -87,7 +87,7 @@ test('report: external results are a separate section and the main counts leave 
   const c = validateCase(ext());
   const obs = [{ caseId: c.id, run: 0, ok: true, findings: [], kept: [], calls: [] }];
   const scores = [scoreModel('m', [c], obs)];
-  const text = renderReport({ title: 't', runs: 1, cases: [], scores: [], violations: [], gated: false, external: externalReports([c], { reviewbench: 'sha256:' + 'a'.repeat(64) }, [{ model: 'm', observations: obs }]) });
+  const text = renderReport({ title: 't', runs: 1, cases: [], scores: [], violations: [], gated: false, external: externalReports([c], { reviewbench: 'sha256:' + 'a'.repeat(64) }, [{ model: 'm', externalObservations: obs }]) });
   assert.match(text, /### External: reviewbench/);
   assert.match(text, /never gated/);
   const header = '| Model | Kept recall | Strict recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |';

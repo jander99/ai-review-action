@@ -41,7 +41,7 @@ export function externalReports(
   manifests: Readonly<Record<string, string>>,
   results: ReadonlyArray<{
     readonly model: string;
-    readonly observations: ReadonlyArray<RunObservation>;
+    readonly externalObservations?: ReadonlyArray<RunObservation>;
     /** Hit confirmation on external cases, by dataset. */
     readonly externalConfirmation?: Readonly<Record<string, { readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>>;
   }>,
@@ -50,7 +50,7 @@ export function externalReports(
   return datasets.map((dataset) => {
     const mine = cases.filter((c) => (c.dataset ?? 'unknown') === dataset);
     const ids = new Set(mine.map((c) => c.id));
-    const scores: ModelScore[] = results.map((r) => scoreModel(r.model, mine, r.observations.filter((o) => ids.has(o.caseId))));
+    const scores: ModelScore[] = results.map((r) => scoreModel(r.model, mine, (r.externalObservations ?? []).filter((o) => ids.has(o.caseId))));
     const manifestHash = manifests[dataset];
     if (!manifestHash) throw new Error(`MANIFEST has no line for dataset ${dataset}`);
     const confirmation = results.flatMap((r) => {
