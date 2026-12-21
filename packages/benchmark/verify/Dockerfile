@@ -1,6 +1,6 @@
 # Toolchains for running each external case's upstream tests (verify-mutants.cjs).
 # Build and run it with verify/run.sh; CI uses the same image.
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 ARG NODE_VERSION=24.12.0
 ARG DEBIAN_FRONTEND=noninteractive
