@@ -441,6 +441,10 @@ ranges, a content hash) and a count of every skipped finding by reason
 ```bash
 # Rebuild the manifest from a ReviewBench clone at the pinned commit.
 node scripts/import-reviewbench.cjs select --dataset <clone> --manifest external/reviewbench.json
+# Keep only the cases in a list (one id per line). The committed manifest is
+# the 47 that remain after the first run: 5 large ones and the ones whose
+# result varied, with none that ran out of output budget.
+node scripts/import-reviewbench.cjs prune --manifest external/reviewbench.json --keep <list>
 # Fetch the cases by SHA into a gitignored directory. A changed hash fails.
 node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external
 # Run them next to the suite, or alone with --kind external.

@@ -308,6 +308,18 @@ async function generate({ manifestPath, outDir, get, log = () => {}, warn = () =
   return manifest.cases.length - problems.length;
 }
 
+/** Keep only the listed cases (ids with or without the `external-reviewbench-` prefix) in a manifest. */
+function prune({ manifestPath, keep }) {
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const wanted = new Set(keep.map((id) => id.trim()).filter(Boolean).map((id) => id.replace(/^external-reviewbench-/, '')));
+  const have = new Set(manifest.cases.map((c) => c.id.replace(/^external-reviewbench-/, '')));
+  const missing = [...wanted].filter((id) => !have.has(id));
+  if (missing.length) throw new Error(`not in the manifest: ${missing.join(', ')}`);
+  manifest.cases = manifest.cases.filter((c) => wanted.has(c.id.replace(/^external-reviewbench-/, '')));
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  return manifest.cases.length;
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const args = { cmd };
@@ -318,6 +330,7 @@ function parseArgs(argv) {
     else if (flag === '--manifest') args.manifest = value();
     else if (flag === '--out') args.out = value();
     else if (flag === '--limit') args.limit = Number(value());
+    else if (flag === '--keep') args.keep = value();
     else if (flag === '--strict') args.strict = true;
     else throw new Error(`unknown option ${flag}`);
   }
@@ -336,10 +349,13 @@ async function main(argv) {
     if (!args.manifest || !args.out) throw new Error('usage: generate --manifest <file> --out <dir>');
     const warn = (m) => console.error(process.env.GITHUB_ACTIONS ? `::warning::${m}` : `warning: ${m}`);
     console.log(`${await generate({ manifestPath: args.manifest, outDir: args.out, get, log, warn, strict: args.strict })} cases written to ${args.out}`);
-  } else throw new Error('usage: import-reviewbench.cjs select|generate ...');
+  } else if (args.cmd === 'prune') {
+    if (!args.manifest || !args.keep) throw new Error('usage: prune --manifest <file> --keep <file with one case id per line>');
+    console.log(`${prune({ manifestPath: args.manifest, keep: readFileSync(args.keep, 'utf8').split('\n') })} cases kept`);
+  } else throw new Error('usage: import-reviewbench.cjs select|generate|prune ...');
 }
 
-module.exports = { parseDiff, languageOf, buildCase, select, generate, readGolden, canonical, githubFetcher, caseId };
+module.exports = { prune, parseDiff, languageOf, buildCase, select, generate, readGolden, canonical, githubFetcher, caseId };
 
 if (require.main === module) {
   main(process.argv.slice(2)).catch((err) => {

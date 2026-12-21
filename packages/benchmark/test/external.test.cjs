@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { mkdtempSync, writeFileSync, existsSync } = require('node:fs');
+const { mkdtempSync, writeFileSync, existsSync, readFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { validateCase, loadExternalCases, readExternalManifest, externalReports, renderReport, scoreModel } = require('../dist-test/index.cjs');
@@ -107,4 +107,13 @@ test('report: external results are a separate section and the main counts leave 
   assert.match(text, /precision here is a lower bound/);
   assert.match(text, /0 cases \(0 mined, 0 seeded, 0 clean\)/);
   assert.ok(scores[0]);
+});
+
+test('prune keeps only the listed cases and refuses an unknown id', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'prune-'));
+  const file = join(dir, 'm.json');
+  writeFileSync(file, JSON.stringify({ dataset: 'reviewbench', cases: [{ id: 'external-reviewbench-a-1' }, { id: 'external-reviewbench-b-2' }, { id: 'external-reviewbench-c-3' }] }));
+  assert.equal(imp.prune({ manifestPath: file, keep: ['a-1', 'external-reviewbench-c-3', ''] }), 2);
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).cases.map((c) => c.id), ['external-reviewbench-a-1', 'external-reviewbench-c-3']);
+  assert.throws(() => imp.prune({ manifestPath: file, keep: ['b-2'] }), /not in the manifest: b-2/);
 });

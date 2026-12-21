@@ -75,6 +75,12 @@ package README): 104 cases and 326 golden findings from the 144 PRs that have a
 non-low, introduced-by-the-PR correctness true positive. Skipped findings: too
 large 184, missing commit 51, not in the diff 23, pre-existing 34.
 
+After a first full run (84 of the 104 cases finished, 6 minutes a run against
+under 1 for ours) the manifest was cut to 47 cases and 201 golden findings:
+5 large diffs (148 to 181 KB), and cases where a run found some but not all of
+the bugs. Dropped: cases no run hit or every run hit, and 7 cases where the
+model used its whole 64,000-token output budget before answering.
+
 Notes for the importer: only 41 of ReviewBench's 2,591 true positives (1.6%)
 come from human review comments. Use `scope` to drop pre-existing issues.
 Mirrors of the source repos are in the `review-bench` GitHub organization.
