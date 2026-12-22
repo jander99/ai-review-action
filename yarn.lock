@@ -66,9 +66,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@anthropic-ai/sdk@npm:1.22.0":
-  version: 1.22.0
-  resolution: "@anthropic-ai/sdk@npm:1.22.0"
+"@anthropic-ai/sdk@npm:1.23.0":
+  version: 1.23.0
+  resolution: "@anthropic-ai/sdk@npm:1.23.0"
   dependencies:
     "@opentelemetry/api": "npm:^1.4.1"
     json-schema-to-ts: "npm:^3.1.1"
@@ -80,7 +80,7 @@ __metadata:
       optional: true
   bin:
     anthropic-ai-sdk: bin/cli
-  checksum: 10c0/211d6bc2aa78ecb6e844fe890ff344dfb57160576bb007da406d8797c74057b5a6eb94d2bf8ad9e6cc0bba9d5cdc826fbc7c0d43ea10ac718a664693227d7690
+  checksum: 10c0/b551a7a34c1741112544d1ec7edbe1d27d90786f4f95eedced90440b4c0670ae4b58dc08781e46d0a7062bbb673203a46575346b9ef513d77f8eda73f8cb1d2f
   languageName: node
   linkType: hard
 
@@ -1682,9 +1682,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@google/genai@npm:3.11.0":
-  version: 3.11.0
-  resolution: "@google/genai@npm:3.11.0"
+"@google/genai@npm:3.12.0":
+  version: 3.12.0
+  resolution: "@google/genai@npm:3.12.0"
   dependencies:
     google-auth-library: "npm:^10.3.0"
     p-retry: "npm:^4.6.2"
@@ -1695,7 +1695,7 @@ __metadata:
   peerDependenciesMeta:
     "@modelcontextprotocol/sdk":
       optional: true
-  checksum: 10c0/be0191ab40bd227a945e5bc0cd97fb1bd7c0d35e6f2c66bc0ddc2ebdd34e43064805f5374e62cc5dfd79d8a76ecde796eb18a7fd30793268f0ede66616a230ec
+  checksum: 10c0/f12ed4dcdeb19fc8fd8ae0c02cb6491f5f93ea2e8ae0aa3f14643a1cf89dde638acf7352caab86ec3fddd1bdef3d9b5a8acd94f5acbd836c9876f507e81a0abf
   languageName: node
   linkType: hard
 
@@ -1775,7 +1775,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@jander99/ai-review-decisions@workspace:packages/decisions"
   dependencies:
-    "@google/genai": "npm:3.11.0"
+    "@google/genai": "npm:3.12.0"
     "@typesafe-ai/sdk": "npm:0.7.0"
   languageName: unknown
   linkType: soft
@@ -1784,10 +1784,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@jander99/ai-review-llm-clients@workspace:packages/llm-clients"
   dependencies:
-    "@anthropic-ai/sdk": "npm:1.22.0"
-    "@google/genai": "npm:3.11.0"
+    "@anthropic-ai/sdk": "npm:1.23.0"
+    "@google/genai": "npm:3.12.0"
     ajv: "npm:8.20.0"
-    openai: "npm:7.76.0"
+    openai: "npm:7.79.0"
   languageName: unknown
   linkType: soft
 
@@ -4727,9 +4727,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"openai@npm:7.76.0":
-  version: 7.76.0
-  resolution: "openai@npm:7.76.0"
+"openai@npm:7.79.0":
+  version: 7.79.0
+  resolution: "openai@npm:7.79.0"
   peerDependencies:
     "@aws-sdk/credential-provider-node": ">=3.972.0 <4"
     "@smithy/hash-node": ">=4.3.0 <5"
@@ -4753,7 +4753,7 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/10430a074e771079e44598fe8b65176cc044c093337756398c2b18afad8ebd3133af9fbfa9dc091ffb959fb546bede3eb34c56d38418de6482724c21ab56a8f4
+  checksum: 10c0/d7c94be410ae9926d985d2b7cd0a117cd8a118f284886da24f232a0aa46613636ce892d968406bb585bd7d1d8ec17a048b639a14b21be9319c43bc189f60ba9b
   languageName: node
   linkType: hard
 

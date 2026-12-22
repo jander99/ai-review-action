@@ -256,13 +256,13 @@ var require_tunnel = __commonJS({
     var debug2;
     if (process.env.NODE_DEBUG && /\btunnel\b/.test(process.env.NODE_DEBUG)) {
       debug2 = function() {
-        var args = Array.prototype.slice.call(arguments);
-        if (typeof args[0] === "string") {
-          args[0] = "TUNNEL: " + args[0];
+        var args2 = Array.prototype.slice.call(arguments);
+        if (typeof args2[0] === "string") {
+          args2[0] = "TUNNEL: " + args2[0];
         } else {
-          args.unshift("TUNNEL:");
+          args2.unshift("TUNNEL:");
         }
-        console.error.apply(console, args);
+        console.error.apply(console, args2);
       };
     } else {
       debug2 = function() {
@@ -2069,8 +2069,8 @@ var require_dispatcher = __commonJS({
       destroy() {
         throw new Error("not implemented");
       }
-      compose(...args) {
-        const interceptors = Array.isArray(args[0]) ? args[0] : args;
+      compose(...args2) {
+        const interceptors = Array.isArray(args2[0]) ? args2[0] : args2;
         let dispatch = this.dispatch.bind(this);
         for (const interceptor of interceptors) {
           if (interceptor == null) {
@@ -2095,14 +2095,14 @@ var require_dispatcher = __commonJS({
         this.#dispatcher = dispatcher;
         this.#dispatch = dispatch;
       }
-      dispatch(...args) {
-        this.#dispatch(...args);
+      dispatch(...args2) {
+        this.#dispatch(...args2);
       }
-      close(...args) {
-        return this.#dispatcher.close(...args);
+      close(...args2) {
+        return this.#dispatcher.close(...args2);
       }
-      destroy(...args) {
-        return this.#dispatcher.destroy(...args);
+      destroy(...args2) {
+        return this.#dispatcher.destroy(...args2);
       }
     };
     module2.exports = Dispatcher;
@@ -4086,7 +4086,7 @@ var require_util2 = __commonJS({
   "node_modules/undici/lib/web/fetch/util.js"(exports2, module2) {
     "use strict";
     var { Transform } = require("node:stream");
-    var zlib3 = require("node:zlib");
+    var zlib4 = require("node:zlib");
     var { redirectStatusSet, referrerPolicySet: referrerPolicyTokens, badPortsSet } = require_constants3();
     var { getGlobalOrigin } = require_global();
     var { collectASequenceOfCodePoints, collectAnHTTPQuotedString, removeChars, parseMIMEType } = require_data_url();
@@ -4786,7 +4786,7 @@ var require_util2 = __commonJS({
             callback();
             return;
           }
-          this._inflateStream = (chunk[0] & 15) === 8 ? zlib3.createInflate(this.#zlibOptions) : zlib3.createInflateRaw(this.#zlibOptions);
+          this._inflateStream = (chunk[0] & 15) === 8 ? zlib4.createInflate(this.#zlibOptions) : zlib4.createInflateRaw(this.#zlibOptions);
           this._inflateStream.on("data", this.push.bind(this));
           this._inflateStream.on("end", () => this.push(null));
           this._inflateStream.on("error", (err) => this.destroy(err));
@@ -4984,21 +4984,21 @@ var require_file = __commonJS({
           lastModified: d
         };
       }
-      stream(...args) {
+      stream(...args2) {
         webidl.brandCheck(this, _FileLike);
-        return this[kState].blobLike.stream(...args);
+        return this[kState].blobLike.stream(...args2);
       }
-      arrayBuffer(...args) {
+      arrayBuffer(...args2) {
         webidl.brandCheck(this, _FileLike);
-        return this[kState].blobLike.arrayBuffer(...args);
+        return this[kState].blobLike.arrayBuffer(...args2);
       }
-      slice(...args) {
+      slice(...args2) {
         webidl.brandCheck(this, _FileLike);
-        return this[kState].blobLike.slice(...args);
+        return this[kState].blobLike.slice(...args2);
       }
-      text(...args) {
+      text(...args2) {
         webidl.brandCheck(this, _FileLike);
-        return this[kState].blobLike.text(...args);
+        return this[kState].blobLike.text(...args2);
       }
       get size() {
         webidl.brandCheck(this, _FileLike);
@@ -6373,8 +6373,8 @@ var require_client_h1 = __commonJS({
       return {
         version: "h1",
         defaultPipelining: 1,
-        write(...args) {
-          return writeH1(client, ...args);
+        write(...args2) {
+          return writeH1(client, ...args2);
         },
         resume() {
           resumeH1(client);
@@ -7013,8 +7013,8 @@ var require_client_h2 = __commonJS({
       return {
         version: "h2",
         defaultPipelining: Infinity,
-        write(...args) {
-          return writeH2(client, ...args);
+        write(...args2) {
+          return writeH2(client, ...args2);
         },
         resume() {
           resumeH2(client);
@@ -8553,8 +8553,8 @@ var require_balanced_pool = __commonJS({
           pool[kWeight] = Math.max(1, pool[kWeight] - this[kErrorPenalty]);
           this._updateBalancedPoolStats();
         });
-        pool.on("disconnect", (...args) => {
-          const err = args[2];
+        pool.on("disconnect", (...args2) => {
+          const err = args2[2];
           if (err && err.code === "UND_ERR_SOCKET") {
             pool[kWeight] = Math.max(1, pool[kWeight] - this[kErrorPenalty]);
             this._updateBalancedPoolStats();
@@ -9529,24 +9529,24 @@ var require_readable = __commonJS({
           callback(err);
         }
       }
-      on(ev, ...args) {
+      on(ev, ...args2) {
         if (ev === "data" || ev === "readable") {
           this[kReading] = true;
         }
-        return super.on(ev, ...args);
+        return super.on(ev, ...args2);
       }
-      addListener(ev, ...args) {
-        return this.on(ev, ...args);
+      addListener(ev, ...args2) {
+        return this.on(ev, ...args2);
       }
-      off(ev, ...args) {
-        const ret = super.off(ev, ...args);
+      off(ev, ...args2) {
+        const ret = super.off(ev, ...args2);
         if (ev === "data" || ev === "readable") {
           this[kReading] = this.listenerCount("data") > 0 || this.listenerCount("readable") > 0;
         }
         return ret;
       }
-      removeListener(ev, ...args) {
-        return this.off(ev, ...args);
+      removeListener(ev, ...args2) {
+        return this.off(ev, ...args2);
       }
       push(chunk) {
         if (this[kConsume] && chunk !== null) {
@@ -11507,29 +11507,29 @@ var require_decorator_handler = __commonJS({
         }
         this.#handler = handler2;
       }
-      onConnect(...args) {
-        return this.#handler.onConnect?.(...args);
+      onConnect(...args2) {
+        return this.#handler.onConnect?.(...args2);
       }
-      onError(...args) {
-        return this.#handler.onError?.(...args);
+      onError(...args2) {
+        return this.#handler.onError?.(...args2);
       }
-      onUpgrade(...args) {
-        return this.#handler.onUpgrade?.(...args);
+      onUpgrade(...args2) {
+        return this.#handler.onUpgrade?.(...args2);
       }
-      onResponseStarted(...args) {
-        return this.#handler.onResponseStarted?.(...args);
+      onResponseStarted(...args2) {
+        return this.#handler.onResponseStarted?.(...args2);
       }
-      onHeaders(...args) {
-        return this.#handler.onHeaders?.(...args);
+      onHeaders(...args2) {
+        return this.#handler.onHeaders?.(...args2);
       }
-      onData(...args) {
-        return this.#handler.onData?.(...args);
+      onData(...args2) {
+        return this.#handler.onData?.(...args2);
       }
-      onComplete(...args) {
-        return this.#handler.onComplete?.(...args);
+      onComplete(...args2) {
+        return this.#handler.onComplete?.(...args2);
       }
-      onBodySent(...args) {
-        return this.#handler.onBodySent?.(...args);
+      onBodySent(...args2) {
+        return this.#handler.onBodySent?.(...args2);
       }
     };
   }
@@ -11688,7 +11688,7 @@ var require_dns = __commonJS({
   "node_modules/undici/lib/interceptor/dns.js"(exports2, module2) {
     "use strict";
     var { isIP: isIP2 } = require("node:net");
-    var { lookup } = require("node:dns");
+    var { lookup: lookup2 } = require("node:dns");
     var DecoratorHandler = require_decorator_handler();
     var { InvalidArgumentError, InformationalError } = require_errors();
     var maxInt = Math.pow(2, 31) - 1;
@@ -11778,7 +11778,7 @@ var require_dns = __commonJS({
         }
       }
       #defaultLookup(origin, opts, cb) {
-        lookup(
+        lookup2(
           origin.hostname,
           {
             all: true,
@@ -13565,7 +13565,7 @@ var require_fetch = __commonJS({
     } = require_response();
     var { HeadersList } = require_headers();
     var { Request: Request3, cloneRequest } = require_request2();
-    var zlib3 = require("node:zlib");
+    var zlib4 = require("node:zlib");
     var {
       bytesMatch,
       makePolicyContainer,
@@ -14527,23 +14527,23 @@ var require_fetch = __commonJS({
                 for (let i2 = codings.length - 1; i2 >= 0; --i2) {
                   const coding = codings[i2].trim();
                   if (coding === "x-gzip" || coding === "gzip") {
-                    decoders.push(zlib3.createGunzip({
+                    decoders.push(zlib4.createGunzip({
                       // Be less strict when decoding compressed responses, since sometimes
                       // servers send slightly invalid responses that are still accepted
                       // by common browsers.
                       // Always using Z_SYNC_FLUSH is what cURL does.
-                      flush: zlib3.constants.Z_SYNC_FLUSH,
-                      finishFlush: zlib3.constants.Z_SYNC_FLUSH
+                      flush: zlib4.constants.Z_SYNC_FLUSH,
+                      finishFlush: zlib4.constants.Z_SYNC_FLUSH
                     }));
                   } else if (coding === "deflate") {
                     decoders.push(createInflate({
-                      flush: zlib3.constants.Z_SYNC_FLUSH,
-                      finishFlush: zlib3.constants.Z_SYNC_FLUSH
+                      flush: zlib4.constants.Z_SYNC_FLUSH,
+                      finishFlush: zlib4.constants.Z_SYNC_FLUSH
                     }));
                   } else if (coding === "br") {
-                    decoders.push(zlib3.createBrotliDecompress({
-                      flush: zlib3.constants.BROTLI_OPERATION_FLUSH,
-                      finishFlush: zlib3.constants.BROTLI_OPERATION_FLUSH
+                    decoders.push(zlib4.createBrotliDecompress({
+                      flush: zlib4.constants.BROTLI_OPERATION_FLUSH,
+                      finishFlush: zlib4.constants.BROTLI_OPERATION_FLUSH
                     }));
                   } else {
                     decoders.length = 0;
@@ -16887,7 +16887,7 @@ var require_constants5 = __commonJS({
       writable: false,
       configurable: false
     };
-    var states = {
+    var states2 = {
       CONNECTING: 0,
       OPEN: 1,
       CLOSING: 2,
@@ -16924,7 +16924,7 @@ var require_constants5 = __commonJS({
       uid,
       sentCloseFrameState,
       staticPropertyDescriptors,
-      states,
+      states: states2,
       opcodes,
       maxUnsigned16Bit,
       parserStates,
@@ -16956,28 +16956,28 @@ var require_util7 = __commonJS({
   "node_modules/undici/lib/web/websocket/util.js"(exports2, module2) {
     "use strict";
     var { kReadyState, kController, kResponse, kBinaryType, kWebSocketURL } = require_symbols5();
-    var { states, opcodes } = require_constants5();
+    var { states: states2, opcodes } = require_constants5();
     var { ErrorEvent, CloseEvent, createFastMessageEvent } = require_events();
     var { isUtf8 } = require("node:buffer");
     var { collectASequenceOfCodePointsFast, removeHTTPWhitespace } = require_data_url();
     function isConnecting(ws) {
-      return ws[kReadyState] === states.CONNECTING;
+      return ws[kReadyState] === states2.CONNECTING;
     }
     function isEstablished(ws) {
-      return ws[kReadyState] === states.OPEN;
+      return ws[kReadyState] === states2.OPEN;
     }
     function isClosing(ws) {
-      return ws[kReadyState] === states.CLOSING;
+      return ws[kReadyState] === states2.CLOSING;
     }
     function isClosed(ws) {
-      return ws[kReadyState] === states.CLOSED;
+      return ws[kReadyState] === states2.CLOSED;
     }
     function fireEvent(e2, target, eventFactory = (type, init) => new Event(type, init), eventInitDict = {}) {
       const event = eventFactory(e2, eventInitDict);
       target.dispatchEvent(event);
     }
     function websocketMessageReceived(ws, type, data) {
-      if (ws[kReadyState] !== states.OPEN) {
+      if (ws[kReadyState] !== states2.OPEN) {
         return;
       }
       let dataForEvent;
@@ -17051,7 +17051,7 @@ var require_util7 = __commonJS({
       }
       const wasConnecting = isConnecting(ws);
       if (wasConnecting) {
-        ws[kReadyState] = states.CLOSED;
+        ws[kReadyState] = states2.CLOSED;
       }
       if (reason) {
         fireEvent("error", ws, (type, init) => new ErrorEvent(type, init), {
@@ -17215,7 +17215,7 @@ var require_frame = __commonJS({
 var require_connection = __commonJS({
   "node_modules/undici/lib/web/websocket/connection.js"(exports2, module2) {
     "use strict";
-    var { uid, states, sentCloseFrameState, emptyBuffer, opcodes } = require_constants5();
+    var { uid, states: states2, sentCloseFrameState, emptyBuffer, opcodes } = require_constants5();
     var {
       kReadyState,
       kSentClose,
@@ -17326,7 +17326,7 @@ var require_connection = __commonJS({
       if (isClosing(ws) || isClosed(ws)) {
       } else if (!isEstablished(ws)) {
         failWebsocketConnection(ws, "Connection was closed before it was established.");
-        ws[kReadyState] = states.CLOSING;
+        ws[kReadyState] = states2.CLOSING;
       } else if (ws[kSentClose] === sentCloseFrameState.NOT_SENT) {
         ws[kSentClose] = sentCloseFrameState.PROCESSING;
         const frame = new WebsocketFrameSend();
@@ -17343,9 +17343,9 @@ var require_connection = __commonJS({
         const socket = ws[kResponse].socket;
         socket.write(frame.createFrame(opcodes.CLOSE));
         ws[kSentClose] = sentCloseFrameState.SENT;
-        ws[kReadyState] = states.CLOSING;
+        ws[kReadyState] = states2.CLOSING;
       } else {
-        ws[kReadyState] = states.CLOSING;
+        ws[kReadyState] = states2.CLOSING;
       }
     }
     function onSocketData(chunk) {
@@ -17369,7 +17369,7 @@ var require_connection = __commonJS({
       } else if (!ws[kReceivedClose]) {
         code = 1006;
       }
-      ws[kReadyState] = states.CLOSED;
+      ws[kReadyState] = states2.CLOSED;
       fireEvent("close", ws, (type, init) => new CloseEvent(type, init), {
         wasClean,
         code,
@@ -17385,7 +17385,7 @@ var require_connection = __commonJS({
     }
     function onSocketError(error2) {
       const { ws } = this;
-      ws[kReadyState] = states.CLOSING;
+      ws[kReadyState] = states2.CLOSING;
       if (channels.socketError.hasSubscribers) {
         channels.socketError.publish(error2);
       }
@@ -17486,7 +17486,7 @@ var require_receiver = __commonJS({
     "use strict";
     var { Writable } = require("node:stream");
     var assert = require("node:assert");
-    var { parserStates, opcodes, states, emptyBuffer, sentCloseFrameState } = require_constants5();
+    var { parserStates, opcodes, states: states2, emptyBuffer, sentCloseFrameState } = require_constants5();
     var { kReadyState, kSentClose, kResponse, kReceivedClose } = require_symbols5();
     var { channels } = require_diagnostics();
     var {
@@ -17830,7 +17830,7 @@ var require_receiver = __commonJS({
               }
             );
           }
-          this.ws[kReadyState] = states.CLOSING;
+          this.ws[kReadyState] = states2.CLOSING;
           this.ws[kReceivedClose] = true;
           return false;
         } else if (opcode === opcodes.PING) {
@@ -17951,7 +17951,7 @@ var require_websocket = __commonJS({
     var { webidl } = require_webidl();
     var { URLSerializer } = require_data_url();
     var { environmentSettingsObject } = require_util2();
-    var { staticPropertyDescriptors, states, sentCloseFrameState, sendHints } = require_constants5();
+    var { staticPropertyDescriptors, states: states2, sentCloseFrameState, sendHints } = require_constants5();
     var {
       kWebSocketURL,
       kReadyState,
@@ -18225,7 +18225,7 @@ var require_websocket = __commonJS({
         response.socket.ws = this;
         this[kByteParser] = parser;
         this.#sendQueue = new SendQueue(response.socket);
-        this[kReadyState] = states.OPEN;
+        this[kReadyState] = states2.OPEN;
         const extensions = response.headersList.get("sec-websocket-extensions");
         if (extensions !== null) {
           this.#extensions = extensions;
@@ -18237,10 +18237,10 @@ var require_websocket = __commonJS({
         fireEvent("open", this);
       }
     };
-    WebSocket2.CONNECTING = WebSocket2.prototype.CONNECTING = states.CONNECTING;
-    WebSocket2.OPEN = WebSocket2.prototype.OPEN = states.OPEN;
-    WebSocket2.CLOSING = WebSocket2.prototype.CLOSING = states.CLOSING;
-    WebSocket2.CLOSED = WebSocket2.prototype.CLOSED = states.CLOSED;
+    WebSocket2.CONNECTING = WebSocket2.prototype.CONNECTING = states2.CONNECTING;
+    WebSocket2.OPEN = WebSocket2.prototype.OPEN = states2.OPEN;
+    WebSocket2.CLOSING = WebSocket2.prototype.CLOSING = states2.CLOSING;
+    WebSocket2.CLOSED = WebSocket2.prototype.CLOSED = states2.CLOSED;
     Object.defineProperties(WebSocket2.prototype, {
       CONNECTING: staticPropertyDescriptors,
       OPEN: staticPropertyDescriptors,
@@ -20225,8 +20225,8 @@ function bindApi(hook2, state2, name) {
   hook2.api = { remove: removeHookRef };
   hook2.remove = removeHookRef;
   ["before", "error", "after", "wrap"].forEach((kind) => {
-    const args = name ? [state2, kind, name] : [state2, kind];
-    hook2[kind] = hook2.api[kind] = bindable(addHook, null).apply(null, args);
+    const args2 = name ? [state2, kind, name] : [state2, kind];
+    hook2[kind] = hook2.api[kind] = bindable(addHook, null).apply(null, args2);
   });
 }
 function Singular() {
@@ -20595,18 +20595,18 @@ function parse2(header, options) {
   let stop2 = options?.parameters === false ? COMMA_FLAG : 0;
   while (index < len) {
     const code = header.charCodeAt(index);
-    const flags = CHAR_MAP[code];
-    if ((flags & stopFlags) !== 0) {
-      stop2 |= flags & COMMA_FLAG;
+    const flags2 = CHAR_MAP[code];
+    if ((flags2 & stopFlags) !== 0) {
+      stop2 |= flags2 & COMMA_FLAG;
       break;
     }
-    if ((flags & OWS) !== 0) {
+    if ((flags2 & OWS) !== 0) {
       if (whitespace === -1)
         whitespace = index;
     } else {
       whitespace = -1;
     }
-    typeFlags |= code & NON_ASCII | flags;
+    typeFlags |= code & NON_ASCII | flags2;
     index++;
   }
   const valueEnd = whitespace === -1 ? index : whitespace;
@@ -20629,9 +20629,9 @@ function parseParameters(header, type, index, len, stopFlags) {
     let keyWhitespace = -1;
     while (index < len) {
       const code = header.charCodeAt(index);
-      const flags = CHAR_MAP[code];
-      if ((flags & stopFlags) !== 0) {
-        if ((flags & COMMA_FLAG) !== 0)
+      const flags2 = CHAR_MAP[code];
+      if ((flags2 & stopFlags) !== 0) {
+        if ((flags2 & COMMA_FLAG) !== 0)
           break parameter;
         continue parameter;
       }
@@ -20656,9 +20656,9 @@ function parseParameters(header, type, index, len, stopFlags) {
               let stop3 = 0;
               while (index < len) {
                 const code3 = header.charCodeAt(index);
-                const flags2 = CHAR_MAP[code3];
-                if ((flags2 & stopFlags) !== 0) {
-                  stop3 = flags2 & COMMA_FLAG;
+                const flags3 = CHAR_MAP[code3];
+                if ((flags3 & stopFlags) !== 0) {
+                  stop3 = flags3 & COMMA_FLAG;
                   break;
                 }
                 index++;
@@ -20681,12 +20681,12 @@ function parseParameters(header, type, index, len, stopFlags) {
         let valueWhitespace = -1;
         while (index < len) {
           const code2 = header.charCodeAt(index);
-          const flags2 = CHAR_MAP[code2];
-          if ((flags2 & stopFlags) !== 0) {
-            stop2 = flags2 & COMMA_FLAG;
+          const flags3 = CHAR_MAP[code2];
+          if ((flags3 & stopFlags) !== 0) {
+            stop2 = flags3 & COMMA_FLAG;
             break;
           }
-          if ((flags2 & OWS) !== 0) {
+          if ((flags3 & OWS) !== 0) {
             if (valueWhitespace === -1)
               valueWhitespace = index;
           } else {
@@ -20702,13 +20702,13 @@ function parseParameters(header, type, index, len, stopFlags) {
           break parameter;
         continue parameter;
       }
-      if ((flags & OWS) !== 0) {
+      if ((flags2 & OWS) !== 0) {
         if (keyWhitespace === -1)
           keyWhitespace = index;
       } else {
         keyWhitespace = -1;
       }
-      keyFlags |= code & NON_ASCII | flags;
+      keyFlags |= code & NON_ASCII | flags2;
       index++;
     }
   }
@@ -20763,10 +20763,10 @@ var init_dist = __esm({
       CHAR_MAP[code] |= TOKEN_FLAG;
     }
     NullObject = /* @__PURE__ */ (() => {
-      const C2 = function() {
+      const C = function() {
       };
-      C2.prototype = /* @__PURE__ */ Object.create(null);
-      return C2;
+      C.prototype = /* @__PURE__ */ Object.create(null);
+      return C;
     })();
   }
 });
@@ -21100,9 +21100,9 @@ var init_json_with_bigint = __esm({
     };
     createGuardedReviver = (reviver, onError) => {
       if (typeof reviver !== "function") return reviver;
-      return function(...args) {
+      return function(...args2) {
         try {
-          return Reflect.apply(reviver, this, args);
+          return Reflect.apply(reviver, this, args2);
         } catch (error2) {
           onError();
           throw error2;
@@ -21587,8 +21587,8 @@ var init_dist_src2 = __esm({
       static VERSION = VERSION4;
       static defaults(defaults4) {
         const OctokitWithDefaults = class extends this {
-          constructor(...args) {
-            const options = args[0] || {};
+          constructor(...args2) {
+            const options = args2[0] || {};
             if (typeof defaults4 === "function") {
               super(defaults4(options));
               return;
@@ -24015,8 +24015,8 @@ function endpointsToMethods(octokit) {
 }
 function decorate(octokit, scope, methodName, defaults4, decorations) {
   const requestWithDefaults = octokit.request.defaults(defaults4);
-  function withDecorations(...args) {
-    let options = requestWithDefaults.endpoint.merge(...args);
+  function withDecorations(...args2) {
+    let options = requestWithDefaults.endpoint.merge(...args2);
     if (decorations.mapToData) {
       options = Object.assign({}, options, {
         data: options[decorations.mapToData],
@@ -24034,7 +24034,7 @@ function decorate(octokit, scope, methodName, defaults4, decorations) {
       octokit.log.warn(decorations.deprecated);
     }
     if (decorations.renamedParameters) {
-      const options2 = requestWithDefaults.endpoint.merge(...args);
+      const options2 = requestWithDefaults.endpoint.merge(...args2);
       for (const [name, alias] of Object.entries(
         decorations.renamedParameters
       )) {
@@ -24050,7 +24050,7 @@ function decorate(octokit, scope, methodName, defaults4, decorations) {
       }
       return requestWithDefaults(options2);
     }
-    return requestWithDefaults(...args);
+    return requestWithDefaults(...args2);
   }
   return Object.assign(withDecorations, requestWithDefaults);
 }
@@ -24539,9 +24539,9 @@ var require_retry2 = __commonJS({
         var original = obj[method];
         obj[method] = function retryWrapper(original2) {
           var op = exports2.operation(options);
-          var args = Array.prototype.slice.call(arguments, 1);
-          var callback = args.pop();
-          args.push(function(err) {
+          var args2 = Array.prototype.slice.call(arguments, 1);
+          var callback = args2.pop();
+          args2.push(function(err) {
             if (op.retry(err)) {
               return;
             }
@@ -24551,7 +24551,7 @@ var require_retry2 = __commonJS({
             callback.apply(this, arguments);
           });
           op.attempt(function() {
-            original2.apply(obj, args);
+            original2.apply(obj, args2);
           });
         }.bind(obj, original);
         obj[method].options = options;
@@ -25367,7 +25367,7 @@ var require_common2 = __commonJS({
         let enableOverride = null;
         let namespacesCache;
         let enabledCache;
-        function debug2(...args) {
+        function debug2(...args2) {
           if (!debug2.enabled) {
             return;
           }
@@ -25378,28 +25378,28 @@ var require_common2 = __commonJS({
           self2.prev = prevTime;
           self2.curr = curr;
           prevTime = curr;
-          args[0] = createDebug.coerce(args[0]);
-          if (typeof args[0] !== "string") {
-            args.unshift("%O");
+          args2[0] = createDebug.coerce(args2[0]);
+          if (typeof args2[0] !== "string") {
+            args2.unshift("%O");
           }
           let index = 0;
-          args[0] = args[0].replace(/%([a-zA-Z%])/g, (match2, format) => {
+          args2[0] = args2[0].replace(/%([a-zA-Z%])/g, (match2, format) => {
             if (match2 === "%%") {
               return "%";
             }
             index++;
             const formatter = createDebug.formatters[format];
             if (typeof formatter === "function") {
-              const val = args[index];
+              const val = args2[index];
               match2 = formatter.call(self2, val);
-              args.splice(index, 1);
+              args2.splice(index, 1);
               index--;
             }
             return match2;
           });
-          createDebug.formatArgs.call(self2, args);
+          createDebug.formatArgs.call(self2, args2);
           const logFn = self2.log || createDebug.log;
-          logFn.apply(self2, args);
+          logFn.apply(self2, args2);
         }
         debug2.namespace = namespace;
         debug2.useColors = createDebug.useColors();
@@ -25622,16 +25622,16 @@ var require_browser = __commonJS({
       typeof navigator !== "undefined" && navigator.userAgent && (m2 = navigator.userAgent.toLowerCase().match(/firefox\/(\d+)/)) && parseInt(m2[1], 10) >= 31 || // Double check webkit in userAgent just in case we are in a worker
       typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/applewebkit\/(\d+)/);
     }
-    function formatArgs(args) {
-      args[0] = (this.useColors ? "%c" : "") + this.namespace + (this.useColors ? " %c" : " ") + args[0] + (this.useColors ? "%c " : " ") + "+" + module2.exports.humanize(this.diff);
+    function formatArgs(args2) {
+      args2[0] = (this.useColors ? "%c" : "") + this.namespace + (this.useColors ? " %c" : " ") + args2[0] + (this.useColors ? "%c " : " ") + "+" + module2.exports.humanize(this.diff);
       if (!this.useColors) {
         return;
       }
       const c = "color: " + this.color;
-      args.splice(1, 0, c, "color: inherit");
+      args2.splice(1, 0, c, "color: inherit");
       let index = 0;
       let lastC = 0;
-      args[0].replace(/%[a-zA-Z%]/g, (match2) => {
+      args2[0].replace(/%[a-zA-Z%]/g, (match2) => {
         if (match2 === "%%") {
           return;
         }
@@ -25640,7 +25640,7 @@ var require_browser = __commonJS({
           lastC = index;
         }
       });
-      args.splice(lastC, 0, c);
+      args2.splice(lastC, 0, c);
     }
     exports2.log = console.debug || console.log || (() => {
     });
@@ -25922,16 +25922,16 @@ var require_node = __commonJS({
     function useColors() {
       return "colors" in exports2.inspectOpts ? Boolean(exports2.inspectOpts.colors) : tty.isatty(process.stderr.fd);
     }
-    function formatArgs(args) {
+    function formatArgs(args2) {
       const { namespace: name, useColors: useColors2 } = this;
       if (useColors2) {
         const c = this.color;
         const colorCode = "\x1B[3" + (c < 8 ? c : "8;5;" + c);
         const prefix = `  ${colorCode};1m${name} \x1B[0m`;
-        args[0] = prefix + args[0].split("\n").join("\n" + prefix);
-        args.push(colorCode + "m+" + module2.exports.humanize(this.diff) + "\x1B[0m");
+        args2[0] = prefix + args2[0].split("\n").join("\n" + prefix);
+        args2.push(colorCode + "m+" + module2.exports.humanize(this.diff) + "\x1B[0m");
       } else {
-        args[0] = getDate() + name + " " + args[0];
+        args2[0] = getDate() + name + " " + args2[0];
       }
     }
     function getDate() {
@@ -25940,8 +25940,8 @@ var require_node = __commonJS({
       }
       return (/* @__PURE__ */ new Date()).toISOString() + " ";
     }
-    function log(...args) {
-      return process.stderr.write(util2.formatWithOptions(exports2.inspectOpts, ...args) + "\n");
+    function log(...args2) {
+      return process.stderr.write(util2.formatWithOptions(exports2.inspectOpts, ...args2) + "\n");
     }
     function save(namespaces) {
       if (namespaces) {
@@ -26565,15 +26565,15 @@ var require_ponyfill_es2018 = __commonJS({
         }
         return _queueMicrotask(callback);
       };
-      function reflectCall(F2, V, args) {
+      function reflectCall(F2, V, args2) {
         if (typeof F2 !== "function") {
           throw new TypeError("Argument is not a function");
         }
-        return Function.prototype.apply.call(F2, V, args);
+        return Function.prototype.apply.call(F2, V, args2);
       }
-      function promiseCall(F2, V, args) {
+      function promiseCall(F2, V, args2) {
         try {
-          return promiseResolvedWith(reflectCall(F2, V, args));
+          return promiseResolvedWith(reflectCall(F2, V, args2));
         } catch (value) {
           return promiseRejectedWith(value);
         }
@@ -31484,7 +31484,7 @@ var init_multipart_parser = __esm({
         let i2 = 0;
         const length_ = data.length;
         let previousIndex = this.index;
-        let { lookbehind, boundary, boundaryChars, index, state: state2, flags } = this;
+        let { lookbehind, boundary, boundaryChars, index, state: state2, flags: flags2 } = this;
         const boundaryLength = this.boundary.length;
         const boundaryEnd = boundaryLength - 1;
         const bufferLength = data.length;
@@ -31520,17 +31520,17 @@ var init_multipart_parser = __esm({
             case S.START_BOUNDARY:
               if (index === boundary.length - 2) {
                 if (c === HYPHEN) {
-                  flags |= F.LAST_BOUNDARY;
+                  flags2 |= F.LAST_BOUNDARY;
                 } else if (c !== CR) {
                   return;
                 }
                 index++;
                 break;
               } else if (index - 1 === boundary.length - 2) {
-                if (flags & F.LAST_BOUNDARY && c === HYPHEN) {
+                if (flags2 & F.LAST_BOUNDARY && c === HYPHEN) {
                   state2 = S.END;
-                  flags = 0;
-                } else if (!(flags & F.LAST_BOUNDARY) && c === LF) {
+                  flags2 = 0;
+                } else if (!(flags2 & F.LAST_BOUNDARY) && c === LF) {
                   index = 0;
                   callback("onPartBegin");
                   state2 = S.HEADER_FIELD_START;
@@ -31627,27 +31627,27 @@ var init_multipart_parser = __esm({
               } else if (index === boundary.length) {
                 index++;
                 if (c === CR) {
-                  flags |= F.PART_BOUNDARY;
+                  flags2 |= F.PART_BOUNDARY;
                 } else if (c === HYPHEN) {
-                  flags |= F.LAST_BOUNDARY;
+                  flags2 |= F.LAST_BOUNDARY;
                 } else {
                   index = 0;
                 }
               } else if (index - 1 === boundary.length) {
-                if (flags & F.PART_BOUNDARY) {
+                if (flags2 & F.PART_BOUNDARY) {
                   index = 0;
                   if (c === LF) {
-                    flags &= ~F.PART_BOUNDARY;
+                    flags2 &= ~F.PART_BOUNDARY;
                     callback("onPartEnd");
                     callback("onPartBegin");
                     state2 = S.HEADER_FIELD_START;
                     break;
                   }
-                } else if (flags & F.LAST_BOUNDARY) {
+                } else if (flags2 & F.LAST_BOUNDARY) {
                   if (c === HYPHEN) {
                     callback("onPartEnd");
                     state2 = S.END;
-                    flags = 0;
+                    flags2 = 0;
                   } else {
                     index = 0;
                   }
@@ -31676,7 +31676,7 @@ var init_multipart_parser = __esm({
         dataCallback("onPartData");
         this.index = index;
         this.state = state2;
-        this.flags = flags;
+        this.flags = flags2;
       }
       end() {
         if (this.state === S.HEADER_FIELD_START && this.index === 0 || this.state === S.PART_DATA && this.index === this.boundary.length) {
@@ -32692,7 +32692,7 @@ async function fetch3(url, options_) {
       resolve4(response2);
       return;
     }
-    const send = (parsedURL.protocol === "https:" ? import_node_https.default : import_node_http2.default).request;
+    const send2 = (parsedURL.protocol === "https:" ? import_node_https.default : import_node_http2.default).request;
     const { signal } = request2;
     let response = null;
     const abort = () => {
@@ -32714,7 +32714,7 @@ async function fetch3(url, options_) {
       abort();
       finalize();
     };
-    const request_ = send(parsedURL.toString(), options);
+    const request_ = send2(parsedURL.toString(), options);
     if (signal) {
       signal.addEventListener("abort", abortAndFinalize);
     }
@@ -33022,9 +33022,9 @@ var require_gaxios = __commonJS({
        * @param args `fetch` API or `Gaxios#request` parameters
        * @returns the {@link Response} with Gaxios-added properties
        */
-      fetch(...args) {
-        const input = args[0];
-        const init = args[1];
+      fetch(...args2) {
+        const input = args2[0];
+        const init = args2[1];
         let url = void 0;
         const headers = new Headers();
         if (typeof input === "string") {
@@ -33822,8 +33822,8 @@ var require_bignumber = __commonJS({
           };
         })();
         BigNumber2.sum = function() {
-          var i2 = 1, args = arguments, sum = new BigNumber2(args[0]);
-          for (; i2 < args.length; ) sum = sum.plus(args[i2++]);
+          var i2 = 1, args2 = arguments, sum = new BigNumber2(args2[0]);
+          for (; i2 < args2.length; ) sum = sum.plus(args2[i2++]);
           return sum;
         };
         convertBase = /* @__PURE__ */ (function() {
@@ -34076,10 +34076,10 @@ var require_bignumber = __commonJS({
           }
           return n.s < 0 && c0 ? "-" + str : str;
         }
-        function maxOrMin(args, n) {
-          var k, y, i2 = 1, x2 = new BigNumber2(args[0]);
-          for (; i2 < args.length; i2++) {
-            y = new BigNumber2(args[i2]);
+        function maxOrMin(args2, n) {
+          var k, y, i2 = 1, x2 = new BigNumber2(args2[0]);
+          for (; i2 < args2.length; i2++) {
+            y = new BigNumber2(args2[i2]);
             if (!y.s || (k = compare(x2, y)) === n || k === 0 && x2.s === n) {
               x2 = y;
             }
@@ -35205,11 +35205,11 @@ var require_parse2 = __commonJS({
         if (ch) {
           error2("Syntax error");
         }
-        return typeof reviver === "function" ? (function walk4(holder, key) {
+        return typeof reviver === "function" ? (function walk2(holder, key) {
           var k, v, value2 = holder[key];
           if (value2 && typeof value2 === "object") {
             Object.keys(value2).forEach(function(k2) {
-              v = walk4(value2, k2);
+              v = walk2(value2, k2);
               if (v !== void 0) {
                 value2[k2] = v;
               } else {
@@ -35450,26 +35450,26 @@ var require_logging_utils = __commonJS({
           // And pull over the EventEmitter functionality.
           on: (event, listener) => this.on(event, listener)
         });
-        this.func.debug = (...args) => this.invokeSeverity(types_1.LogSeverity.DEBUG, ...args);
-        this.func.info = (...args) => this.invokeSeverity(types_1.LogSeverity.INFO, ...args);
-        this.func.warn = (...args) => this.invokeSeverity(types_1.LogSeverity.WARNING, ...args);
-        this.func.error = (...args) => this.invokeSeverity(types_1.LogSeverity.ERROR, ...args);
+        this.func.debug = (...args2) => this.invokeSeverity(types_1.LogSeverity.DEBUG, ...args2);
+        this.func.info = (...args2) => this.invokeSeverity(types_1.LogSeverity.INFO, ...args2);
+        this.func.warn = (...args2) => this.invokeSeverity(types_1.LogSeverity.WARNING, ...args2);
+        this.func.error = (...args2) => this.invokeSeverity(types_1.LogSeverity.ERROR, ...args2);
         this.func.sublog = (namespace2) => log(namespace2, this.func);
       }
-      invoke(fields, ...args) {
+      invoke(fields, ...args2) {
         if (this.upstream) {
           try {
-            this.upstream(fields, ...args);
+            this.upstream(fields, ...args2);
           } catch (e2) {
           }
         }
         try {
-          this.emit("log", fields, args);
+          this.emit("log", fields, args2);
         } catch (e2) {
         }
       }
-      invokeSeverity(severity, ...args) {
-        this.invoke({ severity }, ...args);
+      invokeSeverity(severity, ...args2) {
+        this.invoke({ severity }, ...args2);
       }
     };
     exports2.AdhocDebugLogger = AdhocDebugLogger;
@@ -35486,7 +35486,7 @@ var require_logging_utils = __commonJS({
         }
         this.filters = nodeFlag.split(",");
       }
-      log(namespace, fields, ...args) {
+      log(namespace, fields, ...args2) {
         try {
           if (!this.filtersSet) {
             this.setFilters();
@@ -35497,7 +35497,7 @@ var require_logging_utils = __commonJS({
             logger = this.makeLogger(namespace);
             this.cached.set(namespace, logger);
           }
-          logger(fields, ...args);
+          logger(fields, ...args2);
         } catch (e2) {
           console.error(e2);
         }
@@ -35516,7 +35516,7 @@ var require_logging_utils = __commonJS({
           return () => {
           };
         }
-        return (fields, ...args) => {
+        return (fields, ...args2) => {
           const nscolour = `${colours_1.Colours.green}${namespace}${colours_1.Colours.reset}`;
           const pid = `${colours_1.Colours.yellow}${process2.pid}${colours_1.Colours.reset}`;
           let level;
@@ -35534,7 +35534,7 @@ var require_logging_utils = __commonJS({
               level = fields.severity ?? types_1.LogSeverity.DEFAULT;
               break;
           }
-          const msg = util2.formatWithOptions({ colors: colours_1.Colours.enabled }, ...args);
+          const msg = util2.formatWithOptions({ colors: colours_1.Colours.enabled }, ...args2);
           const filteredFields = Object.assign({}, fields);
           delete filteredFields.severity;
           const fieldsJson = Object.getOwnPropertyNames(filteredFields).length ? JSON.stringify(filteredFields) : "";
@@ -35561,8 +35561,8 @@ var require_logging_utils = __commonJS({
       }
       makeLogger(namespace) {
         const debugLogger = this.debugPkg(namespace);
-        return (fields, ...args) => {
-          debugLogger(args[0], ...args.slice(1));
+        return (fields, ...args2) => {
+          debugLogger(args2[0], ...args2.slice(1));
         };
       }
       setFilters() {
@@ -35581,11 +35581,11 @@ var require_logging_utils = __commonJS({
       }
       makeLogger(namespace) {
         const debugLogger = this.upstream?.makeLogger(namespace);
-        return (fields, ...args) => {
+        return (fields, ...args2) => {
           const severity = fields.severity ?? types_1.LogSeverity.INFO;
           const json2 = Object.assign({
             severity,
-            message: util2.format(...args)
+            message: util2.format(...args2)
           }, fields);
           const jsonString = JSON.stringify(json2);
           if (debugLogger) {
@@ -35639,7 +35639,7 @@ var require_logging_utils = __commonJS({
       }
       const logger = (() => {
         let previousBackend = void 0;
-        const newLogger = new AdhocDebugLogger(namespace, (fields, ...args) => {
+        const newLogger = new AdhocDebugLogger(namespace, (fields, ...args2) => {
           if (previousBackend !== cachedBackend) {
             if (cachedBackend === null) {
               return;
@@ -35648,7 +35648,7 @@ var require_logging_utils = __commonJS({
             }
             previousBackend = cachedBackend;
           }
-          cachedBackend?.log(namespace, fields, ...args);
+          cachedBackend?.log(namespace, fields, ...args2);
         });
         return newLogger;
       })();
@@ -35946,12 +35946,12 @@ var require_base64_js = __commonJS({
     exports2.byteLength = byteLength2;
     exports2.toByteArray = toByteArray;
     exports2.fromByteArray = fromByteArray;
-    var lookup = [];
+    var lookup2 = [];
     var revLookup = [];
     var Arr = typeof Uint8Array !== "undefined" ? Uint8Array : Array;
     var code = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     for (i2 = 0, len = code.length; i2 < len; ++i2) {
-      lookup[i2] = code[i2];
+      lookup2[i2] = code[i2];
       revLookup[code.charCodeAt(i2)] = i2;
     }
     var i2;
@@ -36004,7 +36004,7 @@ var require_base64_js = __commonJS({
       return arr;
     }
     function tripletToBase64(num) {
-      return lookup[num >> 18 & 63] + lookup[num >> 12 & 63] + lookup[num >> 6 & 63] + lookup[num & 63];
+      return lookup2[num >> 18 & 63] + lookup2[num >> 12 & 63] + lookup2[num >> 6 & 63] + lookup2[num & 63];
     }
     function encodeChunk(uint8, start, end) {
       var tmp;
@@ -36027,12 +36027,12 @@ var require_base64_js = __commonJS({
       if (extraBytes === 1) {
         tmp = uint8[len2 - 1];
         parts.push(
-          lookup[tmp >> 2] + lookup[tmp << 4 & 63] + "=="
+          lookup2[tmp >> 2] + lookup2[tmp << 4 & 63] + "=="
         );
       } else if (extraBytes === 2) {
         tmp = (uint8[len2 - 2] << 8) + uint8[len2 - 1];
         parts.push(
-          lookup[tmp >> 10] + lookup[tmp >> 4 & 63] + lookup[tmp << 2 & 63] + "="
+          lookup2[tmp >> 10] + lookup2[tmp >> 4 & 63] + lookup2[tmp << 2 & 63] + "="
         );
       }
       return parts.join("");
@@ -36492,7 +36492,7 @@ var require_util10 = __commonJS({
     exports2.removeUndefinedValuesInObject = removeUndefinedValuesInObject;
     exports2.isValidFile = isValidFile;
     exports2.getWellKnownCertificateConfigFileLocation = getWellKnownCertificateConfigFileLocation;
-    var fs12 = require("fs");
+    var fs10 = require("fs");
     var os7 = require("os");
     var path9 = require("path");
     var WELL_KNOWN_CERTIFICATE_CONFIG_FILE = "certificate_config.json";
@@ -36580,7 +36580,7 @@ var require_util10 = __commonJS({
     }
     async function isValidFile(filePath) {
       try {
-        const stats = await fs12.promises.lstat(filePath);
+        const stats = await fs10.promises.lstat(filePath);
         return stats.isFile();
       } catch (e2) {
         return false;
@@ -36732,26 +36732,26 @@ var require_logging_utils2 = __commonJS({
           // And pull over the EventEmitter functionality.
           on: (event, listener) => this.on(event, listener)
         });
-        this.func.debug = (...args) => this.invokeSeverity(LogSeverity.DEBUG, ...args);
-        this.func.info = (...args) => this.invokeSeverity(LogSeverity.INFO, ...args);
-        this.func.warn = (...args) => this.invokeSeverity(LogSeverity.WARNING, ...args);
-        this.func.error = (...args) => this.invokeSeverity(LogSeverity.ERROR, ...args);
+        this.func.debug = (...args2) => this.invokeSeverity(LogSeverity.DEBUG, ...args2);
+        this.func.info = (...args2) => this.invokeSeverity(LogSeverity.INFO, ...args2);
+        this.func.warn = (...args2) => this.invokeSeverity(LogSeverity.WARNING, ...args2);
+        this.func.error = (...args2) => this.invokeSeverity(LogSeverity.ERROR, ...args2);
         this.func.sublog = (namespace2) => log(namespace2, this.func);
       }
-      invoke(fields, ...args) {
+      invoke(fields, ...args2) {
         if (this.upstream) {
           try {
-            this.upstream(fields, ...args);
+            this.upstream(fields, ...args2);
           } catch (e2) {
           }
         }
         try {
-          this.emit("log", fields, args);
+          this.emit("log", fields, args2);
         } catch (e2) {
         }
       }
-      invokeSeverity(severity, ...args) {
-        this.invoke({ severity }, ...args);
+      invokeSeverity(severity, ...args2) {
+        this.invoke({ severity }, ...args2);
       }
     };
     exports2.AdhocDebugLogger = AdhocDebugLogger;
@@ -36769,7 +36769,7 @@ var require_logging_utils2 = __commonJS({
         }
         this.filters = nodeFlag.split(",");
       }
-      log(namespace, fields, ...args) {
+      log(namespace, fields, ...args2) {
         try {
           if (!this.filtersSet) {
             this.setFilters();
@@ -36780,7 +36780,7 @@ var require_logging_utils2 = __commonJS({
             logger = this.makeLogger(namespace);
             this.cached.set(namespace, logger);
           }
-          logger(fields, ...args);
+          logger(fields, ...args2);
         } catch (e2) {
           console.error(e2);
         }
@@ -36800,7 +36800,7 @@ var require_logging_utils2 = __commonJS({
           return () => {
           };
         }
-        return (fields, ...args) => {
+        return (fields, ...args2) => {
           var _a7;
           const nscolour = `${colours_1.Colours.green}${namespace}${colours_1.Colours.reset}`;
           const pid = `${colours_1.Colours.yellow}${process2.pid}${colours_1.Colours.reset}`;
@@ -36819,7 +36819,7 @@ var require_logging_utils2 = __commonJS({
               level = (_a7 = fields.severity) !== null && _a7 !== void 0 ? _a7 : LogSeverity.DEFAULT;
               break;
           }
-          const msg = util2.formatWithOptions({ colors: colours_1.Colours.enabled }, ...args);
+          const msg = util2.formatWithOptions({ colors: colours_1.Colours.enabled }, ...args2);
           const filteredFields = Object.assign({}, fields);
           delete filteredFields.severity;
           const fieldsJson = Object.getOwnPropertyNames(filteredFields).length ? JSON.stringify(filteredFields) : "";
@@ -36845,8 +36845,8 @@ var require_logging_utils2 = __commonJS({
       }
       makeLogger(namespace) {
         const debugLogger = this.debugPkg(namespace);
-        return (fields, ...args) => {
-          debugLogger(args[0], ...args.slice(1));
+        return (fields, ...args2) => {
+          debugLogger(args2[0], ...args2.slice(1));
         };
       }
       setFilters() {
@@ -36867,12 +36867,12 @@ var require_logging_utils2 = __commonJS({
       makeLogger(namespace) {
         var _a7;
         const debugLogger = (_a7 = this.upstream) === null || _a7 === void 0 ? void 0 : _a7.makeLogger(namespace);
-        return (fields, ...args) => {
+        return (fields, ...args2) => {
           var _a8;
           const severity = (_a8 = fields.severity) !== null && _a8 !== void 0 ? _a8 : LogSeverity.INFO;
           const json2 = Object.assign({
             severity,
-            message: util2.format(...args)
+            message: util2.format(...args2)
           }, fields);
           const jsonString = JSON.stringify(json2);
           if (debugLogger) {
@@ -36927,7 +36927,7 @@ var require_logging_utils2 = __commonJS({
       }
       const logger = (() => {
         let previousBackend = void 0;
-        const newLogger = new AdhocDebugLogger(namespace, (fields, ...args) => {
+        const newLogger = new AdhocDebugLogger(namespace, (fields, ...args2) => {
           if (previousBackend !== cachedBackend) {
             if (cachedBackend === null) {
               return;
@@ -36936,7 +36936,7 @@ var require_logging_utils2 = __commonJS({
             }
             previousBackend = cachedBackend;
           }
-          cachedBackend === null || cachedBackend === void 0 ? void 0 : cachedBackend.log(namespace, fields, ...args);
+          cachedBackend === null || cachedBackend === void 0 ? void 0 : cachedBackend.log(namespace, fields, ...args2);
         });
         return newLogger;
       })();
@@ -37156,9 +37156,9 @@ var require_authclient = __commonJS({
        * @param args `fetch` API or {@link Gaxios.fetch `Gaxios#fetch`} parameters
        * @returns the {@link GaxiosResponse} with Gaxios-added properties
        */
-      fetch(...args) {
-        const input = args[0];
-        const init = args[1];
+      fetch(...args2) {
+        const input = args2[0];
+        const init = args2[1];
         let url = void 0;
         const headers = new Headers();
         if (typeof input === "string") {
@@ -38434,8 +38434,8 @@ var require_jwa = __commonJS({
       return base64url.replace(/\-/g, "+").replace(/_/g, "/");
     }
     function typeError(template) {
-      var args = [].slice.call(arguments, 1);
-      var errMsg = util2.format.bind(util2, template).apply(null, args);
+      var args2 = [].slice.call(arguments, 1);
+      var errMsg = util2.format.bind(util2, template).apply(null, args2);
       return new TypeError(errMsg);
     }
     function bufferOrString(obj) {
@@ -38916,10 +38916,10 @@ var require_getCredentials = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getCredentials = getCredentials;
     var path9 = require("path");
-    var fs12 = require("fs");
+    var fs10 = require("fs");
     var util_1 = require("util");
     var errorWithCode_1 = require_errorWithCode();
-    var readFile = fs12.readFile ? (0, util_1.promisify)(fs12.readFile) : async () => {
+    var readFile = fs10.readFile ? (0, util_1.promisify)(fs10.readFile) : async () => {
       throw new errorWithCode_1.ErrorWithCode("use key rather than keyFile.", "MISSING_CREDENTIALS");
     };
     var ExtensionFiles;
@@ -40596,12 +40596,12 @@ var require_filesubjecttokensupplier = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.FileSubjectTokenSupplier = void 0;
     var util_1 = require("util");
-    var fs12 = require("fs");
-    var readFile = (0, util_1.promisify)(fs12.readFile ?? (() => {
+    var fs10 = require("fs");
+    var readFile = (0, util_1.promisify)(fs10.readFile ?? (() => {
     }));
-    var realpath = (0, util_1.promisify)(fs12.realpath ?? (() => {
+    var realpath = (0, util_1.promisify)(fs10.realpath ?? (() => {
     }));
-    var lstat2 = (0, util_1.promisify)(fs12.lstat ?? (() => {
+    var lstat2 = (0, util_1.promisify)(fs10.lstat ?? (() => {
     }));
     var FileSubjectTokenSupplier = class {
       filePath;
@@ -40719,7 +40719,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CertificateSubjectTokenSupplier = exports2.InvalidConfigurationError = exports2.CertificateSourceUnavailableError = exports2.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = void 0;
     var util_1 = require_util10();
-    var fs12 = require("fs");
+    var fs10 = require("fs");
     var crypto_1 = require("crypto");
     var https2 = require("https");
     exports2.CERTIFICATE_CONFIGURATION_ENV_VARIABLE = "GOOGLE_API_CERTIFICATE_CONFIG";
@@ -40813,7 +40813,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
         const configPath = this.certificateConfigPath;
         let fileContents;
         try {
-          fileContents = await fs12.promises.readFile(configPath, "utf8");
+          fileContents = await fs10.promises.readFile(configPath, "utf8");
         } catch (err) {
           throw new CertificateSourceUnavailableError(`Failed to read certificate config file at: ${configPath}`);
         }
@@ -40838,14 +40838,14 @@ var require_certificatesubjecttokensupplier = __commonJS({
       async #getKeyAndCert(certPath, keyPath) {
         let cert, key;
         try {
-          cert = await fs12.promises.readFile(certPath);
+          cert = await fs10.promises.readFile(certPath);
           new crypto_1.X509Certificate(cert);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           throw new CertificateSourceUnavailableError(`Failed to read certificate file at ${certPath}: ${message}`);
         }
         try {
-          key = await fs12.promises.readFile(keyPath);
+          key = await fs10.promises.readFile(keyPath);
           (0, crypto_1.createPrivateKey)(key);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
@@ -40864,7 +40864,7 @@ var require_certificatesubjecttokensupplier = __commonJS({
           return JSON.stringify([leafCert.raw.toString("base64")]);
         }
         try {
-          const chainPems = await fs12.promises.readFile(this.trustChainPath, "utf8");
+          const chainPems = await fs10.promises.readFile(this.trustChainPath, "utf8");
           const pemBlocks = chainPems.match(/-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----/g) ?? [];
           const chainCerts = pemBlocks.map((pem, index) => {
             try {
@@ -41566,7 +41566,7 @@ var require_pluggable_auth_handler = __commonJS({
     exports2.PluggableAuthHandler = exports2.ExecutableError = void 0;
     var executable_response_1 = require_executable_response();
     var childProcess = require("child_process");
-    var fs12 = require("fs");
+    var fs10 = require("fs");
     var ExecutableError = class extends Error {
       /**
        * The exit code returned by the executable.
@@ -41651,14 +41651,14 @@ var require_pluggable_auth_handler = __commonJS({
         }
         let filePath;
         try {
-          filePath = await fs12.promises.realpath(this.outputFile);
+          filePath = await fs10.promises.realpath(this.outputFile);
         } catch {
           return void 0;
         }
-        if (!(await fs12.promises.lstat(filePath)).isFile()) {
+        if (!(await fs10.promises.lstat(filePath)).isFile()) {
           return void 0;
         }
-        const responseString = await fs12.promises.readFile(filePath, {
+        const responseString = await fs10.promises.readFile(filePath, {
           encoding: "utf8"
         });
         if (responseString === "") {
@@ -42069,7 +42069,7 @@ var require_gdchclient = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.GdchClient = exports2.GDCH_SERVICE_ACCOUNT_TYPE = void 0;
     var crypto4 = require("crypto");
-    var fs12 = require("fs");
+    var fs10 = require("fs");
     var https2 = require("https");
     var oauth2client_1 = require_oauth2client();
     var DEFAULT_LIFETIME_IN_SECONDS = 3600;
@@ -42292,7 +42292,7 @@ var require_gdchclient = __commonJS({
         const currentPath = this.caCertPath;
         this.caAgentPromise = (async () => {
           try {
-            const ca = await fs12.promises.readFile(currentPath);
+            const ca = await fs10.promises.readFile(currentPath);
             return new https2.Agent({ ca });
           } catch (err) {
             if (this.cachedCaCertPath === currentPath) {
@@ -42352,7 +42352,7 @@ var require_googleauth = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.GoogleAuth = exports2.GoogleAuthExceptionMessages = void 0;
     var child_process_1 = require("child_process");
-    var fs12 = require("fs");
+    var fs10 = require("fs");
     var gaxios_1 = require_src2();
     var gcpMetadata = require_src4();
     var os7 = require("os");
@@ -42654,7 +42654,7 @@ var require_googleauth = __commonJS({
           return null;
         }
         const location2 = path9.join(configDir, "application_default_credentials.json");
-        if (!fs12.existsSync(location2)) {
+        if (!fs10.existsSync(location2)) {
           return null;
         }
         const client = await this._getApplicationCredentialsFromFilePath(location2, options);
@@ -42671,8 +42671,8 @@ var require_googleauth = __commonJS({
           throw new Error("The file path is invalid.");
         }
         try {
-          filePath = fs12.realpathSync(filePath);
-          if (!fs12.lstatSync(filePath).isFile()) {
+          filePath = fs10.realpathSync(filePath);
+          if (!fs10.lstatSync(filePath).isFile()) {
             throw new Error();
           }
         } catch (err) {
@@ -42681,7 +42681,7 @@ var require_googleauth = __commonJS({
           }
           throw err;
         }
-        const readStream = fs12.createReadStream(filePath);
+        const readStream = fs10.createReadStream(filePath);
         return this.fromStream(readStream, options);
       }
       /**
@@ -43009,7 +43009,7 @@ var require_googleauth = __commonJS({
           return this._cacheClientFromJSON(this.jsonContent, this.clientOptions);
         } else if (this.keyFilename) {
           const filePath = path9.resolve(this.keyFilename);
-          const stream2 = fs12.createReadStream(filePath);
+          const stream2 = fs10.createReadStream(filePath);
           return await this.fromStreamAsync(stream2, this.clientOptions);
         } else if (this.apiKey) {
           const client = await this.fromAPIKey(this.apiKey, this.clientOptions);
@@ -43081,9 +43081,9 @@ var require_googleauth = __commonJS({
        * @param args `fetch` API or {@link Gaxios.fetch `Gaxios#fetch`} parameters
        * @returns the {@link GaxiosResponse} with Gaxios-added properties
        */
-      async fetch(...args) {
+      async fetch(...args2) {
         const client = await this.getClient();
-        return client.fetch(...args);
+        return client.fetch(...args2);
       }
       /**
        * Automatically obtain application default credentials, and make an
@@ -43742,7 +43742,7 @@ var require_limiter = __commonJS({
 var require_permessage_deflate2 = __commonJS({
   "node_modules/ws/lib/permessage-deflate.js"(exports2, module2) {
     "use strict";
-    var zlib3 = require("zlib");
+    var zlib4 = require("zlib");
     var bufferUtil = require_buffer_util();
     var Limiter = require_limiter();
     var { kStatusCode, NOOP } = require_constants6();
@@ -44020,8 +44020,8 @@ var require_permessage_deflate2 = __commonJS({
         const endpoint2 = this._isServer ? "client" : "server";
         if (!this._inflate) {
           const key = `${endpoint2}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib3.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._inflate = zlib3.createInflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib4.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._inflate = zlib4.createInflateRaw({
             ...this._options.zlibInflateOptions,
             windowBits
           });
@@ -44065,8 +44065,8 @@ var require_permessage_deflate2 = __commonJS({
         const endpoint2 = this._isServer ? "server" : "client";
         if (!this._deflate) {
           const key = `${endpoint2}_max_window_bits`;
-          const windowBits = typeof this.params[key] !== "number" ? zlib3.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._deflate = zlib3.createDeflateRaw({
+          const windowBits = typeof this.params[key] !== "number" ? zlib4.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._deflate = zlib4.createDeflateRaw({
             ...this._options.zlibDeflateOptions,
             windowBits
           });
@@ -44076,7 +44076,7 @@ var require_permessage_deflate2 = __commonJS({
         }
         this._deflate[kCallback] = callback;
         this._deflate.write(data);
-        this._deflate.flush(zlib3.Z_SYNC_FLUSH, () => {
+        this._deflate.flush(zlib4.Z_SYNC_FLUSH, () => {
           if (!this._deflate) {
             return;
           }
@@ -47434,23 +47434,23 @@ var require_code = __commonJS({
     };
     exports2._Code = _Code;
     exports2.nil = new _Code("");
-    function _(strs, ...args) {
+    function _(strs, ...args2) {
       const code = [strs[0]];
       let i2 = 0;
-      while (i2 < args.length) {
-        addCodeArg(code, args[i2]);
+      while (i2 < args2.length) {
+        addCodeArg(code, args2[i2]);
         code.push(strs[++i2]);
       }
       return new _Code(code);
     }
     exports2._ = _;
     var plus = new _Code("+");
-    function str(strs, ...args) {
+    function str(strs, ...args2) {
       const expr = [safeStringify(strs[0])];
       let i2 = 0;
-      while (i2 < args.length) {
+      while (i2 < args2.length) {
         expr.push(plus);
-        addCodeArg(expr, args[i2]);
+        addCodeArg(expr, args2[i2]);
         expr.push(plus, safeStringify(strs[++i2]));
       }
       optimize(expr);
@@ -47890,7 +47890,7 @@ var require_codegen = __commonJS({
         return "{" + opts._n + super.render(opts) + "}" + opts._n;
       }
     };
-    var Root = class extends ParentNode {
+    var Root2 = class extends ParentNode {
     };
     var Else = class extends BlockNode {
     };
@@ -48005,10 +48005,10 @@ var require_codegen = __commonJS({
       }
     };
     var Func = class extends BlockNode {
-      constructor(name, args, async) {
+      constructor(name, args2, async) {
         super();
         this.name = name;
-        this.args = args;
+        this.args = args2;
         this.async = async;
       }
       render(opts) {
@@ -48079,7 +48079,7 @@ var require_codegen = __commonJS({
         this.opts = { ...opts, _n: opts.lines ? "\n" : "" };
         this._extScope = extScope;
         this._scope = new scope_1.Scope({ parent: extScope });
-        this._nodes = [new Root()];
+        this._nodes = [new Root2()];
       }
       toString() {
         return this._root.render(this.opts);
@@ -48283,8 +48283,8 @@ var require_codegen = __commonJS({
         return this;
       }
       // `function` heading (or definition if funcBody is passed)
-      func(name, args = code_1.nil, async, funcBody) {
-        this._blockNode(new Func(name, args, async));
+      func(name, args2 = code_1.nil, async, funcBody) {
+        this._blockNode(new Func(name, args2, async));
         if (funcBody)
           this.code(funcBody).endFunc();
         return this;
@@ -48378,13 +48378,13 @@ var require_codegen = __commonJS({
     }
     exports2.not = not;
     var andCode = mappend(exports2.operators.AND);
-    function and(...args) {
-      return args.reduce(andCode);
+    function and(...args2) {
+      return args2.reduce(andCode);
     }
     exports2.and = and;
     var orCode = mappend(exports2.operators.OR);
-    function or(...args) {
-      return args.reduce(orCode);
+    function or(...args2) {
+      return args2.reduce(orCode);
     }
     exports2.or = or;
     function mappend(op) {
@@ -49117,8 +49117,8 @@ var require_code2 = __commonJS({
       ];
       if (it.opts.dynamicRef)
         valCxt.push([names_1.default.dynamicAnchors, names_1.default.dynamicAnchors]);
-      const args = (0, codegen_1._)`${dataAndSchema}, ${gen.object(...valCxt)}`;
-      return context4 !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context4}, ${args})` : (0, codegen_1._)`${func}(${args})`;
+      const args2 = (0, codegen_1._)`${dataAndSchema}, ${gen.object(...valCxt)}`;
+      return context4 !== codegen_1.nil ? (0, codegen_1._)`${func}.call(${context4}, ${args2})` : (0, codegen_1._)`${func}(${args2})`;
     }
     exports2.callValidateCode = callValidateCode;
     var newRegExp = (0, codegen_1._)`new RegExp`;
@@ -51672,7 +51672,7 @@ var require_core = __commonJS({
     var util_1 = require_util11();
     var $dataRefSchema = require_data();
     var uri_1 = require_uri();
-    var defaultRegExp = (str, flags) => new RegExp(str, flags);
+    var defaultRegExp = (str, flags2) => new RegExp(str, flags2);
     defaultRegExp.code = "new RegExp";
     var META_IGNORE_OPTIONS = ["removeAdditional", "useDefaults", "coerceTypes"];
     var EXT_SCOPE_NAMES = /* @__PURE__ */ new Set([
@@ -52454,8 +52454,8 @@ var require_multipleOf = __commonJS({
         const { gen, data, schemaCode, it } = cxt;
         const prec = it.opts.multipleOfPrecision;
         const res = gen.let("res");
-        const invalid = prec ? (0, codegen_1._)`Math.abs(Math.round(${res}) - ${res}) > 1e-${prec}` : (0, codegen_1._)`${res} !== parseInt(${res})`;
-        cxt.fail$data((0, codegen_1._)`(${schemaCode} === 0 || (${res} = ${data}/${schemaCode}, ${invalid}))`);
+        const invalid2 = prec ? (0, codegen_1._)`Math.abs(Math.round(${res}) - ${res}) > 1e-${prec}` : (0, codegen_1._)`${res} !== parseInt(${res})`;
+        cxt.fail$data((0, codegen_1._)`(${schemaCode} === 0 || (${res} = ${data}/${schemaCode}, ${invalid2}))`);
       }
     };
     exports2.default = def;
@@ -54782,7 +54782,7 @@ var VERSION9;
 var init_version3 = __esm({
   "node_modules/@anthropic-ai/sdk/version.mjs"() {
     "use strict";
-    VERSION9 = "1.22.0";
+    VERSION9 = "1.23.0";
   }
 });
 
@@ -54961,12 +54961,12 @@ function getDefaultFetch2() {
   }
   throw new Error("`fetch` is not defined as a global; Either pass `fetch` to the client, `new Anthropic({ fetch })` or polyfill the global, `globalThis.fetch = fetch`");
 }
-function makeReadableStream2(...args) {
+function makeReadableStream2(...args2) {
   const ReadableStream2 = globalThis.ReadableStream;
   if (typeof ReadableStream2 === "undefined") {
     throw new Error("`ReadableStream` is not defined as a global; You will need to polyfill it, `globalThis.ReadableStream = ReadableStream`");
   }
-  return new ReadableStream2(...args);
+  return new ReadableStream2(...args2);
 }
 function ReadableStreamFrom2(iterable) {
   let iter = Symbol.asyncIterator in iterable ? iterable[Symbol.asyncIterator]() : iterable[Symbol.iterator]();
@@ -55229,10 +55229,10 @@ var init_global_utils = __esm({
 });
 
 // node_modules/@opentelemetry/api/dist/diag/ComponentLogger.mjs
-function logProxy(funcName, namespace, args) {
+function logProxy(funcName, namespace, args2) {
   const logger = getGlobal("diag");
   if (!logger) return;
-  return logger[funcName](namespace, ...args);
+  return logger[funcName](namespace, ...args2);
 }
 var DiagComponentLogger;
 var init_ComponentLogger = __esm({
@@ -55243,20 +55243,20 @@ var init_ComponentLogger = __esm({
       constructor(props) {
         this._namespace = props.namespace || "DiagComponentLogger";
       }
-      debug(...args) {
-        return logProxy("debug", this._namespace, args);
+      debug(...args2) {
+        return logProxy("debug", this._namespace, args2);
       }
-      error(...args) {
-        return logProxy("error", this._namespace, args);
+      error(...args2) {
+        return logProxy("error", this._namespace, args2);
       }
-      info(...args) {
-        return logProxy("info", this._namespace, args);
+      info(...args2) {
+        return logProxy("info", this._namespace, args2);
       }
-      warn(...args) {
-        return logProxy("warn", this._namespace, args);
+      warn(...args2) {
+        return logProxy("warn", this._namespace, args2);
       }
-      verbose(...args) {
-        return logProxy("verbose", this._namespace, args);
+      verbose(...args2) {
+        return logProxy("verbose", this._namespace, args2);
       }
     };
   }
@@ -55308,10 +55308,10 @@ var init_diag = __esm({
       */
       constructor() {
         function _logProxy(funcName) {
-          return function(...args) {
+          return function(...args2) {
             const logger = getGlobal("diag");
             if (!logger) return;
-            return logger[funcName](...args);
+            return logger[funcName](...args2);
           };
         }
         const self2 = this;
@@ -55661,8 +55661,8 @@ var init_NoopContextManager = __esm({
       active() {
         return ROOT_CONTEXT;
       }
-      with(_context, fn, thisArg, ...args) {
-        return fn.call(thisArg, ...args);
+      with(_context, fn, thisArg, ...args2) {
+        return fn.call(thisArg, ...args2);
       }
       bind(_context, target) {
         return target;
@@ -55726,8 +55726,8 @@ var init_context3 = __esm({
       * @param thisArg optional receiver to be used for calling fn
       * @param args optional arguments forwarded to fn
       */
-      with(context4, fn, thisArg, ...args) {
-        return this._getContextManager().with(context4, fn, thisArg, ...args);
+      with(context4, fn, thisArg, ...args2) {
+        return this._getContextManager().with(context4, fn, thisArg, ...args2);
       }
       /**
       * Bind a context to a target function or event emitter
@@ -57063,7 +57063,7 @@ function endAPICallSpan(span, result) {
   }
 }
 function observeStream(stream2, signal, observer) {
-  const iterate = stream2[Symbol.asyncIterator];
+  const iterate2 = stream2[Symbol.asyncIterator];
   let ended = false;
   const end = (how) => {
     if (ended)
@@ -57081,7 +57081,7 @@ function observeStream(stream2, signal, observer) {
   signal.addEventListener("abort", cancel, { once: true });
   let observed = false;
   stream2[Symbol.asyncIterator] = function() {
-    const source = iterate.call(this);
+    const source = iterate2.call(this);
     if (observed)
       return source;
     observed = true;
@@ -58134,8 +58134,8 @@ function failEnvironmentWorkSpan(span, signal, error2) {
   }
   span.end();
 }
-function inEnvironmentWorkSpan(span, run2) {
-  return span ? contextManager().with(trace.setSpan(contextManager().active(), span), run2) : run2();
+function inEnvironmentWorkSpan(span, run3) {
+  return span ? contextManager().with(trace.setSpan(contextManager().active(), span), run3) : run3();
 }
 async function withEnvironmentWorkSpan(client, span, signal, handle) {
   try {
@@ -58230,10 +58230,10 @@ function startToolRunnerSpan(client, params, conversationId) {
     }
   });
 }
-async function withToolUseSpan(client, tool, toolUse, options, run2) {
+async function withToolUseSpan(client, tool, toolUse, options, run3) {
   const tracer = client._tracer;
   if (!tracer)
-    return run2();
+    return run3();
   const { signal, conversationId, sessionID, parentContext = contextManager().active() } = options;
   const description2 = "description" in tool ? tool.description : void 0;
   const attributes = {
@@ -58253,10 +58253,10 @@ async function withToolUseSpan(client, tool, toolUse, options, run2) {
   const operation = toolUse.type === "agent.tool_use" ? "anthropic.tool_use" : wasCreatedByStainlessHelper(tool) && tool[SDK_HELPER_SYMBOL] === "mcpTool" ? "anthropic.mcp_tool_use" : "anthropic.custom_tool_use";
   const span = guardTracing(client, () => tracer.startSpan(`${operation} ${toolUse.name}`, { kind: SpanKind.INTERNAL, attributes }, parentContext));
   if (!span)
-    return run2();
+    return run3();
   let result;
   try {
-    result = await contextManager().with(trace.setSpan(parentContext, span), run2);
+    result = await contextManager().with(trace.setSpan(parentContext, span), run3);
     return result;
   } finally {
     const succeeded = result !== void 0 && !result.isError;
@@ -58499,7 +58499,7 @@ function createMiddlewareContext(options, client, requestURL) {
   };
 }
 function requestThroughNext(client, options, built, request2, next) {
-  const send = (attempt) => {
+  const send2 = (attempt) => {
     const headers = new Headers(request2.headers);
     attempt.headers.forEach((value, name) => {
       if (headers.get(name) === built.get(name))
@@ -58507,7 +58507,7 @@ function requestThroughNext(client, options, built, request2, next) {
     });
     return next({ ...request2, headers, signal: attempt.signal ?? null });
   };
-  const props = client["makeRequest"]({ ...options, body: void 0, signal: request2.signal, __middleware: [send] }, null, void 0);
+  const props = client["makeRequest"]({ ...options, body: void 0, signal: request2.signal, __middleware: [send2] }, null, void 0);
   return new APIPromise5(client, props.then((props2) => ({ ...props2, options: { ...props2.options, __span: void 0 } })));
 }
 async function parseMiddlewareResponse(response, options, client, requestURL) {
@@ -59338,9 +59338,9 @@ var init_files = __esm({
          * const deletedFile = await client.files.delete('file_id');
          * ```
          */
-        delete(fileID2, params = {}, options) {
+        delete(fileID, params = {}, options) {
           const { workspace_id } = params ?? {};
-          return this._client.delete(path3`/v1/files/${fileID2}`, {
+          return this._client.delete(path3`/v1/files/${fileID}`, {
             ...options,
             headers: buildHeaders2([
               { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
@@ -59348,7 +59348,7 @@ var init_files = __esm({
             ]),
             __span: startAPICallSpan(this._client, "anthropic.files.delete", options, {
               route: "/v1/files/{file_id}",
-              attributes: { "anthropic.file.id": fileID2 }
+              attributes: { "anthropic.file.id": fileID }
             })
           });
         }
@@ -59370,9 +59370,9 @@ var init_files = __esm({
          * console.log(content);
          * ```
          */
-        download(fileID2, params = {}, options) {
+        download(fileID, params = {}, options) {
           const { workspace_id } = params ?? {};
-          return this._client.get(path3`/v1/files/${fileID2}/content`, {
+          return this._client.get(path3`/v1/files/${fileID}/content`, {
             ...options,
             headers: buildHeaders2([
               {
@@ -59384,7 +59384,7 @@ var init_files = __esm({
             __binaryResponse: true,
             __span: startAPICallSpan(this._client, "anthropic.files.download", options, {
               route: "/v1/files/{file_id}/content",
-              attributes: { "anthropic.file.id": fileID2 }
+              attributes: { "anthropic.file.id": fileID }
             })
           });
         }
@@ -59403,9 +59403,9 @@ var init_files = __esm({
          * );
          * ```
          */
-        retrieveMetadata(fileID2, params = {}, options) {
+        retrieveMetadata(fileID, params = {}, options) {
           const { workspace_id } = params ?? {};
-          return this._client.get(path3`/v1/files/${fileID2}`, {
+          return this._client.get(path3`/v1/files/${fileID}`, {
             ...options,
             headers: buildHeaders2([
               { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
@@ -59413,7 +59413,7 @@ var init_files = __esm({
             ]),
             __span: startAPICallSpan(this._client, "anthropic.files.retrieve_metadata", options, {
               route: "/v1/files/{file_id}",
-              attributes: { "anthropic.file.id": fileID2 }
+              attributes: { "anthropic.file.id": fileID }
             })
           });
         }
@@ -59459,7 +59459,7 @@ var init_files = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/resources/shared.mjs
-var ClaudeCodeKeyCreatorNotMemberError, ClaudeCodeVersionTooOldError, CMEKKeyDisabledError, CMEKKeyNetworkBlockedError, InferenceGeoRequiredError, OrganizationOnHoldError, OrganizationTypeNotSupportedError, OrganizationURLFetchDisabledError, ParentOrganizationRequiredError, RequestBodyEncodingInvalidError, RequestBodyEncodingUnsupportedError, RequestJSONValuesLimitExceededError, UnsupportedCharsetError, WorkspaceHumanReviewDisabledError, LinkedOrganizationBillingUnavailableError, LinkedOrganizationSpendLimitReachedError, LinkedBillingRequiredError, SandboxEgressRestrictedError, SkillNameTakenError, RequestBodyTooLargeAfterDecodingError, ContractSpendLimitReachedError, EnforcedSpendLimitReachedError, RampLimitExceededError, CMEKContextUnavailableError, CMEKKeyUnreachableError, StorageNotReadyError;
+var ClaudeCodeKeyCreatorNotMemberError, ClaudeCodeVersionTooOldError, CMEKKeyDisabledError, CMEKKeyNetworkBlockedError, InferenceGeoRequiredError, OrganizationOnHoldError, OrganizationTypeNotSupportedError, OrganizationURLFetchDisabledError, ParentOrganizationRequiredError, RequestBodyEncodingInvalidError, RequestBodyEncodingUnsupportedError, RequestJSONValuesLimitExceededError, UnsupportedCharsetError, WorkspaceHumanReviewDisabledError, LinkedOrganizationBillingUnavailableError, LinkedOrganizationSpendLimitReachedError, LinkedBillingRequiredError, OrganizationMediaURLsDisabledError, SandboxEgressRestrictedError, SkillNameTakenError, RequestBodyTooLargeAfterDecodingError, ContractSpendLimitReachedError, EnforcedSpendLimitReachedError, RampLimitExceededError, CMEKContextUnavailableError, CMEKKeyUnreachableError, StorageNotReadyError;
 var init_shared = __esm({
   "node_modules/@anthropic-ai/sdk/resources/shared.mjs"() {
     "use strict";
@@ -59565,6 +59565,12 @@ var init_shared = __esm({
       }
       LinkedBillingRequiredError2._errorName = "LinkedBillingRequiredError";
       return LinkedBillingRequiredError2;
+    })();
+    OrganizationMediaURLsDisabledError = /* @__PURE__ */ (() => {
+      class OrganizationMediaURLsDisabledError2 extends PermissionDeniedError4 {
+      }
+      OrganizationMediaURLsDisabledError2._errorName = "OrganizationMediaURLsDisabledError";
+      return OrganizationMediaURLsDisabledError2;
     })();
     SandboxEgressRestrictedError = /* @__PURE__ */ (() => {
       class SandboxEgressRestrictedError2 extends PermissionDeniedError4 {
@@ -60244,9 +60250,9 @@ var init_files2 = __esm({
        * );
        * ```
        */
-      delete(fileID2, params = {}, options) {
+      delete(fileID, params = {}, options) {
         const { betas, workspace_id } = params ?? {};
-        return this._client.delete(path3`/v1/files/${fileID2}`, {
+        return this._client.delete(path3`/v1/files/${fileID}`, {
           ...options,
           headers: buildHeaders2([
             {
@@ -60258,7 +60264,7 @@ var init_files2 = __esm({
           __qualifiers: { beta: "true" },
           __span: startAPICallSpan(this._client, "anthropic.files.delete", options, {
             route: "/v1/files/{file_id}",
-            attributes: { "anthropic.file.id": fileID2 }
+            attributes: { "anthropic.file.id": fileID }
           })
         });
       }
@@ -60282,9 +60288,9 @@ var init_files2 = __esm({
        * console.log(content);
        * ```
        */
-      download(fileID2, params = {}, options) {
+      download(fileID, params = {}, options) {
         const { betas, workspace_id } = params ?? {};
-        return this._client.get(path3`/v1/files/${fileID2}/content`, {
+        return this._client.get(path3`/v1/files/${fileID}/content`, {
           ...options,
           headers: buildHeaders2([
             {
@@ -60298,7 +60304,7 @@ var init_files2 = __esm({
           __binaryResponse: true,
           __span: startAPICallSpan(this._client, "anthropic.files.download", options, {
             route: "/v1/files/{file_id}/content",
-            attributes: { "anthropic.file.id": fileID2 }
+            attributes: { "anthropic.file.id": fileID }
           })
         });
       }
@@ -60316,9 +60322,9 @@ var init_files2 = __esm({
        *   await client.beta.files.retrieveMetadata('file_id');
        * ```
        */
-      retrieveMetadata(fileID2, params = {}, options) {
+      retrieveMetadata(fileID, params = {}, options) {
         const { betas, workspace_id } = params ?? {};
-        return this._client.get(path3`/v1/files/${fileID2}`, {
+        return this._client.get(path3`/v1/files/${fileID}`, {
           ...options,
           headers: buildHeaders2([
             {
@@ -60330,7 +60336,7 @@ var init_files2 = __esm({
           __qualifiers: { beta: "true" },
           __span: startAPICallSpan(this._client, "anthropic.files.retrieve_metadata", options, {
             route: "/v1/files/{file_id}",
-            attributes: { "anthropic.file.id": fileID2 }
+            attributes: { "anthropic.file.id": fileID }
           })
         });
       }
@@ -61894,12 +61900,12 @@ function linkAbort(external, controller, afterMs) {
     external?.removeEventListener("abort", onAbort);
   };
 }
-async function withDeadline(ms, run2, external) {
+async function withDeadline(ms, run3, external) {
   const controller = new AbortController();
   const detach = linkAbort(external, controller);
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    return await run2(controller.signal);
+    return await run3(controller.signal);
   } finally {
     clearTimeout(timer);
     detach();
@@ -62583,21 +62589,21 @@ var init_SessionToolRunner = __esm({
           }
           __classPrivateFieldSet2(this, _SessionToolRunner_consumed, true, "f");
           const results = new AsyncQueue2();
-          const run2 = new SessionRun({
+          const run3 = new SessionRun({
             runner: this,
             maxConcurrentCalls: __classPrivateFieldGet2(this, _SessionToolRunner_maxConcurrentCalls, "f"),
             requestOptions: __classPrivateFieldGet2(this, _SessionToolRunner_requestOptions, "f"),
             results
           });
-          const finished2 = run2.readUntilStop().finally(() => results.close());
+          const finished2 = run3.readUntilStop().finally(() => results.close());
           finished2.catch(() => {
           });
           try {
             for (let next = await results.next(); !next.done && !this.signal.aborted; next = await results.next()) {
               yield next.value;
             }
-            if (run2.refusal && !this.signal.aborted)
-              throw run2.refusal;
+            if (run3.refusal && !this.signal.aborted)
+              throw run3.refusal;
           } finally {
             __classPrivateFieldGet2(this, _SessionToolRunner_controller, "f").abort();
             __classPrivateFieldGet2(this, _SessionToolRunner_detachExternal, "f").call(this);
@@ -63065,14 +63071,14 @@ var init_SessionToolRunner = __esm({
         has(thread) {
           return [...__classPrivateFieldGet2(this, _RunningCalls_calls, "f").keys()].some((call) => threadOf(call) === thread);
         }
-        tryStart(call, run2) {
+        tryStart(call, run3) {
           if (this.size >= __classPrivateFieldGet2(this, _RunningCalls_limit, "f"))
             return;
           const { concurrencyGroupOf } = __classPrivateFieldGet2(this, _RunningCalls_hooks, "f");
           if ([...__classPrivateFieldGet2(this, _RunningCalls_calls, "f").keys()].some((running) => concurrencyGroupOf(running) === concurrencyGroupOf(call)))
             return;
           const controller = new AbortController();
-          const finished2 = run2(controller.signal).then(() => {
+          const finished2 = run3(controller.signal).then(() => {
             __classPrivateFieldGet2(this, _RunningCalls_calls, "f").delete(call);
             __classPrivateFieldGet2(this, _RunningCalls_hooks, "f").afterEach();
           });
@@ -63174,12 +63180,12 @@ var init_SessionToolRunner = __esm({
       }
       _ResultPoster_options = /* @__PURE__ */ new WeakMap(), _ResultPoster_beganAt = /* @__PURE__ */ new WeakMap(), _ResultPoster_attempts = /* @__PURE__ */ new WeakMap(), _ResultPoster_instances = /* @__PURE__ */ new WeakSet(), _ResultPoster_send = async function _ResultPoster_send2(result) {
         var _a7, _b;
-        const { call, send, abandoned, log } = __classPrivateFieldGet2(this, _ResultPoster_options, "f");
+        const { call, send: send2, abandoned, log } = __classPrivateFieldGet2(this, _ResultPoster_options, "f");
         while (true) {
           const attempt = (__classPrivateFieldSet2(this, _ResultPoster_attempts, (_b = __classPrivateFieldGet2(this, _ResultPoster_attempts, "f"), _a7 = _b++, _b), "f"), _a7);
           try {
             const timeoutMs = backoff(attempt, REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_CAP_MS);
-            checkJSON(await withDeadline(timeoutMs, (signal) => send(result, signal), abandoned));
+            checkJSON(await withDeadline(timeoutMs, (signal) => send2(result, signal), abandoned));
             return void 0;
           } catch (e2) {
             log("warn", "tool result send failed", { tool_use_id: call.id, error: String(e2) });
@@ -63327,11 +63333,11 @@ var init_lease = __esm({
         }
       }, _Lease_sendHeartbeat = async function _Lease_sendHeartbeat2() {
         const sentAt = performance.now();
-        const send = (signal) => __classPrivateFieldGet2(this, _Lease_client, "f").beta.environments.work.heartbeat(__classPrivateFieldGet2(this, _Lease_work, "f").id, {
+        const send2 = (signal) => __classPrivateFieldGet2(this, _Lease_client, "f").beta.environments.work.heartbeat(__classPrivateFieldGet2(this, _Lease_work, "f").id, {
           environment_id: __classPrivateFieldGet2(this, _Lease_work, "f").environment_id,
           expected_last_heartbeat: __classPrivateFieldGet2(this, _Lease_lastHeartbeat, "f")
         }, { ...__classPrivateFieldGet2(this, _Lease_requestOptions, "f"), maxRetries: 0, signal });
-        const heartbeat = await withDeadline(WORK_REQUEST_TIMEOUT_MS, send, __classPrivateFieldGet2(this, _Lease_heartbeats, "f").signal);
+        const heartbeat = await withDeadline(WORK_REQUEST_TIMEOUT_MS, send2, __classPrivateFieldGet2(this, _Lease_heartbeats, "f").signal);
         __classPrivateFieldGet2(this, _Lease_instances, "m", _Lease_recordResponse).call(this, checkJSON(heartbeat), sentAt);
       }, _Lease_recordResponse = function _Lease_recordResponse2(heartbeat, sentAt) {
         if (!heartbeat.lease_extended) {
@@ -63504,7 +63510,7 @@ var init_transform_json_schema = __esm({
 
 // node_modules/@anthropic-ai/sdk/helpers/beta/json-schema.mjs
 function betaTool(options) {
-  const { name, inputSchema, description: description2, run: run2, ...extraProps } = options;
+  const { name, inputSchema, description: description2, run: run3, ...extraProps } = options;
   if (inputSchema.type !== "object") {
     throw new Error(`JSON schema for tool "${name}" must be an object, but got ${inputSchema.type}`);
   }
@@ -63514,7 +63520,7 @@ function betaTool(options) {
     name,
     input_schema: inputSchema,
     description: description2,
-    run: run2,
+    run: run3,
     parse: (content) => content
   };
 }
@@ -63525,7 +63531,7 @@ var init_json_schema = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs
-var buffer, child_process, crypto3, import_node_events, fs5, os5, path4, readline, stream, util, worker_threads;
+var buffer, child_process, crypto3, import_node_events, fs5, os5, path4, readline, stream, util, worker_threads, zlib3;
 var init_node = __esm({
   "node_modules/@anthropic-ai/sdk/internal/builtins/node.mjs"() {
     "use strict";
@@ -63540,6 +63546,7 @@ var init_node = __esm({
     stream = __toESM(require("node:stream"), 1);
     util = __toESM(require("node:util"), 1);
     worker_threads = __toESM(require("node:worker_threads"), 1);
+    zlib3 = __toESM(require("node:zlib"), 1);
   }
 });
 
@@ -63556,7 +63563,8 @@ __export(node_exports, {
   readline: () => readline,
   stream: () => stream,
   util: () => util,
-  worker_threads: () => worker_threads
+  worker_threads: () => worker_threads,
+  zlib: () => zlib3
 });
 var init_node2 = __esm({
   "node_modules/@anthropic-ai/sdk/internal/node.mjs"() {
@@ -63565,236 +63573,1463 @@ var init_node2 = __esm({
   }
 });
 
-// node_modules/@anthropic-ai/sdk/tools/agent-toolset/fs-util.mjs
-function isWithin(root, p) {
-  const from = path4.resolve(root);
-  const to = path4.resolve(p);
-  return to === from || to.startsWith(from.endsWith(path4.sep) ? from : from + path4.sep);
+// node_modules/@anthropic-ai/sdk/internal/secure-fs/fold-name.mjs
+function foldName(name, windows) {
+  const folded = name.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, "").normalize("NFD").toLowerCase().toUpperCase().toLowerCase();
+  return windows ? folded.replace(/:.*$/s, "").replace(/[. ]+$/, "") : folded;
 }
-function isWithinAnyCase(root, p) {
-  const rel = path4.relative(root, p);
-  return rel === "" || !rel.startsWith(".." + path4.sep) && rel !== ".." && !path4.isAbsolute(rel);
+var init_fold_name = __esm({
+  "node_modules/@anthropic-ai/sdk/internal/secure-fs/fold-name.mjs"() {
+    "use strict";
+  }
+});
+
+// node_modules/@anthropic-ai/sdk/internal/secure-fs/node.mjs
+var node_exports2 = {};
+__export(node_exports2, {
+  OwnedRoot: () => OwnedRoot,
+  Root: () => Root,
+  SecureFSError: () => SecureFSError,
+  SubprocessPath: () => SubprocessPath,
+  TrustedPath: () => TrustedPath,
+  insideAny: () => insideAny,
+  nameProblem: () => nameProblem,
+  openUploadFile: () => openUploadFile,
+  readConfigFile: () => readConfigFile,
+  readSecretFile: () => readSecretFile,
+  readUncheckedFile: () => readUncheckedFile,
+  resolveTrusted: () => resolveTrusted,
+  setAnchoringForTests: () => setAnchoringForTests,
+  writeDownloadFile: () => writeDownloadFile,
+  writeSecretFile: () => writeSecretFile
+});
+function readSecretFile(path9) {
+  return readChecked(path9, 63, "chmod 600");
 }
-function isWithinFolded(root, p) {
-  const names = (dir) => path4.resolve(dir).split(path4.sep).map(fold).filter((name) => name !== "" && name !== ".");
-  const [outer, inner] = [names(root), names(p)];
-  return isWithin(root, p) || [...outer, ...inner].includes("..") || outer.every((name, i2) => name === inner[i2]);
+function readConfigFile(path9) {
+  return readChecked(path9, 18, "chmod go-w");
 }
-function fold(name) {
-  return name.replace(IGNORED_BY_HFS, "").toLowerCase().toUpperCase().normalize("NFC");
+function readUncheckedFile(path9) {
+  return fsp.readFile(path9.value).catch((e2) => absent(translate(e2, path9.value)));
 }
-async function isInside(root, p, configuredRoot = root) {
-  if (isWithinAnyCase(root, p))
-    return true;
+async function writeSecretFile(path9, data) {
+  const shown = path9.value;
+  const parent = await Root.ensure(TrustedPath.trust(path4.dirname(shown)), {
+    replacedFiles: "owner-only"
+  });
+  await lookup(stateOf(parent), [path4.basename(shown)], shown, { followLeaf: false }, async ({ dir, leaf }) => {
+    await writeViaTemp(dir, leaf, FILE_MODE, data, shown);
+    const handle = await fsp.open(dir.self(), flags("dir", true)).catch(() => void 0);
+    await handle?.sync().catch(() => {
+    });
+    await handle?.close().catch(() => {
+    });
+  });
+}
+function openUploadFile(path9) {
+  return fsp.open(path9.value);
+}
+function writeDownloadFile(path9, data, options) {
+  return fsp.writeFile(path9.value, data, { flag: options.ifExists === "replace" ? "w" : "wx" });
+}
+async function resolveTrusted(path9) {
   try {
-    for (let folder = p; ; folder = path4.dirname(folder)) {
-      if (await isSameFile(folder, root))
-        return true;
-      if (folder === path4.dirname(folder))
-        return false;
-    }
+    return (await walkTrusted(path9)).places;
   } catch (e2) {
-    throw new ToolError(fsErrorMessage(e2, `cannot check ${configuredRoot}`));
+    throw translate(e2, path9);
   }
 }
-async function isSameFile(a, b) {
-  const [idA, idB] = [await fileID(a), await fileID(b)];
-  if (idA === "unknown" || idB === "unknown" || idA === "missing" && idB === "missing") {
-    return fold(a) === fold(b);
-  }
-  if (idA === idB)
-    return true;
-  if (idA === "missing" || idB === "missing" || fold(a) !== fold(b))
-    return false;
-  for (; a !== path4.dirname(a); a = path4.dirname(a), b = path4.dirname(b)) {
-    const [nameA, nameB] = [path4.basename(a), path4.basename(b)];
-    if (nameA === nameB)
+async function insideAny(dirs) {
+  const prefixes = await Promise.all(dirs.map(async ({ value }) => fold(splitPath((await resolveTrusted(value))[0]))));
+  return (resolved) => prefixes.some((prefix) => startsWith(fold(splitPath(resolved)), prefix));
+}
+function nameProblem(name, windows) {
+  return (
+    // Half a surrogate pair is written to disk as U+FFFD, so two strings would name one file.
+    name.search(UNPRINTABLE) >= 0 ? "the name has a character that cannot be shown" : TEMP_NAME.test(name) ? "the name is reserved for temporary files" : windows && WINDOWS_ALIAS.test(name) ? "Windows takes the name for another file or for a device" : void 0
+  );
+}
+function checkName(name, shown) {
+  const why = nameProblem(name, WINDOWS);
+  if (why)
+    throw new SecureFSError("invalid-path", shown, { detail: why });
+}
+function parsePath(path9) {
+  if (Buffer.byteLength(path9) > MAX_PATH_BYTES)
+    throw new SecureFSError("invalid-path", path9, { detail: "the path is too long" });
+  const parts = path9.split(SEPARATORS);
+  if (path9 !== "" && parts[0] === "")
+    throw new SecureFSError("invalid-path", path9, { detail: "the path must be relative" });
+  const names = [];
+  for (const part of parts) {
+    if (part === "" || part === ".")
       continue;
-    const listed = await fs5.promises.readdir(path4.dirname(a));
-    if (listed.includes(nameA) && listed.includes(nameB))
-      return false;
+    if (part !== "..")
+      names.push(part);
+    else if (names.pop() === void 0)
+      throw new SecureFSError("escapes-root", path9);
   }
-  return true;
+  if (names.length > MAX_LEVELS)
+    throw new SecureFSError("invalid-path", path9, { detail: "the path is too long" });
+  for (const name of names)
+    checkName(name, path9);
+  return names;
 }
-async function fileID(p) {
+function parseName(name) {
+  if (name === "" || name === "." || name === ".." || SEPARATORS.test(name)) {
+    throw new SecureFSError("invalid-path", name, { detail: "one file name is expected" });
+  }
+  checkName(name, name);
+  return name;
+}
+async function lookup(state2, names, shown, options, use) {
+  const floor = state2.floor.length;
+  const guard = options.changes && state2.readOnly.length > 0 ? await readOnlyGuard(state2, shown) : void 0;
+  const parts = [...state2.floor, ...names];
+  let links = 0;
+  let steps = 0;
+  const follow = (i2, target) => {
+    if (i2 < floor || ++links > MAX_LINKS || path4.isAbsolute(target))
+      throw new SecureFSError("escapes-root", shown);
+    const targetParts = splitPath(target);
+    for (const part of targetParts)
+      if (part !== "..")
+        checkName(part, shown);
+    parts.splice(i2, 1, ...targetParts);
+  };
+  restart: for (; ; ) {
+    let dir;
+    let i2 = 0;
+    try {
+      dir = await openTop(state2.top);
+      for (; i2 < parts.length; i2++) {
+        const part = parts[i2];
+        if (++steps > MAX_STEPS)
+          throw new SecureFSError("escapes-root", shown);
+        if (part === "..") {
+          if (i2 <= floor)
+            throw new SecureFSError("escapes-root", shown);
+          parts.splice(i2 - 1, 2);
+          continue restart;
+        }
+        await guard?.(parts.slice(0, i2 + 1), dir.at(part), false);
+        if (i2 === parts.length - 1 && i2 >= floor) {
+          const link = options.followLeaf ? await readLink(dir.at(part)) : void 0;
+          if (link === void 0)
+            break;
+          follow(i2, link);
+          continue restart;
+        }
+        if (options.makeParents && i2 >= floor) {
+          await fsp.mkdir(dir.at(part), { mode: DIR_MODE }).then(options.onMkdir, ignore("EEXIST"));
+        }
+        const child = await dir.open(part);
+        if ("link" in child) {
+          follow(i2, child.link);
+          continue restart;
+        }
+        await dir.close();
+        dir = child;
+      }
+      const leaf = parts.length > floor ? parts[parts.length - 1] : void 0;
+      await guard?.(parts, dir.at(leaf ?? "."), true);
+      return await use({ dir, leaf, names: parts });
+    } catch (e2) {
+      if (errnoOf(e2) === "ENOTDIR" && (!dir || i2 < floor))
+        throw new SecureFSError("not-a-directory", "", { detail: "the root is not a directory" });
+      throw translate(e2, shown);
+    } finally {
+      await dir?.close();
+    }
+  }
+}
+async function openLeafDir({ dir, leaf }, shown) {
+  const child = await dir.open(leaf ?? ".");
+  if ("link" in child)
+    throw new SecureFSError("escapes-root", shown);
+  return child;
+}
+async function openTop(path9) {
+  anchoring ?? (anchoring = process.platform === "linux" && !OLD_DENO && // In Node's permission model, a grant to write in a directory does not cover its path in /proc.
+  process.permission?.has("fs.write", "/proc/self/fd") !== false && !!await fsp.stat("/proc/self/fd").catch(ignore("ENOENT", "EACCES", "EPERM", "NotCapable")));
+  if (anchoring)
+    return new AnchoredDir(await fsp.open(path9, flags("dir", true)));
+  if (!(await fsp.stat(path9)).isDirectory())
+    throw osError("ENOTDIR");
+  return new PlainDir(path9);
+}
+function setAnchoringForTests(value) {
+  anchoring = value;
+}
+async function* listDir(path9) {
+  if ("bun" in process.versions || "deno" in process.versions) {
+    for (const name of await fsp.readdir(path9, NAMES))
+      yield Buffer.from(name);
+    return;
+  }
+  const dir = await fsp.opendir(path9, { encoding: "buffer" });
+  for await (const { name } of dir)
+    yield Buffer.from(name);
+}
+async function readLink(path9) {
+  const raw = await fsp.readlink(path9, { encoding: "buffer" }).then((bytes) => Buffer.from(bytes), ignore("EINVAL", "ENOENT", "ENOTDIR"));
+  if (raw && !Buffer.from(raw.toString()).equals(raw))
+    throw osError("EILSEQ");
+  return raw?.toString();
+}
+function flags(what, followLinks = false) {
+  if (WINDOWS)
+    return what === "create" ? "wx" : "r";
+  const c = fs5.constants;
+  const O_CLOEXEC = process.platform === "linux" ? 524288 : process.platform === "darwin" ? 16777216 : 0;
+  const how = what === "dir" ? c.O_RDONLY | c.O_DIRECTORY : what === "file" ? c.O_RDONLY | c.O_NONBLOCK : c.O_WRONLY | c.O_CREAT | c.O_EXCL;
+  return how | O_CLOEXEC | (followLinks ? 0 : c.O_NOFOLLOW);
+}
+async function walkTrusted(path9) {
+  const links = [];
+  const ups = [];
+  let at = path4.parse(path9).root;
+  const rest = splitPath(path9.slice(at.length));
+  let steps = 0;
+  for (let name = rest.shift(); name !== void 0; name = rest.shift()) {
+    if (++steps > MAX_STEPS)
+      throw osError("ELOOP");
+    const next = path4.join(at, name);
+    if (name === "..")
+      ups.push(at + path4.sep + name);
+    const target = name === ".." ? void 0 : await readLink(next);
+    if (target === void 0) {
+      at = await longPath(next);
+      continue;
+    }
+    if (links.push(next) > MAX_TRUSTED_LINKS)
+      throw osError("ELOOP");
+    if (path4.isAbsolute(target))
+      at = path4.parse(target).root;
+    rest.unshift(...splitPath(path4.isAbsolute(target) ? target.slice(at.length) : target));
+  }
+  return { places: [await longPath(at), ...links], ups };
+}
+async function readOnlyGuard(state2, shown) {
+  const known = /* @__PURE__ */ new Map();
+  const enter = async (parent, name, entry) => {
+    const names = [...parent, ...fold([name])];
+    const st = WINDOWS ? void 0 : await fsp.lstat(entry, { bigint: true }).catch(() => void 0);
+    if (st === void 0)
+      return names;
+    const id = st.dev + ":" + st.ino;
+    if (!known.has(id))
+      known.set(id, names);
+    return known.get(id);
+  };
+  const namesAt = /* @__PURE__ */ new Map();
+  const namesOf = async (path9) => {
+    const up = path4.dirname(path9);
+    const names = namesAt.get(path9) ?? (up === path9 ? fold(splitPath(path9)) : await enter(await namesOf(up), path4.basename(path9), path9));
+    namesAt.set(path9, names);
+    return names;
+  };
+  const dirs = [];
+  let top;
   try {
-    const { dev, ino } = await fs5.promises.lstat(p, { bigint: true });
-    return ino === 0n || BigInt.asIntN(64, ino) === -1n ? "unknown" : `${dev}:${ino}`;
+    top = await namesOf((await walkTrusted(state2.top)).places[0]);
+    for (const path9 of state2.readOnly) {
+      const { places, ups } = await walkTrusted(path9);
+      for (const place of places)
+        dirs.push(await namesOf(place));
+      for (const up of ups)
+        dirs.push([...await namesOf(path4.dirname(up)), ".."]);
+    }
+  } catch {
+    throw new SecureFSError("read-only", shown, { detail: "a read-only directory could not be resolved" });
+  }
+  const real = [top];
+  return async (names, entry, whole) => {
+    const last = names.length;
+    if (last > 0)
+      real[last] = await enter(real[last - 1], names[last - 1], entry);
+    const target = real[last];
+    if (dirs.some((dir) => startsWith(target, dir) || whole && startsWith(dir, target)))
+      throw new SecureFSError("read-only", shown);
+  };
+}
+function withFile(state2, path9, use) {
+  return lookup(state2, parsePath(path9), path9, { followLeaf: true }, async ({ dir, leaf }) => {
+    if (leaf === void 0)
+      throw new SecureFSError("not-a-file", path9);
+    const handle = await fsp.open(dir.at(leaf), flags("file"));
+    try {
+      const st = await handle.stat();
+      if (!st.isFile())
+        throw new SecureFSError("not-a-file", path9);
+      return await use(handle, st.size);
+    } finally {
+      await handle.close();
+    }
+  });
+}
+async function readCapped(handle, maxBytes, shown) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of readChunks(handle)) {
+    total += chunk.length;
+    if (total > maxBytes)
+      throw new SecureFSError("too-large", shown);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, total);
+}
+async function* readChunks(handle) {
+  const size = 64 * 1024;
+  for (; ; ) {
+    const { bytesRead, buffer: buffer2 } = await handle.read(Buffer.alloc(size), 0, size, null);
+    if (bytesRead === 0)
+      return;
+    yield buffer2.subarray(0, bytesRead);
+  }
+}
+async function readChecked(path9, forbidden, fix) {
+  const shown = path9.value;
+  let handle;
+  try {
+    handle = await fsp.open(shown, flags("file", true));
+    const st = await handle.stat();
+    if (!st.isFile())
+      throw new SecureFSError("not-a-file", shown);
+    const uid = process.geteuid?.();
+    if (uid !== void 0) {
+      const ownerOk = uid === 0 || st.uid === uid || st.uid === 0;
+      if (!ownerOk || (st.mode & forbidden) !== 0) {
+        const found = "It belongs to uid " + st.uid + " with mode " + octal(st.mode);
+        const wanted = "It must belong to uid " + uid + " or to the root user, with none of the bits " + octal(forbidden);
+        throw new SecureFSError("insecure-permissions", shown, {
+          detail: found + ". " + wanted + ". Fix: " + (ownerOk ? fix : "chown " + uid)
+        });
+      }
+    }
+    return await readCapped(handle, MAX_CHECKED_BYTES, shown);
   } catch (e2) {
-    if (["ENOENT", "ENOTDIR"].includes(errnoCode(e2) ?? ""))
-      return "missing";
+    return absent(translate(e2, shown));
+  } finally {
+    await handle?.close();
+  }
+}
+async function writeViaTemp(dir, leaf, mode, data, shown) {
+  const temp = tempName();
+  await writeExclusive(dir, temp, mode, data, shown);
+  await fsp.rename(dir.at(temp), dir.at(leaf)).catch(async (e2) => {
+    await fsp.unlink(dir.at(temp)).catch(() => {
+    });
+    throw e2;
+  });
+}
+async function writeExclusive(dir, name, mode, data, shown, common) {
+  const whole = typeof data === "string" || data instanceof Uint8Array;
+  const budget = common ?? { bytes: whole ? Infinity : data.maxBytes ?? Infinity };
+  const handle = await fsp.open(dir.at(name), flags("create"), FILE_MODE);
+  try {
+    if (mode !== FILE_MODE)
+      await handle.chmod(mode).catch(ignore(...NOT_ON_THIS_DISK));
+    for await (const chunk of whole ? [data] : data.stream) {
+      budget.bytes -= typeof chunk === "string" ? Buffer.byteLength(chunk) : chunk.byteLength;
+      if (budget.bytes < 0)
+        throw new SecureFSError(common ? "limit-exceeded" : "too-large", shown);
+      await handle.writeFile(chunk);
+    }
+    if (!common)
+      await handle.sync().catch(ignore(...NOT_ON_THIS_DISK));
+    await handle.close();
+  } catch (e2) {
+    await handle.close().catch(() => {
+    });
+    await fsp.unlink(dir.at(name)).catch(() => {
+    });
     throw e2;
   }
 }
-async function containingRoot(roots, target, contains = isWithin) {
-  for (const root of roots) {
-    if (await contains(await canonicalize(path4.resolve(root)), target, root))
-      return root;
-  }
-  return void 0;
+function withEntry(state2, path9, use) {
+  return lookup(state2, parsePath(path9), path9, { followLeaf: false, changes: true }, async ({ dir, leaf }) => {
+    if (leaf === void 0)
+      throw new SecureFSError("invalid-path", path9);
+    return use(dir, leaf);
+  });
 }
-function errnoCode(err) {
-  const code = err?.code;
-  return typeof code === "string" ? code : void 0;
-}
-async function canonicalize(abs) {
-  const tail = [];
-  let prefix = abs;
-  let hops = 0;
-  for (; ; ) {
-    let real;
-    try {
-      real = await fs5.promises.realpath(prefix);
-    } catch (realpathErr) {
-      let isLink;
-      try {
-        isLink = (await fs5.promises.lstat(prefix)).isSymbolicLink();
-      } catch (lstatErr) {
-        const code = errnoCode(lstatErr);
-        if (code !== "ENOENT" && code !== "ENOTDIR")
-          throw lstatErr;
-        const parent2 = path4.dirname(prefix);
-        if (parent2 === prefix)
-          throw lstatErr;
-        tail.push(path4.basename(prefix));
-        prefix = parent2;
-        continue;
-      }
-      if (!isLink)
-        throw realpathErr;
-      if (++hops > MAX_SYMLINK_HOPS) {
-        throw Object.assign(new Error("too many levels of symbolic links"), { code: "ELOOP" });
-      }
-      const parent = await fs5.promises.realpath(path4.dirname(prefix));
-      prefix = path4.resolve(parent, await fs5.promises.readlink(prefix), ...tail.splice(0).reverse());
-      continue;
-    }
-    return tail.length ? path4.join(real, ...tail.reverse()) : real;
-  }
-}
-async function confineToRoot(root, p, opts) {
-  const allowedRoots = opts?.allowedRoots ?? [];
-  const realRoot = await canonicalize(path4.resolve(root));
-  let real;
+async function removeEntry(dir, name, depth = 1) {
+  if (!(await fsp.lstat(dir.at(name))).isDirectory())
+    return fsp.unlink(dir.at(name));
+  if (depth > MAX_LEVELS + 1)
+    throw osError("ENAMETOOLONG");
+  const child = await dir.open(name);
+  if ("link" in child)
+    return fsp.unlink(dir.at(name));
   try {
-    real = await canonicalize(path4.resolve(realRoot, p));
-  } catch (err) {
-    throw new ToolError(fsErrorMessage(err, `path ${JSON.stringify(p)}`));
+    for (const entry of await fsp.readdir(child.self(), NAMES))
+      await removeEntry(child, entry, depth + 1).catch(ignore("ENOENT"));
+  } finally {
+    await child.close();
   }
-  if (isWithin(realRoot, real) || await containingRoot(allowedRoots, real) !== void 0) {
-    return real;
-  }
-  const permitted = allowedRoots.length ? "the session's working directory and its other permitted directories" : "the session's working directory";
-  throw new ToolError(`path ${JSON.stringify(p)} is outside ${permitted}`);
+  await fsp.rmdir(dir.at(name));
 }
-async function atomicWriteFile(targetPath, content) {
-  const dir = path4.dirname(targetPath);
-  const tempPath = path4.join(dir, `.tmp-${process.pid}-${crypto3.randomUUID()}`);
-  const existingMode = await fs5.promises.stat(targetPath).then((st) => st.mode & 511, () => void 0);
-  let handle;
-  try {
-    handle = await fs5.promises.open(tempPath, "wx", FILE_CREATE_MODE);
-    if (existingMode !== void 0)
-      await handle.chmod(existingMode);
-    await handle.writeFile(content, "utf-8");
-    await handle.sync();
-    await handle.close();
-    handle = void 0;
-    await fs5.promises.rename(tempPath, targetPath);
-  } catch (err) {
-    if (handle)
-      await handle.close().catch(() => {
-      });
-    await fs5.promises.unlink(tempPath).catch(() => {
+function translate(e2, shown) {
+  if (typeof e2?.syscall !== "string")
+    return e2;
+  const errno = errnoOf(e2) ?? "UNKNOWN";
+  if (errno === "EILSEQ")
+    return new SecureFSError("invalid-path", shown, {
+      detail: "a link on the way has a target that is not valid UTF-8"
     });
-    throw err;
-  }
+  const code = ERRNO_CODES[errno];
+  return code ? new SecureFSError(code, shown) : new SecureFSError("io", shown, { errno });
 }
-function fsErrorMessage(err, file) {
-  const code = errnoCode(err);
-  switch (code) {
-    case "ENOENT":
-      return `${file}: no such file or directory`;
-    case "EACCES":
-    case "EPERM":
-      return `${file}: permission denied`;
-    case "ENOTDIR":
-      return `${file}: not a directory`;
-    case "EISDIR":
-      return `${file}: is a directory`;
-    case "ELOOP":
-      return `${file}: too many levels of symbolic links`;
-    case "ENAMETOOLONG":
-      return `${file}: file name too long`;
-    case "ENOSPC":
-      return `${file}: no space left on device`;
-    case "EMFILE":
-    case "ENFILE":
-      return `${file}: too many open files`;
-    default:
-      return `${file}: ${code !== void 0 ? `i/o error (${code})` : "i/o error"}`;
-  }
-}
-async function findExecutable(name, notInside = [], searchPath = readEnv3("PATH") ?? "") {
-  for (const dir of absolutePathEntries(searchPath)) {
-    const candidate = path4.join(dir, name);
-    try {
-      await fs5.promises.access(candidate, fs5.constants.X_OK);
-      if (!(await fs5.promises.stat(candidate)).isFile())
-        continue;
-      if (notInside.length === 0)
-        return candidate;
-      const real = await fs5.promises.realpath(candidate);
-      if (await containingRoot(notInside, real, isWithinFolded) === void 0)
-        return real;
-    } catch {
-    }
-  }
-  return null;
-}
-async function searchPathOutside(notInside, helpers) {
-  const resolve4 = (p) => fs5.promises.realpath(p).catch(() => void 0);
-  const isInside2 = async (real, contains = isWithinFolded) => await containingRoot(notInside, real, contains) !== void 0;
-  let outside = null;
-  nextEntry: for (const dir of absolutePathEntries(readEnv3("PATH") ?? "")) {
-    const real = await resolve4(dir);
-    if (await isInside2(real ?? await canonicalize(dir).catch(() => dir), isWithin))
-      continue;
-    outside ?? (outside = []);
-    if (real === void 0 || real.includes(path4.delimiter) || await isInside2(real))
-      continue;
-    for (const name of helpers) {
-      const helper = await resolve4(path4.join(real, name));
-      if (helper !== void 0 && await isInside2(helper))
-        continue nextEntry;
-    }
-    outside.push(real);
-  }
-  return outside && outside.join(path4.delimiter);
-}
-function absolutePathEntries(searchPath) {
-  return searchPath.split(path4.delimiter).filter((dir) => path4.isAbsolute(dir) && path4.resolve(dir) === path4.join(dir, "."));
-}
-function scrubbedShellEnv() {
-  const env2 = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (key.toUpperCase().startsWith("ANTHROPIC_"))
-      continue;
-    env2[key] = value;
-  }
-  return env2;
-}
-var DIR_CREATE_MODE, FILE_CREATE_MODE, IGNORED_BY_HFS, MAX_SYMLINK_HOPS;
-var init_fs_util = __esm({
-  "node_modules/@anthropic-ai/sdk/tools/agent-toolset/fs-util.mjs"() {
+var _TrustedPath_path, _SubprocessPath_path, _AnchoredDir_handle, _PlainDir_path, fsp, MESSAGES, SecureFSError, TrustedPath, Root, OwnedRoot, SubprocessPath, fold, tempName, startsWith, splitPath, states, stateOf, construct, OLD_DENO, NAMES, anchoring, join, AnchoredDir, PlainDir, longPath, octal, kindOf, infoOf, ERRNO_CODES, absent, osError, errnoOf, ignore, NOT_ON_THIS_DISK, FILE_MODE, EXECUTABLE_MODE, DIR_MODE, MAX_LINKS, MAX_STEPS, MAX_PATH_BYTES, MAX_LEVELS, MAX_TRUSTED_LINKS, MAX_CHECKED_BYTES, TEMP_NAME, WINDOWS, SEPARATORS, WINDOWS_ALIAS, UNPRINTABLE;
+var init_node3 = __esm({
+  "node_modules/@anthropic-ai/sdk/internal/secure-fs/node.mjs"() {
     "use strict";
+    init_tslib();
     init_node2();
-    init_env();
-    init_ToolError();
-    DIR_CREATE_MODE = 448;
-    FILE_CREATE_MODE = 384;
-    IGNORED_BY_HFS = /[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g;
-    MAX_SYMLINK_HOPS = 40;
+    init_fold_name();
+    fsp = fs5.promises;
+    MESSAGES = {
+      "invalid-path": "not a path this module accepts",
+      "escapes-root": "path leads outside the root",
+      "not-found": "no such file or directory",
+      exists: "already exists",
+      "not-a-file": "not a regular file",
+      "not-a-directory": "not a directory",
+      "read-only": "inside a read-only directory",
+      "too-large": "larger than the limit",
+      "limit-exceeded": "more entries or bytes than the limit",
+      "insecure-permissions": "owner or permissions are too open",
+      io: "file system error"
+    };
+    SecureFSError = /* @__PURE__ */ (() => {
+      class SecureFSError2 extends Error {
+        constructor(code, path9, more = {}) {
+          path9 = path9.replace(UNPRINTABLE, "\uFFFD");
+          super(MESSAGES[code] + (more.errno ? " (" + more.errno + ")" : "") + ": " + JSON.stringify(path9) + (more.detail ? ". " + more.detail : ""));
+          this.name = "SecureFSError";
+          this.code = code;
+          this.path = path9;
+          this.errno = more.errno;
+        }
+      }
+      return SecureFSError2;
+    })();
+    TrustedPath = /* @__PURE__ */ (() => {
+      class TrustedPath2 {
+        constructor(_key, path9) {
+          _TrustedPath_path.set(this, void 0);
+          __classPrivateFieldSet2(this, _TrustedPath_path, path4.resolve(path9), "f");
+        }
+        /** States that whoever chose this string may point anywhere the process can reach. */
+        static trust(path9) {
+          return new TrustedPath2(construct, path9);
+        }
+        /** The value of an environment variable, trimmed. Unset or empty is undefined. */
+        static fromEnv(variable) {
+          const value = process.env[variable]?.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
+          return value ? new TrustedPath2(construct, value) : void 0;
+        }
+        static home() {
+          let home = "";
+          try {
+            home = os5.homedir();
+          } catch {
+          }
+          if (!path4.isAbsolute(home))
+            throw new SecureFSError("invalid-path", "~", { detail: "the home directory is not known" });
+          return new TrustedPath2(construct, home);
+        }
+        /** One more name, from anyone. A link at the name is followed. */
+        child(name) {
+          return new TrustedPath2(construct, path4.join(__classPrivateFieldGet2(this, _TrustedPath_path, "f"), parseName(name)));
+        }
+        /** To show to someone, or to hand to a process. */
+        get value() {
+          return __classPrivateFieldGet2(this, _TrustedPath_path, "f");
+        }
+      }
+      _TrustedPath_path = /* @__PURE__ */ new WeakMap();
+      return TrustedPath2;
+    })();
+    Root = class _Root {
+      constructor(_key, state2) {
+        states.set(this, state2);
+      }
+      /** The directory at a trusted path. Links on the way are followed, so no untrusted party may write on the way. */
+      static at(dir, options) {
+        return new _Root(construct, {
+          top: dir.value,
+          floor: [],
+          keepPermissions: options.replacedFiles === "keep-permissions",
+          readOnly: []
+        });
+      }
+      /** The same, created owner-only with any missing parents. One that is there is taken as it is, owner and mode too. */
+      static async ensure(dir, options) {
+        await fsp.mkdir(dir.value, { recursive: true, mode: DIR_MODE }).catch((e2) => {
+          if (["EEXIST", "ENOENT", "ELOOP"].includes(errnoOf(e2)))
+            throw new SecureFSError("not-a-directory", dir.value);
+          throw translate(e2, dir.value);
+        });
+        return _Root.at(dir, options);
+      }
+      /** The first of `dirs` that holds `path`, and the way from there. A relative `path` starts at the first. */
+      static async locate(dirs, path9, options) {
+        const names = splitPath(path4.resolve(dirs[0]?.value ?? path4.sep, path9));
+        for (const dir of dirs) {
+          for (const top of [dir.value, await fsp.realpath(dir.value).catch(() => dir.value)]) {
+            const prefix = splitPath(top);
+            if (startsWith(names, prefix)) {
+              return { root: _Root.at(dir, options), path: names.slice(prefix.length).join("/") };
+            }
+          }
+        }
+        throw new SecureFSError("escapes-root", path9);
+      }
+      /** The whole file, or undefined if there is none. */
+      async read(path9, limits2) {
+        return withFile(stateOf(this), path9, (handle) => readCapped(handle, limits2.maxBytes ?? Infinity, path9)).catch(absent);
+      }
+      /** The file in chunks, or undefined if there is none. It is closed when use ends. */
+      async readStream(path9, use) {
+        let opened = false;
+        return withFile(stateOf(this), path9, (handle, size) => {
+          opened = true;
+          return use({ size, chunks: readChunks(handle) });
+        }).catch((e2) => opened ? Promise.reject(e2) : absent(e2));
+      }
+      /** What is at the path, or undefined if nothing is. */
+      async stat(path9) {
+        return lookup(stateOf(this), parsePath(path9), path9, { followLeaf: true }, async ({ dir, leaf }) => {
+          const st = await fsp.lstat(dir.at(leaf ?? "."), { bigint: true });
+          return { kind: kindOf(st), ...infoOf(st) };
+        }).catch(absent);
+      }
+      /**
+       * Calls visit for every entry below path, sorted, parents first. Links are reported and never entered.
+       * visit can return 'skip' to stay out of a directory, or 'stop'. A directory more than 128 levels down is refused.
+       */
+      async walk(path9, options, visit) {
+        let entriesLeft = options.maxEntries ?? Infinity;
+        const maxDepth = options.maxDepth ?? Infinity;
+        const gone = options.ifUnlistable === "skip" ? () => void 0 : ignore("ENOENT");
+        const descend = async (dir, names2, depth) => {
+          try {
+            const listed = [];
+            try {
+              for await (const raw of listDir(dir.self())) {
+                const name = raw.toString("utf8");
+                if (TEMP_NAME.test(name))
+                  continue;
+                if (!Buffer.from(name, "utf8").equals(raw) || nameProblem(name, WINDOWS)) {
+                  if (options.ifUnlistable === "refuse")
+                    throw new SecureFSError("invalid-path", path9, {
+                      detail: "the directory has a name that cannot be listed"
+                    });
+                  continue;
+                }
+                if (--entriesLeft < 0)
+                  throw new SecureFSError("limit-exceeded", path9);
+                listed.push({ raw, name });
+              }
+            } catch (e2) {
+              if (depth === 1 || e2 instanceof SecureFSError)
+                throw e2;
+              gone(e2);
+              return true;
+            }
+            listed.sort((a, b) => Buffer.compare(a.raw, b.raw));
+            for (const { name } of listed) {
+              const st = await fsp.lstat(dir.at(name), { bigint: true }).catch(gone);
+              if (!st)
+                continue;
+              const verdict = await visit({ path: [...names2, name].join("/"), kind: kindOf(st), ...infoOf(st) });
+              if (verdict === "stop")
+                return false;
+              if (!st.isDirectory() || verdict === "skip" || depth >= maxDepth)
+                continue;
+              if (depth > MAX_LEVELS)
+                throw new SecureFSError("invalid-path", path9);
+              const child = await dir.open(name).catch(gone);
+              if (child && !("link" in child) && !await descend(child, [...names2, name], depth + 1))
+                return false;
+            }
+            return true;
+          } finally {
+            await dir.close();
+          }
+        };
+        const names = parsePath(path9);
+        await lookup(stateOf(this), names, path9, { followLeaf: true }, async (found) => descend(await openLeafDir(found, path9), names, 1));
+      }
+      /** Creates the file. If one is there already, 'replace' swaps it atomically and 'refuse' throws. */
+      async write(path9, data, options) {
+        const state2 = stateOf(this);
+        const replace = options.ifExists === "replace";
+        await lookup(state2, parsePath(path9), path9, { followLeaf: replace, makeParents: true, changes: true }, async ({ dir, leaf }) => {
+          if (leaf === void 0)
+            throw new SecureFSError(replace ? "not-a-file" : "exists", path9);
+          const existing = await fsp.lstat(dir.at(leaf)).catch(ignore("ENOENT"));
+          if (existing && !replace)
+            throw new SecureFSError("exists", path9);
+          if (existing && !existing.isFile())
+            throw new SecureFSError("not-a-file", path9);
+          const mode = state2.keepPermissions && existing ? existing.mode & 511 : FILE_MODE;
+          await (replace ? writeViaTemp : writeExclusive)(dir, leaf, mode, data, path9);
+        });
+      }
+      /** Removes a file or a link. */
+      async remove(path9) {
+        await withEntry(stateOf(this), path9, async (dir, leaf) => {
+          if ((await fsp.lstat(dir.at(leaf))).isDirectory())
+            throw new SecureFSError("not-a-file", path9);
+          await fsp.unlink(dir.at(leaf));
+        });
+      }
+      /**
+       * Removes what is at the path, with everything in it. Nothing there is no failure. Links are removed, not entered.
+       * The root itself is refused, and so is a directory more than 128 levels down.
+       */
+      async removeTree(path9) {
+        await withEntry(stateOf(this), path9, (dir, leaf) => removeEntry(dir, leaf)).catch((e2) => {
+          if (e2.code !== "not-found")
+            throw e2;
+        });
+      }
+      /** Moves a file or directory. Refuses if the destination exists. */
+      async rename(from, to) {
+        const state2 = stateOf(this);
+        await withEntry(state2, from, async (dir, leaf) => {
+          await fsp.lstat(dir.at(leaf));
+          await lookup(state2, parsePath(to), to, { followLeaf: false, makeParents: true, changes: true }, async (target) => {
+            if (target.leaf === void 0)
+              throw new SecureFSError("exists", to);
+            if (await fsp.lstat(target.dir.at(target.leaf)).catch(ignore("ENOENT")))
+              throw new SecureFSError("exists", to);
+            await fsp.rename(dir.at(leaf), target.dir.at(target.leaf));
+          });
+        });
+      }
+      /**
+       * Writes a whole directory in this one, or nothing. One name, from anyone. Refuses if it exists at the start.
+       * maxEntries counts what the call creates, not what is handed in.
+       */
+      async writeTree(name, entries, limits2) {
+        const state2 = stateOf(this);
+        let entriesLeft = limits2.maxEntries ?? Infinity;
+        const count2 = () => {
+          if (--entriesLeft < 0)
+            throw new SecureFSError("limit-exceeded", name);
+        };
+        const budget = { bytes: limits2.maxTotalBytes ?? Infinity };
+        const floor = await lookup(state2, [parseName(name)], name, { followLeaf: false, changes: true }, async ({ dir, names }) => {
+          if (await fsp.lstat(dir.at(name)).catch(ignore("ENOENT")))
+            throw new SecureFSError("exists", name);
+          const temp = tempName();
+          await fsp.mkdir(dir.at(temp), { mode: DIR_MODE });
+          try {
+            const staged = { ...state2, floor: [...names.slice(0, -1), temp] };
+            for await (const entry of entries) {
+              const options = { followLeaf: false, makeParents: true, onMkdir: count2 };
+              await lookup(staged, parsePath(entry.path), entry.path, options, async ({ dir: dir2, leaf }) => {
+                if (leaf === void 0)
+                  throw new SecureFSError("invalid-path", entry.path);
+                if (entry.kind === "dir")
+                  return fsp.mkdir(dir2.at(leaf), { mode: DIR_MODE }).then(count2, ignore("EEXIST"));
+                count2();
+                await writeExclusive(dir2, leaf, entry.executable ? EXECUTABLE_MODE : FILE_MODE, entry.content, entry.path, budget);
+              });
+            }
+            await fsp.rename(dir.at(temp), dir.at(name));
+          } catch (e2) {
+            await removeEntry(dir, temp).catch(() => {
+            });
+            throw e2;
+          }
+          return names;
+        });
+        return new OwnedRoot(construct, { ...state2, floor, keepPermissions: false });
+      }
+      /** A narrower root at a directory in this one, created if it is missing. One name, from anyone, and never a path. */
+      async ensureRoot(name) {
+        const state2 = stateOf(this);
+        parseName(name);
+        const floor = await lookup(state2, [name], name, { followLeaf: true }, async (found) => {
+          await (await openLeafDir(found, name)).close();
+          return found.names;
+        }).catch((e2) => {
+          if (e2.code !== "not-found")
+            throw e2;
+          const options = { followLeaf: false, makeParents: true, changes: true };
+          return lookup(state2, [name, tempName()], name, options, async (found) => found.names.slice(0, -1));
+        });
+        return new _Root(construct, { ...state2, floor });
+      }
+      /** A new directory in this one. Refuses if anything is already there. One name, like ensureRoot. */
+      async createRoot(name) {
+        const state2 = stateOf(this);
+        const options = { followLeaf: false, changes: true };
+        const floor = await lookup(state2, [parseName(name)], name, options, async ({ dir, names }) => {
+          await fsp.mkdir(dir.at(name), { mode: DIR_MODE });
+          return names;
+        });
+        return new OwnedRoot(construct, { ...state2, floor, keepPermissions: false });
+      }
+      /** The same root, refusing every change under these directories, by any path or link. Touches nothing. */
+      withReadOnly(dirs) {
+        const state2 = stateOf(this);
+        return new _Root(construct, {
+          ...state2,
+          readOnly: [...state2.readOnly, ...dirs.map((dir) => dir.value)]
+        });
+      }
+      /**
+       * Where something inside this root is on the host, for a process to be spawned on it.
+       * The process looks the path up again, so what was checked here holds for this instant only.
+       */
+      async pathForSubprocess(path9) {
+        const state2 = stateOf(this);
+        return lookup(state2, parsePath(path9), path9, { followLeaf: true }, async ({ dir, leaf, names }) => {
+          await fsp.lstat(dir.at(leaf ?? "."));
+          return new SubprocessPath(construct, path4.join(await fsp.realpath(state2.top), ...names));
+        });
+      }
+    };
+    OwnedRoot = class extends Root {
+      /** Removes the directory and everything in it. */
+      async destroy() {
+        const state2 = stateOf(this);
+        const name = state2.floor[state2.floor.length - 1];
+        const parent = { ...state2, floor: state2.floor.slice(0, -1) };
+        await lookup(parent, [name], "", { followLeaf: false, changes: true }, async ({ dir }) => {
+          if (!(await fsp.lstat(dir.at(name))).isDirectory())
+            throw new SecureFSError("not-a-directory", "");
+          await removeEntry(dir, name);
+        }).catch(absent);
+      }
+    };
+    SubprocessPath = /* @__PURE__ */ (() => {
+      class SubprocessPath2 {
+        constructor(_key, path9) {
+          _SubprocessPath_path.set(this, void 0);
+          __classPrivateFieldSet2(this, _SubprocessPath_path, path9, "f");
+        }
+        get value() {
+          return __classPrivateFieldGet2(this, _SubprocessPath_path, "f");
+        }
+      }
+      _SubprocessPath_path = /* @__PURE__ */ new WeakMap();
+      return SubprocessPath2;
+    })();
+    fold = (names) => names.map((name) => foldName(name, WINDOWS));
+    tempName = () => ".secure-fs-tmp-" + crypto3.randomBytes(8).toString("hex");
+    startsWith = (names, prefix) => prefix.every((name, i2) => names[i2] === name);
+    splitPath = (path9) => path9.split(SEPARATORS).filter((part) => part !== "" && part !== ".");
+    states = /* @__PURE__ */ new WeakMap();
+    stateOf = (root) => states.get(root);
+    construct = /* @__PURE__ */ Symbol("construct");
+    OLD_DENO = /^(1\.|2\.[0-7]\.|2\.8\.[0-2]$)/.test(process.versions["deno"] ?? "");
+    NAMES = OLD_DENO ? {} : { encoding: "buffer" };
+    join = (dir, name) => typeof dir === "string" && typeof name === "string" ? dir + path4.sep + name : Buffer.concat([Buffer.from(dir), Buffer.from(path4.sep), Buffer.from(name)]);
+    AnchoredDir = /* @__PURE__ */ (() => {
+      class AnchoredDir2 {
+        constructor(handle) {
+          _AnchoredDir_handle.set(this, void 0);
+          __classPrivateFieldSet2(this, _AnchoredDir_handle, handle, "f");
+        }
+        self() {
+          return "/proc/self/fd/" + __classPrivateFieldGet2(this, _AnchoredDir_handle, "f").fd;
+        }
+        at(name) {
+          return join(this.self(), name);
+        }
+        async open(name) {
+          try {
+            return new AnchoredDir2(await fsp.open(this.at(name), flags("dir")));
+          } catch (e2) {
+            if (errnoOf(e2) !== "ELOOP" && errnoOf(e2) !== "ENOTDIR")
+              throw e2;
+            const link = await readLink(this.at(name));
+            if (link === void 0)
+              throw e2;
+            return { link };
+          }
+        }
+        close() {
+          return __classPrivateFieldGet2(this, _AnchoredDir_handle, "f").close();
+        }
+      }
+      _AnchoredDir_handle = /* @__PURE__ */ new WeakMap();
+      return AnchoredDir2;
+    })();
+    PlainDir = /* @__PURE__ */ (() => {
+      class PlainDir2 {
+        constructor(path9) {
+          _PlainDir_path.set(this, void 0);
+          __classPrivateFieldSet2(this, _PlainDir_path, path9, "f");
+        }
+        self() {
+          return __classPrivateFieldGet2(this, _PlainDir_path, "f");
+        }
+        at(name) {
+          return join(__classPrivateFieldGet2(this, _PlainDir_path, "f"), name);
+        }
+        async open(name) {
+          const st = await fsp.lstat(this.at(name));
+          const link = st.isSymbolicLink() ? await readLink(this.at(name)) : void 0;
+          if (link !== void 0)
+            return { link };
+          if (!st.isDirectory())
+            throw osError("ENOTDIR");
+          return new PlainDir2(this.at(name));
+        }
+        async close() {
+        }
+      }
+      _PlainDir_path = /* @__PURE__ */ new WeakMap();
+      return PlainDir2;
+    })();
+    longPath = async (path9) => WINDOWS && await fsp.realpath(path9).catch(ignore("ENOENT", "ENOTDIR")) || path9;
+    octal = (mode) => "0" + (mode & 511).toString(8).padStart(3, "0");
+    kindOf = (st) => st.isFile() ? "file" : st.isDirectory() ? "dir" : st.isSymbolicLink() ? "link" : "other";
+    infoOf = (st) => ({
+      size: Number(st.size),
+      mtimeNs: st.mtimeNs,
+      ctimeNs: st.ctimeNs,
+      executable: (st.mode & 64n) !== 0n
+    });
+    ERRNO_CODES = {
+      ENOENT: "not-found",
+      EEXIST: "exists",
+      EISDIR: "not-a-file",
+      ENOTDIR: "not-a-directory",
+      ENAMETOOLONG: "invalid-path"
+    };
+    absent = (e2) => {
+      const code = e2?.code;
+      if (code !== "not-found" && (code !== "not-a-directory" || e2.path === ""))
+        throw e2;
+      return void 0;
+    };
+    osError = (code) => Object.assign(new Error(), { code, syscall: "none" });
+    errnoOf = (e2) => e2?.code ?? e2?.name;
+    ignore = (...errnos) => (e2) => {
+      if (!errnos.includes(errnoOf(e2)))
+        throw e2;
+    };
+    NOT_ON_THIS_DISK = ["EINVAL", "ENOTSUP", "EOPNOTSUPP", "ENOSYS"];
+    FILE_MODE = 384;
+    EXECUTABLE_MODE = 448;
+    DIR_MODE = 448;
+    MAX_LINKS = 8;
+    MAX_STEPS = 8192;
+    MAX_PATH_BYTES = 4096;
+    MAX_LEVELS = 128;
+    MAX_TRUSTED_LINKS = 40;
+    MAX_CHECKED_BYTES = 1024 * 1024;
+    TEMP_NAME = /^\.secure-fs-tmp-[0-9a-f]{16}$/;
+    WINDOWS = os5.platform() === "win32";
+    SEPARATORS = WINDOWS ? /[\\/]/ : /\//;
+    WINDOWS_ALIAS = /[. ]$|:|~[0-9]|^(con|prn|aux|nul|(com|lpt)[1-9¹²³]|con(in|out)\$) *(\.|$)/i;
+    UNPRINTABLE = new RegExp("[\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200e\\u200f\\u2028-\\u202e\\u2066-\\u2069]|\\p{Cs}", "gu");
+  }
+});
+
+// node_modules/@anthropic-ai/sdk/internal/secure-process/node.mjs
+function args(strings, ...values) {
+  const list = [];
+  strings.forEach((literal, i2) => {
+    const words = literal.split(/[ \t\n\v\f\r]+/);
+    if (i2 > 0 && (words.shift() !== "" || words.length === 0 && i2 < values.length)) {
+      throw invalid("value " + i2 + " must be followed by whitespace");
+    }
+    const prefix = i2 < values.length ? words.pop() : "";
+    list.push(...words.filter((word) => word !== ""));
+    if (i2 === values.length)
+      return;
+    const value = values[i2];
+    const position = "value " + (i2 + 1);
+    const text = value instanceof TrustedPath || value instanceof SubprocessPath ? value.value : value;
+    if (typeof text !== "string")
+      throw invalid(position + " is not a string, a TrustedPath or a SubprocessPath");
+    if (text.includes("\0"))
+      throw invalid(position + " contains a NUL");
+    if (new RegExp("\\p{Cs}", "u").test(text))
+      throw invalid(position + " is not Unicode text");
+    if (/^-+$/.test(prefix))
+      throw invalid(position + " would name the option itself");
+    if (prefix === "" && text.startsWith("-")) {
+      throw invalid(position + " starts with '-'. Attach it to literal text, as in --option=${value} or ./${value}");
+    }
+    list.push(prefix + text);
+  });
+  return new Args(list);
+}
+async function run(program, args2, options) {
+  const name = program.parts.name;
+  checkTimeout(options.timeoutMs, name);
+  checkMaxBytes(options.maxBytes, name);
+  if (options.signal?.aborted)
+    throw new SecureProcessError("aborted", name, { cause: options.signal.reason });
+  const child = new Child(program.parts, args2, { env: minimalEnv(), cwd: options.cwd, isSession: false });
+  const stdout = new Head(options.maxBytes);
+  const stderr = new Head(STDERR_MAX_BYTES);
+  let stopped;
+  const stop2 = (why) => {
+    stopped ?? (stopped = why);
+    child.stop();
+  };
+  const unlimit = limits(options, stop2);
+  child.proc?.stdout?.on("data", (chunk) => {
+    stdout.add(chunk);
+    if (stdout.overflowed)
+      stop2("full");
+  });
+  child.proc?.stderr?.on("data", (chunk) => stderr.add(chunk));
+  const ending = await child.ended;
+  unlimit();
+  const facts = { stderr: stderr.text() };
+  if ("errno" in ending)
+    throw cannotStart(name, ending);
+  if (stopped === "aborted")
+    throw new SecureProcessError("aborted", name, { ...facts, cause: options.signal?.reason });
+  if (stopped === "timed-out")
+    throw new SecureProcessError("timed-out", name, { ...facts, output: stdout.text() });
+  if (stopped === "full")
+    return { exit: "truncated", head: stdout.text() };
+  if (ending.code === null)
+    throw new SecureProcessError("killed", name, { ...facts, fact: ending.signal ?? "unknown" });
+  if (!Object.hasOwn(options.exits, ending.code))
+    throw new SecureProcessError("unexpected-exit", name, { ...facts, fact: ending.code });
+  return { exit: options.exits[ending.code], stdout: stdout.text() };
+}
+function sweep(children, list) {
+  const end = performance.now() + REAP_MS;
+  let more = true;
+  while (more) {
+    const table = list();
+    more = children.map((child) => child.sweep(table)).includes(true) && LINUX && performance.now() < end;
+  }
+}
+function readProc(pid) {
+  try {
+    const stat4 = fs5.readFileSync("/proc/" + pid + "/stat", "latin1");
+    const fields = stat4.slice(stat4.lastIndexOf(")") + 2).split(" ");
+    return {
+      pid: Number(pid),
+      ppid: Number(fields[1]),
+      session: Number(fields[3]),
+      start: fields[19],
+      over: fields[0] === "Z" || fields[0] === "X"
+    };
+  } catch {
+    return void 0;
+  }
+}
+function procTable() {
+  try {
+    if (fs5.readlinkSync("/proc/self") !== String(process.pid))
+      return [];
+    return fs5.readdirSync("/proc").flatMap((name) => /^\d+$/.test(name) ? readProc(name) ?? [] : []);
+  } catch {
+    return [];
+  }
+}
+function psTable() {
+  return new Promise((resolve4) => {
+    const options = {
+      cwd: "/",
+      env: { LC_ALL: "C", TZ: "UTC" },
+      timeout: PS_MS,
+      killSignal: "SIGKILL"
+    };
+    child_process.execFile("/bin/ps", ["-A", "-o", "pid=", "-o", "ppid=", "-o", "lstart="], options, (_error, stdout) => resolve4([...stdout.matchAll(/^\s*(\d+)\s+(\d+)\s+(.+)$/gm)].map(([, pid, ppid, start]) => ({
+      pid: Number(pid),
+      ppid: Number(ppid),
+      session: -1,
+      start,
+      over: false
+    }))));
+  }).catch(() => []);
+}
+function send(pid, signal) {
+  if (!(Math.abs(pid) > 1))
+    return false;
+  try {
+    return process.kill(pid, signal);
+  } catch (e2) {
+    return signal === 0 && errnoOf2(e2) === "EPERM";
+  }
+}
+function minimalEnv() {
+  const vars = firstVars();
+  for (const name of ["LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR"])
+    vars[name] = process.env[name];
+  return vars;
+}
+function sessionEnv(env2) {
+  for (const [name, value] of Object.entries(env2.kind === "exactly" ? env2.vars : env2.add ?? {})) {
+    if (/^$|[=\0]/.test(name) || value.includes("\0"))
+      throw invalid("a variable has an empty name, '=' or a NUL in its name, or a NUL in its value");
+  }
+  const given = env2.kind === "exactly" ? env2.vars : {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !env2.names.some((entry) => entry.endsWith("*") ? name.startsWith(entry.slice(0, -1)) : name === entry))),
+    ...env2.add
+  };
+  const vars = firstVars();
+  for (const [name, value] of Object.entries(given)) {
+    vars[name] = name === "PATH" || LOADER_PATH.test(name) || LOADER_FILES.test(name) ? keptEntries(name, value).join(":") || (name === "PATH" ? FALLBACK_PATH : void 0) : value;
+  }
+  return vars;
+}
+function checkTimeout(timeoutMs, program) {
+  if (typeof timeoutMs !== "number" || !(timeoutMs >= 1 && timeoutMs <= MAX_TIMEOUT_MS)) {
+    throw invalid("timeoutMs must be a number from 1 to " + MAX_TIMEOUT_MS, program);
+  }
+}
+function checkMaxBytes(maxBytes, program) {
+  if (!(Number.isSafeInteger(maxBytes) && maxBytes >= 0))
+    throw invalid("maxBytes must be a whole number that is not negative", program);
+}
+function limits(options, stop2) {
+  let late;
+  const timer = setTimeout(() => late = setImmediate(() => stop2("timed-out")), options.timeoutMs);
+  const onAbort = () => stop2("aborted");
+  options.signal?.addEventListener("abort", onAbort, { once: true });
+  return () => {
+    clearTimeout(timer);
+    clearImmediate(late);
+    options.signal?.removeEventListener("abort", onAbort);
+  };
+}
+async function isExecutableFile(path9) {
+  const st = await fs5.promises.stat(path9).catch(() => void 0);
+  if (!st?.isFile())
+    return false;
+  return fs5.promises.access(path9, fs5.constants.X_OK).then(() => true, () => false);
+}
+async function placesOf(path9) {
+  await fs5.promises.stat(path9);
+  return resolveTrusted(path9);
+}
+var _Program_parts, _Programs_instances, _Programs_notInside, _Programs_untrusted, _Args_list, _Session_instances, _Session_name, _Session_child, _Session_closed, _Session_waiting, _Session_turn, _Session_exchange, _Session_stop, _Child_instances, _Child_end, _Child_stopping, _Child_isSession, _Child_watchdog, _Child_found, _Child_fail, _Child_finish, _Child_destroyPipes, _Child_stopTree, _Child_left, _Head_chunks, _Head_room, _Answer_marker, _Answer_held, MESSAGES2, SecureProcessError, Program, Programs, Args, Session2, live, stopAll, Child, firstVars, LOADER_PATH, LOADER_FILES, keptEntries, UNPRINTABLE2, toText, Head, Answer, invalid, cannotStart, errnoOf2, LINUX, STDERR_MAX_BYTES, REST_MAX_BYTES, MAX_TIMEOUT_MS, DRAIN_MS, REAP_MS, POLL_MS, PS_MS, FALLBACK_PATH;
+var init_node4 = __esm({
+  "node_modules/@anthropic-ai/sdk/internal/secure-process/node.mjs"() {
+    "use strict";
+    init_tslib();
+    init_node2();
+    init_node3();
+    MESSAGES2 = {
+      "invalid-argument": "not an argument this module accepts",
+      "cannot-start": "could not be started",
+      "timed-out": "ran longer than its time limit",
+      aborted: "was aborted",
+      "unexpected-exit": "ended with an exit code that is not expected",
+      killed: "was ended by a signal",
+      closed: "is not running any more"
+    };
+    SecureProcessError = /* @__PURE__ */ (() => {
+      class SecureProcessError2 extends Error {
+        /** program: the file name only. Empty in args. */
+        constructor(code, program, facts = {}) {
+          super((program === "" ? "" : program + " ") + MESSAGES2[code] + (facts.fact === void 0 ? "" : " (" + facts.fact + ")") + (facts.detail ? ": " + facts.detail : ""), facts.cause === void 0 ? void 0 : { cause: facts.cause });
+          this.name = "SecureProcessError";
+          this.code = code;
+          this.exitCode = typeof facts.fact === "number" ? facts.fact : void 0;
+          this.stderr = facts.stderr ?? "";
+          this.output = facts.output ?? "";
+        }
+      }
+      return SecureProcessError2;
+    })();
+    Program = /* @__PURE__ */ (() => {
+      class Program2 {
+        constructor(parts) {
+          _Program_parts.set(this, void 0);
+          __classPrivateFieldSet2(this, _Program_parts, parts, "f");
+        }
+        get parts() {
+          return __classPrivateFieldGet2(this, _Program_parts, "f");
+        }
+      }
+      _Program_parts = /* @__PURE__ */ new WeakMap();
+      return Program2;
+    })();
+    Programs = /* @__PURE__ */ (() => {
+      class Programs2 {
+        constructor(dirs) {
+          _Programs_instances.add(this);
+          _Programs_notInside.set(this, void 0);
+          __classPrivateFieldSet2(this, _Programs_notInside, dirs, "f");
+        }
+        /** dirs: what untrusted parties can write, such as the workdir. */
+        static notInside(dirs) {
+          return new Programs2(dirs);
+        }
+        /** A fixed absolute path, such as /bin/bash. It must not lead into a notInside directory or through a link in one. */
+        async at(path9) {
+          const name = path4.basename(path9);
+          if (!path9.startsWith("/"))
+            throw invalid("the program is not an absolute path", name);
+          const untrusted = await __classPrivateFieldGet2(this, _Programs_instances, "m", _Programs_untrusted).call(this, name);
+          const places = await placesOf(path9).catch((e2) => {
+            throw cannotStart(name, { errno: errnoOf2(e2) });
+          });
+          if (untrusted(places))
+            throw invalid("the program is inside a notInside directory, or a link on the way to it is", name);
+          return new Program({ file: places[0], argv0: path9, name });
+        }
+        /** The first program of that name on the host PATH, or undefined. What at would refuse is passed over. */
+        async find(name) {
+          const untrusted = await __classPrivateFieldGet2(this, _Programs_instances, "m", _Programs_untrusted).call(this, name);
+          for (const dir of keptEntries("PATH", process.env["PATH"] ?? "")) {
+            const places = await placesOf(dir + "/" + name).catch(() => void 0);
+            if (places !== void 0 && !untrusted(places) && await isExecutableFile(places[0]))
+              return new Program({ file: places[0], argv0: name, name });
+          }
+          return void 0;
+        }
+      }
+      _Programs_notInside = /* @__PURE__ */ new WeakMap(), _Programs_instances = /* @__PURE__ */ new WeakSet(), _Programs_untrusted = /** Whether one of these places is inside one of the directories. */
+      async function _Programs_untrusted2(name) {
+        const inside = await insideAny(__classPrivateFieldGet2(this, _Programs_notInside, "f")).catch(() => {
+          throw invalid("a notInside directory could not be resolved", name);
+        });
+        return (places) => places.some(inside);
+      };
+      return Programs2;
+    })();
+    Args = /* @__PURE__ */ (() => {
+      class Args2 {
+        constructor(list) {
+          _Args_list.set(this, void 0);
+          __classPrivateFieldSet2(this, _Args_list, list, "f");
+        }
+        get list() {
+          return __classPrivateFieldGet2(this, _Args_list, "f");
+        }
+      }
+      _Args_list = /* @__PURE__ */ new WeakMap();
+      return Args2;
+    })();
+    Session2 = /* @__PURE__ */ (() => {
+      class Session3 {
+        constructor(program, args2, options) {
+          _Session_instances.add(this);
+          _Session_name.set(this, void 0);
+          _Session_child.set(this, void 0);
+          _Session_closed.set(this, false);
+          _Session_waiting.set(this, void 0);
+          _Session_turn.set(this, Promise.resolve());
+          __classPrivateFieldSet2(this, _Session_name, program.parts.name, "f");
+          const child = new Child(program.parts, args2, {
+            env: sessionEnv(options.env),
+            cwd: options.cwd,
+            isSession: true
+          });
+          __classPrivateFieldSet2(this, _Session_child, child, "f");
+          for (const name of ["stdout", "stderr"])
+            child.proc?.[name]?.on("data", (chunk) => {
+              const waiting = __classPrivateFieldGet2(this, _Session_waiting, "f");
+              waiting?.[name].add(chunk);
+              if (waiting?.stdout.rest !== void 0 && waiting.stderr.rest !== void 0)
+                waiting.resolve();
+            });
+          void child.ended.then((ending) => {
+            const fact = "errno" in ending ? ending.errno : ending.code ?? ending.signal ?? "unknown";
+            return __classPrivateFieldGet2(this, _Session_instances, "m", _Session_stop).call(this, typeof fact === "number" ? "unexpected-exit" : "killed", { fact });
+          });
+        }
+        /** Rejects if the child cannot be started. */
+        static async start(program, args2, options) {
+          const session = new Session3(program, args2, options);
+          if (__classPrivateFieldGet2(session, _Session_child, "f").proc?.pid === void 0) {
+            const ending = await __classPrivateFieldGet2(session, _Session_child, "f").ended;
+            if ("errno" in ending)
+              throw cannotStart(__classPrivateFieldGet2(session, _Session_name, "f"), ending);
+          }
+          return session;
+        }
+        /** True from a time limit, an abort, close() or the exit of the child on. */
+        get closed() {
+          return __classPrivateFieldGet2(this, _Session_closed, "f") || __classPrivateFieldGet2(this, _Session_child, "f").exited;
+        }
+        /**
+         * Writes what input returns, then reads stdout and stderr, each up to the marker and the end of its line.
+         * Calls run one at a time. A time limit, an abort or the end of the child closes the session.
+         */
+        exchange(input, options) {
+          const answer = __classPrivateFieldGet2(this, _Session_turn, "f").then(() => __classPrivateFieldGet2(this, _Session_instances, "m", _Session_exchange).call(this, input, options));
+          __classPrivateFieldSet2(this, _Session_turn, answer.then(() => {
+          }).catch(() => {
+          }), "f");
+          return answer;
+        }
+        /** Stops the child and what it started, any number of times. Settles once they are gone, and never rejects. */
+        close() {
+          return __classPrivateFieldGet2(this, _Session_instances, "m", _Session_stop).call(this, "closed");
+        }
+      }
+      _Session_name = /* @__PURE__ */ new WeakMap(), _Session_child = /* @__PURE__ */ new WeakMap(), _Session_closed = /* @__PURE__ */ new WeakMap(), _Session_waiting = /* @__PURE__ */ new WeakMap(), _Session_turn = /* @__PURE__ */ new WeakMap(), _Session_instances = /* @__PURE__ */ new WeakSet(), _Session_exchange = async function _Session_exchange2(input, options) {
+        checkTimeout(options.timeoutMs, __classPrivateFieldGet2(this, _Session_name, "f"));
+        checkMaxBytes(options.maxBytes, __classPrivateFieldGet2(this, _Session_name, "f"));
+        if (options.signal?.aborted)
+          throw new SecureProcessError("aborted", __classPrivateFieldGet2(this, _Session_name, "f"), { cause: options.signal.reason });
+        const marker = "end-" + crypto3.randomBytes(16).toString("hex");
+        const text = input(marker);
+        if (new RegExp("\\p{Cs}", "u").test(text))
+          throw invalid("input is not Unicode text", __classPrivateFieldGet2(this, _Session_name, "f"));
+        if (this.closed) {
+          await __classPrivateFieldGet2(this, _Session_instances, "m", _Session_stop).call(this, "closed");
+          throw new SecureProcessError("closed", __classPrivateFieldGet2(this, _Session_name, "f"));
+        }
+        const stdout = new Answer(marker, options.maxBytes);
+        const stderr = new Answer(marker, options.maxBytes);
+        let unlimit = () => {
+        };
+        try {
+          await new Promise((resolve4, reject) => {
+            __classPrivateFieldSet2(this, _Session_waiting, { stdout, stderr, resolve: resolve4, reject }, "f");
+            unlimit = limits(options, (why) => void __classPrivateFieldGet2(this, _Session_instances, "m", _Session_stop).call(this, why, { cause: options.signal?.reason }));
+            __classPrivateFieldGet2(this, _Session_child, "f").proc.stdin.write(text);
+          });
+        } finally {
+          unlimit();
+          __classPrivateFieldSet2(this, _Session_waiting, void 0, "f");
+        }
+        const rest = stdout.rest;
+        return stdout.output.overflowed || stderr.output.overflowed ? { stdoutHead: stdout.text(), stderrHead: stderr.text(), rest, truncated: true } : { stdout: stdout.text(), stderr: stderr.text(), rest, truncated: false };
+      }, _Session_stop = function _Session_stop2(why, facts = {}) {
+        const gone = __classPrivateFieldGet2(this, _Session_child, "f").ended.then(() => {
+        });
+        if (__classPrivateFieldGet2(this, _Session_closed, "f"))
+          return gone;
+        __classPrivateFieldSet2(this, _Session_closed, true, "f");
+        __classPrivateFieldGet2(this, _Session_child, "f").stop();
+        const waiting = __classPrivateFieldGet2(this, _Session_waiting, "f");
+        __classPrivateFieldSet2(this, _Session_waiting, void 0, "f");
+        if (waiting) {
+          const texts = { output: waiting.stdout.text(), stderr: waiting.stderr.text() };
+          const failure2 = new SecureProcessError(why, __classPrivateFieldGet2(this, _Session_name, "f"), { ...facts, ...texts });
+          void gone.then(() => waiting.reject(failure2));
+        }
+        return gone;
+      };
+      return Session3;
+    })();
+    live = /* @__PURE__ */ new Set();
+    stopAll = () => {
+      sweep([...live], LINUX ? procTable : () => []);
+    };
+    Child = /* @__PURE__ */ (() => {
+      class Child2 {
+        constructor(program, args2, options) {
+          _Child_instances.add(this);
+          this.exited = false;
+          _Child_end.set(this, void 0);
+          _Child_stopping.set(this, void 0);
+          _Child_isSession.set(this, void 0);
+          _Child_watchdog.set(this, void 0);
+          _Child_found.set(this, /* @__PURE__ */ new Map());
+          this.ended = new Promise((resolve4) => __classPrivateFieldSet2(this, _Child_end, resolve4, "f"));
+          __classPrivateFieldSet2(this, _Child_isSession, options.isSession, "f");
+          if (process.platform === "win32") {
+            this.exited = true;
+            __classPrivateFieldGet2(this, _Child_end, "f").call(this, { errno: void 0, detail: "Windows is not supported" });
+            return;
+          }
+          const cwd = options.cwd.value;
+          try {
+            this.proc = child_process.spawn(program.file, [...args2.list], {
+              argv0: program.argv0,
+              cwd,
+              env: options.env,
+              // A new session: the child leads a group that can be signaled as one, and has no terminal to prompt on.
+              detached: true,
+              stdio: [options.isSession ? "pipe" : "ignore", "pipe", "pipe"],
+              shell: false
+            });
+          } catch (e2) {
+            __classPrivateFieldGet2(this, _Child_instances, "m", _Child_fail).call(this, errnoOf2(e2), cwd);
+            return;
+          }
+          const proc = this.proc;
+          proc.once("error", (e2) => __classPrivateFieldGet2(this, _Child_instances, "m", _Child_fail).call(this, errnoOf2(e2), cwd));
+          if (proc.pid === void 0)
+            return;
+          for (const pipe of proc.stdio)
+            pipe?.on("error", () => {
+            });
+          if (live.size === 0)
+            process.on("exit", stopAll);
+          live.add(this);
+          proc.once("exit", (code, signal) => {
+            this.exited = true;
+            const drain = setTimeout(() => __classPrivateFieldGet2(this, _Child_instances, "m", _Child_destroyPipes).call(this), DRAIN_MS);
+            const read = new Promise((resolve4) => proc.once("close", resolve4));
+            void Promise.all([read, __classPrivateFieldGet2(this, _Child_instances, "m", _Child_stopTree).call(this)]).then(() => {
+              clearTimeout(drain);
+              __classPrivateFieldGet2(this, _Child_instances, "m", _Child_finish).call(this, { code, signal });
+            });
+          });
+          try {
+            __classPrivateFieldSet2(this, _Child_watchdog, child_process.spawn("/bin/sh", ["-c", "read _; kill -KILL -$0", String(proc.pid)], {
+              cwd: "/",
+              env: {},
+              detached: true,
+              stdio: ["pipe", "ignore", "ignore"]
+            }), "f");
+            __classPrivateFieldGet2(this, _Child_watchdog, "f").on("error", () => {
+            });
+          } catch {
+          }
+        }
+        /** Stops the child and what it started, any number of times. */
+        stop() {
+          if (this.proc?.pid !== void 0)
+            void __classPrivateFieldGet2(this, _Child_instances, "m", _Child_stopTree).call(this).then(() => __classPrivateFieldGet2(this, _Child_instances, "m", _Child_destroyPipes).call(this));
+        }
+        /**
+         * Sends SIGKILL to the group and to every process in the table that descends from the leader or (Linux) is in its
+         * session. For a Session, returns whether one of them is new.
+         */
+        sweep(table) {
+          const leader = this.proc.pid;
+          const ours = !this.exited || !send(leader, 0);
+          const found = /* @__PURE__ */ new Map();
+          for (let before2 = -1; before2 !== found.size; ) {
+            before2 = found.size;
+            for (const proc of table) {
+              if (found.has(proc.ppid) || ours && (proc.ppid === leader || proc.session === leader))
+                found.set(proc.pid, proc);
+            }
+          }
+          const before = __classPrivateFieldGet2(this, _Child_found, "f");
+          __classPrivateFieldSet2(this, _Child_found, new Map([...before, ...found]), "f");
+          const sent = (ours ? [-leader, ...found.keys()] : []).filter((pid) => send(pid, "SIGKILL") || !send(pid, 0));
+          return __classPrivateFieldGet2(this, _Child_isSession, "f") && sent.some((pid) => found.has(pid) && !before.has(pid));
+        }
+      }
+      _Child_end = /* @__PURE__ */ new WeakMap(), _Child_stopping = /* @__PURE__ */ new WeakMap(), _Child_isSession = /* @__PURE__ */ new WeakMap(), _Child_watchdog = /* @__PURE__ */ new WeakMap(), _Child_found = /* @__PURE__ */ new WeakMap(), _Child_instances = /* @__PURE__ */ new WeakSet(), _Child_fail = function _Child_fail2(errno, cwd) {
+        this.exited = true;
+        let isDir = false;
+        try {
+          isDir = fs5.statSync(cwd).isDirectory();
+        } catch {
+        }
+        __classPrivateFieldGet2(this, _Child_end, "f").call(this, isDir ? { errno } : { errno, detail: "the working directory is missing" });
+      }, _Child_finish = function _Child_finish2(ending) {
+        live.delete(this);
+        if (live.size === 0)
+          process.off("exit", stopAll);
+        __classPrivateFieldGet2(this, _Child_watchdog, "f")?.kill("SIGKILL");
+        __classPrivateFieldGet2(this, _Child_end, "f").call(this, ending);
+      }, _Child_destroyPipes = function _Child_destroyPipes2() {
+        for (const pipe of this.proc?.stdio ?? [])
+          pipe?.destroy();
+      }, _Child_stopTree = function _Child_stopTree2() {
+        return __classPrivateFieldSet2(this, _Child_stopping, __classPrivateFieldGet2(this, _Child_stopping, "f") ?? (async () => {
+          const listed = __classPrivateFieldGet2(this, _Child_isSession, "f") && (LINUX || !this.exited);
+          const table = listed && !LINUX ? await psTable() : [];
+          sweep([this], listed && LINUX ? procTable : () => table);
+          const end = performance.now() + REAP_MS;
+          while (__classPrivateFieldGet2(this, _Child_instances, "m", _Child_left).call(this) && performance.now() < end)
+            await new Promise((resolve4) => setTimeout(resolve4, POLL_MS));
+          if (!this.exited)
+            __classPrivateFieldGet2(this, _Child_instances, "m", _Child_finish).call(this, { code: null, signal: null });
+        })(), "f");
+      }, _Child_left = function _Child_left2() {
+        const runs = ({ pid, start }) => {
+          const proc = LINUX ? readProc(pid) : void 0;
+          return LINUX ? proc?.start === start && !proc.over : send(pid, 0);
+        };
+        return !this.exited || [...__classPrivateFieldGet2(this, _Child_found, "f").values()].some(runs) || !LINUX && send(-this.proc.pid, 0);
+      };
+      return Child2;
+    })();
+    firstVars = () => ({ PATH: FALLBACK_PATH, NODE_V8_COVERAGE: void 0 });
+    LOADER_PATH = /^(LD_LIBRARY|DYLD_([A-Z]+_)?(LIBRARY|FRAMEWORK))_PATH$/;
+    LOADER_FILES = /^(LD_PRELOAD|LD_AUDIT|DYLD_INSERT_LIBRARIES)$/;
+    keptEntries = (name, value) => value.split(LOADER_PATH.test(name) ? /[:;]/ : name === "LD_PRELOAD" ? /[: ]/ : ":").filter((entry) => entry.startsWith("/") || /^LD_(PRELOAD|AUDIT)$/.test(name) && /^[^/]+$/.test(entry));
+    UNPRINTABLE2 = new RegExp([
+      "\\x1b[PX\\]^_][^\\x07\\x1b\\x9c\\n]*(?:\\x07|\\x1b\\\\|\\x9c)?",
+      "\\x1b\\[[0-?]*[ -/]*[@-~]",
+      // CSI
+      "\\x1b[ -/]*[0-~]",
+      // every other escape
+      "[\\x00-\\x08\\x0b-\\x1f\\x7f-\\x9f]"
+      // control characters, except tab and newline
+    ].join("|"), "g");
+    toText = (bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes).replace(UNPRINTABLE2, "");
+    Head = /* @__PURE__ */ (() => {
+      class Head2 {
+        constructor(maxBytes) {
+          _Head_chunks.set(this, []);
+          _Head_room.set(this, void 0);
+          this.overflowed = false;
+          __classPrivateFieldSet2(this, _Head_room, maxBytes, "f");
+        }
+        add(chunk) {
+          if (chunk.length > __classPrivateFieldGet2(this, _Head_room, "f"))
+            this.overflowed = true;
+          if (__classPrivateFieldGet2(this, _Head_room, "f") === 0)
+            return;
+          __classPrivateFieldGet2(this, _Head_chunks, "f").push(chunk.subarray(0, __classPrivateFieldGet2(this, _Head_room, "f")));
+          __classPrivateFieldSet2(this, _Head_room, __classPrivateFieldGet2(this, _Head_room, "f") - Math.min(chunk.length, __classPrivateFieldGet2(this, _Head_room, "f")), "f");
+        }
+        text() {
+          return toText(Buffer.concat(__classPrivateFieldGet2(this, _Head_chunks, "f")));
+        }
+      }
+      _Head_chunks = /* @__PURE__ */ new WeakMap(), _Head_room = /* @__PURE__ */ new WeakMap();
+      return Head2;
+    })();
+    Answer = /* @__PURE__ */ (() => {
+      class Answer2 {
+        constructor(marker, maxBytes) {
+          _Answer_marker.set(this, void 0);
+          _Answer_held.set(this, Buffer.alloc(0));
+          this.output = new Head(maxBytes);
+          __classPrivateFieldSet2(this, _Answer_marker, marker, "f");
+        }
+        add(chunk) {
+          if (this.rest !== void 0)
+            return;
+          const bytes = Buffer.concat([__classPrivateFieldGet2(this, _Answer_held, "f"), chunk]);
+          const at = bytes.indexOf(__classPrivateFieldGet2(this, _Answer_marker, "f"));
+          const before = at < 0 ? Math.max(0, bytes.length - __classPrivateFieldGet2(this, _Answer_marker, "f").length + 1) : at;
+          this.output.add(bytes.subarray(0, before));
+          __classPrivateFieldSet2(this, _Answer_held, bytes.subarray(before), "f");
+          if (at < 0)
+            return;
+          const line = __classPrivateFieldGet2(this, _Answer_held, "f").subarray(__classPrivateFieldGet2(this, _Answer_marker, "f").length, __classPrivateFieldGet2(this, _Answer_marker, "f").length + REST_MAX_BYTES);
+          const end = line.indexOf("\n");
+          if (end >= 0 || line.length === REST_MAX_BYTES)
+            this.rest = toText(line.subarray(0, end < 0 ? line.length : end));
+        }
+        /** The output. If the marker never came, all that did. */
+        text() {
+          if (!__classPrivateFieldGet2(this, _Answer_held, "f").includes(__classPrivateFieldGet2(this, _Answer_marker, "f")))
+            this.output.add(__classPrivateFieldGet2(this, _Answer_held, "f"));
+          return this.output.text();
+        }
+      }
+      _Answer_marker = /* @__PURE__ */ new WeakMap(), _Answer_held = /* @__PURE__ */ new WeakMap();
+      return Answer2;
+    })();
+    invalid = (detail, program = "") => new SecureProcessError("invalid-argument", program, { detail });
+    cannotStart = (name, ending) => new SecureProcessError("cannot-start", name, { fact: ending.errno, detail: ending.detail });
+    errnoOf2 = (e2) => e2 instanceof SecureFSError ? e2.errno : e2?.code;
+    LINUX = globalThis.process?.platform === "linux";
+    STDERR_MAX_BYTES = 8 * 1024;
+    REST_MAX_BYTES = 1024;
+    MAX_TIMEOUT_MS = 2 ** 31 - 1;
+    DRAIN_MS = 2e3;
+    REAP_MS = 2e3;
+    POLL_MS = 20;
+    PS_MS = 500;
+    FALLBACK_PATH = "/usr/bin:/bin";
   }
 });
 
@@ -63813,38 +65048,29 @@ async function setupSkills(ctx, signal) {
     log.warn("AgentToolContext.sessionId is deprecated and costs an extra session fetch; fetch the session once and set `session` instead", { component: "agent-tool-context" });
     session = await client.beta.sessions.retrieve(sessionId);
   }
-  const skillsRoot = path4.resolve(ctx.workdir, "skills");
-  const created = [];
+  const workdir = TrustedPath.trust(ctx.workdir);
+  const created = /* @__PURE__ */ new Map();
   for (const skill of skillsWithSubagents(session.agent)) {
     try {
       const params = { skill_id: skill.skill_id };
       const version = await client.beta.skills.versions.retrieve(skill.version, params, { signal });
-      let dirname3 = path4.basename(version.name.trim());
-      if (dirname3 === "" || dirname3 === "." || dirname3 === "..")
-        dirname3 = skill.skill_id;
-      const dest = path4.resolve(skillsRoot, dirname3);
-      if (dest !== skillsRoot && !dest.startsWith(skillsRoot + path4.sep)) {
-        log.warn("skill name escapes the skills dir; skipping", {
-          component: "agent-tool-context",
-          name: version.name
-        });
-        continue;
-      }
-      if (await isAmong(dest, created)) {
+      if (created.has(version.name)) {
         log.warn(`an earlier skill has the name ${JSON.stringify(version.name)}; skipping`, {
           component: "agent-tool-context",
           skill_id: skill.skill_id
         });
         continue;
       }
+      const dest = workdir.child("skills").child(version.name);
       const resp = await client.beta.skills.versions.download(version.id, params, { signal });
-      await extractAndReplace(resp, dest, [ctx.workdir, ...ctx.allowedRoots ?? []]);
-      created.push(dest);
+      const skills = await (await Root.ensure(workdir, ROOT_OPTIONS)).ensureRoot("skills");
+      await install(resp, skills, `${version.name}/`);
+      created.set(version.name, skills);
       log.info("downloaded skill", {
         component: "agent-tool-context",
         skill_id: skill.skill_id,
         version: version.id,
-        dest
+        dest: dest.value
       });
     } catch (e2) {
       if (signal?.aborted)
@@ -63857,9 +65083,9 @@ async function setupSkills(ctx, signal) {
     }
   }
   return async () => {
-    for (const dest of created) {
-      await fs6.rm(dest, { recursive: true, force: true }).catch((e2) => {
-        log.warn("failed to clean up skill", { component: "agent-tool-context", dest, error: String(e2) });
+    for (const [name, skills] of created) {
+      await skills.removeTree(name).catch((e2) => {
+        log.warn("failed to clean up skill", { component: "agent-tool-context", name, error: String(e2) });
       });
     }
   };
@@ -63869,702 +65095,104 @@ function skillsWithSubagents({ skills, multiagent }) {
   const all = [...skills, ...subagents.flatMap((agent) => agent.type === "agent" ? agent.skills : [])];
   return all.filter((skill, i2) => all.findIndex(({ skill_id }) => skill_id === skill.skill_id) === i2);
 }
-async function isAmong(file, others) {
-  for (const other of others) {
-    try {
-      const [a, b] = [await fs6.lstat(file, { bigint: true }), await fs6.lstat(other, { bigint: true })];
-      if (a.dev === b.dev && a.ino === b.ino)
-        return true;
-    } catch (e2) {
-      if (errnoCode(e2) !== "ENOENT")
-        throw e2;
-    }
-  }
-  return false;
-}
-async function extractAndReplace(resp, dest, toolsNotInside) {
-  await fs6.mkdir(path4.dirname(dest), { recursive: true, mode: DIR_CREATE_MODE });
-  const work = await fs6.mkdtemp(path4.join(path4.dirname(dest), ".skill-"));
-  try {
-    const stage = path4.join(work, "stage");
-    await fs6.mkdir(stage, { mode: DIR_CREATE_MODE });
-    await extractArchive(resp, stage, toolsNotInside);
-    await fs6.rename(dest, path4.join(work, "replaced")).catch(async (e2) => {
-      if (errnoCode(e2) === "EXDEV")
-        await fs6.rm(dest, { recursive: true, force: true });
-      else if (errnoCode(e2) !== "ENOENT")
-        throw e2;
-    });
-    await fs6.rename(stage, dest);
-  } finally {
-    await fs6.rm(work, { recursive: true, force: true });
-  }
-}
-function assertSafeMemberNames(names) {
-  for (const raw of names) {
-    const entry = raw.trim();
-    if (!entry)
-      continue;
-    if (path4.isAbsolute(entry) || entry.split(/[\\/]/).includes("..")) {
-      throw new AnthropicError(`refusing to extract unsafe archive member: ${entry}`);
-    }
-  }
-}
-function listingLines(listing) {
-  const lines = listing.split("\n");
-  if (lines[lines.length - 1] === "")
-    lines.pop();
-  return lines;
-}
-function canExcludeVerbatim(cmd, name) {
-  return /^[\x20-\x7E]+$/.test(name) && !/[\\^#]/.test(name) && !(cmd === "unzip" && name.startsWith("-"));
-}
-function classifyArchiveListing(cmd, names, typed) {
-  const nameLines = listingLines(names);
-  const typedLines = listingLines(typed);
-  if (nameLines.length !== typedLines.length)
-    throw new AnthropicError(INCONSISTENT_LISTING);
-  const plain = [];
-  const special = [];
-  nameLines.forEach((name, i2) => {
-    if (PLAIN_TYPE_CHARS[cmd].has(typedLines[i2].charAt(0))) {
-      plain.push(name);
-      return;
-    }
-    if (!canExcludeVerbatim(cmd, name)) {
-      throw new AnthropicError(`refusing to extract archive: cannot safely exclude member ${JSON.stringify(name)}`);
-    }
-    special.push(name);
-  });
-  return { plain, special };
-}
-async function assertOnlyPlainEntries(dir) {
-  for (const entry of await fs6.readdir(dir, { withFileTypes: true })) {
-    if (entry.isDirectory())
-      await assertOnlyPlainEntries(path4.join(dir, entry.name));
-    else if (!entry.isFile())
-      throw new AnthropicError(INCONSISTENT_LISTING);
-  }
-}
-async function normalizeEntryModes(dir) {
-  await fs6.chmod(dir, DIR_CREATE_MODE);
-  for (const entry of await fs6.readdir(dir, { withFileTypes: true })) {
-    const entryPath = path4.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      await normalizeEntryModes(entryPath);
-    } else if (entry.isFile()) {
-      const { mode, nlink } = await fs6.lstat(entryPath);
-      if (nlink > 1)
-        throw new AnthropicError(INCONSISTENT_LISTING);
-      await fs6.chmod(entryPath, mode & 73 ? 493 : 420);
-    }
-  }
-}
-async function runArchiveTool(cmd, args, notInside) {
-  const onWindows = process.platform === "win32";
-  const name = onWindows ? `${cmd}.exe` : cmd;
-  const helpers = ARCHIVE_TOOL_HELPERS.flatMap((helper) => onWindows ? [helper, `${helper}.exe`] : [helper]);
-  const searchPath = notInside.length > 0 ? await searchPathOutside(notInside, helpers) : null;
-  const file = searchPath === null ? await findExecutable(name) : await findExecutable(name, notInside, searchPath);
-  if (!file) {
-    throw new AnthropicError(`skill extraction requires the \`${cmd}\` command, but it was not found on PATH` + (searchPath === null ? "" : " outside `workdir` and `allowedRoots`"));
-  }
-  const env2 = scrubbedShellEnv();
-  if (searchPath !== null)
-    env2["PATH"] = searchPath;
-  return new Promise((resolve4, reject) => {
-    const proc = child_process.spawn(file, args, {
-      // A link called `tar` may lead to a program that goes by the name it was started under.
-      argv0: cmd,
-      // Windows looks in the current directory first, for a program and for a helper it starts.
-      cwd: path4.dirname(file),
-      env: env2
-    });
-    proc.on("error", reject);
-    if (proc.pid === void 0)
-      return;
-    const output = { stdout: "", stderr: "" };
-    let overLimit = false;
-    for (const pipe of ["stdout", "stderr"]) {
-      proc[pipe].setEncoding("utf8").on("data", (chunk) => {
-        output[pipe] += chunk;
-        if (output[pipe].length <= ARCHIVE_TOOL_OUTPUT_LIMIT)
-          return;
-        overLimit = true;
-        proc.kill();
-      });
-    }
-    proc.on("close", (code, signal) => {
-      if (overLimit) {
-        reject(new AnthropicError(`skill archive lists too many members: \`${cmd}\` printed more than ${ARCHIVE_TOOL_OUTPUT_LIMIT} characters`));
-      } else if (code !== 0) {
-        reject(new AnthropicError(`\`${cmd}\` failed (${signal ?? `exit ${code}`}): ${output.stderr.trim()}`));
-      } else {
-        resolve4(output.stdout);
-      }
-    });
-  });
-}
-function archiveTopDir(names) {
-  let top;
-  let nested = false;
-  for (const raw of names) {
-    const parts = raw.trim().split("/").filter((p) => p !== "" && p !== ".");
-    if (parts.length === 0)
-      continue;
-    const first = parts[0];
-    if (top === void 0)
-      top = first;
-    else if (first !== top)
-      return "";
-    if (parts.length > 1)
-      nested = true;
-  }
-  return top !== void 0 && nested ? top : "";
-}
 async function extractSkillArchive(resp, dest) {
-  await extractArchive(resp, dest, []);
+  try {
+    await install(resp, Root.at(TrustedPath.trust(dest), ROOT_OPTIONS), "");
+  } catch (e2) {
+    if (e2 instanceof AnthropicError || isAbortError3(e2))
+      throw e2;
+    throw new AnthropicError(`cannot extract the skill archive: ${castToError2(e2).message}`, { cause: e2 });
+  }
 }
-async function extractArchive(resp, dest, toolsNotInside) {
-  dest = path4.resolve(dest);
+async function install(resp, into, prefix) {
   if (!resp.body) {
     throw new AnthropicError("skill download response had no body");
   }
-  const work = await fs6.mkdtemp(path4.join(path4.dirname(dest), ".skill-stage-"));
-  try {
-    const tmp = path4.join(work, "archive");
-    const stage = path4.join(work, "stage");
-    await stream.promises.pipeline(iterBody(resp.body), fs5.createWriteStream(tmp, { flags: "wx", mode: FILE_CREATE_MODE }));
-    const head = await readHead(tmp, 4);
-    const isZip = head.length >= 4 && head[0] === 80 && head[1] === 75 && head[2] === 3 && head[3] === 4;
-    const archiveCmd = isZip ? "unzip" : "tar";
-    const names = await runArchiveTool(archiveCmd, isZip ? ["-Z1", tmp] : ["-tf", tmp], toolsNotInside);
-    const typed = await runArchiveTool(archiveCmd, isZip ? ["-Z", "--h", "--t", tmp] : ["-tvf", tmp], toolsNotInside);
-    const { plain, special } = classifyArchiveListing(archiveCmd, names, typed);
-    assertSafeMemberNames([...plain, ...special]);
-    const top = archiveTopDir(plain);
-    await fs6.mkdir(stage, { mode: DIR_CREATE_MODE });
-    if (plain.length > 0) {
-      await runArchiveTool(archiveCmd, await extractArgs(archiveCmd, tmp, stage, special, path4.join(work, "exclude")), toolsNotInside);
+  const chunks = [];
+  for await (const chunk of iterBody(resp.body))
+    chunks.push(chunk);
+  const files = readZip(Buffer.concat(chunks)).filter(({ name }) => !name.endsWith("/"));
+  const wrapper = files[0]?.name.split("/")[0] + "/";
+  const skipped = files.every(({ name }) => name.startsWith(wrapper)) ? wrapper.length : 0;
+  async function* entries() {
+    for (const { name, executable, read } of files) {
+      yield {
+        path: `new/${prefix}${name.slice(skipped)}`,
+        kind: "file",
+        executable,
+        content: await read()
+      };
     }
-    await assertOnlyPlainEntries(stage);
-    await normalizeEntryModes(stage);
-    const srcRoot = top ? path4.join(stage, top) : stage;
-    const entries = await fs6.readdir(srcRoot).catch((e2) => {
-      throw errnoCode(e2) === "ENOENT" ? new AnthropicError(INCONSISTENT_LISTING) : e2;
+  }
+  const work = `.skill-${uuid42()}`;
+  const staged = await into.writeTree(work, entries(), SKILL_LIMITS);
+  try {
+    const topLevel = { ifUnlistable: "refuse", maxEntries: null, maxDepth: 1 };
+    await staged.walk("new", topLevel, async (entry) => {
+      const name = entry.path.slice("new/".length);
+      await into.rename(name, `${work}/old/${name}`).catch(async (e2) => {
+        if (e2.errno === "EXDEV")
+          await into.removeTree(name);
+        else if (e2.code !== "not-found")
+          throw e2;
+      });
+      await into.rename(`${work}/${entry.path}`, name);
     });
-    for (const entry of entries) {
-      await fs6.rename(path4.join(srcRoot, entry), path4.join(dest, entry));
+  } finally {
+    await staged.destroy().catch(() => {
+    });
+  }
+}
+function readZip(zip) {
+  const end = zip.lastIndexOf("PK");
+  if (end < 0)
+    throw new AnthropicError("the skill archive is not a zip archive");
+  let at = zip.readUInt32LE(end + 16);
+  return Array.from({ length: zip.readUInt16LE(end + 10) }, () => {
+    const stored = zip.readUInt16LE(at + 10) === 0;
+    const size = zip.readUInt32LE(at + 20);
+    const inflatedSize = zip.readUInt32LE(at + 24);
+    const nameEnd = at + 46 + zip.readUInt16LE(at + 28);
+    const local = zip.readUInt32LE(at + 42);
+    if ([size, inflatedSize].includes(4294967295))
+      throw new AnthropicError("the skill archive is zip64");
+    const name = zip.toString("utf8", at + 46, nameEnd).replace(/^\.\/(?=.)/, "");
+    if (name.split(/[\\/]/).includes("..")) {
+      throw new AnthropicError(`the skill archive has an unsafe path: ${JSON.stringify(name)}`);
     }
-  } finally {
-    await fs6.rm(work, { recursive: true, force: true });
-  }
+    const member = {
+      name,
+      executable: (zip.readUInt16LE(at + 40) & 73) !== 0,
+      async read() {
+        const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+        const data = zip.subarray(start, start + size);
+        const maxOutputLength = Math.min(inflatedSize || 1, SKILL_LIMITS.maxTotalBytes);
+        return stored ? data : util.promisify(zlib3.inflateRaw)(data, { maxOutputLength });
+      }
+    };
+    at = nameEnd + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+    return member;
+  });
 }
-async function extractArgs(cmd, archive, stage, special, excludeFile) {
-  const patterns = special.map((name) => name.replace(/[*?[\\]/g, "\\$&"));
-  if (cmd === "unzip") {
-    return ["-oq", archive, "-d", stage, ...patterns.length > 0 ? ["-x", ...patterns] : []];
-  }
-  const args = ["-xf", archive, "-C", stage, "--no-same-owner", "--no-same-permissions"];
-  if (patterns.length === 0)
-    return args;
-  await fs6.writeFile(excludeFile, patterns.join("\n") + "\n", { flag: "wx", mode: 384 });
-  return [...args, "-X", excludeFile];
-}
-async function readHead(file, n) {
-  const handle = await fs6.open(file, "r");
-  try {
-    const buf = Buffer.alloc(n);
-    const { bytesRead } = await handle.read(buf, 0, n, 0);
-    return buf.subarray(0, bytesRead);
-  } finally {
-    await handle.close();
-  }
-}
-var fs6, INCONSISTENT_LISTING, PLAIN_TYPE_CHARS, ARCHIVE_TOOL_OUTPUT_LIMIT, ARCHIVE_TOOL_HELPERS;
+var ROOT_OPTIONS, SKILL_LIMITS;
 var init_skills = __esm({
   "node_modules/@anthropic-ai/sdk/tools/agent-toolset/skills.mjs"() {
     "use strict";
     init_node2();
     init_error();
+    init_errors();
+    init_node3();
     init_shims();
     init_log();
-    init_fs_util();
-    fs6 = fs5.promises;
-    INCONSISTENT_LISTING = "skill archive listing is inconsistent; refusing to extract";
-    PLAIN_TYPE_CHARS = { unzip: /* @__PURE__ */ new Set(["-", "d", "?"]), tar: /* @__PURE__ */ new Set(["-", "d", "C"]) };
-    ARCHIVE_TOOL_OUTPUT_LIMIT = 1024 * 1024;
-    ARCHIVE_TOOL_HELPERS = [
-      "bzip2",
-      "compress",
-      "grzip",
-      "gzip",
-      "lrzip",
-      "lz4",
-      "lzip",
-      "lzma",
-      "lzop",
-      "xz",
-      "zstd"
-    ];
-  }
-});
-
-// node_modules/@anthropic-ai/sdk/internal/file-store.mjs
-function isPathLegal(p) {
-  return p.startsWith("/") && !p.split("/").includes("..");
-}
-function partsOf(relPath) {
-  return relPath.replace(/\\/g, "/").split("/").filter((p) => p !== "" && p !== ".");
-}
-function platformSupported() {
-  return O_NOFOLLOW !== 0;
-}
-async function makeDirAndAncestors(dir) {
-  const missing = [];
-  let current = dir;
-  for (; ; ) {
-    try {
-      await fsp.stat(current);
-      break;
-    } catch (e2) {
-      const code = e2.code;
-      if (code !== "ENOENT" && code !== "ENOTDIR" && code !== "ELOOP")
-        throw e2;
-    }
-    missing.push(current);
-    const parent = path4.dirname(current);
-    if (parent === current)
-      break;
-    current = parent;
-  }
-  for (const directory of missing.reverse()) {
-    try {
-      await fsp.mkdir(directory, { mode: OWNER_ONLY_DIR_MODE });
-    } catch (e2) {
-      if (e2.code !== "EEXIST")
-        throw e2;
-    }
-  }
-}
-async function makeDirsBelowRoot(root, dir) {
-  const below = path4.relative(root, dir);
-  if (below === "")
-    return;
-  let current = root;
-  for (const part of below.split(path4.sep)) {
-    current = path4.join(current, part);
-    try {
-      await fsp.mkdir(current, { mode: OWNER_ONLY_DIR_MODE });
-    } catch (e2) {
-      if (e2.code !== "EEXIST")
-        throw e2;
-    }
-  }
-}
-async function replaceViaTemp(dest, data, isExecutable) {
-  const mode = isExecutable ? OWNER_ONLY_EXEC_MODE : OWNER_ONLY_FILE_MODE;
-  const tmp = path4.join(path4.dirname(dest), `.fs-${crypto3.randomBytes(8).toString("hex")}.tmp`);
-  let handle;
-  try {
-    handle = await fsp.open(tmp, C.O_WRONLY | C.O_CREAT | C.O_EXCL | O_NOFOLLOW, mode);
-    await handle.writeFile(data);
-    await handle.close();
-    handle = void 0;
-    await fsp.rename(tmp, dest);
-  } catch (err) {
-    if (handle)
-      await handle.close().catch(() => {
-      });
-    await fsp.unlink(tmp).catch(() => {
-    });
-    throw err;
-  }
-}
-async function openRegularFile(relPath, dest) {
-  let handle;
-  try {
-    handle = await fsp.open(dest, C.O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
-  } catch (e2) {
-    const code = e2.code;
-    if (code === "ELOOP" || code === "EMLINK") {
-      throw new FileStoreError(FileStoreError.IS_A_SYMLINK, relPath);
-    }
-    throw e2;
-  }
-  try {
-    const st = await handle.stat();
-    if (!st.isFile())
-      throw new FileStoreError(FileStoreError.NOT_A_FILE, relPath);
-  } catch (e2) {
-    await handle.close().catch(() => {
-    });
-    throw e2;
-  }
-  return handle;
-}
-async function hashFile(full) {
-  const digest = crypto3.createHash("sha256");
-  const handle = await openRegularFile(path4.basename(full), full);
-  const buf = new Uint8Array(1024 * 1024);
-  try {
-    for (; ; ) {
-      const { bytesRead } = await handle.read(buf, 0, buf.length);
-      if (bytesRead === 0)
-        break;
-      digest.update(buf.subarray(0, bytesRead));
-    }
-  } finally {
-    await handle.close();
-  }
-  return digest.digest("hex");
-}
-async function filenamesInDir(root, under, base) {
-  if (!await requireDir(under, base))
-    return [];
-  const out = [];
-  await walk(base, (full, entry) => {
-    if (entry.isFile())
-      out.push([path4.relative(root, full).split(path4.sep).join("/"), full]);
-  });
-  out.sort();
-  return out;
-}
-async function symlinksInDir(root, under, base) {
-  const relOf = (full) => path4.relative(root, full).split(path4.sep).join("/");
-  let st;
-  try {
-    st = await fsp.lstat(base, { bigint: true });
-  } catch (e2) {
-    const code = e2.code;
-    if (code === "ENOENT" || code === "ENOTDIR")
-      return /* @__PURE__ */ new Set();
-    throw e2;
-  }
-  if (st.isSymbolicLink())
-    return /* @__PURE__ */ new Set([relOf(base)]);
-  if (!st.isDirectory())
-    throw new FileStoreError(FileStoreError.NOT_A_DIRECTORY, under);
-  const out = /* @__PURE__ */ new Set();
-  await walk(base, (full, entry) => {
-    if (entry.isSymbolicLink())
-      out.add(relOf(full));
-  });
-  return out;
-}
-async function requireDir(under, base) {
-  let st;
-  try {
-    st = await fsp.lstat(base, { bigint: true });
-  } catch (e2) {
-    const code = e2.code;
-    if (code === "ENOENT" || code === "ENOTDIR")
-      return false;
-    throw e2;
-  }
-  if (!st.isDirectory())
-    throw new FileStoreError(FileStoreError.NOT_A_DIRECTORY, under);
-  return true;
-}
-async function walk(base, visit) {
-  const stack = [base];
-  while (stack.length) {
-    const dir = stack.pop();
-    let entries;
-    try {
-      entries = await fsp.readdir(dir, { withFileTypes: true });
-    } catch (e2) {
-      if (e2.code === "ENOENT")
-        continue;
-      throw e2;
-    }
-    for (const entry of entries) {
-      const full = path4.join(dir, entry.name);
-      visit(full, entry);
-      if (entry.isDirectory() && !entry.isSymbolicLink())
-        stack.push(full);
-    }
-  }
-}
-function unchangedSinceHashed(cached, st) {
-  return st.mtimeNs === cached.mtimeNs && st.ctimeNs === cached.ctimeNs && st.size === cached.size;
-}
-function oldEnoughToCache(st, walkStartNs) {
-  const newestNs = st.mtimeNs > st.ctimeNs ? st.mtimeNs : st.ctimeNs;
-  return newestNs < walkStartNs - _internals.timestampTrustMarginNs;
-}
-var fsp, C, OWNER_ONLY_DIR_MODE, OWNER_ONLY_FILE_MODE, OWNER_ONLY_EXEC_MODE, O_NOFOLLOW, O_NONBLOCK, FileStoreError, FileStore, TIMESTAMP_TRUST_MARGIN_NS, _internals, LocalFileStore, asyncDispose;
-var init_file_store = __esm({
-  "node_modules/@anthropic-ai/sdk/internal/file-store.mjs"() {
-    "use strict";
-    init_node2();
-    init_bytes();
-    fsp = fs5.promises;
-    C = fs5.constants;
-    OWNER_ONLY_DIR_MODE = 448;
-    OWNER_ONLY_FILE_MODE = 384;
-    OWNER_ONLY_EXEC_MODE = 448;
-    O_NOFOLLOW = C.O_NOFOLLOW ?? 0;
-    O_NONBLOCK = C.O_NONBLOCK ?? 0;
-    FileStoreError = /* @__PURE__ */ (() => {
-      class FileStoreError2 extends Error {
-        constructor(reason, relPath) {
-          super(`path ${JSON.stringify(relPath)} ${reason}`);
-          this.name = "FileStoreError";
-          this.reason = reason;
-          this.relPath = relPath;
-        }
-      }
-      FileStoreError2.ESCAPES_ROOT = "escapes the store root";
-      FileStoreError2.IS_A_SYMLINK = "is a symlink";
-      FileStoreError2.NOT_A_FILE = "is not a regular file";
-      FileStoreError2.NOT_A_DIRECTORY = "is not a directory";
-      FileStoreError2.NOT_UTF8 = "is not valid utf-8";
-      FileStoreError2.MOVE_DESTINATION_EXISTS = "already exists";
-      return FileStoreError2;
-    })();
-    FileStore = /* @__PURE__ */ (() => {
-      class FileStore2 {
-        /** @internal — use {@link FileStore.open} / {@link openFileStore}. */
-        constructor(root, removedOnDispose, utf8Only = false) {
-          this.hashes = /* @__PURE__ */ new Map();
-          this.rootPath = root;
-          this.removedOnDispose = removedOnDispose;
-          this.decoder = utf8Only ? new TextDecoder("utf-8", { fatal: true }) : void 0;
-        }
-        /** Resolve `root`; creates nothing — only {@link createRoot} makes the folder. */
-        static async open(root, opts) {
-          if (!platformSupported()) {
-            throw new Error("FileStore requires O_NOFOLLOW support on this platform");
-          }
-          let removedOnDispose = false;
-          try {
-            await fsp.lstat(root);
-          } catch (e2) {
-            if (e2.code !== "ENOENT")
-              throw e2;
-            removedOnDispose = true;
-          }
-          return new FileStore2(path4.resolve(root), removedOnDispose, opts?.utf8 ?? false);
-        }
-        /** Create the root directory and any missing ancestors; already existing is fine. */
-        async createRoot() {
-          await makeDirAndAncestors(this.rootPath);
-        }
-        /** The resolved root, and what {@link dispose} will do to it. */
-        root() {
-          return { path: this.rootPath, removedOnDispose: this.removedOnDispose };
-        }
-        /**
-         * Remove the root iff `open` created it; pre-existing roots are kept.
-         *
-         * Wired to `Symbol.asyncDispose` at runtime when the host provides it, so
-         * `await using` works on engines with explicit resource management.
-         */
-        async dispose() {
-          if (!this.removedOnDispose)
-            return;
-          await fsp.rm(this.rootPath, { recursive: true, force: true });
-        }
-        /**
-         * Write `data` (`string` UTF-8 or bytes) atomically to the file at `relPath`.
-         *
-         * Missing directories below the root are created; a missing root is not —
-         * the write fails with `ENOENT`.
-         */
-        async put(relPath, data, opts) {
-          const tail = relPath.replace(/\\/g, "/");
-          if (tail.endsWith("/") || tail.endsWith("/.") || tail === "" || tail === ".") {
-            throw new FileStoreError(FileStoreError.NOT_A_FILE, relPath);
-          }
-          const dest = this.resolveUnderRoot(relPath);
-          const payload = typeof data === "string" ? encodeUTF82(data) : data;
-          this.requireUtf8(relPath, payload);
-          await makeDirsBelowRoot(this.rootPath, path4.dirname(dest));
-          await replaceViaTemp(dest, payload, opts?.executable ?? false);
-        }
-        /** The file's bytes; `null` when absent. */
-        async get(relPath) {
-          const dest = this.resolveUnderRoot(relPath);
-          let handle;
-          try {
-            handle = await openRegularFile(relPath, dest);
-          } catch (e2) {
-            if (e2.code === "ENOENT")
-              return null;
-            throw e2;
-          }
-          let data;
-          try {
-            const buf = await handle.readFile();
-            data = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-          } finally {
-            await handle.close();
-          }
-          this.requireUtf8(relPath, data);
-          return data;
-        }
-        /** The relative path of every file under the directory `under`. */
-        async ls(under = "/") {
-          const base = this.resolveUnderRoot(under);
-          return new Set((await filenamesInDir(this.rootPath, under, base)).map(([rel]) => rel));
-        }
-        /**
-         * Every symlink under `under` — listings skip them and reads refuse them,
-         * so a caller that must know they exist asks here.
-         */
-        async findSymlinks(under = "/") {
-          const base = this.resolveUnderRoot(under);
-          return symlinksInDir(this.rootPath, under, base);
-        }
-        /**
-         * `{relPath: sha256Hex}` of every file under the directory `under`.
-         *
-         * Unchanged files — same size, mtime, and ctime since the last call —
-         * reuse their recorded hash instead of being re-read.
-         */
-        async hashtree(under = "/") {
-          const base = this.resolveUnderRoot(under);
-          const walkStartNs = _internals.nowNs();
-          const out = /* @__PURE__ */ Object.create(null);
-          for (const [rel, full] of await filenamesInDir(this.rootPath, under, base)) {
-            const sha = await this.hashViaCache(rel, full, walkStartNs);
-            if (sha !== null)
-              out[rel] = sha;
-          }
-          return out;
-        }
-        /** One file's sha256; `null` when absent. Shares {@link hashtree}'s cache. */
-        async hashFile(relPath) {
-          const dest = this.resolveUnderRoot(relPath);
-          let st;
-          try {
-            st = await fsp.lstat(dest, { bigint: true });
-          } catch (e2) {
-            if (e2.code === "ENOENT")
-              return null;
-            throw e2;
-          }
-          if (st.isSymbolicLink())
-            throw new FileStoreError(FileStoreError.IS_A_SYMLINK, relPath);
-          if (!st.isFile())
-            throw new FileStoreError(FileStoreError.NOT_A_FILE, relPath);
-          const rel = path4.relative(this.rootPath, dest).split(path4.sep).join("/");
-          return this.hashViaCache(rel, dest, _internals.nowNs());
-        }
-        /**
-         * Rename `src` to `dst`; an existing `dst` is refused. The banned store
-         * root as either end does nothing.
-         */
-        async move(src, dst) {
-          const s2 = this.resolveUnderRoot(src);
-          const d = this.resolveUnderRoot(dst);
-          if (s2 === this.rootPath || d === this.rootPath)
-            return;
-          const dstExists = await fsp.stat(d).then(() => true, () => false);
-          if (dstExists)
-            throw new FileStoreError(FileStoreError.MOVE_DESTINATION_EXISTS, dst);
-          await makeDirsBelowRoot(this.rootPath, path4.dirname(d));
-          await fsp.rename(s2, d);
-        }
-        /** Delete a file or subtree; absent — and the banned store root — do nothing. */
-        async remove(relPath) {
-          const dest = this.resolveUnderRoot(relPath);
-          if (dest === this.rootPath)
-            return;
-          let st;
-          try {
-            st = await fsp.lstat(dest, { bigint: true });
-          } catch (e2) {
-            if (e2.code === "ENOENT")
-              return;
-            throw e2;
-          }
-          if (st.isDirectory()) {
-            await fsp.rm(dest, { recursive: true, force: true });
-          } else {
-            try {
-              await fsp.unlink(dest);
-            } catch (e2) {
-              if (e2.code !== "ENOENT")
-                throw e2;
-            }
-          }
-        }
-        /** Where `relPath` is on disk. Refused with {@link FileStoreError} when it escapes the root. */
-        resolveUnderRoot(relPath) {
-          const parts = partsOf(relPath);
-          if (parts.includes("..")) {
-            throw new FileStoreError(FileStoreError.ESCAPES_ROOT, relPath);
-          }
-          return parts.length === 0 ? this.rootPath : path4.join(this.rootPath, ...parts);
-        }
-        requireUtf8(relPath, data) {
-          if (!this.decoder)
-            return;
-          try {
-            this.decoder.decode(data);
-          } catch {
-            throw new FileStoreError(FileStoreError.NOT_UTF8, relPath);
-          }
-        }
-        async hashViaCache(rel, full, walkStartNs) {
-          let st;
-          try {
-            st = await fsp.lstat(full, { bigint: true });
-          } catch (e2) {
-            if (e2.code === "ENOENT")
-              return null;
-            throw e2;
-          }
-          if (!st.isFile())
-            return null;
-          const cached = this.hashes.get(rel);
-          let sha;
-          if (cached !== void 0 && unchangedSinceHashed(cached, st)) {
-            sha = cached.sha;
-          } else {
-            try {
-              sha = await _internals.hashFile(full);
-            } catch (e2) {
-              const code = e2.code;
-              if (code === "ENOENT" || e2 instanceof FileStoreError)
-                return null;
-              if (code === "ELOOP" || code === "EMLINK")
-                return null;
-              throw e2;
-            }
-          }
-          if (oldEnoughToCache(st, walkStartNs)) {
-            this.hashes.set(rel, { mtimeNs: st.mtimeNs, ctimeNs: st.ctimeNs, size: st.size, sha });
-          }
-          return sha;
-        }
-      }
-      FileStore2.isPathLegal = isPathLegal;
-      return FileStore2;
-    })();
-    TIMESTAMP_TRUST_MARGIN_NS = 2000000000n;
-    _internals = {
-      hashFile,
-      timestampTrustMarginNs: TIMESTAMP_TRUST_MARGIN_NS,
-      nowNs: () => BigInt(Date.now()) * 1000000n
-    };
-    LocalFileStore = FileStore;
-    asyncDispose = Symbol.asyncDispose;
-    if (asyncDispose) {
-      Object.defineProperty(FileStore.prototype, asyncDispose, {
-        value: FileStore.prototype.dispose,
-        configurable: true,
-        writable: true
-      });
-    }
+    init_uuid();
+    ROOT_OPTIONS = { replacedFiles: "owner-only" };
+    SKILL_LIMITS = { maxEntries: 1e4, maxTotalBytes: 2 ** 30 };
   }
 });
 
 // node_modules/@anthropic-ai/sdk/tools/agent-toolset/memories.mjs
 function isMarker(rel) {
-  return fold(partsOf(rel).join("/")) === fold(MARKER_PATH);
+  return fold2(rel) === MARKER_PATH;
 }
 function markerSha(memoryStoreId) {
   return sha256(`version ${MARKER_VERSION}
@@ -64573,28 +65201,55 @@ ${memoryStoreId}`);
 function sha256(text) {
   return crypto3.createHash("sha256").update(text, "utf-8").digest("hex");
 }
-async function pathOnDisk(root, rel) {
-  const names = rel.split("/");
-  for (const [depth, name] of names.entries()) {
-    const dir = path4.join(root, ...names.slice(0, depth));
-    if (name === "" || await fileID(path4.join(dir, name)) === "missing")
-      break;
-    const listed = await fs5.promises.readdir(dir);
-    if (listed.includes(name))
-      continue;
-    const candidates = [...listed.filter((other) => fold(other) === fold(name)), ...listed];
-    let same;
-    for (const other of candidates) {
-      if (await isSameFile(path4.join(dir, other), path4.join(dir, name))) {
-        same = other;
-        break;
-      }
+function fold2(p) {
+  return foldName(p, false);
+}
+function isInside(dir, p) {
+  return (p + path4.sep).startsWith(dir + path4.sep);
+}
+async function hashFiles({ files, hashes }) {
+  const shas = /* @__PURE__ */ Object.create(null);
+  const visit = async ({ path: rel, kind, size, mtimeNs, ctimeNs }) => {
+    if (kind !== "file")
+      return;
+    const version = [size, mtimeNs, ctimeNs].join();
+    const cached = hashes.get(rel);
+    const sha = cached?.version === version ? cached.sha : await hashFile(files, rel);
+    if (sha === null)
+      return;
+    shas[rel] = sha;
+    if (Number(ctimeNs) / 1e6 < Date.now() - 2e3)
+      hashes.set(rel, { version, sha });
+  };
+  await files.walk("", { ifUnlistable: "skip-names", maxEntries: null, maxDepth: null }, visit).catch((e2) => {
+    if (!(e2 instanceof SecureFSError) || e2.code !== "not-found")
+      throw e2;
+  });
+  return shas;
+}
+async function hashFile(files, rel) {
+  const sha = await files.readStream(rel, async ({ chunks }) => {
+    const digest = crypto3.createHash("sha256");
+    for await (const chunk of chunks)
+      digest.update(chunk);
+    return digest.digest("hex");
+  });
+  return sha ?? null;
+}
+async function pathOnDisk(files, rel) {
+  let onDisk = "";
+  for (const name of rel.split("/")) {
+    const wanted = path4.posix.join(onDisk, name);
+    const spellings = [];
+    if (await files.stat(wanted)) {
+      await files.walk(onDisk, { ifUnlistable: "skip-names", maxEntries: null, maxDepth: 1 }, (entry) => {
+        if (fold2(entry.path) === fold2(wanted))
+          spellings.push(entry.path);
+      });
     }
-    if (same === void 0)
-      throw new ToolError(`${NOT_SAVED}: the folder does not list this file.`);
-    names[depth] = same;
+    onDisk = spellings.includes(wanted) ? wanted : spellings[0] ?? wanted;
   }
-  return names.join("/");
+  return onDisk;
 }
 function lastSynced(store, rel) {
   const id = store.ids.get(rel);
@@ -64604,10 +65259,7 @@ function lastSynced(store, rel) {
 function reasonOf(e2) {
   return e2 instanceof APIError5 && e2.apiMessage || castToError2(e2).message;
 }
-function isErrno(e2) {
-  return typeof e2 === "object" && e2 !== null && typeof e2.code === "string";
-}
-var _SessionMemoryStores_instances, _SessionMemoryStores_client, _SessionMemoryStores_workdir, _SessionMemoryStores_syncIntervalMs, _SessionMemoryStores_syncDeletions, _SessionMemoryStores_log, _SessionMemoryStores_lastSyncAt, _SessionMemoryStores_finished, _SessionMemoryStores_stores, _SessionMemoryStores_unsaved, _SessionMemoryStores_storeRoot, _SessionMemoryStores_scanMarker, _SessionMemoryStores_syncStore, _SessionMemoryStores_save, _SessionMemoryStores_findUnsaved, _SessionMemoryStores_flushStore, _SessionMemoryStores_recover, _SessionMemoryStores_listAndSettle, _SessionMemoryStores_stampAndPull, _SessionMemoryStores_syncPath, _SessionMemoryStores_removeLocal, _SessionMemoryStores_write, _SessionMemoryStores_pullAll, _SessionMemoryStores_uploadAll, _SessionMemoryStores_listMemories, _SessionMemoryStores_upload, _SessionMemoryStores_send, _SessionMemoryStores_corroboratedDelete, _SessionMemoryStores_deleteRemote, MEMORY_FLUSH_TIMEOUT_MS, MARKER_PATH, MARKER_VERSION, DELETE_CORROBORATION_MS, LIST_PAGE_SIZE, FULL_LIST_PAGE_SIZE, FETCH_CONCURRENCY, UPLOAD_CONCURRENCY, DELETE_CAP_FLOOR, DELETE_CAP_CEILING, REQUEST_TIMEOUT_MS2, UPLOAD_AFTER_COMMAND_TIMEOUT_MS, MAX_FILES_IN_NOTE, NOT_SAVED, NOT_CONFIRMED, CHANGED_BY_ANOTHER_SESSION, SessionMemoryError, DeletePass, SessionMemoryStores;
+var _SessionMemoryStores_instances, _SessionMemoryStores_client, _SessionMemoryStores_workdir, _SessionMemoryStores_syncIntervalMs, _SessionMemoryStores_syncDeletions, _SessionMemoryStores_log, _SessionMemoryStores_lastSyncAt, _SessionMemoryStores_finished, _SessionMemoryStores_stores, _SessionMemoryStores_unsaved, _SessionMemoryStores_storeRoot, _SessionMemoryStores_parentOf, _SessionMemoryStores_scanMarker, _SessionMemoryStores_syncStore, _SessionMemoryStores_save, _SessionMemoryStores_findUnsaved, _SessionMemoryStores_flushStore, _SessionMemoryStores_recover, _SessionMemoryStores_listAndSettle, _SessionMemoryStores_stampAndPull, _SessionMemoryStores_syncPath, _SessionMemoryStores_removeLocal, _SessionMemoryStores_write, _SessionMemoryStores_pullAll, _SessionMemoryStores_uploadAll, _SessionMemoryStores_listMemories, _SessionMemoryStores_upload, _SessionMemoryStores_send, _SessionMemoryStores_corroboratedDelete, _SessionMemoryStores_deleteRemote, MEMORY_FLUSH_TIMEOUT_MS, MARKER_PATH, MARKER_VERSION, DELETE_CORROBORATION_MS, LIST_PAGE_SIZE, FULL_LIST_PAGE_SIZE, FETCH_CONCURRENCY, UPLOAD_CONCURRENCY, DELETE_CAP_FLOOR, DELETE_CAP_CEILING, REQUEST_TIMEOUT_MS2, UPLOAD_AFTER_COMMAND_TIMEOUT_MS, MAX_FILES_IN_NOTE, NOT_SAVED, NOT_CONFIRMED, CHANGED_BY_ANOTHER_SESSION, SessionMemoryError, DeletePass, SessionMemoryStores;
 var init_memories = __esm({
   "node_modules/@anthropic-ai/sdk/tools/agent-toolset/memories.mjs"() {
     "use strict";
@@ -64618,10 +65270,10 @@ var init_memories = __esm({
     init_log();
     init_abort();
     init_backoff();
-    init_file_store();
+    init_fold_name();
+    init_node3();
     init_check_json();
     init_ToolError();
-    init_fs_util();
     init_sync_interval();
     init_sync_interval();
     MEMORY_FLUSH_TIMEOUT_MS = 3e4;
@@ -64693,11 +65345,11 @@ var init_memories = __esm({
         /**
          * Every attached store's root directory.
          *
-         * The worker lists these as the file tools' allowed roots so a store
-         * mounted outside the workdir stays reachable.
+         * The worker lists the ones outside the workdir as the file tools' allowed
+         * roots, so that they stay reachable.
          */
         get roots() {
-          return __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").map((s2) => s2.files.root().path);
+          return __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").map((s2) => s2.root);
         }
         /**
          * Root directories of stores attached read-only.
@@ -64705,21 +65357,34 @@ var init_memories = __esm({
          * The file tools consult this to refuse writes into read-only stores.
          */
         get readOnlyRoots() {
-          return __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").filter((s2) => s2.readOnly).map((s2) => s2.files.root().path);
+          return __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").filter((s2) => s2.readOnly).map((s2) => s2.root);
         }
         async download(session, signal) {
           for (const resource of session.resources) {
             if (resource.type !== "memory_store")
               continue;
-            const root = __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_storeRoot).call(this, resource);
-            let store;
+            const root = path4.resolve(__classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_storeRoot).call(this, resource));
+            let created;
             try {
-              store = {
+              let files;
+              try {
+                const parent = await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_parentOf).call(this, root);
+                created = await parent.createRoot(path4.basename(root));
+                files = await parent.ensureRoot(path4.basename(root));
+              } catch (e2) {
+                if (e2 instanceof SecureFSError && e2.code === "exists") {
+                  throw new SessionMemoryError(`something already exists at the memory store's path: ${root} (memory_store_id=${resource.memory_store_id}); it must not exist when the session starts`);
+                }
+                throw new SessionMemoryError(`cannot create the memory store's folder: ${root} (memory_store_id=${resource.memory_store_id}): ${e2}; the worker host must make this mount path writable`, e2);
+              }
+              const store = {
                 memoryStoreId: resource.memory_store_id,
-                // utf8: a binary file is refused at put/get, not mid-sync.
-                files: await LocalFileStore.open(root, { utf8: true }),
-                folder: await canonicalize(root),
+                root,
+                created,
+                files,
+                folder: (await resolveTrusted(root))[0],
                 readOnly: resource.access === "read_only",
+                hashes: /* @__PURE__ */ new Map(),
                 baseline: /* @__PURE__ */ new Map(),
                 ids: /* @__PURE__ */ new Map(),
                 refusedShas: /* @__PURE__ */ new Map(),
@@ -64729,27 +65394,16 @@ var init_memories = __esm({
                 sentShas: /* @__PURE__ */ new Map(),
                 shasBeforeWrite: /* @__PURE__ */ new Map()
               };
-              if (!store.files.root().removedOnDispose) {
-                throw new SessionMemoryError(`something already exists at the memory store's path: ${root} (memory_store_id=${resource.memory_store_id}); it must not exist when the session starts`);
-              }
-              try {
-                await store.files.createRoot();
-              } catch (e2) {
-                if (!isErrno(e2))
-                  throw e2;
-                throw new SessionMemoryError(`cannot create the memory store's folder: ${root} (memory_store_id=${resource.memory_store_id}): ${e2}; the worker host must make this mount path writable`, e2);
-              }
               await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_stampAndPull).call(this, store, { signal });
               __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").info("downloaded memories", {
                 count: store.baseline.size,
                 memory_store_id: store.memoryStoreId,
-                dest: store.files.root().path
+                dest: store.root
               });
               __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").push(store);
             } catch (e2) {
-              if (store)
-                await store.files.dispose().catch(() => {
-                });
+              await created?.destroy().catch(() => {
+              });
               if (e2 instanceof SessionMemoryError)
                 throw e2;
               throw new SessionMemoryError(`failed to download memory store memory_store_id=${resource.memory_store_id}: ${e2}`, e2);
@@ -64772,9 +65426,9 @@ var init_memories = __esm({
         /** @internal — the files that are missing now get pulled again instead of deleted; never throws */
         async restoreMissing() {
           for (const store of __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f")) {
-            const local = await store.files.ls().catch(() => /* @__PURE__ */ new Set());
+            const local = await hashFiles(store).catch(() => void 0);
             for (const rel of [...store.baseline.keys(), ...store.sentShas.keys()]) {
-              if (!local.has(rel))
+              if (!local?.[rel])
                 store.toRestore.set(rel, performance.now());
             }
           }
@@ -64790,15 +65444,12 @@ var init_memories = __esm({
          * @internal
          */
         async writeFile(file, content, opts) {
-          const store = __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").find(({ folder }) => isWithin(folder, file));
+          const store = __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").find(({ folder }) => isInside(folder, file));
           if (!store) {
-            for (const { folder, files } of __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f")) {
-              const root = files.root().path;
-              if (!await isInside(folder, file, root))
-                continue;
-              throw new ToolError(`${NOT_SAVED}: the path of this memory folder is ${root}.`);
-            }
-            return false;
+            const similar = __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f").find(({ folder }) => isInside(fold2(folder), fold2(file)));
+            if (!similar)
+              return false;
+            throw new ToolError(`${NOT_SAVED}: the path of this memory folder is ${similar.root}.`);
           }
           if (store.readOnly)
             throw new ToolError(`${NOT_SAVED}: this memory store is read-only.`);
@@ -64818,14 +65469,14 @@ var init_memories = __esm({
             try {
               await opts.inTurn(() => save(stop2.signal, deadline), stop2.signal);
             } catch (e2) {
-              if (e2 instanceof ToolError || isErrno(e2))
+              if (e2 instanceof ToolError)
                 throw e2;
               __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn("a write to a memory file failed", {
                 path: rel,
                 memory_store_id: store.memoryStoreId,
                 error: String(e2)
               });
-              throw new ToolError(e2 instanceof FileStoreError ? `${NOT_SAVED}: the path ${e2.reason}` : e2 instanceof ConflictError3 ? `${NOT_SAVED}: ${reasonOf(e2)}. Read the file again before you retry.` : is4xx(e2) ? `${NOT_SAVED}: ${reasonOf(e2)}` : deadline.aborted ? `${NOT_CONFIRMED}: no answer within ${MEMORY_FLUSH_TIMEOUT_MS / 1e3} seconds` : `${NOT_CONFIRMED}: ${reasonOf(e2)}`);
+              throw new ToolError(e2 instanceof SecureFSError ? `${NOT_SAVED}: ${e2.message}` : e2 instanceof ConflictError3 ? `${NOT_SAVED}: ${reasonOf(e2)}. Read the file again before you retry.` : is4xx(e2) ? `${NOT_SAVED}: ${reasonOf(e2)}` : deadline.aborted ? `${NOT_CONFIRMED}: no answer within ${MEMORY_FLUSH_TIMEOUT_MS / 1e3} seconds` : `${NOT_CONFIRMED}: ${reasonOf(e2)}`);
             } finally {
               for (const cleanup of unlink2)
                 cleanup();
@@ -64874,53 +65525,61 @@ var init_memories = __esm({
         }
         /**
          * Remove every store directory that {@link SessionMemoryStores.download}
-         * created. Pre-existing directories are left alone — that is
-         * {@link FileStore.dispose}'s own rule. A folder that fails the marker
-         * check is kept too — sync left it as found, so must dispose.
+         * created. A folder that fails the marker check is kept — sync left it as
+         * found, so must dispose.
          */
         async dispose() {
           for (const store of __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f")) {
-            const root = store.files.root();
             try {
               const scan = await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_scanMarker).call(this, store);
               if (!scan.markerOk && Object.keys(scan.files).length > 0) {
                 __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn(`${scan.distrustReason}; leaving the memory store folder on disk`, {
-                  root: root.path,
+                  root: store.root,
                   memory_store_id: store.memoryStoreId
                 });
                 continue;
               }
-              await store.files.dispose();
+              await store.created.destroy();
             } catch (e2) {
-              if (!(e2 instanceof FileStoreError) && !isErrno(e2))
+              if (!(e2 instanceof SecureFSError))
                 throw e2;
               __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn("failed to remove the memory store folder", {
-                root: store.files.root().path,
+                root: store.root,
                 memory_store_id: store.memoryStoreId,
                 error: String(e2)
               });
               continue;
             }
-            if (root.removedOnDispose) {
-              __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").info("removed memory store dir", {
-                dest: root.path,
-                memory_store_id: store.memoryStoreId
-              });
-            }
+            __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").info("removed memory store dir", {
+              dest: store.root,
+              memory_store_id: store.memoryStoreId
+            });
           }
         }
       }
       _SessionMemoryStores_client = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_workdir = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_syncIntervalMs = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_syncDeletions = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_log = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_lastSyncAt = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_finished = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_stores = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_unsaved = /* @__PURE__ */ new WeakMap(), _SessionMemoryStores_instances = /* @__PURE__ */ new WeakSet(), _SessionMemoryStores_storeRoot = function _SessionMemoryStores_storeRoot2(resource) {
         if (resource.mount_path) {
-          if (!isPathLegal(resource.mount_path)) {
+          if (!resource.mount_path.startsWith("/") || resource.mount_path.split("/").includes("..")) {
             throw new SessionMemoryError(`memory store mount_path is not a clean absolute path: ${JSON.stringify(resource.mount_path)} (memory_store_id=${resource.memory_store_id})`);
           }
           return resource.mount_path;
         }
         return path4.join(__classPrivateFieldGet2(this, _SessionMemoryStores_workdir, "f"), "memory", resource.name || resource.memory_store_id);
+      }, _SessionMemoryStores_parentOf = /** The directory that holds the folder `root`, created if it is missing. */
+      async function _SessionMemoryStores_parentOf2(root) {
+        const dir = path4.dirname(root);
+        const names = path4.relative(__classPrivateFieldGet2(this, _SessionMemoryStores_workdir, "f"), dir).split(path4.sep);
+        const inWorkdir = names[0] !== "..";
+        let parent = await Root.ensure(TrustedPath.trust(inWorkdir ? __classPrivateFieldGet2(this, _SessionMemoryStores_workdir, "f") : dir), {
+          replacedFiles: "keep-permissions"
+        });
+        if (inWorkdir)
+          for (const name of names.filter(Boolean))
+            parent = await parent.ensureRoot(name);
+        return parent;
       }, _SessionMemoryStores_scanMarker = async function _SessionMemoryStores_scanMarker2(store) {
         const startedAt = performance.now();
-        const local = await store.files.hashtree();
+        const local = await hashFiles(store);
         for (const [rel, missingAt] of store.toRestore) {
           if (missingAt < startedAt && rel in local)
             store.toRestore.delete(rel);
@@ -64943,7 +65602,7 @@ var init_memories = __esm({
           if (!scan.markerOk) {
             if (Object.keys(local).length > 0) {
               __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn(`${scan.distrustReason}; leaving the memory store folder as found and not syncing`, {
-                root: store.files.root().path,
+                root: store.root,
                 memory_store_id: store.memoryStoreId
               });
               return;
@@ -64988,16 +65647,18 @@ var init_memories = __esm({
         }
       }, _SessionMemoryStores_save = async function _SessionMemoryStores_save2(store, rel, content, replacing, signal, deadline) {
         if (!store.baseline.has(rel))
-          rel = await pathOnDisk(store.folder, rel);
+          rel = await pathOnDisk(store.files, rel);
         if (isMarker(rel)) {
           throw new ToolError(`${NOT_SAVED}: this file marks the folder as a memory store.`);
         }
-        if (rel.includes("\\"))
-          throw new ToolError(`${NOT_SAVED}: a path with a backslash cannot sync.`);
-        if (await store.files.hashFile(MARKER_PATH) !== markerSha(store.memoryStoreId)) {
+        if (await hashFile(store.files, MARKER_PATH) !== markerSha(store.memoryStoreId)) {
           throw new ToolError(`${NOT_SAVED}: the folder cannot sync without its original ${MARKER_PATH} file.`);
         }
-        const shaOnDisk = await store.files.hashFile(rel);
+        const shaOnDisk = await hashFile(store.files, rel);
+        await store.files.pathForSubprocess(rel).catch((e2) => {
+          if (e2.code !== "not-found")
+            throw e2;
+        });
         if (replacing !== void 0 && shaOnDisk !== sha256(replacing)) {
           throw new ToolError(`${NOT_SAVED}: the file changed in the meantime. Read it again before you retry.`);
         }
@@ -65020,8 +65681,7 @@ var init_memories = __esm({
             throw e2;
         }
         store.sentShas.set(rel, /* @__PURE__ */ new Set([sha]));
-        const executable = await fs5.promises.lstat(path4.join(store.files.root().path, rel)).then(({ mode }) => (mode & fs5.constants.S_IXUSR) !== 0, () => false);
-        if (!await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_write).call(this, store, rel, content, { executable })) {
+        if (!await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_write).call(this, store, rel, content)) {
           throw new ToolError("the memory store saved this, but the file could not be written.");
         }
         store.baseline.set(rel, sha);
@@ -65029,8 +65689,8 @@ var init_memories = __esm({
       }, _SessionMemoryStores_findUnsaved = async function _SessionMemoryStores_findUnsaved2() {
         const unsaved = [];
         for (const store of __classPrivateFieldGet2(this, _SessionMemoryStores_stores, "f")) {
-          const root = store.files.root().path;
-          const files = await store.files.hashtree().catch(() => void 0);
+          const { root } = store;
+          const files = await hashFiles(store).catch(() => void 0);
           if (!files) {
             unsaved.push({ file: root, why: "the folder or a file in it cannot be read, so it cannot sync" });
             continue;
@@ -65039,7 +65699,7 @@ var init_memories = __esm({
             if (sha === store.baseline.get(rel) || isMarker(rel))
               continue;
             const error2 = store.uploadErrors.get(rel);
-            const why = store.readOnly ? "the memory store is read-only" : files[MARKER_PATH] !== markerSha(store.memoryStoreId) ? `the folder cannot sync without its original ${MARKER_PATH} file` : rel.includes("\\") ? "a path with a backslash cannot sync" : error2?.sha === sha ? error2.why : void 0;
+            const why = store.readOnly ? "the memory store is read-only" : files[MARKER_PATH] !== markerSha(store.memoryStoreId) ? `the folder cannot sync without its original ${MARKER_PATH} file` : error2?.sha === sha ? error2.why : void 0;
             unsaved.push({ file: path4.join(root, rel), sha, why });
           }
         }
@@ -65053,7 +65713,7 @@ var init_memories = __esm({
           const scan = await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_scanMarker).call(this, store);
           if (!scan.markerOk) {
             __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn(`${scan.distrustReason}; not uploading anything from the memory store folder`, {
-              root: store.files.root().path,
+              root: store.root,
               memory_store_id: store.memoryStoreId
             });
             return;
@@ -65111,10 +65771,10 @@ var init_memories = __esm({
       }, _SessionMemoryStores_recover = /** Rebuild a destroyed folder from the server; sends no deletes, no uploads. */
       async function _SessionMemoryStores_recover2(store, reason, signal) {
         __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn(`${reason}; re-downloading the memory store folder instead of syncing`, {
-          root: store.files.root().path,
+          root: store.root,
           memory_store_id: store.memoryStoreId
         });
-        await store.files.createRoot();
+        await (await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_parentOf).call(this, store.root)).ensureRoot(path4.basename(store.root));
         await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_stampAndPull).call(this, store, { signal, timeout: REQUEST_TIMEOUT_MS2 });
       }, _SessionMemoryStores_listAndSettle = /**
        * List the store by path, and add the uploads that it saved without a response to the baseline.
@@ -65134,7 +65794,7 @@ var init_memories = __esm({
           if (sha !== void 0 && shas.has(sha)) {
             const shaBefore = store.shasBeforeWrite.get(rel);
             if (shaBefore !== void 0) {
-              const shaNow = await store.files.hashFile(rel).catch(() => null);
+              const shaNow = await hashFile(store.files, rel).catch(() => null);
               if (shaNow === null || shaNow === shaBefore) {
                 store.sentShas.set(rel, /* @__PURE__ */ new Set([sha]));
                 continue;
@@ -65156,8 +65816,9 @@ var init_memories = __esm({
         store.sentShas.clear();
         store.pendingDeletes.clear();
         store.toRestore.clear();
-        await store.files.put(MARKER_PATH, `version ${MARKER_VERSION}
-${store.memoryStoreId}`);
+        const marker = `version ${MARKER_VERSION}
+${store.memoryStoreId}`;
+        await store.files.write(MARKER_PATH, marker, { ifExists: "replace" });
         for await (const [rel, item] of __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_listMemories).call(this, store.memoryStoreId, "full", options)) {
           store.ids.set(rel, item.id);
           if (await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_write).call(this, store, rel, item.content ?? "")) {
@@ -65252,9 +65913,9 @@ ${store.memoryStoreId}`);
       async function _SessionMemoryStores_removeLocal2(store, rel, expectSha) {
         let freshSha;
         try {
-          freshSha = await store.files.hashFile(rel);
+          freshSha = await hashFile(store.files, rel);
         } catch (e2) {
-          if (!(e2 instanceof FileStoreError) && !isErrno(e2))
+          if (!(e2 instanceof SecureFSError))
             throw e2;
           return expectSha;
         }
@@ -65265,7 +65926,7 @@ ${store.memoryStoreId}`);
         try {
           await store.files.remove(rel);
         } catch (e2) {
-          if (!(e2 instanceof FileStoreError) && !isErrno(e2))
+          if (!(e2 instanceof SecureFSError))
             throw e2;
           __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn("failed to remove memory deleted remotely", {
             path: rel,
@@ -65275,21 +65936,22 @@ ${store.memoryStoreId}`);
           return expectSha;
         }
         return void 0;
-      }, _SessionMemoryStores_write = /**
-       * Write a memory's content to disk; `false` (and a warning) on failure.
-       *
-       * A `..` component in the wire path reaches here as {@link FileStoreError} —
-       * that is the escape guard.
-       */
-      async function _SessionMemoryStores_write2(store, rel, content, opts) {
+      }, _SessionMemoryStores_write = /** Write a memory's content to disk; `false` (and a warning) on failure. */
+      async function _SessionMemoryStores_write2(store, rel, content) {
         try {
-          const { files } = store;
-          if (await isSameFile(files.resolveUnderRoot(rel), files.resolveUnderRoot(MARKER_PATH))) {
-            throw new FileStoreError("is the file that marks the folder as a memory store", rel);
+          const names = rel.split("/");
+          const { value: folder } = await store.files.pathForSubprocess("");
+          let found;
+          for (const i2 of names.keys()) {
+            const upTo = names.slice(0, i2 + 1);
+            found = await store.files.pathForSubprocess(upTo.join("/")).catch(() => void 0);
+            if (found && found.value !== [folder, ...upTo].join(path4.sep)) {
+              throw new SecureFSError("invalid-path", rel, { detail: "it leads to another file" });
+            }
           }
-          await files.put(rel, content, opts);
+          await store.files.write(rel, content, { ifExists: found ? "replace" : "refuse" });
         } catch (e2) {
-          if (!(e2 instanceof FileStoreError) && !isErrno(e2))
+          if (!(e2 instanceof SecureFSError))
             throw e2;
           __classPrivateFieldGet2(this, _SessionMemoryStores_log, "f").warn("failed to write memory", {
             path: rel,
@@ -65388,19 +66050,21 @@ ${store.memoryStoreId}`);
        */
       async function _SessionMemoryStores_upload2(store, rel, localSha, existing, deadline) {
         try {
-          const data = await store.files.get(rel);
-          if (data === null)
+          const data = await store.files.read(rel, { maxBytes: null });
+          if (data === void 0)
             return void 0;
           store.shasBeforeWrite.delete(rel);
           const content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(data);
+          if (!Buffer.from(content).equals(data))
+            throw new ToolError("the file is not valid utf-8");
           return await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_send).call(this, store, rel, content, existing, deadline);
         } catch (e2) {
           if (existing && isStatus(e2, 404)) {
             return await __classPrivateFieldGet2(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_upload2).call(this, store, rel, localSha, void 0, deadline);
           }
-          const permanent = e2 instanceof FileStoreError || isStatus(e2, 400) || isStatus(e2, 413);
-          if (e2 instanceof FileStoreError) {
-            store.uploadErrors.set(rel, { sha: localSha, why: `the file ${e2.reason}` });
+          const permanent = e2 instanceof ToolError || isStatus(e2, 400) || isStatus(e2, 413);
+          if (e2 instanceof ToolError) {
+            store.uploadErrors.set(rel, { sha: localSha, why: e2.message });
           } else if (e2 instanceof APIError5 && is4xx(e2) && !isStatus(e2, 408) && !isStatus(e2, 429)) {
             store.uploadErrors.set(rel, { sha: localSha, why: e2.apiMessage || `status ${e2.status}` });
           }
@@ -65430,14 +66094,14 @@ ${store.memoryStoreId}`);
         const unsettled = store.sentShas.get(rel) ?? /* @__PURE__ */ new Set();
         store.sentShas.set(rel, unsettled.add(sha));
         const { memories } = __classPrivateFieldGet2(this, _SessionMemoryStores_client, "f").beta.memoryStores;
-        const send = (signal) => existing ? memories.update(existing.id, {
+        const send2 = (signal) => existing ? memories.update(existing.id, {
           memory_store_id: store.memoryStoreId,
           content,
           precondition: { type: "content_sha256", content_sha256: existing.content_sha256 }
         }, { signal }) : memories.create(store.memoryStoreId, { path: "/" + rel, content }, { signal });
         let item;
         try {
-          item = checkJSON(await withDeadline(MEMORY_FLUSH_TIMEOUT_MS, send, deadline));
+          item = checkJSON(await withDeadline(MEMORY_FLUSH_TIMEOUT_MS, send2, deadline));
         } catch (e2) {
           if (isStatus(e2, 400) || isStatus(e2, 413))
             unsettled.delete(sha);
@@ -65466,10 +66130,10 @@ ${store.memoryStoreId}`);
         let markerOk;
         let stillAbsent;
         try {
-          markerOk = await store.files.hashFile(MARKER_PATH) === markerSha(store.memoryStoreId);
-          stillAbsent = await store.files.hashFile(rel) === null;
+          markerOk = await hashFile(store.files, MARKER_PATH) === markerSha(store.memoryStoreId);
+          stillAbsent = await hashFile(store.files, rel) === null;
         } catch (e2) {
-          if (!(e2 instanceof FileStoreError) && !isErrno(e2))
+          if (!(e2 instanceof SecureFSError))
             throw e2;
           markerOk = stillAbsent = false;
         }
@@ -65522,8 +66186,8 @@ ${store.memoryStoreId}`);
 });
 
 // node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.mjs
-var node_exports2 = {};
-__export(node_exports2, {
+var node_exports3 = {};
+__export(node_exports3, {
   BashSession: () => BashSession,
   BashTimeoutError: () => BashTimeoutError,
   DEFAULT_MEMORY_SYNC_INTERVAL_MS: () => DEFAULT_MEMORY_SYNC_INTERVAL_MS,
@@ -65558,26 +66222,35 @@ function betaAgentToolset20260401(ctx) {
     betaGrepTool(ctx)
   ];
 }
-async function resolvePath(ctx, p) {
+async function realPath(ctx, p) {
+  const [real] = await resolveTrusted(path4.resolve(ctx.workdir, p));
+  return real;
+}
+function locate(ctx, p) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
-  return confineToRoot(ctx.workdir, p, { allowedRoots: ctx.allowedRoots ?? [] });
+  return Root.locate(trusted([ctx.workdir, ...ctx.allowedRoots ?? []]), p, ROOT_OPTIONS2);
 }
-async function readOnlyRootFor(ctx, target) {
-  for (const dir of savedOutputDirs(ctx))
-    if (await isInside(dir, target))
-      return dir;
-  return containingRoot(ctx.readOnlyRoots ?? [], target, isInside);
+async function locateReadable(ctx, p) {
+  for (const dir of savedOutputDirs(ctx)) {
+    const real = await realPath(ctx, p);
+    if (`${real}${path4.sep}`.startsWith(dir + path4.sep))
+      return locate({ workdir: dir }, real);
+  }
+  return locate(ctx, p);
 }
-async function resolveReadablePath(ctx, p) {
-  const real = await canonicalize(path4.resolve(ctx.workdir, p)).catch(() => void 0);
-  if (real !== void 0 && [...savedOutputDirs(ctx)].some((dir) => isWithin(dir, real)))
-    return real;
-  return resolvePath(ctx, p);
+function trusted(dirs) {
+  return dirs.map((dir) => TrustedPath.trust(dir));
 }
-function refusedBy(tool, resolved) {
-  return resolved.catch((e2) => {
-    throw e2 instanceof ToolError ? new ToolError(`${tool}: ${e2.message}`) : e2;
-  });
+function refusedBy(tool, run3) {
+  return async (...args2) => {
+    try {
+      return await run3(...args2);
+    } catch (e2) {
+      if (!(e2 instanceof SecureFSError))
+        throw e2;
+      throw Object.assign(new ToolError(`${tool}: ${e2.message}`), { cause: e2 });
+    }
+  };
 }
 function savedOutputDirs(ctx) {
   let dirs = savedOutputDirsByContext.get(ctx);
@@ -65585,21 +66258,58 @@ function savedOutputDirs(ctx) {
     savedOutputDirsByContext.set(ctx, dirs = /* @__PURE__ */ new Set());
   return dirs;
 }
-async function openNamelessFile() {
-  const name = path4.join(os5.tmpdir(), `bash-output-${crypto3.randomUUID()}`);
-  const file = await fs7.open(name, "wx+", FILE_CREATE_MODE);
-  await fs7.rm(name, { force: true }).catch(() => {
-  });
-  return file;
+async function startBash(dir, env2) {
+  try {
+    const bash = await Programs.notInside([]).at("/bin/bash");
+    const add = { PS1: "", PS2: "", TERM: "dumb", HISTFILE: "", PWD: path4.resolve(dir) };
+    const given = Object.entries(env2 ?? {}).filter((entry) => entry[1] !== void 0);
+    const credentials = Object.keys(process.env).filter((name) => /^ANTHROPIC_/i.test(name));
+    const session = await Session2.start(bash, args`--noprofile --norc`, {
+      cwd: TrustedPath.trust(dir),
+      env: env2 ? { kind: "exactly", vars: { PATH: BASH_DEFAULT_PATH, ...Object.fromEntries(given), ...add } } : { kind: "host-without", names: credentials, add }
+    });
+    await session.exchange((marker) => `${BASH_SETUP}; ${bashReport(marker, "0")}
+`, {
+      maxBytes: 0,
+      timeoutMs: BASH_START_TIMEOUT_MS
+    });
+    return session;
+  } catch (e2) {
+    throw new AnthropicError(`could not start /bin/bash in ${dir}`, { cause: e2 });
+  }
 }
-function countLineBreaks(text) {
-  let count2 = 0;
-  for (let at = text.indexOf("\n"); at >= 0; at = text.indexOf("\n", at + 1))
-    count2++;
-  return count2;
+function bashScript(command, marker) {
+  const quoted = command.replace(/'/g, `'\\''`);
+  const evaluate = `\\builtin unset __ant_status; { \\builtin eval '{ :
+${quoted}
+
 }
-function startOf(text, length) {
-  return text.slice(0, Math.max(0, length)).replace(/[\ud800-\udbff]$/, "");
+__ant_status=$?'; }`;
+  const run3 = `${evaluate} </dev/null >&30 2>&31; ! \\builtin : "\${__ant_status=$?}"`;
+  const status = "__ant_status=${__ant_status-$?}";
+  return `${run3}
+${status} && ${bashReport(marker, '"$__ant_status"')} || \\builtin exit
+`;
+}
+function bashReport(marker, status) {
+  const report = `\\builtin printf '%s%s%d\\n' ${marker.slice(0, 8)} ${marker.slice(8)} ${status}`;
+  return `${report} >&31 && ${report} >&30`;
+}
+async function bashOutput(opts) {
+  const { stdout, stderr, exitCode, savedOutput } = opts;
+  const [first, second] = exitCode === 0 ? [stdout, stderr] : [stderr, stdout];
+  const whole = first + (stderr && "\n") + second;
+  const cut = opts.cut || Buffer.byteLength(whole) >= BASH_SAVED_OUTPUT_BYTES;
+  if (!cut && whole.length <= BASH_OUTPUT_LIMIT)
+    return whole.replace(/\n+$/, "");
+  const kept = whole.slice(0, BASH_OUTPUT_LIMIT).replace(/[\ud800-\udbff]$/, "");
+  let cutLines = 1;
+  for (let at = whole.indexOf("\n", kept.length); at >= 0; at = whole.indexOf("\n", at + 1))
+    cutLines++;
+  const saved = await savedOutput.replace(whole, cut);
+  return `${kept}
+
+... [${cut ? "at least " : ""}${cutLines} lines truncated] ${saved}...`;
 }
 function betaBashTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -65674,40 +66384,30 @@ function betaReadTool(ctx) {
       },
       required: ["file_path"]
     },
-    run: async ({ file_path, view_range }) => {
+    run: refusedBy("read", async ({ file_path, view_range }) => {
       if (!file_path)
         throw new ToolError("read: file_path is required");
-      const abs = await refusedBy("read", resolveReadablePath(ctx, file_path));
+      const { root, path: rel } = await locateReadable(ctx, file_path);
       if (view_range?.length && view_range.length !== 2) {
         throw new ToolError("read: view_range must be [start_line, end_line]");
       }
-      let data;
-      try {
-        const st = await fs7.stat(abs);
-        if (!st.isFile()) {
-          throw new ToolError(`read: ${file_path} is not a regular file`);
+      const mediaType = await sniffMediaType(root, rel, file_path);
+      const size = (await root.stat(rel))?.size ?? 0;
+      if (mediaType) {
+        if (view_range?.length) {
+          throw new ToolError("read: view_range is not supported for image/PDF files");
         }
-        const mediaType = await sniffMediaType(abs, file_path);
-        if (mediaType) {
-          if (view_range?.length) {
-            throw new ToolError("read: view_range is not supported for image/PDF files");
-          }
-          return await readMedia(abs, file_path, st.size, mediaType, ctx);
-        }
-        const { maxFileBytes: limit3 = DEFAULT_MAX_READ_BYTES } = ctx;
-        if (limit3 !== null && st.size > limit3) {
-          if (!view_range?.length) {
-            throw new ToolError(`read: ${file_path} is ${st.size} bytes, exceeds ${limit3}-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].`);
-          }
-          const [startLine2, endLine2] = view_range;
-          return await readRangeStreaming(abs, file_path, startLine2, endLine2, limit3);
-        }
-        data = decodeUtf8(await fs7.readFile(abs), file_path);
-      } catch (e2) {
-        if (e2 instanceof ToolError)
-          throw e2;
-        throw new ToolError(`read: ${fsErrorMessage(e2, file_path)}`);
+        return await readMedia(root, rel, file_path, size, mediaType, ctx);
       }
+      const { maxFileBytes: limit3 = DEFAULT_MAX_READ_BYTES } = ctx;
+      if (limit3 !== null && size > limit3) {
+        if (!view_range?.length) {
+          throw new ToolError(`read: ${file_path} is ${size} bytes, exceeds ${limit3}-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].`);
+        }
+        const [startLine2, endLine2] = view_range;
+        return await readRangeStreaming(root, rel, file_path, startLine2, endLine2, limit3);
+      }
+      const data = decodeUtf8(await readBytes(root, rel, limit3), file_path);
       if (!view_range?.length)
         return data;
       const [startLine, endLine] = view_range;
@@ -65715,41 +66415,47 @@ function betaReadTool(ctx) {
       const start = Math.max(0, startLine - 1);
       const end = endLine > 0 ? endLine : lines.length;
       return lines.slice(start, end).join("\n");
-    }
+    })
   });
 }
-async function readMedia(abs, filePath, size, mediaType, ctx) {
+async function readBytes(root, rel, maxBytes) {
+  const bytes = await root.read(rel, { maxBytes });
+  if (!bytes)
+    throw new SecureFSError("not-found", rel);
+  return Buffer.from(bytes);
+}
+async function readMedia(root, rel, filePath, size, mediaType, ctx) {
   const { maxImageBase64Bytes = DEFAULT_MAX_IMAGE_BASE64_BYTES, maxPdfBytes = DEFAULT_MAX_PDF_BYTES, maxFileBytes } = ctx;
   const maxImageBytes = Math.floor((maxImageBase64Bytes ?? Infinity) / 4) * 3;
   const limit3 = Math.min(mediaType === "application/pdf" ? maxPdfBytes ?? Infinity : maxImageBytes, maxFileBytes ?? Infinity);
   if (size > limit3) {
     throw new ToolError(`read: ${filePath} is ${size} bytes, exceeds ${limit3}-byte limit for image/PDF files.`);
   }
-  const data = await fs7.readFile(abs, "base64");
+  const data = (await readBytes(root, rel, limit3)).toString("base64");
   return mediaType === "application/pdf" ? [{ type: "document", source: { type: "base64", media_type: mediaType, data } }] : [{ type: "image", source: { type: "base64", media_type: mediaType, data } }];
 }
-async function sniffMediaType(abs, filePath) {
-  const extensions = [filePath, abs].map((name) => path4.extname(name).toLowerCase());
+async function sniffMediaType(root, rel, filePath) {
+  const { value: real } = await root.pathForSubprocess(rel);
+  const extensions = [filePath, real].map((name) => path4.extname(name).toLowerCase());
   if (!extensions.some((extension2) => MEDIA_EXTENSIONS.includes(extension2)))
     return void 0;
-  const file = await fs7.open(abs);
-  try {
-    const { buffer: buffer2, bytesRead } = await file.read(Buffer.alloc(12), 0, 12, 0);
-    const head = buffer2.toString("latin1", 0, bytesRead);
-    if (head.startsWith("\x89PNG\r\n\n"))
-      return "image/png";
-    if (head.startsWith("\xFF\xD8\xFF"))
-      return "image/jpeg";
-    if (head.startsWith("GIF87a") || head.startsWith("GIF89a"))
-      return "image/gif";
-    if (head.startsWith("RIFF") && head.startsWith("WEBP", 8))
-      return "image/webp";
-    if (head.startsWith("%PDF-"))
-      return "application/pdf";
-    return void 0;
-  } finally {
-    await file.close();
-  }
+  const start = await root.readStream(rel, async ({ chunks }) => {
+    for await (const chunk of chunks)
+      return Buffer.from(chunk).toString("latin1", 0, 12);
+    return "";
+  });
+  const head = start ?? "";
+  if (head.startsWith("\x89PNG\r\n\n"))
+    return "image/png";
+  if (head.startsWith("\xFF\xD8\xFF"))
+    return "image/jpeg";
+  if (head.startsWith("GIF87a") || head.startsWith("GIF89a"))
+    return "image/gif";
+  if (head.startsWith("RIFF") && head.startsWith("WEBP", 8))
+    return "image/webp";
+  if (head.startsWith("%PDF-"))
+    return "application/pdf";
+  return void 0;
 }
 function decodeUtf8(bytes, filePath) {
   if (!buffer.isUtf8(bytes)) {
@@ -65757,21 +66463,19 @@ function decodeUtf8(bytes, filePath) {
   }
   return bytes.toString("utf8");
 }
-async function readRangeStreaming(abs, filePath, startLine, endLine, limit3) {
+async function readRangeStreaming(root, rel, filePath, startLine, endLine, limit3) {
   const lines = new LineRangeCollector(filePath, startLine, endLine, limit3);
   if (lines.rangeIsEmpty())
     return "";
-  const stream2 = fs5.createReadStream(abs, { highWaterMark: READ_STREAM_CHUNK_BYTES });
-  try {
-    for await (const chunk of stream2) {
+  const text = await root.readStream(rel, async ({ chunks }) => {
+    for await (const chunk of chunks) {
       lines.collectFrom(chunk);
       if (lines.rangeIsCollected())
         break;
     }
-  } finally {
-    stream2.destroy();
-  }
-  return lines.text();
+    return lines.text();
+  });
+  return text ?? "";
 }
 function betaWriteTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -65783,27 +66487,29 @@ function betaWriteTool(ctx) {
       properties: { file_path: { type: "string" }, content: { type: "string" } },
       required: ["file_path", "content"]
     },
-    run: async ({ file_path, content }, context4) => {
+    run: refusedBy("write", async ({ file_path, content }, context4) => {
       if (!file_path)
         throw new ToolError("write: file_path is required");
-      const abs = await refusedBy("write", resolvePath(ctx, file_path));
-      const ro = await refusedBy("write", readOnlyRootFor(ctx, abs));
-      if (ro !== void 0) {
-        throw new ToolError(`write: ${file_path} is inside read-only directory ${ro}`);
-      }
-      try {
-        if (!await ctx._writeMemoryFile?.(abs, content ?? "", { signal: context4?.signal })) {
-          await fs7.mkdir(path4.dirname(abs), { recursive: true, mode: DIR_CREATE_MODE });
-          await atomicWriteFile(abs, content ?? "");
-        }
-      } catch (e2) {
-        if (e2 instanceof ToolError)
-          throw new ToolError(`write: ${file_path}: ${e2.message}`);
-        throw new ToolError(`write: ${fsErrorMessage(e2, file_path)}`);
-      }
+      await Root.ensure(TrustedPath.trust(ctx.workdir), ROOT_OPTIONS2);
+      await writeText("write", ctx, file_path, content ?? "", { signal: context4?.signal });
       return `wrote ${Buffer.byteLength(content ?? "")} bytes to ${file_path}`;
-    }
+    })
   });
+}
+async function writeText(tool, ctx, filePath, content, opts) {
+  const { root, path: rel } = await locate(ctx, filePath);
+  const readOnly = trusted([...ctx.readOnlyRoots ?? [], ...savedOutputDirs(ctx)]);
+  if (ctx._writeMemoryFile) {
+    const real = await realPath(ctx, filePath);
+    const isReadOnly = await insideAny(readOnly);
+    try {
+      if (!isReadOnly(real) && await ctx._writeMemoryFile(real, content, opts))
+        return;
+    } catch (e2) {
+      throw e2 instanceof ToolError ? new ToolError(`${tool}: ${filePath}: ${e2.message}`) : e2;
+    }
+  }
+  await root.withReadOnly(readOnly).write(rel, content, { ifExists: "replace" });
 }
 function betaEditTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -65820,36 +66526,22 @@ function betaEditTool(ctx) {
       },
       required: ["file_path", "old_string", "new_string"]
     },
-    run: async ({ file_path, old_string, new_string, replace_all }, context4) => {
+    run: refusedBy("edit", async ({ file_path, old_string, new_string, replace_all }, context4) => {
       if (!file_path)
         throw new ToolError("edit: file_path is required");
       if (!old_string)
         throw new ToolError("edit: old_string is required");
-      const abs = await refusedBy("edit", resolvePath(ctx, file_path));
-      const ro = await refusedBy("edit", readOnlyRootFor(ctx, abs));
-      if (ro !== void 0) {
-        throw new ToolError(`edit: ${file_path} is inside read-only directory ${ro}`);
-      }
+      const { root, path: rel } = await locate(ctx, file_path);
       const { maxFileBytes: limit3 = DEFAULT_MAX_FILE_BYTES } = ctx;
-      let data;
-      try {
-        const st = await fs7.stat(abs);
-        if (!st.isFile()) {
-          throw new ToolError(`edit: ${file_path} is not a regular file`);
-        }
-        if (limit3 !== null && st.size > limit3) {
-          throw new ToolError(`edit: ${file_path} is ${st.size} bytes, exceeds ${limit3}-byte limit. The edit tool loads the whole file and cannot modify a file this large.`);
-        }
-        const bytes = await fs7.readFile(abs);
-        if (!buffer.isUtf8(bytes)) {
-          throw new ToolError(`edit: ${file_path}: not valid UTF-8 text (cannot edit binary files)`);
-        }
-        data = bytes.toString("utf8");
-      } catch (e2) {
-        if (e2 instanceof ToolError)
+      const bytes = await readBytes(root, rel, limit3).catch((e2) => {
+        if (e2.code !== "too-large")
           throw e2;
-        throw new ToolError(`edit: ${fsErrorMessage(e2, file_path)}`);
+        throw new ToolError(`edit: ${file_path} exceeds ${limit3}-byte limit. The edit tool loads the whole file and cannot modify a file this large.`);
+      });
+      if (!buffer.isUtf8(bytes)) {
+        throw new ToolError(`edit: ${file_path}: not valid UTF-8 text (cannot edit binary files)`);
       }
+      const data = bytes.toString("utf8");
       const count2 = data.split(old_string).length - 1;
       if (count2 === 0)
         throw new ToolError(`edit: old_string not found in ${file_path}`);
@@ -65867,21 +66559,10 @@ function betaEditTool(ctx) {
           throw new ToolError(`edit: old_string appears ${count2} times in ${file_path} (must be unique)`);
         updated = data.replace(old_string, () => new_string);
       }
-      try {
-        if (!await ctx._writeMemoryFile?.(abs, updated, { replacing: data, signal: context4?.signal })) {
-          await atomicWriteFile(abs, updated);
-        }
-      } catch (e2) {
-        if (e2 instanceof ToolError)
-          throw new ToolError(`edit: ${file_path}: ${e2.message}`);
-        throw new ToolError(`edit: write: ${fsErrorMessage(e2, file_path)}`);
-      }
+      await writeText("edit", ctx, file_path, updated, { replacing: data, signal: context4?.signal });
       return `edited ${file_path} (${replace_all ? count2 : 1} replacement(s))`;
-    }
+    })
   });
-}
-function patternCanAscend(pattern) {
-  return pattern.split(/[\\/{},]/).includes("..");
 }
 function betaGlobTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -65896,54 +66577,91 @@ function betaGlobTool(ctx) {
       },
       required: ["pattern"]
     },
-    run: async ({ pattern, path: searchPath }) => {
+    run: refusedBy("glob", async ({ pattern, path: searchPath }) => {
       if (!pattern)
         throw new ToolError("glob: pattern is required");
       if (path4.isAbsolute(pattern)) {
         throw new ToolError("glob: absolute pattern not permitted; pass a relative pattern (and optionally path)");
       }
-      if (patternCanAscend(pattern)) {
+      if (pattern.split(/[\\/{},]/).includes("..")) {
         throw new ToolError('glob: ".." is not permitted in the pattern');
       }
-      const root = searchPath ? await refusedBy("glob", resolvePath(ctx, searchPath)) : path4.resolve(ctx.workdir);
-      const realRoot = searchPath ? root : await canonicalize(root);
+      const { root, path: rel } = await locate(ctx, searchPath || ".");
+      const { value: real } = await root.pathForSubprocess(rel);
+      const top = searchPath ? real : path4.resolve(ctx.workdir);
+      const normalized = path4.posix.normalize(pattern.replaceAll("\\", "/"));
+      const [named] = normalized.match(/^([^*?[{(/]+\/)*/);
+      const patterns = parseGlob(normalized.slice(named.length));
+      const dir = path4.posix.join(rel, named);
+      if ((await root.stat(dir))?.kind !== "dir")
+        return "no matches";
       const matches = [];
-      let remaining = WALK_MAX_ENTRIES;
-      try {
-        for await (const entry of fsGlob(pattern, {
-          cwd: root,
-          withFileTypes: true,
-          exclude: (d) => d.name === ".git" || d.name === "node_modules"
-        })) {
-          if (remaining-- <= 0)
-            break;
-          if (!entry.isFile())
-            continue;
-          const full = path4.join(entry.parentPath, entry.name);
-          let real;
-          try {
-            real = await fs7.realpath(full);
-          } catch {
-            continue;
-          }
-          if (!isWithin(realRoot, real))
-            continue;
-          let mtime = 0;
-          try {
-            mtime = (await fs7.stat(full)).mtimeMs;
-          } catch {
-          }
-          matches.push({ path: full, mtime });
+      const limits2 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
+      await root.walk(dir, limits2, (entry) => {
+        if (SKIPPED_WHEN_SEARCHING.test(entry.path))
+          return "skip";
+        const file = path4.posix.relative(dir, entry.path);
+        const partsLeft = patterns.flatMap((parts) => unmatchedParts(parts, file.split("/")));
+        if (entry.kind === "file" && partsLeft.includes(0)) {
+          matches.push({ path: path4.join(top, named, file), mtimeNs: entry.mtimeNs });
         }
-      } catch (e2) {
-        throw new ToolError(`glob: ${e2 instanceof Error ? e2.message : String(e2)}`);
-      }
+        if (matches.length === WALK_MAX_ENTRIES)
+          return "stop";
+        return partsLeft.some((count2) => count2 > 0) ? void 0 : "skip";
+      });
       if (matches.length === 0)
         return "no matches";
-      matches.sort((a, b) => b.mtime - a.mtime);
+      matches.sort((a, b) => Number(b.mtimeNs - a.mtimeNs));
       return matches.slice(0, GLOB_RESULT_LIMIT).map((m2) => m2.path).join("\n");
-    }
+    })
   });
+}
+function parseGlob(pattern) {
+  if (/[@+?!]\(|\{[^{},.]+\.\.[^{},]+\}|\[:\w+:\]/.test(pattern))
+    throw new ToolError(GLOB_UNSUPPORTED);
+  const patterns = /* @__PURE__ */ new Set([pattern]);
+  for (const p of patterns) {
+    if (p.length > GLOB_PATTERN_LIMIT || patterns.size > GLOB_PATTERN_LIMIT) {
+      throw new ToolError(`glob: the pattern has more than ${GLOB_PATTERN_LIMIT} characters or alternatives`);
+    }
+    const [braces] = p.match(/\{[^{},]*,[^{}]*\}/) ?? [];
+    if (!braces)
+      continue;
+    patterns.delete(p);
+    for (const item of braces.slice(1, -1).split(","))
+      patterns.add(p.replace(braces, () => item));
+  }
+  return [...patterns].map((p) => path4.posix.normalize(`./${p}`).replace(/(^|\/)\*\*$/, "$&/*").split("/").map((part) => part === "**" ? part : nameRegExp(part)));
+}
+function nameRegExp(glob) {
+  const escape2 = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  const [first, ...rest] = glob.split(/\*+/).map((text) => text.replace(/\[([!^]?)([^\]]+)\]|./gsu, (char, not, set) => set ? `[${not && "^"}${escape2(set)}]` : char === "?" ? "." : escape2(char)));
+  const stars = rest.map((text, i2) => i2 < rest.length - 1 ? `(?=(.*?${text}))\\${i2 + 1}` : `.*${text}`);
+  const start = /^[*?[]/.test(glob) ? "^(?!\\.)" : "^";
+  const flags2 = ["darwin", "win32"].includes(process.platform) ? "isu" : "su";
+  try {
+    return new RegExp(start + first + stars.join("") + "$", flags2);
+  } catch {
+    throw new ToolError(GLOB_UNSUPPORTED);
+  }
+}
+function unmatchedParts(parts, names) {
+  let lengths = /* @__PURE__ */ new Set([0]);
+  for (const name of names) {
+    const next = /* @__PURE__ */ new Set();
+    for (const length of lengths) {
+      const part = parts[length];
+      if (part === "**") {
+        lengths.add(length + 1);
+        if (!name.startsWith("."))
+          next.add(length);
+      } else if (part?.test(name)) {
+        next.add(length + 1);
+      }
+    }
+    lengths = next;
+  }
+  return [...lengths].map((length) => parts.length - length);
 }
 function betaGrepTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -65955,61 +66673,40 @@ function betaGrepTool(ctx) {
       properties: { pattern: { type: "string" }, path: { type: "string" } },
       required: ["pattern"]
     },
-    run: async ({ pattern, path: p }, context4) => {
+    run: refusedBy("grep", async ({ pattern, path: p }, context4) => {
       if (!pattern)
         throw new ToolError("grep: pattern is required");
-      let searchPath = path4.resolve(ctx.workdir);
-      if (p)
-        searchPath = await refusedBy("grep", resolveReadablePath(ctx, p));
-      const rg = await findExecutable("rg", [ctx.workdir, ...ctx.allowedRoots ?? []]);
-      return rg ? runRipgrep(rg, pattern, searchPath, context4?.signal) : runWalkGrep(pattern, searchPath, context4?.signal);
+      const { root, path: rel } = await locateReadable(ctx, p || ".");
+      const searchPath = p ? (await root.pathForSubprocess(rel)).value : path4.resolve(ctx.workdir);
+      const writable = trusted([ctx.workdir, ...ctx.allowedRoots ?? []]);
+      const rg = await Programs.notInside(writable).find("rg").catch(() => void 0);
+      return (rg && await runRipgrep(rg, pattern, searchPath, context4?.signal)) ?? runWalkGrep(pattern, root, rel, searchPath, context4?.signal);
+    })
+  });
+}
+async function runRipgrep(rg, pattern, searchPath, signal) {
+  pattern = pattern.replace(/^=/, "[=]");
+  try {
+    const result = await run(rg, args`--no-config -n --no-heading --regexp=${pattern} -- ${searchPath}`, {
+      cwd: TrustedPath.trust("/"),
+      timeoutMs: GREP_TIMEOUT_MS,
+      maxBytes: GREP_OUTPUT_LIMIT,
+      exits: { 0: "matches", 1: "no matches", 126: "not found", 127: "not found" },
+      signal: signal ?? void 0
+    });
+    if (result.exit === "not found")
+      return void 0;
+    if (result.exit === "truncated") {
+      return result.head + `
+[output truncated at ${GREP_OUTPUT_LIMIT} bytes]`;
     }
-  });
+    return result.exit === "matches" ? result.stdout : result.exit;
+  } catch (e2) {
+    throw e2 instanceof SecureProcessError ? new ToolError(`grep: ${e2.message}
+${e2.stderr}${e2.output}`.trimEnd()) : e2;
+  }
 }
-function runRipgrep(rg, pattern, searchPath, signal) {
-  return new Promise((resolve4, reject) => {
-    const proc = child_process.spawn(rg, ["--no-config", "-n", "--no-heading", "-e", pattern, "--", searchPath], {
-      // A link called `rg` may lead to a program that goes by the name it was started under.
-      argv0: "rg",
-      env: scrubbedShellEnv(),
-      ...signal ? { signal } : {}
-    });
-    proc.on("error", (e2) => {
-      if (signal?.aborted)
-        return reject(new ToolError("grep: aborted"));
-      reject(new ToolError(`grep: rg failed: ${e2.message}`));
-    });
-    if (proc.pid === void 0)
-      return;
-    let out = "";
-    let errOut = "";
-    let truncated = false;
-    proc.stdout.on("data", (d) => {
-      if (truncated)
-        return;
-      out += d;
-      if (out.length > GREP_OUTPUT_LIMIT) {
-        truncated = true;
-        out = out.slice(0, GREP_OUTPUT_LIMIT);
-        proc.kill("SIGKILL");
-      }
-    });
-    proc.stderr.on("data", (d) => errOut += d);
-    proc.on("close", (code) => {
-      if (signal?.aborted)
-        return reject(new ToolError("grep: aborted"));
-      if (truncated)
-        return resolve4(out + `
-[output truncated at ${GREP_OUTPUT_LIMIT} bytes]`);
-      if (code === 0)
-        return resolve4(out);
-      if (code === 1)
-        return resolve4("no matches");
-      reject(new ToolError(`grep: rg failed: ${errOut || `exit ${code}`}`));
-    });
-  });
-}
-async function runWalkGrep(pattern, root, signal) {
+async function runWalkGrep(pattern, root, rel, searchPath, signal) {
   let re2;
   try {
     re2 = new RegExp(pattern);
@@ -66036,10 +66733,26 @@ async function runWalkGrep(pattern, root, signal) {
   const unlink2 = linkAbort(signal, stop2);
   const timer = setTimeout(() => stop2.abort(), GREP_TIMEOUT_MS);
   const match2 = lineMatcher(re2, stop2.signal);
-  const grepPath = (rel) => grepFile(path4.join(root, rel), match2, push, stop2.signal);
+  const grepPath = async (file) => {
+    const shown = path4.join(searchPath, path4.posix.relative(rel, file));
+    const goOn = await root.readStream(file, ({ chunks }) => grepFile(stream.Readable.from(chunks), shown, match2, push, stop2.signal)).catch((e2) => {
+      if (!(e2 instanceof SecureFSError))
+        throw e2;
+    });
+    return goOn ?? true;
+  };
   const search = async () => {
-    const stat4 = await fs7.stat(root).catch(() => null);
-    return stat4?.isFile() ? grepPath("") : walk2(root, "", grepPath, stop2.signal);
+    if ((await root.stat(rel))?.kind === "file")
+      return grepPath(rel);
+    let remaining = WALK_MAX_ENTRIES;
+    const limits2 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
+    return root.walk(rel, limits2, async (entry) => {
+      if (SKIPPED_WHEN_SEARCHING.test(entry.path))
+        return "skip";
+      if (remaining-- <= 0 || stop2.signal.aborted)
+        return "stop";
+      return entry.kind === "file" && !await grepPath(entry.path) ? "stop" : void 0;
+    });
   };
   try {
     await Promise.race([search(), import_node_events.default.once(stop2.signal, "abort")]);
@@ -66060,8 +66773,7 @@ async function runWalkGrep(pattern, root, signal) {
     return "no matches";
   return hits.join("\n");
 }
-async function grepFile(file, match2, push, signal) {
-  const stream2 = fs5.createReadStream(file, { encoding: "utf8" });
+async function grepFile(stream2, file, match2, push, signal) {
   stream2.on("error", () => {
   });
   const rl = readline.createInterface({ input: stream2, crlfDelay: Infinity, signal });
@@ -66160,41 +66872,8 @@ function lineMatcher(re2, signal) {
     return matched;
   };
 }
-async function walk2(root, rel, fn, signal) {
-  let remaining = WALK_MAX_ENTRIES;
-  async function inner(rel2, depth) {
-    if (depth > WALK_MAX_DEPTH)
-      return true;
-    if (signal?.aborted)
-      return false;
-    let entries;
-    try {
-      entries = await fs7.readdir(path4.join(root, rel2), { withFileTypes: true });
-    } catch {
-      return true;
-    }
-    for (const e2 of entries) {
-      if (e2.name === ".git" || e2.name === "node_modules")
-        continue;
-      if (remaining-- <= 0)
-        return false;
-      if (signal?.aborted)
-        return false;
-      const childRel = rel2 ? path4.join(rel2, e2.name) : e2.name;
-      if (e2.isDirectory()) {
-        if (!await inner(childRel, depth + 1))
-          return false;
-      } else if (e2.isFile()) {
-        if (await fn(childRel) === false)
-          return false;
-      }
-    }
-    return true;
-  }
-  await inner(rel, 0);
-}
-var _BashSession_process, _BashSession_savedOutput, _BashProcess_instances, _BashProcess_proc, _BashProcess_group, _BashProcess_watchdog, _BashProcess_state, _BashProcess_running, _BashProcess_onExit, _BashProcess_killGroup, _RunningCommand_sentinel, _RunningCommand_streams, _CommandStream_instances, _CommandStream_sentinel, _CommandStream_held, _CommandStream_rest, _CommandStream_keep, _SavedOutput_liveDirs, _SavedOutput_dir, _SavedOutput_pending, _Shell_ctx, _Shell_savedOutput, _Shell_process, _LineRangeCollector_instances, _LineRangeCollector_filePath, _LineRangeCollector_startLine, _LineRangeCollector_endLine, _LineRangeCollector_start, _LineRangeCollector_end, _LineRangeCollector_limit, _LineRangeCollector_line, _LineRangeCollector_collected, _LineRangeCollector_collectedBytes, _LineRangeCollector_collect, _LineRangeCollector_overLimitError, fs7, BASH_OUTPUT_LIMIT, BASH_SAVED_OUTPUT_BYTES, BASH_TIMEOUT_MS, BASH_EXIT_DRAIN_MS, DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_READ_BYTES, DEFAULT_MAX_IMAGE_BASE64_BYTES, DEFAULT_MAX_PDF_BYTES, MEDIA_EXTENSIONS, READ_STREAM_CHUNK_BYTES, NEWLINE, GREP_OUTPUT_LIMIT, GREP_TIMEOUT_MS, GREP_MAX_LINE_LENGTH, GREP_BATCH_LINES, GREP_MAX_SEARCHES, GLOB_RESULT_LIMIT, BashTimeoutError, ANSI_RE, fsGlob, savedOutputDirsByContext, BashSession, BASH_SETUP, BashProcess, RunningCommand, CommandStream, SavedOutput, BASH_HOW_TO_RESTART, BASH_SHELL_GONE, BASH_COMMAND_NOT_RUN, Shell, LineRangeCollector, grepSlots, GREP_WORKER_SOURCE, WALK_MAX_DEPTH, WALK_MAX_ENTRIES;
-var init_node3 = __esm({
+var _BashSession_process, _BashSession_savedOutput, _BashProcess_session, _BashProcess_closed, _SavedOutput_liveDirs, _SavedOutput_root, _SavedOutput_dir, _SavedOutput_pending, _Shell_ctx, _Shell_savedOutput, _Shell_process, _LineRangeCollector_instances, _LineRangeCollector_filePath, _LineRangeCollector_startLine, _LineRangeCollector_endLine, _LineRangeCollector_start, _LineRangeCollector_end, _LineRangeCollector_limit, _LineRangeCollector_line, _LineRangeCollector_collected, _LineRangeCollector_collectedBytes, _LineRangeCollector_collect, _LineRangeCollector_overLimitError, BASH_OUTPUT_LIMIT, BASH_SAVED_OUTPUT_BYTES, BASH_DEFAULT_PATH, BASH_TIMEOUT_MS, BASH_START_TIMEOUT_MS, DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_READ_BYTES, DEFAULT_MAX_IMAGE_BASE64_BYTES, DEFAULT_MAX_PDF_BYTES, MEDIA_EXTENSIONS, NEWLINE, GREP_OUTPUT_LIMIT, GREP_TIMEOUT_MS, GREP_MAX_LINE_LENGTH, GREP_BATCH_LINES, GREP_MAX_SEARCHES, GLOB_RESULT_LIMIT, GLOB_PATTERN_LIMIT, GLOB_UNSUPPORTED, WALK_MAX_DEPTH, WALK_MAX_ENTRIES, SKIPPED_WHEN_SEARCHING, ROOT_OPTIONS2, BashTimeoutError, resolvePath, savedOutputDirsByContext, BashSession, BASH_SETUP, BashProcess, SavedOutput, BASH_HOW_TO_RESTART, BASH_SHELL_GONE, BASH_COMMAND_NOT_RUN, Shell, LineRangeCollector, grepSlots, GREP_WORKER_SOURCE;
+var init_node5 = __esm({
   "node_modules/@anthropic-ai/sdk/tools/agent-toolset/node.mjs"() {
     "use strict";
     init_tslib();
@@ -66202,24 +66881,23 @@ var init_node3 = __esm({
     init_ToolError();
     init_json_schema();
     init_node2();
+    init_node3();
+    init_node4();
     init_abort();
     init_async_queue();
     init_promise();
-    init_sleep();
-    init_fs_util();
     init_skills();
     init_memories();
-    fs7 = fs5.promises;
     BASH_OUTPUT_LIMIT = 3e4;
-    BASH_SAVED_OUTPUT_BYTES = 32 * 1024 * 1024;
+    BASH_SAVED_OUTPUT_BYTES = 8 * 1024 * 1024;
+    BASH_DEFAULT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
     BASH_TIMEOUT_MS = 295e3;
-    BASH_EXIT_DRAIN_MS = 200;
+    BASH_START_TIMEOUT_MS = 3e4;
     DEFAULT_MAX_FILE_BYTES = 256 * 1024;
     DEFAULT_MAX_READ_BYTES = 11e4;
     DEFAULT_MAX_IMAGE_BASE64_BYTES = 5 * 1024 * 1024;
     DEFAULT_MAX_PDF_BYTES = 20 * 1024 * 1024;
     MEDIA_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"];
-    READ_STREAM_CHUNK_BYTES = 64 * 1024;
     NEWLINE = Buffer.from("\n");
     GREP_OUTPUT_LIMIT = 100 * 1024;
     GREP_TIMEOUT_MS = 6e4;
@@ -66227,6 +66905,12 @@ var init_node3 = __esm({
     GREP_BATCH_LINES = 1e3;
     GREP_MAX_SEARCHES = 4;
     GLOB_RESULT_LIMIT = 200;
+    GLOB_PATTERN_LIMIT = 1e3;
+    GLOB_UNSUPPORTED = "glob: patterns with forms such as @(a|b), {1..3}, [[:alpha:]] or [z-a] are not supported";
+    WALK_MAX_DEPTH = 40;
+    WALK_MAX_ENTRIES = 5e4;
+    SKIPPED_WHEN_SEARCHING = /(^|\/)(\.git|node_modules)$/;
+    ROOT_OPTIONS2 = { replacedFiles: "keep-permissions" };
     BashTimeoutError = /* @__PURE__ */ (() => {
       class BashTimeoutError2 extends AnthropicError {
         constructor(timeoutMs) {
@@ -66237,8 +66921,11 @@ var init_node3 = __esm({
       BashTimeoutError2._errorName = "BashTimeoutError";
       return BashTimeoutError2;
     })();
-    ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
-    fsGlob = fs7.glob;
+    resolvePath = refusedBy("resolvePath", async (ctx, p) => {
+      const real = await realPath(ctx, p);
+      await locate(ctx, real);
+      return real;
+    });
     savedOutputDirsByContext = /* @__PURE__ */ new WeakMap();
     BashSession = /* @__PURE__ */ (() => {
       class BashSession2 {
@@ -66252,8 +66939,9 @@ var init_node3 = __esm({
           return __classPrivateFieldGet2(this, _BashSession_process, "f").closed;
         }
         /**
-         * Runs `command`, for at most 295 seconds by default. A timeout or an abort kills the shell and its
-         * background jobs. Output over 30,000 characters is cut, and ends with the path of a file that has the rest.
+         * Runs `command`, for at most 295 seconds by default. A timeout or an abort kills the shell and its background jobs.
+         * The output has no escape sequences or control characters. Over 30,000 characters it is cut, and ends with the path
+         * of a file that has the rest. Rejects if the shell could not start.
          */
         async exec(command, opts = {}) {
           const { timeoutMs = BASH_TIMEOUT_MS, signal } = opts;
@@ -66268,271 +66956,88 @@ var init_node3 = __esm({
         }
         /** Kills the shell and its background jobs. */
         close() {
-          __classPrivateFieldGet2(this, _BashSession_process, "f").close();
+          void __classPrivateFieldGet2(this, _BashSession_process, "f").close();
           void __classPrivateFieldGet2(this, _BashSession_savedOutput, "f").remove();
         }
       }
       _BashSession_process = /* @__PURE__ */ new WeakMap(), _BashSession_savedOutput = /* @__PURE__ */ new WeakMap();
       return BashSession2;
     })();
-    BASH_SETUP = "exec 10>&- 11>&-; { exec 30>&10 31>&11; } >/dev/null 2>&1; exec >/dev/null 2>&1; command printf '\\0' >&31\n";
+    BASH_SETUP = "exec 10>&- 11>&-; { exec 30>&10 31>&11; } >/dev/null 2>&1; exec >/dev/null 2>&1";
     BashProcess = /* @__PURE__ */ (() => {
       class BashProcess2 {
-        constructor(dir, env2 = scrubbedShellEnv()) {
-          _BashProcess_instances.add(this);
-          _BashProcess_proc.set(this, void 0);
-          _BashProcess_group.set(this, void 0);
-          _BashProcess_watchdog.set(this, void 0);
-          _BashProcess_state.set(this, "live");
-          _BashProcess_running.set(this, void 0);
-          __classPrivateFieldSet2(this, _BashProcess_proc, child_process.spawn("/bin/bash", ["--noprofile", "--norc"], {
-            cwd: dir,
-            // `env` is the full base environment (the scrubbed process env by
-            // default, or the verbatim replacement from `AgentToolContext.env`).
-            // PS1/PS2/TERM are shell-control settings that are always applied so
-            // the pipe-based sentinel exec parsing works — not part of the
-            // user-facing environment. HISTFILE keeps a nested shell off the user's history.
-            env: { ...env2, PS1: "", PS2: "", TERM: "dumb", HISTFILE: "" },
-            stdio: "pipe",
-            detached: true
-          }), "f");
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").on("error", () => {
-          });
-          __classPrivateFieldSet2(this, _BashProcess_group, __classPrivateFieldGet2(this, _BashProcess_proc, "f").pid, "f");
-          if (__classPrivateFieldGet2(this, _BashProcess_group, "f") === void 0)
-            throw new AnthropicError(`could not start /bin/bash in ${dir}`);
-          __classPrivateFieldSet2(this, _BashProcess_watchdog, child_process.spawn("/bin/bash", ["--noprofile", "--norc", "-c", `read; kill -KILL -- -${__classPrivateFieldGet2(this, _BashProcess_group, "f")}`], {
-            cwd: "/",
-            env: {},
-            stdio: ["pipe", "ignore", "ignore"],
-            detached: true
-          }).on("error", () => {
-          }), "f");
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").stdout.setEncoding("utf8").on("data", (d) => __classPrivateFieldGet2(this, _BashProcess_running, "f")?.append("stdout", d));
-          let isSetUp = false;
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").stderr.setEncoding("utf8").on("data", (d) => {
-            const start = isSetUp ? 0 : d.indexOf("\0") + 1;
-            isSetUp || (isSetUp = start > 0);
-            if (isSetUp)
-              __classPrivateFieldGet2(this, _BashProcess_running, "f")?.append("stderr", d.slice(start));
-          });
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").stdin.on("error", () => {
-          });
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").stdin.write(BASH_SETUP);
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").once("exit", () => void __classPrivateFieldGet2(this, _BashProcess_instances, "m", _BashProcess_onExit).call(this));
+        constructor(dir, env2) {
+          _BashProcess_session.set(this, void 0);
+          _BashProcess_closed.set(this, false);
+          this.started = startBash(dir, env2);
+          this.started.then((session) => __classPrivateFieldSet2(this, _BashProcess_session, session, "f")).catch(() => __classPrivateFieldSet2(this, _BashProcess_closed, true, "f"));
         }
         get closed() {
-          return __classPrivateFieldGet2(this, _BashProcess_state, "f") !== "live";
+          return __classPrivateFieldGet2(this, _BashProcess_closed, "f") || __classPrivateFieldGet2(this, _BashProcess_session, "f")?.closed === true;
         }
         async run(command, opts) {
-          const { timeoutMs, signal } = opts;
-          if (this.closed)
-            throw new AnthropicError("bash session terminated");
-          signal?.throwIfAborted();
-          const running = __classPrivateFieldSet2(this, _BashProcess_running, new RunningCommand(), "f");
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").stdin.write(running.script(command));
-          const wake = new AbortController();
-          const unlink2 = [linkAbort(signal, wake), linkAbort(running.done.signal, wake)];
-          await sleep4(timeoutMs, wake.signal);
-          for (const cleanup of unlink2)
-            cleanup();
-          await new Promise((resolve4) => setImmediate(resolve4));
-          const interrupted = !running.done.signal.aborted;
-          const aborted = interrupted && wake.signal.aborted;
-          if (interrupted) {
-            __classPrivateFieldGet2(this, _BashProcess_instances, "m", _BashProcess_killGroup).call(this);
-            await sleep4(BASH_EXIT_DRAIN_MS, running.done.signal);
-          }
-          __classPrivateFieldSet2(this, _BashProcess_running, void 0, "f");
+          const { timeoutMs, signal, savedOutput } = opts;
+          const session = await this.started;
           try {
-            if (__classPrivateFieldGet2(this, _BashProcess_state, "f") === "closed")
-              throw new AnthropicError("bash session terminated");
-            if (interrupted)
-              this.close();
-            if (aborted)
-              throw signal.reason;
-            const exitCode = interrupted ? -1 : running.exitCode ?? __classPrivateFieldGet2(this, _BashProcess_proc, "f").exitCode ?? -1;
-            const stderrEnd = interrupted ? `
+            const answer = await session.exchange((marker) => bashScript(command, marker), {
+              maxBytes: BASH_SAVED_OUTPUT_BYTES,
+              timeoutMs,
+              signal: signal ?? void 0
+            });
+            const { stdout, stderr } = answer.truncated ? { stdout: answer.stdoutHead, stderr: answer.stderrHead } : answer;
+            const exitCode = Number(answer.rest);
+            const output = await bashOutput({ stdout, stderr, exitCode, cut: answer.truncated, savedOutput });
+            return { output, exitCode, timedOut: false };
+          } catch (e2) {
+            if (!(e2 instanceof SecureProcessError))
+              throw e2;
+            if (__classPrivateFieldGet2(this, _BashProcess_closed, "f") || e2.code === "closed")
+              throw new AnthropicError("bash session terminated", { cause: e2 });
+            if (e2.code === "aborted")
+              throw e2.cause;
+            if (e2.code === "invalid-argument")
+              throw new AnthropicError(e2.message, { cause: e2 });
+            const timedOut = e2.code === "timed-out";
+            const exitCode = e2.exitCode ?? -1;
+            const stderr = e2.stderr + (timedOut ? `
 command timed out after ${timeoutMs / 1e3}s
-` : "";
-            const output = await running.output(exitCode, stderrEnd, opts.savedOutput);
-            return { output, exitCode, timedOut: interrupted };
-          } finally {
-            await running.close();
+` : "");
+            const output = await bashOutput({ stdout: e2.output, stderr, exitCode, cut: false, savedOutput });
+            return { output, exitCode, timedOut };
           }
         }
-        close() {
-          if (__classPrivateFieldGet2(this, _BashProcess_state, "f") === "closed")
-            return;
-          __classPrivateFieldSet2(this, _BashProcess_state, "closed", "f");
-          __classPrivateFieldGet2(this, _BashProcess_running, "f")?.done.abort();
-          __classPrivateFieldGet2(this, _BashProcess_instances, "m", _BashProcess_killGroup).call(this);
-          for (const output of [__classPrivateFieldGet2(this, _BashProcess_proc, "f").stdout, __classPrivateFieldGet2(this, _BashProcess_proc, "f").stderr])
-            output.unref();
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").stdin.destroy();
-          __classPrivateFieldGet2(this, _BashProcess_proc, "f").unref();
+        /** Never rejects. */
+        async close() {
+          __classPrivateFieldSet2(this, _BashProcess_closed, true, "f");
+          const session = __classPrivateFieldGet2(this, _BashProcess_session, "f") ?? await this.started.catch(() => void 0);
+          await session?.close();
         }
       }
-      _BashProcess_proc = /* @__PURE__ */ new WeakMap(), _BashProcess_group = /* @__PURE__ */ new WeakMap(), _BashProcess_watchdog = /* @__PURE__ */ new WeakMap(), _BashProcess_state = /* @__PURE__ */ new WeakMap(), _BashProcess_running = /* @__PURE__ */ new WeakMap(), _BashProcess_instances = /* @__PURE__ */ new WeakSet(), _BashProcess_onExit = async function _BashProcess_onExit2() {
-        if (this.closed)
-          return;
-        __classPrivateFieldSet2(this, _BashProcess_state, "exited", "f");
-        await Promise.race([import_node_events.default.once(__classPrivateFieldGet2(this, _BashProcess_proc, "f"), "close").catch(() => {
-        }), sleep4(BASH_EXIT_DRAIN_MS)]);
-        __classPrivateFieldGet2(this, _BashProcess_instances, "m", _BashProcess_killGroup).call(this);
-        __classPrivateFieldGet2(this, _BashProcess_running, "f")?.done.abort();
-      }, _BashProcess_killGroup = function _BashProcess_killGroup2() {
-        try {
-          if (__classPrivateFieldGet2(this, _BashProcess_group, "f") !== void 0)
-            process.kill(-__classPrivateFieldGet2(this, _BashProcess_group, "f"), "SIGKILL");
-        } catch {
-        }
-        __classPrivateFieldSet2(this, _BashProcess_group, void 0, "f");
-        if (__classPrivateFieldGet2(this, _BashProcess_watchdog, "f").pid !== void 0)
-          __classPrivateFieldGet2(this, _BashProcess_watchdog, "f").kill("SIGKILL");
-      };
+      _BashProcess_session = /* @__PURE__ */ new WeakMap(), _BashProcess_closed = /* @__PURE__ */ new WeakMap();
       return BashProcess2;
-    })();
-    RunningCommand = /* @__PURE__ */ (() => {
-      class RunningCommand2 {
-        constructor() {
-          this.done = new AbortController();
-          _RunningCommand_sentinel.set(this, `__ANT_CMD_${crypto3.randomUUID()}_DONE__`);
-          _RunningCommand_streams.set(this, {
-            stdout: new CommandStream(__classPrivateFieldGet2(this, _RunningCommand_sentinel, "f")),
-            stderr: new CommandStream(__classPrivateFieldGet2(this, _RunningCommand_sentinel, "f"))
-          });
-        }
-        get exitCode() {
-          return __classPrivateFieldGet2(this, _RunningCommand_streams, "f").stdout.status === void 0 ? void 0 : __classPrivateFieldGet2(this, _RunningCommand_streams, "f").stderr.status;
-        }
-        script(command) {
-          const quoted = command.replace(/'/g, `'\\''`);
-          const evaluate = `\\builtin unset __ant_status; { \\builtin eval '{ :
-${quoted}
-
-}
-__ant_status=$?'; }`;
-          const run2 = `${evaluate} </dev/null >&30 2>&31; ! \\builtin : "\${__ant_status=$?}"`;
-          const status = "__ant_status=${__ant_status-$?}";
-          const report = `\\builtin printf '\\n%s%s%d\\n' ${__classPrivateFieldGet2(this, _RunningCommand_sentinel, "f").slice(0, 8)} ${__classPrivateFieldGet2(this, _RunningCommand_sentinel, "f").slice(8)}`;
-          return `${run2}
-${status} && ${report} "$__ant_status" >&31 && ${report} 0 >&30 || \\builtin exit
-`;
-        }
-        append(stream2, chunk) {
-          __classPrivateFieldGet2(this, _RunningCommand_streams, "f")[stream2].append(chunk);
-          if (this.exitCode !== void 0)
-            this.done.abort();
-        }
-        async output(exitCode, stderrEnd, savedOutput) {
-          const { stdout, stderr } = __classPrivateFieldGet2(this, _RunningCommand_streams, "f");
-          stdout.end();
-          stderr.end(stderrEnd);
-          const [first, second] = exitCode === 0 ? [stdout, stderr] : [stderr, stdout];
-          const separator = stderr.start ? "\n" : "";
-          const start = first.start + separator + second.start;
-          if (start.length <= BASH_OUTPUT_LIMIT)
-            return start.replace(ANSI_RE, "").replace(/\n+$/, "");
-          const kept = startOf(start, BASH_OUTPUT_LIMIT);
-          const cutLines = 1 + first.lineBreaks + separator.length + second.lineBreaks - countLineBreaks(kept);
-          const saved = await savedOutput.replace([first.texts(), [separator], second.texts()]);
-          return `${kept.replace(ANSI_RE, "")}
-
-... [${cutLines} lines truncated] ${saved}...`;
-        }
-        async close() {
-          await Promise.all([__classPrivateFieldGet2(this, _RunningCommand_streams, "f").stdout.close(), __classPrivateFieldGet2(this, _RunningCommand_streams, "f").stderr.close()]);
-        }
-      }
-      _RunningCommand_sentinel = /* @__PURE__ */ new WeakMap(), _RunningCommand_streams = /* @__PURE__ */ new WeakMap();
-      return RunningCommand2;
-    })();
-    CommandStream = /* @__PURE__ */ (() => {
-      class CommandStream2 {
-        constructor(sentinel3) {
-          _CommandStream_instances.add(this);
-          this.start = "";
-          this.lineBreaks = 0;
-          _CommandStream_sentinel.set(this, void 0);
-          _CommandStream_held.set(this, "");
-          _CommandStream_rest.set(this, void 0);
-          __classPrivateFieldSet2(this, _CommandStream_sentinel, sentinel3, "f");
-        }
-        append(chunk) {
-          if (this.status !== void 0)
-            return;
-          const text = __classPrivateFieldGet2(this, _CommandStream_held, "f") + chunk;
-          const match2 = new RegExp(`
-?${__classPrivateFieldGet2(this, _CommandStream_sentinel, "f")}(\\d+)
-`).exec(text);
-          const output = startOf(text, match2?.index ?? text.length - `
-${__classPrivateFieldGet2(this, _CommandStream_sentinel, "f")}255`.length);
-          __classPrivateFieldGet2(this, _CommandStream_instances, "m", _CommandStream_keep).call(this, output);
-          __classPrivateFieldSet2(this, _CommandStream_held, match2 ? "" : text.slice(output.length), "f");
-          if (match2)
-            this.status = Number(match2[1]);
-        }
-        end(last = "") {
-          __classPrivateFieldGet2(this, _CommandStream_instances, "m", _CommandStream_keep).call(this, __classPrivateFieldGet2(this, _CommandStream_held, "f") + last);
-        }
-        async *texts() {
-          yield this.start;
-          if (!__classPrivateFieldGet2(this, _CommandStream_rest, "f"))
-            return;
-          await __classPrivateFieldGet2(this, _CommandStream_rest, "f").written;
-          yield* (await __classPrivateFieldGet2(this, _CommandStream_rest, "f").file).createReadStream({ start: 0, encoding: "utf8" });
-        }
-        async close() {
-          const rest = __classPrivateFieldGet2(this, _CommandStream_rest, "f");
-          await rest?.written.finally(async () => (await rest.file).close()).catch(() => {
-          });
-        }
-      }
-      _CommandStream_sentinel = /* @__PURE__ */ new WeakMap(), _CommandStream_held = /* @__PURE__ */ new WeakMap(), _CommandStream_rest = /* @__PURE__ */ new WeakMap(), _CommandStream_instances = /* @__PURE__ */ new WeakSet(), _CommandStream_keep = function _CommandStream_keep2(text) {
-        this.lineBreaks += countLineBreaks(text);
-        if (this.start.length <= BASH_OUTPUT_LIMIT) {
-          this.start += text;
-          return;
-        }
-        const rest = __classPrivateFieldSet2(this, _CommandStream_rest, __classPrivateFieldGet2(this, _CommandStream_rest, "f") ?? { file: openNamelessFile(), written: Promise.resolve(), bytes: 0 }, "f");
-        if (rest.bytes >= BASH_SAVED_OUTPUT_BYTES)
-          return;
-        rest.bytes += Buffer.byteLength(text);
-        rest.written = rest.written.then(async () => (await rest.file).appendFile(text));
-        rest.written.catch(() => this.close());
-      };
-      return CommandStream2;
     })();
     SavedOutput = /* @__PURE__ */ (() => {
       class SavedOutput2 {
         constructor(liveDirs) {
           _SavedOutput_liveDirs.set(this, void 0);
-          _SavedOutput_dir.set(this, void 0);
+          _SavedOutput_root.set(this, void 0);
+          _SavedOutput_dir.set(this, "");
           _SavedOutput_pending.set(this, Promise.resolve());
           __classPrivateFieldSet2(this, _SavedOutput_liveDirs, liveDirs, "f");
         }
         /** Resolves with the sentence that names the file, which is empty if it could not be written. */
-        replace(parts) {
-          let bytesLeft = BASH_SAVED_OUTPUT_BYTES;
-          async function* bytesThatFit() {
-            for (const part of parts) {
-              for await (const text of part) {
-                const size = Buffer.byteLength(text);
-                const room = Buffer.alloc(Math.min(size, bytesLeft));
-                yield room.subarray(0, room.write(text));
-                if ((bytesLeft -= size) < 0)
-                  return;
-              }
-            }
-          }
+        replace(text, cut) {
           const saved = this.remove().then(async () => {
-            __classPrivateFieldSet2(this, _SavedOutput_dir, await fs7.mkdtemp(path4.join(await fs7.realpath(os5.tmpdir()), "bash-output-")), "f");
+            const tmp = Root.at(TrustedPath.trust(os5.tmpdir()), ROOT_OPTIONS2);
+            __classPrivateFieldSet2(this, _SavedOutput_root, await tmp.createRoot(`bash-output-${crypto3.randomUUID()}`), "f");
+            __classPrivateFieldSet2(this, _SavedOutput_dir, (await __classPrivateFieldGet2(this, _SavedOutput_root, "f").pathForSubprocess("")).value, "f");
             __classPrivateFieldGet2(this, _SavedOutput_liveDirs, "f").add(__classPrivateFieldGet2(this, _SavedOutput_dir, "f"));
-            const file = path4.join(__classPrivateFieldGet2(this, _SavedOutput_dir, "f"), `${crypto3.randomUUID()}.txt`);
-            await fs7.writeFile(file, bytesThatFit(), { flag: "wx", mode: FILE_CREATE_MODE });
-            const what = bytesLeft < 0 ? `First ${BASH_SAVED_OUTPUT_BYTES >> 20} MiB of output` : "Full output";
-            return `${what} saved to: ${file} \u2014 use read with view_range to read specific portions. `;
+            const file = `${crypto3.randomUUID()}.txt`;
+            const bytes = Buffer.alloc(Math.min(Buffer.byteLength(text), BASH_SAVED_OUTPUT_BYTES));
+            await __classPrivateFieldGet2(this, _SavedOutput_root, "f").write(file, bytes.subarray(0, bytes.write(text)), { ifExists: "refuse" });
+            const what = cut ? `First ${BASH_SAVED_OUTPUT_BYTES >> 20} MiB of output` : "Full output";
+            const where = path4.join(__classPrivateFieldGet2(this, _SavedOutput_dir, "f"), file);
+            return `${what} saved to: ${where} \u2014 use read with view_range to read specific portions. `;
           });
           __classPrivateFieldSet2(this, _SavedOutput_pending, saved.catch(() => {
           }), "f");
@@ -66540,17 +67045,15 @@ ${__classPrivateFieldGet2(this, _CommandStream_sentinel, "f")}255`.length);
         }
         remove() {
           const removed = __classPrivateFieldGet2(this, _SavedOutput_pending, "f").then(async () => {
-            if (__classPrivateFieldGet2(this, _SavedOutput_dir, "f") === void 0)
-              return;
             __classPrivateFieldGet2(this, _SavedOutput_liveDirs, "f").delete(__classPrivateFieldGet2(this, _SavedOutput_dir, "f"));
-            await fs7.rm(__classPrivateFieldGet2(this, _SavedOutput_dir, "f"), { recursive: true, force: true }).catch(() => {
+            await __classPrivateFieldGet2(this, _SavedOutput_root, "f")?.destroy().catch(() => {
             });
-            __classPrivateFieldSet2(this, _SavedOutput_dir, void 0, "f");
+            __classPrivateFieldSet2(this, _SavedOutput_root, void 0, "f");
           });
           return __classPrivateFieldSet2(this, _SavedOutput_pending, removed, "f");
         }
       }
-      _SavedOutput_liveDirs = /* @__PURE__ */ new WeakMap(), _SavedOutput_dir = /* @__PURE__ */ new WeakMap(), _SavedOutput_pending = /* @__PURE__ */ new WeakMap();
+      _SavedOutput_liveDirs = /* @__PURE__ */ new WeakMap(), _SavedOutput_root = /* @__PURE__ */ new WeakMap(), _SavedOutput_dir = /* @__PURE__ */ new WeakMap(), _SavedOutput_pending = /* @__PURE__ */ new WeakMap();
       return SavedOutput2;
     })();
     BASH_HOW_TO_RESTART = "Call bash with restart set to true to start a new one. It starts in the original working directory, without the old shell's variables, activated environments and background jobs.";
@@ -66563,15 +67066,18 @@ ${__classPrivateFieldGet2(this, _CommandStream_sentinel, "f")}255`.length);
           _Shell_ctx.set(this, void 0);
           _Shell_savedOutput.set(this, void 0);
           _Shell_process.set(this, void 0);
-          this.kill = () => {
-            __classPrivateFieldGet2(this, _Shell_process, "f")?.close();
-            return __classPrivateFieldGet2(this, _Shell_savedOutput, "f").remove();
+          this.kill = async () => {
+            await Promise.all([__classPrivateFieldGet2(this, _Shell_process, "f")?.close(), __classPrivateFieldGet2(this, _Shell_savedOutput, "f").remove()]);
           };
           __classPrivateFieldSet2(this, _Shell_ctx, ctx, "f");
           __classPrivateFieldSet2(this, _Shell_savedOutput, new SavedOutput(savedOutputDirs(ctx)), "f");
         }
         async run(command, timeoutMs, signal) {
           const bash = __classPrivateFieldSet2(this, _Shell_process, __classPrivateFieldGet2(this, _Shell_process, "f") ?? new BashProcess(__classPrivateFieldGet2(this, _Shell_ctx, "f").workdir, __classPrivateFieldGet2(this, _Shell_ctx, "f").env), "f");
+          await bash.started.catch((e2) => {
+            __classPrivateFieldSet2(this, _Shell_process, void 0, "f");
+            throw e2;
+          });
           if (bash.closed)
             throw new ToolError(BASH_COMMAND_NOT_RUN);
           const savedOutput = __classPrivateFieldGet2(this, _Shell_savedOutput, "f");
@@ -66672,8 +67178,6 @@ parentPort.on('message', (lines) => {
 });
 parentPort.postMessage([]);
 `;
-    WALK_MAX_DEPTH = 40;
-    WALK_MAX_ENTRIES = 5e4;
   }
 });
 
@@ -66892,7 +67396,7 @@ var init_worker = __esm({
           __classPrivateFieldGet2(this, _WorkItemRun_logger, "f").info("skipping a work item that is not for a session", __classPrivateFieldGet2(this, _WorkItemRun_logFields, "f"));
           return;
         }
-        const toolset = await Promise.resolve().then(() => (init_node3(), node_exports2));
+        const toolset = await Promise.resolve().then(() => (init_node5(), node_exports3));
         let cleanupSkills = async () => {
         };
         let memory;
@@ -66912,7 +67416,9 @@ var init_worker = __esm({
           memory = __classPrivateFieldGet2(this, _WorkItemRun_instances, "m", _WorkItemRun_memoryStoresFor).call(this, session, toolset);
           if (memory) {
             await memory.download(session, stopSignal);
-            ctx.allowedRoots = memory.roots;
+            const { path: path9 } = await Promise.resolve().then(() => (init_node2(), node_exports));
+            const workdir = path9.resolve(worker.workdir) + path9.sep;
+            ctx.allowedRoots = memory.roots.filter((root) => !root.startsWith(workdir));
             ctx.readOnlyRoots = memory.readOnlyRoots;
           }
           try {
@@ -69121,13 +69627,13 @@ var init_BetaMessageStream = __esm({
           }
           const client = __classPrivateFieldGet2(this, _BetaMessageStream_client, "f");
           __classPrivateFieldSet2(this, _BetaMessageStream_client, void 0, "f");
-          const send = (body, options2) => create(body, options2)._thenUnwrap((stream2, { options: sent }) => {
+          const send2 = (body, options2) => create(body, options2)._thenUnwrap((stream2, { options: sent }) => {
             __classPrivateFieldSet2(this, _BetaMessageStream_client, client, "f");
             __classPrivateFieldSet2(this, _BetaMessageStream_span, sent.__span, "f");
             __classPrivateFieldSet2(this, _BetaMessageStream_spanBody, sent.body, "f");
             return stream2;
           });
-          this._run(() => this._createMessage(send, { ...params, stream: true }, options).finally(onRequestEnd));
+          this._run(() => this._createMessage(send2, { ...params, stream: true }, options).finally(onRequestEnd));
         }
         _run(executor) {
           executor().then(() => {
@@ -69138,9 +69644,9 @@ var init_BetaMessageStream = __esm({
         _addMessageParam(message) {
           this.messages.push(message);
         }
-        _addMessage(message, emit = true) {
+        _addMessage(message, emit2 = true) {
           this.receivedMessages.push(message);
-          if (emit) {
+          if (emit2) {
             this._emit("message", message);
           }
         }
@@ -69289,7 +69795,7 @@ var init_BetaMessageStream = __esm({
           await this.done();
           return __classPrivateFieldGet2(this, _BetaMessageStream_instances, "m", _BetaMessageStream_getFinalText).call(this);
         }
-        _emit(event, ...args) {
+        _emit(event, ...args2) {
           if (__classPrivateFieldGet2(this, _BetaMessageStream_ended, "f"))
             return;
           if (event === "end") {
@@ -69299,10 +69805,10 @@ var init_BetaMessageStream = __esm({
           const listeners = __classPrivateFieldGet2(this, _BetaMessageStream_listeners, "f")[event];
           if (listeners) {
             __classPrivateFieldGet2(this, _BetaMessageStream_listeners, "f")[event] = listeners.filter((l) => !l.once);
-            listeners.forEach(({ listener }) => listener(...args));
+            listeners.forEach(({ listener }) => listener(...args2));
           }
           if (event === "abort") {
-            const error2 = args[0];
+            const error2 = args2[0];
             if (!__classPrivateFieldGet2(this, _BetaMessageStream_catchingPromiseCreated, "f") && !listeners?.length) {
               Promise.reject(error2);
             }
@@ -69312,7 +69818,7 @@ var init_BetaMessageStream = __esm({
             return;
           }
           if (event === "error") {
-            const error2 = args[0];
+            const error2 = args2[0];
             if (!__classPrivateFieldGet2(this, _BetaMessageStream_catchingPromiseCreated, "f") && !listeners?.length) {
               Promise.reject(error2);
             }
@@ -82123,7 +82629,7 @@ function withoutCacheControl(value) {
   }
   return copy;
 }
-function startsWith(messages, prefix) {
+function startsWith2(messages, prefix) {
   return prefix.length <= messages.length && prefix.every((message, i2) => sameMessage(message, messages[i2]));
 }
 function sameMessage(a, b) {
@@ -82265,7 +82771,7 @@ var init_ThreadState = __esm({
           const entries = [...__classPrivateFieldGet2(this, _ThreadState_stored, "f"), ...__classPrivateFieldGet2(this, _ThreadState_staged, "f")];
           if (__classPrivateFieldGet2(this, _ThreadState_turn, "f")) {
             const sent = entries.map((entry) => entry.param);
-            if (startsWith(messages, sent)) {
+            if (startsWith2(messages, sent)) {
               __classPrivateFieldGet2(this, _ThreadState_turn, "f").replacementHistory = null;
               __classPrivateFieldGet2(this, _ThreadState_turn, "f").deferredMessages = messages.slice(sent.length);
             } else {
@@ -82274,7 +82780,7 @@ var init_ThreadState = __esm({
             }
             return;
           }
-          if (!startsWith(messages, __classPrivateFieldGet2(this, _ThreadState_stored, "f").map((entry) => entry.param))) {
+          if (!startsWith2(messages, __classPrivateFieldGet2(this, _ThreadState_stored, "f").map((entry) => entry.param))) {
             __classPrivateFieldSet2(this, _ThreadState_stored, [], "f");
             if (this.threading)
               __classPrivateFieldSet2(this, _ThreadState_anchor, { type: "create", replacesLostThread: false }, "f");
@@ -82601,15 +83107,15 @@ async function generateToolResponse(params, runnable, available, lastMessage, re
       const sequence = sequences.get(family) ?? { tail: Promise.resolve(), failed: false };
       sequences.set(family, sequence);
       const registered2 = params.tools.some((t2) => isRunnableToolset(t2) && toolsetFamily(t2) === family);
-      const run2 = started ?? sequence.tail.then(() => sequence.failed ? toolsetResultBlock(toolUse, notExecutedText(family), true) : runToolsetCall(params, family, toolUse, requestOptions, client, toolOtelContext));
-      sequence.tail = run2.then(({ is_error }) => {
+      const run3 = started ?? sequence.tail.then(() => sequence.failed ? toolsetResultBlock(toolUse, notExecutedText(family), true) : runToolsetCall(params, family, toolUse, requestOptions, client, toolOtelContext));
+      sequence.tail = run3.then(({ is_error }) => {
         if (is_error && registered2)
           sequence.failed = true;
       }, () => {
         sequence.failed = true;
       });
-      calls?.set(toolUse.id, { status: "started", result: run2 });
-      return run2;
+      calls?.set(toolUse.id, { status: "started", result: run3 });
+      return run3;
     }
     if (started) {
       return started;
@@ -83711,6 +84217,8 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
          * @throws {RequestJSONValuesLimitExceededError}
          * @throws {ToolNameConflictError}
          * @throws {ToolReferenceUnresolvedError}
+         * @throws {BetaOrganizationMCPServersDisabledError}
+         * @throws {OrganizationMediaURLsDisabledError}
          * @throws {RequestBodyTooLargeAfterDecodingError}
          * @throws {EnforcedSpendLimitReachedError}
          * @throws {CompactionUnavailableError}
@@ -83812,7 +84320,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
 });
 
 // node_modules/@anthropic-ai/sdk/resources/beta/beta.mjs
-var BetaCMEKNotApprovedError, BetaCMEKNotRuledOutError, BetaCMEKOperationUnsupportedError, BetaExternalKeyNotFoundError, BetaExternalKeyProviderMismatchError, BetaGCPProjectNotVerifiedError, BetaMCPServerNameInvalidError, BetaOrganizationNotEnrolledInBetaError, BetaRegionNotSupportedError, BetaRequestBodyTimeoutError, BetaStorageNotApprovedError, BetaIPNotInAllowedRangeError, BetaRemoteSessionsNotEnabledError, BetaGCPProjectControlledByAnotherOrganizationError, BetaStorageInUseError, Beta2;
+var BetaCMEKNotApprovedError, BetaCMEKNotRuledOutError, BetaCMEKOperationUnsupportedError, BetaExternalKeyNotFoundError, BetaExternalKeyProviderMismatchError, BetaGCPProjectNotVerifiedError, BetaMCPServerNameInvalidError, BetaOrganizationNotEnrolledInBetaError, BetaRegionNotSupportedError, BetaRequestBodyTimeoutError, BetaStorageNotApprovedError, BetaIPNotInAllowedRangeError, BetaOrganizationMCPServersDisabledError, BetaRemoteSessionsNotEnabledError, BetaGCPProjectControlledByAnotherOrganizationError, BetaStorageInUseError, Beta2;
 var init_beta3 = __esm({
   "node_modules/@anthropic-ai/sdk/resources/beta/beta.mjs"() {
     "use strict";
@@ -83924,6 +84432,12 @@ var init_beta3 = __esm({
       BetaIPNotInAllowedRangeError2._errorName = "BetaIPNotInAllowedRangeError";
       return BetaIPNotInAllowedRangeError2;
     })();
+    BetaOrganizationMCPServersDisabledError = /* @__PURE__ */ (() => {
+      class BetaOrganizationMCPServersDisabledError2 extends PermissionDeniedError4 {
+      }
+      BetaOrganizationMCPServersDisabledError2._errorName = "BetaOrganizationMCPServersDisabledError";
+      return BetaOrganizationMCPServersDisabledError2;
+    })();
     BetaRemoteSessionsNotEnabledError = /* @__PURE__ */ (() => {
       class BetaRemoteSessionsNotEnabledError2 extends PermissionDeniedError4 {
       }
@@ -83977,6 +84491,7 @@ var init_beta3 = __esm({
       Beta3.BetaRequestBodyTimeoutError = BetaRequestBodyTimeoutError;
       Beta3.BetaStorageNotApprovedError = BetaStorageNotApprovedError;
       Beta3.BetaIPNotInAllowedRangeError = BetaIPNotInAllowedRangeError;
+      Beta3.BetaOrganizationMCPServersDisabledError = BetaOrganizationMCPServersDisabledError;
       Beta3.BetaRemoteSessionsNotEnabledError = BetaRemoteSessionsNotEnabledError;
       Beta3.BetaGCPProjectControlledByAnotherOrganizationError = BetaGCPProjectControlledByAnotherOrganizationError;
       Beta3.BetaStorageInUseError = BetaStorageInUseError;
@@ -84259,9 +84774,9 @@ var init_MessageStream = __esm({
         _addMessageParam(message) {
           this.messages.push(message);
         }
-        _addMessage(message, emit = true) {
+        _addMessage(message, emit2 = true) {
           this.receivedMessages.push(message);
-          if (emit) {
+          if (emit2) {
             this._emit("message", message);
           }
         }
@@ -84410,7 +84925,7 @@ var init_MessageStream = __esm({
           await this.done();
           return __classPrivateFieldGet2(this, _MessageStream_instances, "m", _MessageStream_getFinalText).call(this);
         }
-        _emit(event, ...args) {
+        _emit(event, ...args2) {
           if (__classPrivateFieldGet2(this, _MessageStream_ended, "f"))
             return;
           if (event === "end") {
@@ -84420,10 +84935,10 @@ var init_MessageStream = __esm({
           const listeners = __classPrivateFieldGet2(this, _MessageStream_listeners, "f")[event];
           if (listeners) {
             __classPrivateFieldGet2(this, _MessageStream_listeners, "f")[event] = listeners.filter((l) => !l.once);
-            listeners.forEach(({ listener }) => listener(...args));
+            listeners.forEach(({ listener }) => listener(...args2));
           }
           if (event === "abort") {
-            const error2 = args[0];
+            const error2 = args2[0];
             if (!__classPrivateFieldGet2(this, _MessageStream_catchingPromiseCreated, "f") && !listeners?.length) {
               Promise.reject(error2);
             }
@@ -84433,7 +84948,7 @@ var init_MessageStream = __esm({
             return;
           }
           if (event === "error") {
-            const error2 = args[0];
+            const error2 = args2[0];
             if (!__classPrivateFieldGet2(this, _MessageStream_catchingPromiseCreated, "f") && !listeners?.length) {
               Promise.reject(error2);
             }
@@ -85002,7 +85517,7 @@ var init_batches2 = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/resources/messages/messages.mjs
-var AvailableToolsLimitExceededError, CompactionBlockAmbiguousError, CompactionBlockMisplacedError, CompactionContentMismatchError, CompactionIncompleteTurnError, CompactionNothingToSummarizeError, CompactionSignatureInvalidError, CompactionTooManyToolReferencesError, CompactionToolChangesMismatchError, DocumentTextLimitExceededError, ImageDimensionsTooLargeError, MediaDownloadFailedError, MediaProcessingFailedError, ThreadAlreadyContinuedError, ThreadContinueInFlightError, ThreadFingerprintMismatchError, ThreadUnsupportedRequestError, ToolNameConflictError, ToolReferenceUnresolvedError, ThreadNotFoundError, CompactionUnavailableError, Messages4;
+var AvailableToolsLimitExceededError, CompactionBlockAmbiguousError, CompactionBlockMisplacedError, CompactionContentMismatchError, CompactionIncompleteTurnError, CompactionNothingToSummarizeError, CompactionSignatureInvalidError, CompactionTooManyToolReferencesError, CompactionToolChangesMismatchError, DocumentTextLimitExceededError, ImageDimensionsTooLargeError, MediaDownloadFailedError, MediaProcessingFailedError, ThreadAlreadyContinuedError, ThreadContinueInFlightError, ThreadFingerprintMismatchError, ThreadUnsupportedRequestError, ToolNameConflictError, ToolReferenceUnresolvedError, ThreadNotFoundError, SchemaCompilationRateLimitExceededError, CompactionUnavailableError, Messages4;
 var init_messages3 = __esm({
   "node_modules/@anthropic-ai/sdk/resources/messages/messages.mjs"() {
     "use strict";
@@ -85138,6 +85653,12 @@ var init_messages3 = __esm({
       ThreadNotFoundError2._errorName = "ThreadNotFoundError";
       return ThreadNotFoundError2;
     })();
+    SchemaCompilationRateLimitExceededError = /* @__PURE__ */ (() => {
+      class SchemaCompilationRateLimitExceededError2 extends RateLimitError4 {
+      }
+      SchemaCompilationRateLimitExceededError2._errorName = "SchemaCompilationRateLimitExceededError";
+      return SchemaCompilationRateLimitExceededError2;
+    })();
     CompactionUnavailableError = /* @__PURE__ */ (() => {
       class CompactionUnavailableError2 extends OverloadedError {
       }
@@ -85257,6 +85778,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
          * @throws {RequestJSONValuesLimitExceededError}
          * @throws {ToolNameConflictError}
          * @throws {ToolReferenceUnresolvedError}
+         * @throws {OrganizationMediaURLsDisabledError}
          * @throws {RequestBodyTooLargeAfterDecodingError}
          * @throws {EnforcedSpendLimitReachedError}
          * @throws {CompactionUnavailableError}
@@ -85312,6 +85834,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
       Messages5.ToolNameConflictError = ToolNameConflictError;
       Messages5.ToolReferenceUnresolvedError = ToolReferenceUnresolvedError;
       Messages5.ThreadNotFoundError = ThreadNotFoundError;
+      Messages5.SchemaCompilationRateLimitExceededError = SchemaCompilationRateLimitExceededError;
       Messages5.CompactionUnavailableError = CompactionUnavailableError;
       Messages5.Batches = Batches4;
       return Messages5;
@@ -90775,6 +91298,8 @@ var init_error_classes = __esm({
       ["403 ip_not_in_allowed_range", BetaIPNotInAllowedRangeError],
       ["403 linked_billing_required", LinkedBillingRequiredError],
       ["403 organization_level_scoped_api_key_required", BetaOrganizationLevelScopedAPIKeyRequiredError],
+      ["403 organization_mcp_servers_disabled", BetaOrganizationMCPServersDisabledError],
+      ["403 organization_media_urls_disabled", OrganizationMediaURLsDisabledError],
       ["403 remote_sessions_not_enabled", BetaRemoteSessionsNotEnabledError],
       ["403 sandbox_egress_restricted", SandboxEgressRestrictedError],
       ["403 spend_limits_admin_api_writes_not_enabled", BetaSpendLimitsAdminAPIWritesNotEnabledError],
@@ -90809,6 +91334,7 @@ var init_error_classes = __esm({
       ["429 contract_spend_limit_reached", ContractSpendLimitReachedError],
       ["429 enforced_spend_limit_reached", EnforcedSpendLimitReachedError],
       ["429 ramp_limit_exceeded", RampLimitExceededError],
+      ["429 schema_compilation_rate_limit_exceeded", SchemaCompilationRateLimitExceededError],
       ["503 authorization_check_unavailable", BetaAuthorizationCheckUnavailableError],
       ["503 block_not_recorded", BetaBlockNotRecordedError],
       ["503 block_not_removed", BetaBlockNotRemovedError],
@@ -90887,57 +91413,9 @@ function redactSensitive(body) {
   }
   return null;
 }
-async function checkCredentialsFileSafety(path9, onWarn = (m2) => console.warn(`anthropic-sdk: ${m2}`)) {
-  if (typeof process === "undefined" || process.platform === "win32")
-    return;
-  const { fs: fs12 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-  let resolved = path9;
-  let st;
-  try {
-    resolved = await fs12.promises.realpath(path9);
-    st = await fs12.promises.stat(resolved);
-  } catch {
-    return;
-  }
-  const mode = st.mode & 511;
-  if (mode & 18) {
-    throw new WorkloadIdentityError(`Credentials file at ${resolved} is group/world-writable (mode 0o${mode.toString(8)}); this allows other local users to plant tokens. Run \`chmod 600 ${resolved}\`.`);
-  }
-  if (mode & 36) {
-    throw new WorkloadIdentityError(`Credentials file at ${resolved} is group/world-readable (mode 0o${mode.toString(8)}); run \`chmod 600 ${resolved}\` before retrying.`);
-  }
-  if (typeof process.getuid === "function" && st.uid !== process.getuid()) {
-    onWarn(`credentials file at ${resolved} is owned by uid ${st.uid} (current process uid ${process.getuid()}); verify this is intentional.`);
-  }
-}
 async function writeCredentialsFileAtomic(targetPath, data) {
-  const { fs: fs12, path: path9 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-  const dir = path9.dirname(targetPath);
-  await fs12.promises.mkdir(dir, { recursive: true, mode: 448 });
-  const tmpPath = `${targetPath}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-  try {
-    const fh = await fs12.promises.open(tmpPath, "w", 384);
-    try {
-      await fh.writeFile(JSON.stringify(data, null, 2));
-      await fh.sync();
-    } finally {
-      await fh.close();
-    }
-    await fs12.promises.rename(tmpPath, targetPath);
-  } catch (err) {
-    await fs12.promises.unlink(tmpPath).catch(() => {
-    });
-    throw err;
-  }
-  try {
-    const dirFh = await fs12.promises.open(dir, "r");
-    try {
-      await dirFh.sync();
-    } finally {
-      await dirFh.close();
-    }
-  } catch {
-  }
+  const { TrustedPath: TrustedPath2, writeSecretFile: writeSecretFile2 } = await Promise.resolve().then(() => (init_node3(), node_exports2));
+  await writeSecretFile2(TrustedPath2.trust(targetPath), JSON.stringify(data, null, 2));
 }
 async function readLimitedText(resp) {
   if (!resp.body) {
@@ -91108,29 +91586,16 @@ var init_token_cache = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/core/credentials.mjs
-function validateProfileName(name) {
-  if (!name) {
-    throw new Error("profile name is empty");
-  }
-  if (name === "." || name === "..") {
-    throw new Error(`profile name "${name}" is not allowed`);
-  }
-  if (name.includes("/") || name.includes("\\")) {
-    throw new Error(`profile name "${name}" must not contain path separators`);
-  }
-  if (!PROFILE_NAME_PATTERN.test(name)) {
-    throw new Error(`profile name "${name}" contains disallowed characters (allowed: letters, digits, '_', '.', '-')`);
-  }
-}
-var CREDENTIALS_FILE_VERSION, PROFILE_NAME_PATTERN, loadConfigWithSource, getCredentialsPath, getRootConfigPath, supportsLocalConfigFiles, getActiveProfileName;
+var CREDENTIALS_FILE_VERSION, loadConfigWithSource, getCredentialsPath, getRootConfigPath, supportsLocalConfigFiles, getActiveProfileName, readConfig;
 var init_credentials2 = __esm({
   "node_modules/@anthropic-ai/sdk/core/credentials.mjs"() {
     "use strict";
     init_error();
     init_detect_platform();
+    init_errors();
     init_utils5();
+    init_bytes();
     CREDENTIALS_FILE_VERSION = "1.0";
-    PROFILE_NAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
     loadConfigWithSource = async (profile) => {
       var _a7, _b;
       const rootConfigPath = await getRootConfigPath();
@@ -91172,18 +91637,12 @@ var init_credentials2 = __esm({
       if (profileName === null) {
         return null;
       }
-      validateProfileName(profileName);
-      const { fs: fs12, path: path9 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-      const configPath = path9.join(rootConfigPath, "configs", `${profileName}.json`);
-      let configRaw;
-      try {
-        configRaw = await fs12.promises.readFile(configPath, "utf-8");
-      } catch (err) {
-        if (err?.code !== "ENOENT") {
-          throw new Error(`failed to read config file ${configPath}: ${err}`);
-        }
+      const configFile = rootConfigPath.child("configs").child(`${profileName}.json`);
+      const configPath = configFile.value;
+      const configRaw = await readConfig(configFile);
+      if (configRaw === void 0) {
         if (namedInEnv) {
-          throw new AnthropicError(`ANTHROPIC_PROFILE names the profile "${profileName}", but ${configPath} does not exist. Set ANTHROPIC_PROFILE to a profile that exists, or unset it.`, { cause: err });
+          throw new AnthropicError(`ANTHROPIC_PROFILE names the profile "${profileName}", but ${configPath} does not exist. Set ANTHROPIC_PROFILE to a profile that exists, or unset it.`);
         }
         return fromEnv;
       }
@@ -91233,38 +91692,36 @@ var init_credentials2 = __esm({
       if (!profileName) {
         return null;
       }
-      validateProfileName(profileName);
-      const { path: path9 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-      return path9.join(rootConfigPath, "credentials", `${profileName}.json`);
+      return rootConfigPath.child("credentials").child(`${profileName}.json`).value;
     };
     getRootConfigPath = async () => {
       if (!supportsLocalConfigFiles()) {
         return null;
       }
-      const { path: path9 } = await Promise.resolve().then(() => (init_node2(), node_exports));
+      const { TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node3(), node_exports2));
       const configDir = readEnv3("ANTHROPIC_CONFIG_DIR");
       if (configDir) {
-        return configDir;
+        return TrustedPath2.trust(configDir);
       }
       const os7 = getPlatformHeaders2()["X-Stainless-OS"];
       if (os7 === "Windows") {
         const appData = readEnv3("APPDATA");
         if (appData) {
-          return path9.join(appData, "Anthropic");
+          return TrustedPath2.trust(appData).child("Anthropic");
         }
         const userProfile = readEnv3("USERPROFILE");
         if (userProfile) {
-          return path9.join(userProfile, "AppData", "Roaming", "Anthropic");
+          return TrustedPath2.trust(userProfile).child("AppData").child("Roaming").child("Anthropic");
         }
         return null;
       }
       const xdgConfigHome = readEnv3("XDG_CONFIG_HOME");
       if (xdgConfigHome) {
-        return path9.join(xdgConfigHome, "anthropic");
+        return TrustedPath2.trust(xdgConfigHome).child("anthropic");
       }
       const home = readEnv3("HOME");
       if (home) {
-        return path9.join(home, ".config", "anthropic");
+        return TrustedPath2.trust(home).child(".config").child("anthropic");
       }
       return null;
     };
@@ -91281,15 +91738,15 @@ var init_credentials2 = __esm({
       if (profileName) {
         return profileName;
       }
-      const { fs: fs12, path: path9 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-      const filePath = path9.join(rootConfigPath, "active_config");
+      return (await readConfig(rootConfigPath.child("active_config")))?.trim() || "default";
+    };
+    readConfig = async (path9) => {
+      const { readConfigFile: readConfigFile2 } = await Promise.resolve().then(() => (init_node3(), node_exports2));
       try {
-        return (await fs12.promises.readFile(filePath, "utf-8")).trim() || "default";
+        const raw = await readConfigFile2(path9);
+        return raw && decodeUTF82(raw);
       } catch (err) {
-        if (err?.code !== "ENOENT") {
-          throw new Error(`failed to read ${filePath}: ${err}`);
-        }
-        return "default";
+        throw new CredentialsError(`failed to read config file: ${castToError2(err).message}`, { cause: err });
       }
     };
   }
@@ -91301,14 +91758,17 @@ function identityTokenFromFile(path9) {
     throw new AnthropicError("Identity token file path is empty");
   }
   return async () => {
-    const { fs: fs12 } = await Promise.resolve().then(() => (init_node2(), node_exports));
+    const { readUncheckedFile: readUncheckedFile2, TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node3(), node_exports2));
     let content;
     try {
-      content = await fs12.promises.readFile(path9, "utf-8");
+      content = await readUncheckedFile2(TrustedPath2.trust(path9));
     } catch (err) {
       throw new AnthropicError(`Failed to read identity token file at ${path9}: ${err}`);
     }
-    const token = content.trim();
+    if (!content) {
+      throw new AnthropicError(`Failed to read identity token file at ${path9}: it does not exist`);
+    }
+    const token = decodeUTF82(content).trim();
     if (!token) {
       throw new AnthropicError(`Identity token file at ${path9} is empty`);
     }
@@ -91325,6 +91785,7 @@ var init_identity_token = __esm({
   "node_modules/@anthropic-ai/sdk/lib/credentials/identity-token.mjs"() {
     "use strict";
     init_error();
+    init_bytes();
   }
 });
 
@@ -91404,19 +91865,21 @@ var init_oidc_federation = __esm({
 // node_modules/@anthropic-ai/sdk/lib/credentials/user-oauth.mjs
 function userOAuthProvider(config) {
   return async (opts) => {
-    const { fs: fs12 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-    await checkCredentialsFileSafety(config.credentialsPath, config.onSafetyWarning);
+    const { readSecretFile: readSecretFile2, TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node3(), node_exports2));
     let raw;
     try {
-      raw = await fs12.promises.readFile(config.credentialsPath, "utf-8");
+      raw = await readSecretFile2(TrustedPath2.trust(config.credentialsPath));
     } catch (err) {
-      throw new WorkloadIdentityError(`Credentials file not found at ${config.credentialsPath}: ${err}`);
+      throw new WorkloadIdentityError(`Failed to read credentials file: ${castToError2(err).message}`);
+    }
+    if (!raw) {
+      throw new WorkloadIdentityError(`Credentials file not found at ${config.credentialsPath}`);
     }
     let creds;
     try {
-      creds = JSON.parse(raw);
-    } catch (err) {
-      throw new WorkloadIdentityError(`Credentials file at ${config.credentialsPath} is not valid JSON: ${err}`);
+      creds = JSON.parse(decodeUTF82(raw));
+    } catch {
+      throw new WorkloadIdentityError(`Credentials file at ${config.credentialsPath} is not valid JSON`);
     }
     const accessToken = creds.access_token;
     if (!accessToken) {
@@ -91486,6 +91949,8 @@ var init_user_oauth = __esm({
     init_credentials2();
     init_types();
     init_error();
+    init_errors();
+    init_bytes();
     init_time();
     init_version3();
   }
@@ -91542,7 +92007,7 @@ function buildProvider(config, credentialsPath, baseURL, options) {
         userAgent: options.userAgent
       });
       if (credentialsPath) {
-        return cachedExchangeProvider(exchange, credentialsPath, options.onCacheWriteError, options.onSafetyWarning);
+        return cachedExchangeProvider(exchange, credentialsPath, options.onCacheWriteError);
       }
       return exchange;
     }
@@ -91555,8 +92020,7 @@ function buildProvider(config, credentialsPath, baseURL, options) {
         clientId: config.authentication.client_id,
         baseURL,
         fetch: options.fetch,
-        userAgent: options.userAgent,
-        onSafetyWarning: options.onSafetyWarning
+        userAgent: options.userAgent
       });
     }
     default: {
@@ -91586,14 +92050,13 @@ function resolveIdentityTokenProvider(auth2) {
   }
   return null;
 }
-function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, onSafetyWarning) {
+function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError) {
   return async (opts) => {
-    const { fs: fs12 } = await Promise.resolve().then(() => (init_node2(), node_exports));
-    await checkCredentialsFileSafety(credentialsPath, onSafetyWarning);
+    const { readSecretFile: readSecretFile2, TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node3(), node_exports2));
     let existing;
     try {
-      const raw = await fs12.promises.readFile(credentialsPath, "utf-8");
-      existing = JSON.parse(raw);
+      const raw = await readSecretFile2(TrustedPath2.trust(credentialsPath));
+      existing = raw && JSON.parse(decodeUTF82(raw));
       const token = existing?.["access_token"];
       if (token && !opts?.forceRefresh) {
         const expiresAt = existing?.["expires_at"];
@@ -91602,8 +92065,10 @@ function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, on
         }
       }
     } catch (err) {
-      const code = err?.code;
-      if (code !== "ENOENT" && !(err instanceof SyntaxError)) {
+      if (err.code === "insecure-permissions") {
+        throw new WorkloadIdentityError(`Failed to read credentials file: ${castToError2(err).message}`);
+      }
+      if (!(err instanceof SyntaxError)) {
         onCacheWriteError?.(err);
       }
     }
@@ -91625,9 +92090,11 @@ function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, on
 var init_credential_chain = __esm({
   "node_modules/@anthropic-ai/sdk/lib/credentials/credential-chain.mjs"() {
     "use strict";
+    init_errors();
     init_env();
     init_credentials2();
     init_types();
+    init_bytes();
     init_time();
     init_identity_token();
     init_oidc_federation();
@@ -92046,9 +92513,6 @@ var init_client = __esm({
             userAgent: this.getUserAgent(),
             onCacheWriteError: (err) => {
               loggerFor2(this).debug("credential cache write failed (best-effort)", err);
-            },
-            onSafetyWarning: (msg) => {
-              loggerFor2(this).warn(msg);
             }
           };
         }
@@ -92185,12 +92649,12 @@ var init_client = __esm({
           throw new CredentialsError('Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted');
         }
         _authFlags(opts) {
-          let flags = this._requestAuthFlags.get(opts);
-          if (!flags) {
-            flags = { usedTokenCache: false, didRefreshFor401: false };
-            this._requestAuthFlags.set(opts, flags);
+          let flags2 = this._requestAuthFlags.get(opts);
+          if (!flags2) {
+            flags2 = { usedTokenCache: false, didRefreshFor401: false };
+            this._requestAuthFlags.set(opts, flags2);
           }
-          return flags;
+          return flags2;
         }
         async authHeaders(opts) {
           if (this._authState.resolution) {
@@ -92608,17 +93072,17 @@ var init_client = __esm({
           const requestMiddleware = requestOptions?.middleware;
           const backendMiddleware = requestOptions?.__span ? this.backendMiddleware().map(withoutTraceHeaders) : this.backendMiddleware();
           const allMiddleware = requestMiddleware?.length || backendMiddleware.length ? [...this.middleware, ...requestMiddleware ?? [], ...backendMiddleware] : this.middleware;
-          const send = wrapFetchWithMiddleware(innerFetch, requestOptions?.__middleware ?? allMiddleware, requestOptions, this);
-          return await send(url, fetchOptions).catch((err) => {
+          const send2 = wrapFetchWithMiddleware(innerFetch, requestOptions?.__middleware ?? allMiddleware, requestOptions, this);
+          return await send2(url, fetchOptions).catch((err) => {
             if (attempt.signal.aborted)
               abort();
             throw err;
           });
         }
         async shouldRetry(response, options) {
-          const flags = this._authFlags(options);
-          if (response.status === 401 && this._authState.tokenCache && flags.usedTokenCache && !flags.didRefreshFor401) {
-            flags.didRefreshFor401 = true;
+          const flags2 = this._authFlags(options);
+          if (response.status === 401 && this._authState.tokenCache && flags2.usedTokenCache && !flags2.didRefreshFor401) {
+            flags2.didRefreshFor401 = true;
             this._authState.tokenCache.invalidate();
             return true;
           }
@@ -92837,6 +93301,7 @@ var init_client = __esm({
       Anthropic2.ToolNameConflictError = ToolNameConflictError;
       Anthropic2.ToolReferenceUnresolvedError = ToolReferenceUnresolvedError;
       Anthropic2.ThreadNotFoundError = ThreadNotFoundError;
+      Anthropic2.SchemaCompilationRateLimitExceededError = SchemaCompilationRateLimitExceededError;
       Anthropic2.CompactionUnavailableError = CompactionUnavailableError;
       Anthropic2.Models = Models5;
       Anthropic2.Files = Files7;
@@ -92869,6 +93334,7 @@ var init_client = __esm({
       Anthropic2.BetaRequestBodyTimeoutError = BetaRequestBodyTimeoutError;
       Anthropic2.BetaStorageNotApprovedError = BetaStorageNotApprovedError;
       Anthropic2.BetaIPNotInAllowedRangeError = BetaIPNotInAllowedRangeError;
+      Anthropic2.BetaOrganizationMCPServersDisabledError = BetaOrganizationMCPServersDisabledError;
       Anthropic2.BetaRemoteSessionsNotEnabledError = BetaRemoteSessionsNotEnabledError;
       Anthropic2.BetaGCPProjectControlledByAnotherOrganizationError = BetaGCPProjectControlledByAnotherOrganizationError;
       Anthropic2.BetaStorageInUseError = BetaStorageInUseError;
@@ -92889,6 +93355,7 @@ var init_client = __esm({
       Anthropic2.LinkedOrganizationBillingUnavailableError = LinkedOrganizationBillingUnavailableError;
       Anthropic2.LinkedOrganizationSpendLimitReachedError = LinkedOrganizationSpendLimitReachedError;
       Anthropic2.LinkedBillingRequiredError = LinkedBillingRequiredError;
+      Anthropic2.OrganizationMediaURLsDisabledError = OrganizationMediaURLsDisabledError;
       Anthropic2.SandboxEgressRestrictedError = SandboxEgressRestrictedError;
       Anthropic2.SkillNameTakenError = SkillNameTakenError;
       Anthropic2.RequestBodyTooLargeAfterDecodingError = RequestBodyTooLargeAfterDecodingError;
@@ -92918,7 +93385,7 @@ __export(action_entry_exports, {
   postErrorComment: () => postErrorComment,
   postReview: () => postReview,
   readActionInputs: () => readActionInputs,
-  run: () => run,
+  run: () => run2,
   runDeps: () => runDeps,
   runReviews: () => runReviews,
   runWithDeps: () => runWithDeps
@@ -93516,7 +93983,7 @@ ${normalizeKey(title)}`).digest("hex");
 var SEVERITY_EMOJI = { Critical: "\u{1F534}", Warning: "\u{1F7E1}", Suggestion: "\u{1F7E2}" };
 function longestBacktickRun(text) {
   let longest = 0;
-  for (const run2 of text.match(/`+/g) ?? []) longest = Math.max(longest, run2.length);
+  for (const run3 of text.match(/`+/g) ?? []) longest = Math.max(longest, run3.length);
   return longest;
 }
 function suggestionFence(fix) {
@@ -94934,10 +95401,10 @@ var parseLogLevel = (value, source) => {
 };
 var PREFIX = "[typesafe-sdk]";
 var consoleLogger = {
-  debug: (message, ...args) => console.debug(`${PREFIX} ${message}`, ...args),
-  info: (message, ...args) => console.info(`${PREFIX} ${message}`, ...args),
-  warn: (message, ...args) => console.warn(`${PREFIX} ${message}`, ...args),
-  error: (message, ...args) => console.error(`${PREFIX} ${message}`, ...args)
+  debug: (message, ...args2) => console.debug(`${PREFIX} ${message}`, ...args2),
+  info: (message, ...args2) => console.info(`${PREFIX} ${message}`, ...args2),
+  warn: (message, ...args2) => console.warn(`${PREFIX} ${message}`, ...args2),
+  error: (message, ...args2) => console.error(`${PREFIX} ${message}`, ...args2)
 };
 var RANK = {
   debug: 0,
@@ -94951,10 +95418,10 @@ var drop = () => {
 var withLevel = (sink, level) => {
   const enabled = (at) => RANK[at] >= RANK[level];
   return {
-    debug: enabled("debug") ? (message, ...args) => sink.debug(message, ...args) : drop,
-    info: enabled("info") ? (message, ...args) => sink.info(message, ...args) : drop,
-    warn: enabled("warn") ? (message, ...args) => sink.warn(message, ...args) : drop,
-    error: enabled("error") ? (message, ...args) => sink.error(message, ...args) : drop
+    debug: enabled("debug") ? (message, ...args2) => sink.debug(message, ...args2) : drop,
+    info: enabled("info") ? (message, ...args2) => sink.info(message, ...args2) : drop,
+    warn: enabled("warn") ? (message, ...args2) => sink.warn(message, ...args2) : drop,
+    error: enabled("error") ? (message, ...args2) => sink.error(message, ...args2) : drop
   };
 };
 var KEY_HEADERS = /* @__PURE__ */ new Set([
@@ -97460,6 +97927,12 @@ var DocumentMetadataContentLayer;
   DocumentMetadataContentLayer2["PAGE_IMAGE"] = "PAGE_IMAGE";
   DocumentMetadataContentLayer2["PAGE_TEXT"] = "PAGE_TEXT";
 })(DocumentMetadataContentLayer || (DocumentMetadataContentLayer = {}));
+var ImageReferenceType;
+(function(ImageReferenceType2) {
+  ImageReferenceType2["REFERENCE_TYPE_UNSPECIFIED"] = "REFERENCE_TYPE_UNSPECIFIED";
+  ImageReferenceType2["BASE_IMAGE"] = "BASE_IMAGE";
+  ImageReferenceType2["MASK"] = "MASK";
+})(ImageReferenceType || (ImageReferenceType = {}));
 var MediaProcessing;
 (function(MediaProcessing2) {
   MediaProcessing2["MEDIA_PROCESSING_UNSPECIFIED"] = "MEDIA_PROCESSING_UNSPECIFIED";
@@ -97613,6 +98086,19 @@ var ProminentPeople;
   ProminentPeople2["ALLOW_PROMINENT_PEOPLE"] = "ALLOW_PROMINENT_PEOPLE";
   ProminentPeople2["BLOCK_PROMINENT_PEOPLE"] = "BLOCK_PROMINENT_PEOPLE";
 })(ProminentPeople || (ProminentPeople = {}));
+var Background;
+(function(Background2) {
+  Background2["BACKGROUND_UNSPECIFIED"] = "BACKGROUND_UNSPECIFIED";
+  Background2["AUTO"] = "AUTO";
+  Background2["TRANSPARENT"] = "TRANSPARENT";
+  Background2["OPAQUE"] = "OPAQUE";
+})(Background || (Background = {}));
+var ImageTask;
+(function(ImageTask2) {
+  ImageTask2["TASK_UNSPECIFIED"] = "TASK_UNSPECIFIED";
+  ImageTask2["UPSCALE"] = "UPSCALE";
+  ImageTask2["SVG_LAYERING"] = "SVG_LAYERING";
+})(ImageTask || (ImageTask = {}));
 var HarmCategory;
 (function(HarmCategory2) {
   HarmCategory2["HARM_CATEGORY_UNSPECIFIED"] = "HARM_CATEGORY_UNSPECIFIED";
@@ -97656,6 +98142,11 @@ var AudioTranscriptionConfigMode;
   AudioTranscriptionConfigMode2["VERBATIM"] = "VERBATIM";
   AudioTranscriptionConfigMode2["SMART"] = "SMART";
 })(AudioTranscriptionConfigMode || (AudioTranscriptionConfigMode = {}));
+var RequestCacheControlMode;
+(function(RequestCacheControlMode2) {
+  RequestCacheControlMode2["MODE_UNSPECIFIED"] = "MODE_UNSPECIFIED";
+  RequestCacheControlMode2["OFF"] = "OFF";
+})(RequestCacheControlMode || (RequestCacheControlMode = {}));
 var FinishReason;
 (function(FinishReason2) {
   FinishReason2["FINISH_REASON_UNSPECIFIED"] = "FINISH_REASON_UNSPECIFIED";
@@ -97917,12 +98408,6 @@ var PartMediaResolutionLevel;
   PartMediaResolutionLevel2["MEDIA_RESOLUTION_HIGH"] = "MEDIA_RESOLUTION_HIGH";
   PartMediaResolutionLevel2["MEDIA_RESOLUTION_ULTRA_HIGH"] = "MEDIA_RESOLUTION_ULTRA_HIGH";
 })(PartMediaResolutionLevel || (PartMediaResolutionLevel = {}));
-var ImageReferenceType;
-(function(ImageReferenceType2) {
-  ImageReferenceType2["REFERENCE_TYPE_UNSPECIFIED"] = "REFERENCE_TYPE_UNSPECIFIED";
-  ImageReferenceType2["BASE_IMAGE"] = "BASE_IMAGE";
-  ImageReferenceType2["MASK"] = "MASK";
-})(ImageReferenceType || (ImageReferenceType = {}));
 var ResourceScope;
 (function(ResourceScope2) {
   ResourceScope2["COLLECTION"] = "COLLECTION";
@@ -97934,24 +98419,6 @@ var FeatureSelectionPreference;
   FeatureSelectionPreference2["BALANCED"] = "BALANCED";
   FeatureSelectionPreference2["PRIORITIZE_COST"] = "PRIORITIZE_COST";
 })(FeatureSelectionPreference || (FeatureSelectionPreference = {}));
-var Background;
-(function(Background2) {
-  Background2["BACKGROUND_UNSPECIFIED"] = "BACKGROUND_UNSPECIFIED";
-  Background2["AUTO"] = "AUTO";
-  Background2["TRANSPARENT"] = "TRANSPARENT";
-  Background2["OPAQUE"] = "OPAQUE";
-})(Background || (Background = {}));
-var ImageTask;
-(function(ImageTask2) {
-  ImageTask2["TASK_UNSPECIFIED"] = "TASK_UNSPECIFIED";
-  ImageTask2["UPSCALE"] = "UPSCALE";
-  ImageTask2["SVG_LAYERING"] = "SVG_LAYERING";
-})(ImageTask || (ImageTask = {}));
-var RequestCacheControlMode;
-(function(RequestCacheControlMode2) {
-  RequestCacheControlMode2["MODE_UNSPECIFIED"] = "MODE_UNSPECIFIED";
-  RequestCacheControlMode2["OFF"] = "OFF";
-})(RequestCacheControlMode || (RequestCacheControlMode = {}));
 var EmbeddingApiType;
 (function(EmbeddingApiType2) {
   EmbeddingApiType2["PREDICT"] = "PREDICT";
@@ -104310,9 +104777,9 @@ var Stream3 = class extends ReadableStreamBase {
         return this;
       }
     };
-    const asyncDispose2 = Symbol.asyncDispose;
-    if (asyncDispose2) {
-      iterator2[asyncDispose2] = async () => {
+    const asyncDispose = Symbol.asyncDispose;
+    if (asyncDispose) {
+      iterator2[asyncDispose] = async () => {
         var _a7;
         await ((_a7 = iterator2.return) === null || _a7 === void 0 ? void 0 : _a7.call(iterator2));
       };
@@ -104369,11 +104836,11 @@ function parseMessage(chunk, parse3, state2, dataRequired) {
   const lines = text.split(/\r\n|\r|\n/);
   const dataLines = [];
   const ret = {};
-  let ignore = true;
+  let ignore2 = true;
   for (const line of lines) {
     if (!line || line.startsWith(":"))
       continue;
-    ignore = false;
+    ignore2 = false;
     const i2 = line.indexOf(":");
     let field = line;
     let value = "";
@@ -104391,7 +104858,7 @@ function parseMessage(chunk, parse3, state2, dataRequired) {
       ret.retry = Number(value);
     }
   }
-  if (ignore)
+  if (ignore2)
     return;
   ret.id = state2.eventId;
   if (dataLines.length)
@@ -104436,30 +104903,30 @@ var HTTPClient = class _HTTPClient {
       throw err;
     }
   }
-  addHook(...args) {
-    if (args[0] === "beforeRequest") {
-      this.requestHooks.push(args[1]);
-    } else if (args[0] === "requestError") {
-      this.requestErrorHooks.push(args[1]);
-    } else if (args[0] === "response") {
-      this.responseHooks.push(args[1]);
+  addHook(...args2) {
+    if (args2[0] === "beforeRequest") {
+      this.requestHooks.push(args2[1]);
+    } else if (args2[0] === "requestError") {
+      this.requestErrorHooks.push(args2[1]);
+    } else if (args2[0] === "response") {
+      this.responseHooks.push(args2[1]);
     } else {
-      throw new Error(`Invalid hook type: ${args[0]}`);
+      throw new Error(`Invalid hook type: ${args2[0]}`);
     }
     return this;
   }
-  removeHook(...args) {
+  removeHook(...args2) {
     let target;
-    if (args[0] === "beforeRequest") {
+    if (args2[0] === "beforeRequest") {
       target = this.requestHooks;
-    } else if (args[0] === "requestError") {
+    } else if (args2[0] === "requestError") {
       target = this.requestErrorHooks;
-    } else if (args[0] === "response") {
+    } else if (args2[0] === "response") {
       target = this.responseHooks;
     } else {
-      throw new Error(`Invalid hook type: ${args[0]}`);
+      throw new Error(`Invalid hook type: ${args2[0]}`);
     }
-    const index = target.findIndex((v) => v === args[1]);
+    const index = target.findIndex((v) => v === args2[1]);
     if (index >= 0) {
       target.splice(index, 1);
     }
@@ -104886,8 +105353,8 @@ function mapDefinedEntries(inp, mapper) {
   }
   return acc.length ? acc : null;
 }
-function queryJoin(...args) {
-  return args.filter(Boolean).join("&");
+function queryJoin(...args2) {
+  return args2.filter(Boolean).join("&");
 }
 function queryEncoder(f3) {
   const bulkEncode = function(values, options) {
@@ -110265,9 +110732,9 @@ function wrapStreamErrors(stream2) {
       return function wrappedAsyncIterator() {
         const iterator2 = asyncIterable[Symbol.asyncIterator]();
         return {
-          async next(...args) {
+          async next(...args2) {
             try {
-              return await iterator2.next(...args);
+              return await iterator2.next(...args2);
             } catch (error2) {
               throw wrapSDKError(error2);
             }
@@ -110523,8 +110990,8 @@ var GeminiNextGenEnvironmentFiles = class {
       try {
         const req = globalThis.require;
         if (req) {
-          const fs12 = req("fs");
-          buffer2 = fs12.readFileSync(params.file);
+          const fs10 = req("fs");
+          buffer2 = fs10.readFileSync(params.file);
         }
       } catch (_j) {
       }
@@ -110532,8 +110999,8 @@ var GeminiNextGenEnvironmentFiles = class {
         try {
           const mod = (_b = (_a7 = globalThis.process.mainModule) === null || _a7 === void 0 ? void 0 : _a7.require) !== null && _b !== void 0 ? _b : globalThis.require;
           if (mod) {
-            const fs12 = mod("fs");
-            buffer2 = fs12.readFileSync(params.file);
+            const fs10 = mod("fs");
+            buffer2 = fs10.readFileSync(params.file);
           }
         } catch (_k) {
         }
@@ -115982,7 +116449,7 @@ var CONTENT_TYPE_HEADER = "Content-Type";
 var SERVER_TIMEOUT_HEADER = "X-Server-Timeout";
 var USER_AGENT_HEADER = "User-Agent";
 var GOOGLE_API_CLIENT_HEADER = "x-goog-api-client";
-var SDK_VERSION = "3.11.0";
+var SDK_VERSION = "3.12.0";
 var LIBRARY_LABEL = `google-genai-sdk/${SDK_VERSION}`;
 var VERTEX_AI_API_DEFAULT_VERSION = "v1beta1";
 var defaultGoogleAiApiVersionOverride;
@@ -123483,12 +123950,12 @@ function getDefaultFetch() {
   }
   throw new Error("`fetch` is not defined as a global; Either pass `fetch` to the client, `new OpenAI({ fetch })` or polyfill the global, `globalThis.fetch = fetch`");
 }
-function makeReadableStream(...args) {
+function makeReadableStream(...args2) {
   const ReadableStream2 = globalThis.ReadableStream;
   if (typeof ReadableStream2 === "undefined") {
     throw new Error("`ReadableStream` is not defined as a global; You will need to polyfill it, `globalThis.ReadableStream = ReadableStream`");
   }
-  return new ReadableStream2(...args);
+  return new ReadableStream2(...args2);
 }
 function ReadableStreamFrom(iterable, strategy) {
   let iter = Symbol.asyncIterator in iterable ? iterable[Symbol.asyncIterator]() : iterable[Symbol.iterator]();
@@ -123720,6 +124187,9 @@ function lineEndingLength(buffer2, index) {
   }
   return 0;
 }
+
+// node_modules/openai/internal/stream-utils.mjs
+var jsonStreams = /* @__PURE__ */ new WeakSet();
 
 // node_modules/openai/internal/utils/log.mjs
 var levelNumbers = {
@@ -123983,7 +124453,9 @@ var Stream4 = class _Stream {
         }
       }
     }
-    return new _Stream(iterator2, controller, client);
+    const stream2 = new _Stream(iterator2, controller, client);
+    jsonStreams.add(stream2);
+    return stream2;
   }
   /**
    * Generates a Stream from a newline-separated ReadableStream
@@ -124072,7 +124544,9 @@ var Stream4 = class _Stream {
         }
       }
     }
-    return new _Stream(iterator2, controller, client);
+    const stream2 = new _Stream(iterator2, controller, client);
+    jsonStreams.add(stream2);
+    return stream2;
   }
   /** Starts consuming this stream; attempting to consume it again throws. */
   [(_Stream_client = /* @__PURE__ */ new WeakMap(), _Stream_isTeeBranch = /* @__PURE__ */ new WeakMap(), _Stream_instances = /* @__PURE__ */ new WeakSet(), Symbol.asyncIterator)]() {
@@ -124083,6 +124557,7 @@ var Stream4 = class _Stream {
    */
   __betaTransformIterator(transform) {
     this.iterator = transform(this.iterator.bind(this));
+    jsonStreams.delete(this);
   }
   /**
    * Splits the stream into two streams which can be
@@ -124303,11 +124778,11 @@ async function* _iterSSEMessages(response, controller) {
   let failed = false;
   try {
     source.start();
-    for await (const sseChunk of iterSSEChunks(source.iterator)) {
+    for await (const lines of iterSSELines(source.iterator, lineDecoder, signal)) {
       if (signal.aborted) {
         return;
       }
-      for (const line of lineDecoder.decode(sseChunk)) {
+      for (const line of lines) {
         if (signal.aborted) {
           return;
         }
@@ -124346,7 +124821,13 @@ async function* _iterSSEMessages(response, controller) {
   }
 }
 var DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES = 3;
-async function* iterSSEChunks(iterator2) {
+var SSE_BUFFER_BYTES = 64 * 1024;
+function resizeSSEBuffer(data, start, end, capacity) {
+  const next = new Uint8Array(capacity);
+  next.set(data.subarray(start, end));
+  return next;
+}
+async function* iterSSELines(iterator2, decoder, signal) {
   let data = new Uint8Array();
   let dataStart = 0;
   let dataEnd = 0;
@@ -124368,9 +124849,8 @@ async function* iterSSEChunks(iterator2) {
       if (dataStart >= data.length / 2 && bufferedLength + binaryChunk.length <= data.length) {
         data.copyWithin(0, dataStart, dataEnd);
       } else {
-        const newData = new Uint8Array(Math.max(data.length * 2, bufferedLength + binaryChunk.length));
-        newData.set(data.subarray(dataStart, dataEnd));
-        data = newData;
+        const capacity = Math.max(data.length * 2, bufferedLength + binaryChunk.length);
+        data = resizeSSEBuffer(data, dataStart, dataEnd, capacity);
       }
       searchStartIndex -= dataStart;
       dataStart = 0;
@@ -124381,14 +124861,25 @@ async function* iterSSEChunks(iterator2) {
     let patternIndex;
     while ((patternIndex = findDoubleNewlineIndex(data.subarray(searchStartIndex, dataEnd))) !== -1) {
       patternIndex += searchStartIndex;
-      yield data.slice(dataStart, patternIndex);
+      if (signal.aborted) {
+        return;
+      }
+      const remaining = dataEnd - patternIndex;
+      const shrink = data.length > SSE_BUFFER_BYTES * 2 && remaining <= data.length / 4;
+      const lines = decoder.decode(shrink ? data.subarray(dataStart, patternIndex) : data.slice(dataStart, patternIndex));
       dataStart = patternIndex;
+      if (shrink) {
+        data = resizeSSEBuffer(data, dataStart, dataEnd, Math.max(SSE_BUFFER_BYTES, remaining * 2));
+        dataStart = 0;
+        dataEnd = remaining;
+      }
       searchStartIndex = dataStart;
+      yield lines;
     }
     searchStartIndex = Math.max(dataStart, dataEnd - DOUBLE_NEWLINE_DELIMITER_MAX_OVERLAP_BYTES);
   }
-  if (dataEnd > dataStart) {
-    yield data.slice(dataStart, dataEnd);
+  if (!signal.aborted && dataEnd > dataStart) {
+    yield decoder.decode(data.subarray(dataStart, dataEnd));
   }
 }
 var SSEDecoder = class {
@@ -124517,7 +125008,7 @@ function addRequestID(value, response) {
 }
 
 // node_modules/openai/version.mjs
-var VERSION8 = "7.76.0";
+var VERSION8 = "7.79.0";
 
 // node_modules/openai/internal/detect-platform.mjs
 var isRunningInBrowser = () => {
@@ -124732,6 +125223,7 @@ var hex_table = /* @__PURE__ */ (() => {
   return array;
 })();
 var limit = 1024;
+var needsEncoding = /[^a-zA-Z0-9._~-]/;
 var encode = (str, _defaultEncoder, charset, _kind, format) => {
   if (str.length === 0) {
     return str;
@@ -124744,6 +125236,9 @@ var encode = (str, _defaultEncoder, charset, _kind, format) => {
   }
   if (charset === "iso-8859-1") {
     return escape(string).replace(/%u[0-9a-f]{4}/gi, ($0) => "%26%23" + Number.parseInt($0.slice(2), 16) + "%3B");
+  }
+  if (string.length <= 256 && !needsEncoding.test(string)) {
+    return string;
   }
   let out = "";
   for (let j = 0; j < string.length; ) {
@@ -125638,15 +126133,12 @@ function* iterateHeaders(headers) {
     if (typeof name !== "string")
       throw new TypeError("expected header name to be a string");
     const values = isReadonlyArray(row[1]) ? row[1] : [row[1]];
-    let didClear = false;
+    let replace = shouldClear;
     for (const value of values) {
       if (value === void 0)
         continue;
-      if (shouldClear && !didClear) {
-        didClear = true;
-        yield [name, null];
-      }
-      yield [name, value];
+      yield [name, value, replace];
+      replace = false;
     }
   }
 }
@@ -125654,18 +126146,19 @@ var buildHeaders = (newHeaders) => {
   const targetHeaders = new Headers();
   const nullHeaders = /* @__PURE__ */ new Set();
   for (const headers of newHeaders) {
+    if (!headers)
+      continue;
     const seenHeaders = /* @__PURE__ */ new Set();
-    for (const [name, value] of iterateHeaders(headers)) {
+    for (const [name, value, replace] of iterateHeaders(headers)) {
       if (!httpTokenHeaderName.test(name)) {
         throw new TypeError(`Header name must be a valid HTTP token ["${name}"]`);
       }
       const lowerName = name.toLowerCase();
-      if (!seenHeaders.has(lowerName)) {
+      if (replace || value === null || !seenHeaders.has(lowerName)) {
         targetHeaders.delete(lowerName);
         seenHeaders.add(lowerName);
       }
       if (value === null) {
-        targetHeaders.delete(lowerName);
         nullHeaders.add(lowerName);
       } else {
         targetHeaders.append(lowerName, value);
@@ -127119,9 +127612,6 @@ function normalizeRequestOptionsForQuery(value, queryKeys, options) {
 }
 
 // node_modules/openai/resources/chat/completions/messages.mjs
-function resolveResourceRequestOptions(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Messages = class extends APIResource {
   list(completionID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -127130,7 +127620,7 @@ var Messages = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/chat/completions/${completionID}/messages`, CursorPage, resolveResourceRequestOptions(options, (options2) => ({
+    return this._client.getAPIList(path2`/chat/completions/${completionID}/messages`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -128376,12 +128866,12 @@ var EventStream = class {
    */
   events(event) {
     return this._createIterator((push) => {
-      const onEvent = (...args) => {
-        sdkOwnedBufferedEventArguments.add(args);
+      const onEvent = (...args2) => {
+        sdkOwnedBufferedEventArguments.add(args2);
         try {
-          push(args);
+          push(args2);
         } finally {
-          sdkOwnedBufferedEventArguments.delete(args);
+          sdkOwnedBufferedEventArguments.delete(args2);
         }
       };
       this.on(event, onEvent);
@@ -128605,7 +129095,7 @@ var EventStream = class {
     return Boolean(__classPrivateFieldGet(this, _EventStream_listeners, "f")[event]?.some((listener) => !listener.removed));
   }
   /** Dispatches a stream event and performs the associated lifecycle transitions. */
-  _emit(event, ...args) {
+  _emit(event, ...args2) {
     if (__classPrivateFieldGet(this, _EventStream_ended, "f")) {
       return;
     }
@@ -128630,7 +129120,7 @@ var EventStream = class {
           for (const registration of listeners) {
             if (!registration.removed) {
               const { listener } = registration;
-              listener(...args);
+              listener(...args2);
             }
           }
         } finally {
@@ -128651,7 +129141,7 @@ var EventStream = class {
       dispatchThrew = true;
     }
     try {
-      __classPrivateFieldGet(this, _EventStream_instances, "m", _EventStream_settleTerminalEvent).call(this, event, args, Boolean(listeners?.length));
+      __classPrivateFieldGet(this, _EventStream_instances, "m", _EventStream_settleTerminalEvent).call(this, event, args2, Boolean(listeners?.length));
     } catch (error2) {
       if (!dispatchThrew) {
         dispatchError = error2;
@@ -128722,9 +129212,9 @@ _EventStream_connectedPromise = /* @__PURE__ */ new WeakMap(), _EventStream_reso
     return this._emit("error", openAIError);
   }
   return this._emit("error", new OpenAIError(String(error2)));
-}, _EventStream_settleTerminalEvent = function _EventStream_settleTerminalEvent2(event, args, hasListeners) {
+}, _EventStream_settleTerminalEvent = function _EventStream_settleTerminalEvent2(event, args2, hasListeners) {
   if (event === "abort") {
-    const error2 = args[0];
+    const error2 = args2[0];
     __classPrivateFieldSet(this, _EventStream_terminalFailure, __classPrivateFieldGet(this, _EventStream_terminalFailure, "f") ?? { kind: "abort", error: error2 }, "f");
     if (!__classPrivateFieldGet(this, _EventStream_catchingPromiseCreated, "f") && !hasListeners) {
       Promise.reject(error2);
@@ -128735,7 +129225,7 @@ _EventStream_connectedPromise = /* @__PURE__ */ new WeakMap(), _EventStream_reso
     return;
   }
   if (event === "error") {
-    const error2 = args[0];
+    const error2 = args2[0];
     __classPrivateFieldSet(this, _EventStream_terminalFailure, __classPrivateFieldGet(this, _EventStream_terminalFailure, "f") ?? { kind: "error", error: error2 }, "f");
     if (!__classPrivateFieldGet(this, _EventStream_catchingPromiseCreated, "f") && !hasListeners) {
       Promise.reject(error2);
@@ -128838,12 +129328,12 @@ var AbstractChatCompletionRunner = class extends EventStream {
     }
     return chatCompletion;
   }
-  _addMessage(message, emit = true, normalizeContent = true) {
+  _addMessage(message, emit2 = true, normalizeContent = true) {
     if (normalizeContent && !("content" in message)) {
       message.content = null;
     }
     this.messages.push(message);
-    if (emit) {
+    if (emit2) {
       this._emit("message", message);
       if (isToolMessage(message) && message.content) {
         this._emit("functionToolCallResult", message.content);
@@ -129013,7 +129503,7 @@ var AbstractChatCompletionRunner = class extends EventStream {
         return { message: void 0, functionCalled: false };
       }
       const tool_call_id = toolCall.id;
-      const { name, arguments: args } = toolCall.function;
+      const { name, arguments: args2 } = toolCall.function;
       const fn = functionsByName[name];
       if (!fn) {
         const content2 = `Invalid tool_call: ${JSON.stringify(name)}. Available options are: ${Object.keys(functionsByName).map((name2) => JSON.stringify(name2)).join(", ")}. Please try again`;
@@ -129027,7 +129517,7 @@ var AbstractChatCompletionRunner = class extends EventStream {
       if (isRunnableFunctionWithParse(fn)) {
         let parsed;
         try {
-          parsed = await fn.parse(args);
+          parsed = await fn.parse(args2);
         } catch (error2) {
           if (this.controller.signal.aborted) {
             throw this._userAbortError();
@@ -129051,7 +129541,7 @@ var AbstractChatCompletionRunner = class extends EventStream {
           throw this._userAbortError();
         }
         try {
-          rawContent = await fn.function(args, runner, toolContext2);
+          rawContent = await fn.function(args2, runner, toolContext2);
         } catch (error2) {
           if (this.controller.signal.aborted && Object.is(error2, this.controller.signal.reason)) {
             throw this._userAbortError();
@@ -129220,9 +129710,9 @@ var ChatCompletionRunner = class _ChatCompletionRunner extends AbstractChatCompl
    * Appends a conversation message and emits text content for assistant replies.
    * @param normalizeContent Defaults to true; initial history passes false to preserve caller-owned messages.
    */
-  _addMessage(message, emit = true, normalizeContent = true) {
-    super._addMessage(message, emit, normalizeContent);
-    if (emit && isAssistantMessage(message) && message.content) {
+  _addMessage(message, emit2 = true, normalizeContent = true) {
+    super._addMessage(message, emit2, normalizeContent);
+    if (emit2 && isAssistantMessage(message) && message.content) {
       this._emit("content", message.content);
     }
   }
@@ -130895,8 +131385,8 @@ function finalizeChatCompletion(snapshot, params, audioDoneChoiceIndexes, valida
         throw new OpenAIError(`missing role for choice ${index}`);
       }
       if (function_call) {
-        const { arguments: args, name } = function_call;
-        if (args == null) {
+        const { arguments: args2, name } = function_call;
+        if (args2 == null) {
           throw new OpenAIError(`missing function_call.arguments for choice ${index}`);
         }
         if (!name) {
@@ -130907,7 +131397,7 @@ function finalizeChatCompletion(snapshot, params, audioDoneChoiceIndexes, valida
           message: {
             ...audioResponse,
             content,
-            function_call: { arguments: args, name },
+            function_call: { arguments: args2, name },
             role,
             refusal: message.refusal ?? null
           },
@@ -130981,18 +131471,18 @@ function finalizeChatCompletion(snapshot, params, audioDoneChoiceIndexes, valida
                 };
               }
               const { function: fn, type, id: id2, ...toolRest } = stableTool;
-              const { arguments: args, name, ...fnRest } = fn || {};
+              const { arguments: args2, name, ...fnRest } = fn || {};
               if (name == null) {
                 throw new OpenAIError(`missing choices[${index}].tool_calls[${i2}].function.name`);
               }
-              if (args == null) {
+              if (args2 == null) {
                 throw new OpenAIError(`missing choices[${index}].tool_calls[${i2}].function.arguments`);
               }
               return {
                 ...toolRest,
                 id: id2 || `call_${uuid4()}`,
                 type,
-                function: { ...fnRest, name, arguments: args }
+                function: { ...fnRest, name, arguments: args2 }
               };
             })
           }
@@ -131080,9 +131570,6 @@ var ChatCompletionStreamingRunner = class _ChatCompletionStreamingRunner extends
 };
 
 // node_modules/openai/resources/chat/completions/completions.mjs
-function resolveResourceRequestOptions2(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -131092,7 +131579,7 @@ var Completions = class extends APIResource {
     this.messages = new Messages(this._client);
   }
   create(body, options) {
-    return this._client.post("/chat/completions", resolveResourceRequestOptions2(options, (options2) => withBodyFinalization({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })))._thenUnwrap((result, props) => props.options.stream ? normalizeChatCompletionStream(result) : result);
+    return this._client.post("/chat/completions", Promise.resolve(options).then((options2) => withBodyFinalization({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })))._thenUnwrap((result, props) => props.options.stream ? normalizeChatCompletionStream(result) : result);
   }
   /**
    * Get a chat completion stored with `store: true` or by default through your
@@ -131106,7 +131593,10 @@ var Completions = class extends APIResource {
    * ```
    */
   retrieve(completionID, options) {
-    return this._client.get(path2`/chat/completions/${completionID}`, resolveResourceRequestOptions2(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/chat/completions/${completionID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Update the `metadata` field of a stored chat completion. This is the only field
@@ -131121,7 +131611,7 @@ var Completions = class extends APIResource {
    * ```
    */
   update(completionID, body, options) {
-    return this._client.post(path2`/chat/completions/${completionID}`, resolveResourceRequestOptions2(options, (options2) => ({
+    return this._client.post(path2`/chat/completions/${completionID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -131134,7 +131624,7 @@ var Completions = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/chat/completions", CursorPage, resolveResourceRequestOptions2(options, (options2) => ({
+    return this._client.getAPIList("/chat/completions", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -131150,7 +131640,10 @@ var Completions = class extends APIResource {
    * ```
    */
   delete(completionID, options) {
-    return this._client.delete(path2`/chat/completions/${completionID}`, resolveResourceRequestOptions2(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/chat/completions/${completionID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   parse(body, options) {
     validateInputTools(body.tools);
@@ -131184,9 +131677,6 @@ var Chat2 = class extends APIResource {
 Chat2.Completions = Completions;
 
 // node_modules/openai/resources/admin/organization/admin-api-keys.mjs
-function resolveResourceRequestOptions3(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var AdminAPIKeys = class extends APIResource {
   /**
    * Create an organization admin API key
@@ -131200,7 +131690,7 @@ var AdminAPIKeys = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/admin_api_keys", resolveResourceRequestOptions3(options, (options2) => ({
+    return this._client.post("/organization/admin_api_keys", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131218,7 +131708,7 @@ var AdminAPIKeys = class extends APIResource {
    * ```
    */
   retrieve(keyID, options) {
-    return this._client.get(path2`/organization/admin_api_keys/${keyID}`, resolveResourceRequestOptions3(options, (options2) => ({
+    return this._client.get(path2`/organization/admin_api_keys/${keyID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131230,7 +131720,7 @@ var AdminAPIKeys = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/admin_api_keys", CursorPage, resolveResourceRequestOptions3(options, (options2) => ({
+    return this._client.getAPIList("/organization/admin_api_keys", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131248,7 +131738,7 @@ var AdminAPIKeys = class extends APIResource {
    * ```
    */
   delete(keyID, options) {
-    return this._client.delete(path2`/organization/admin_api_keys/${keyID}`, resolveResourceRequestOptions3(options, (options2) => ({
+    return this._client.delete(path2`/organization/admin_api_keys/${keyID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131256,9 +131746,6 @@ var AdminAPIKeys = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/api-key-settings.mjs
-function resolveResourceRequestOptions4(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var APIKeySettings = class extends APIResource {
   /**
    * Retrieve the organization policy for creating new project-attached keys.
@@ -131270,7 +131757,7 @@ var APIKeySettings = class extends APIResource {
    * ```
    */
   retrieve(options) {
-    return this._client.get("/organization/api_key_settings", resolveResourceRequestOptions4(options, (options2) => ({
+    return this._client.get("/organization/api_key_settings", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131290,7 +131777,7 @@ var APIKeySettings = class extends APIResource {
    * ```
    */
   update(body, options) {
-    return this._client.post("/organization/api_key_settings", resolveResourceRequestOptions4(options, (options2) => ({
+    return this._client.post("/organization/api_key_settings", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131299,9 +131786,6 @@ var APIKeySettings = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/audit-logs.mjs
-function resolveResourceRequestOptions5(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var AuditLogs = class extends APIResource {
   list(query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, [
@@ -131321,7 +131805,7 @@ var AuditLogs = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/audit_logs", ConversationCursorPage, resolveResourceRequestOptions5(options, (options2) => ({
+    return this._client.getAPIList("/organization/audit_logs", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131330,9 +131814,6 @@ var AuditLogs = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/certificates.mjs
-function resolveResourceRequestOptions6(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Certificates = class extends APIResource {
   /**
    * Upload a certificate to the organization. This does **not** automatically
@@ -131349,7 +131830,7 @@ var Certificates = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/certificates", resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.post("/organization/certificates", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131362,7 +131843,7 @@ var Certificates = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.get(path2`/organization/certificates/${certificateID}`, resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.get(path2`/organization/certificates/${certificateID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131380,7 +131861,7 @@ var Certificates = class extends APIResource {
    * ```
    */
   update(certificateID, body, options) {
-    return this._client.post(path2`/organization/certificates/${certificateID}`, resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.post(path2`/organization/certificates/${certificateID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131393,7 +131874,7 @@ var Certificates = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/certificates", ConversationCursorPage, resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.getAPIList("/organization/certificates", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131413,7 +131894,7 @@ var Certificates = class extends APIResource {
    * ```
    */
   delete(certificateID, options) {
-    return this._client.delete(path2`/organization/certificates/${certificateID}`, resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.delete(path2`/organization/certificates/${certificateID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131434,7 +131915,7 @@ var Certificates = class extends APIResource {
    * ```
    */
   activate(body, options) {
-    return this._client.getAPIList("/organization/certificates/activate", Page, resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.getAPIList("/organization/certificates/activate", Page, Promise.resolve(options).then((options2) => ({
       body,
       method: "post",
       ...options2,
@@ -131457,7 +131938,7 @@ var Certificates = class extends APIResource {
    * ```
    */
   deactivate(body, options) {
-    return this._client.getAPIList("/organization/certificates/deactivate", Page, resolveResourceRequestOptions6(options, (options2) => ({
+    return this._client.getAPIList("/organization/certificates/deactivate", Page, Promise.resolve(options).then((options2) => ({
       body,
       method: "post",
       ...options2,
@@ -131467,9 +131948,6 @@ var Certificates = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/data-retention.mjs
-function resolveResourceRequestOptions7(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var DataRetention = class extends APIResource {
   /**
    * Retrieves organization data retention controls.
@@ -131481,7 +131959,7 @@ var DataRetention = class extends APIResource {
    * ```
    */
   retrieve(options) {
-    return this._client.get("/organization/data_retention", resolveResourceRequestOptions7(options, (options2) => ({
+    return this._client.get("/organization/data_retention", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131498,7 +131976,7 @@ var DataRetention = class extends APIResource {
    * ```
    */
   update(body, options) {
-    return this._client.post("/organization/data_retention", resolveResourceRequestOptions7(options, (options2) => ({
+    return this._client.post("/organization/data_retention", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131507,9 +131985,6 @@ var DataRetention = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/external-keys.mjs
-function resolveResourceRequestOptions8(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ExternalKeys = class extends APIResource {
   /**
    * Add an external key config for an organization
@@ -131527,7 +132002,7 @@ var ExternalKeys = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/external_keys", resolveResourceRequestOptions8(options, (options2) => ({
+    return this._client.post("/organization/external_keys", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131545,7 +132020,7 @@ var ExternalKeys = class extends APIResource {
    * ```
    */
   retrieve(externalKeyID, options) {
-    return this._client.get(path2`/organization/external_keys/${externalKeyID}`, resolveResourceRequestOptions8(options, (options2) => ({
+    return this._client.get(path2`/organization/external_keys/${externalKeyID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131557,7 +132032,7 @@ var ExternalKeys = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/external_keys", CursorPage, resolveResourceRequestOptions8(options, (options2) => ({
+    return this._client.getAPIList("/organization/external_keys", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131575,7 +132050,7 @@ var ExternalKeys = class extends APIResource {
    * ```
    */
   delete(externalKeyID, options) {
-    return this._client.delete(path2`/organization/external_keys/${externalKeyID}`, resolveResourceRequestOptions8(options, (options2) => ({
+    return this._client.delete(path2`/organization/external_keys/${externalKeyID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131592,7 +132067,7 @@ var ExternalKeys = class extends APIResource {
    * ```
    */
   validate(externalKeyID, options) {
-    return this._client.post(path2`/organization/external_keys/${externalKeyID}/validate`, resolveResourceRequestOptions8(options, (options2) => ({
+    return this._client.post(path2`/organization/external_keys/${externalKeyID}/validate`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131600,12 +132075,9 @@ var ExternalKeys = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/external-storage.mjs
-function resolveResourceRequestOptions9(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ExternalStorage = class extends APIResource {
   create(body, options) {
-    return this._client.post("/organization/external_storage", resolveResourceRequestOptions9(options, (options2) => ({
+    return this._client.post("/organization/external_storage", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131623,7 +132095,7 @@ var ExternalStorage = class extends APIResource {
    * ```
    */
   retrieve(externalStorageID, options) {
-    return this._client.get(path2`/organization/external_storage/${externalStorageID}`, resolveResourceRequestOptions9(options, (options2) => ({
+    return this._client.get(path2`/organization/external_storage/${externalStorageID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131635,7 +132107,7 @@ var ExternalStorage = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/external_storage", CursorPage, resolveResourceRequestOptions9(options, (options2) => ({
+    return this._client.getAPIList("/organization/external_storage", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131656,7 +132128,7 @@ var ExternalStorage = class extends APIResource {
    * ```
    */
   delete(externalStorageID, options) {
-    return this._client.delete(path2`/organization/external_storage/${externalStorageID}`, resolveResourceRequestOptions9(options, (options2) => ({
+    return this._client.delete(path2`/organization/external_storage/${externalStorageID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131673,7 +132145,7 @@ var ExternalStorage = class extends APIResource {
    * ```
    */
   validate(externalStorageID, options) {
-    return this._client.post(path2`/organization/external_storage/${externalStorageID}/validate`, resolveResourceRequestOptions9(options, (options2) => ({
+    return this._client.post(path2`/organization/external_storage/${externalStorageID}/validate`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131681,9 +132153,6 @@ var ExternalStorage = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/invites.mjs
-function resolveResourceRequestOptions10(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Invites = class extends APIResource {
   /**
    * Create an invite for a user to the organization. The invite must be accepted by
@@ -131705,7 +132174,7 @@ var Invites = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/invites", resolveResourceRequestOptions10(options, (options2) => ({
+    return this._client.post("/organization/invites", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131723,7 +132192,7 @@ var Invites = class extends APIResource {
    * ```
    */
   retrieve(inviteID, options) {
-    return this._client.get(path2`/organization/invites/${inviteID}`, resolveResourceRequestOptions10(options, (options2) => ({
+    return this._client.get(path2`/organization/invites/${inviteID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131735,7 +132204,7 @@ var Invites = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/invites", ConversationCursorPage, resolveResourceRequestOptions10(options, (options2) => ({
+    return this._client.getAPIList("/organization/invites", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131753,7 +132222,7 @@ var Invites = class extends APIResource {
    * ```
    */
   delete(inviteID, options) {
-    return this._client.delete(path2`/organization/invites/${inviteID}`, resolveResourceRequestOptions10(options, (options2) => ({
+    return this._client.delete(path2`/organization/invites/${inviteID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131761,9 +132230,6 @@ var Invites = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/roles.mjs
-function resolveResourceRequestOptions11(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Roles = class extends APIResource {
   /**
    * Creates a custom role for the organization.
@@ -131777,7 +132243,7 @@ var Roles = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/roles", resolveResourceRequestOptions11(options, (options2) => ({
+    return this._client.post("/organization/roles", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131794,7 +132260,7 @@ var Roles = class extends APIResource {
    * ```
    */
   retrieve(roleID, options) {
-    return this._client.get(path2`/organization/roles/${roleID}`, resolveResourceRequestOptions11(options, (options2) => ({
+    return this._client.get(path2`/organization/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131810,7 +132276,7 @@ var Roles = class extends APIResource {
    * ```
    */
   update(roleID, body, options) {
-    return this._client.post(path2`/organization/roles/${roleID}`, resolveResourceRequestOptions11(options, (options2) => ({
+    return this._client.post(path2`/organization/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131823,7 +132289,7 @@ var Roles = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/roles", NextCursorPage, resolveResourceRequestOptions11(options, (options2) => ({
+    return this._client.getAPIList("/organization/roles", NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131840,7 +132306,7 @@ var Roles = class extends APIResource {
    * ```
    */
   delete(roleID, options) {
-    return this._client.delete(path2`/organization/roles/${roleID}`, resolveResourceRequestOptions11(options, (options2) => ({
+    return this._client.delete(path2`/organization/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131848,9 +132314,6 @@ var Roles = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/service-tier-settings.mjs
-function resolveResourceRequestOptions12(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ServiceTierSettings = class extends APIResource {
   /**
    * Retrieve the enabled tiers for the organization bound to the Admin API key.
@@ -131862,7 +132325,7 @@ var ServiceTierSettings = class extends APIResource {
    * ```
    */
   retrieve(options) {
-    return this._client.get("/organization/service_tier_settings", resolveResourceRequestOptions12(options, (options2) => ({
+    return this._client.get("/organization/service_tier_settings", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131881,7 +132344,7 @@ var ServiceTierSettings = class extends APIResource {
    * ```
    */
   update(body, options) {
-    return this._client.post("/organization/service_tier_settings", resolveResourceRequestOptions12(options, (options2) => ({
+    return this._client.post("/organization/service_tier_settings", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131890,9 +132353,6 @@ var ServiceTierSettings = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/spend-alerts.mjs
-function resolveResourceRequestOptions13(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var SpendAlerts = class extends APIResource {
   /**
    * Creates an organization spend alert.
@@ -131912,7 +132372,7 @@ var SpendAlerts = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/spend_alerts", resolveResourceRequestOptions13(options, (options2) => ({
+    return this._client.post("/organization/spend_alerts", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131930,7 +132390,7 @@ var SpendAlerts = class extends APIResource {
    * ```
    */
   retrieve(alertID, options) {
-    return this._client.get(path2`/organization/spend_alerts/${alertID}`, resolveResourceRequestOptions13(options, (options2) => ({
+    return this._client.get(path2`/organization/spend_alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131956,7 +132416,7 @@ var SpendAlerts = class extends APIResource {
    * ```
    */
   update(alertID, body, options) {
-    return this._client.post(path2`/organization/spend_alerts/${alertID}`, resolveResourceRequestOptions13(options, (options2) => ({
+    return this._client.post(path2`/organization/spend_alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131969,7 +132429,7 @@ var SpendAlerts = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/spend_alerts", ConversationCursorPage, resolveResourceRequestOptions13(options, (options2) => ({
+    return this._client.getAPIList("/organization/spend_alerts", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -131987,7 +132447,7 @@ var SpendAlerts = class extends APIResource {
    * ```
    */
   delete(alertID, options) {
-    return this._client.delete(path2`/organization/spend_alerts/${alertID}`, resolveResourceRequestOptions13(options, (options2) => ({
+    return this._client.delete(path2`/organization/spend_alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -131995,9 +132455,6 @@ var SpendAlerts = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/spend-limit.mjs
-function resolveResourceRequestOptions14(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var SpendLimit = class extends APIResource {
   /**
    * Get the organization's hard spend limit.
@@ -132009,7 +132466,7 @@ var SpendLimit = class extends APIResource {
    * ```
    */
   retrieve(options) {
-    return this._client.get("/organization/spend_limit", resolveResourceRequestOptions14(options, (options2) => ({
+    return this._client.get("/organization/spend_limit", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132028,7 +132485,7 @@ var SpendLimit = class extends APIResource {
    * ```
    */
   update(body, options) {
-    return this._client.post("/organization/spend_limit", resolveResourceRequestOptions14(options, (options2) => ({
+    return this._client.post("/organization/spend_limit", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132044,7 +132501,7 @@ var SpendLimit = class extends APIResource {
    * ```
    */
   delete(options) {
-    return this._client.delete("/organization/spend_limit", resolveResourceRequestOptions14(options, (options2) => ({
+    return this._client.delete("/organization/spend_limit", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132052,9 +132509,6 @@ var SpendLimit = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/text-watermarking.mjs
-function resolveResourceRequestOptions15(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var TextWatermarking = class extends APIResource {
   /**
    * Get the organization's default text watermarking model selection. Available only
@@ -132068,7 +132522,7 @@ var TextWatermarking = class extends APIResource {
    * ```
    */
   retrieve(options) {
-    return this._client.get("/organization/text_watermarking", resolveResourceRequestOptions15(options, (options2) => ({
+    return this._client.get("/organization/text_watermarking", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132091,7 +132545,7 @@ var TextWatermarking = class extends APIResource {
    * ```
    */
   update(body, options) {
-    return this._client.post("/organization/text_watermarking", resolveResourceRequestOptions15(options, (options2) => ({
+    return this._client.post("/organization/text_watermarking", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132100,9 +132554,6 @@ var TextWatermarking = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/usage.mjs
-function resolveResourceRequestOptions16(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Usage = class extends APIResource {
   /**
    * Get audio speeches usage details for the organization.
@@ -132116,7 +132567,7 @@ var Usage = class extends APIResource {
    * ```
    */
   audioSpeeches(query, options) {
-    return this._client.get("/organization/usage/audio_speeches", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/audio_speeches", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132134,7 +132585,7 @@ var Usage = class extends APIResource {
    * ```
    */
   audioTranscriptions(query, options) {
-    return this._client.get("/organization/usage/audio_transcriptions", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/audio_transcriptions", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132152,7 +132603,7 @@ var Usage = class extends APIResource {
    * ```
    */
   codeInterpreterSessions(query, options) {
-    return this._client.get("/organization/usage/code_interpreter_sessions", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/code_interpreter_sessions", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132170,7 +132621,7 @@ var Usage = class extends APIResource {
    * ```
    */
   completions(query, options) {
-    return this._client.get("/organization/usage/completions", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/completions", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132188,7 +132639,7 @@ var Usage = class extends APIResource {
    * ```
    */
   costs(query, options) {
-    return this._client.get("/organization/costs", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/costs", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132206,7 +132657,7 @@ var Usage = class extends APIResource {
    * ```
    */
   decisions(query, options) {
-    return this._client.get("/organization/usage/decisions", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/decisions", Promise.resolve(options).then((options2) => ({
       query: Object.fromEntries(Object.entries(query).filter(([, value]) => value !== null)),
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132224,7 +132675,7 @@ var Usage = class extends APIResource {
    * ```
    */
   embeddings(query, options) {
-    return this._client.get("/organization/usage/embeddings", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/embeddings", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132242,7 +132693,7 @@ var Usage = class extends APIResource {
    * ```
    */
   fileSearchCalls(query, options) {
-    return this._client.get("/organization/usage/file_search_calls", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/file_search_calls", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132260,7 +132711,7 @@ var Usage = class extends APIResource {
    * ```
    */
   images(query, options) {
-    return this._client.get("/organization/usage/images", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/images", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132278,7 +132729,7 @@ var Usage = class extends APIResource {
    * ```
    */
   moderations(query, options) {
-    return this._client.get("/organization/usage/moderations", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/moderations", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132296,7 +132747,7 @@ var Usage = class extends APIResource {
    * ```
    */
   vectorStores(query, options) {
-    return this._client.get("/organization/usage/vector_stores", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/vector_stores", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132314,7 +132765,7 @@ var Usage = class extends APIResource {
    * ```
    */
   webSearchCalls(query, options) {
-    return this._client.get("/organization/usage/web_search_calls", resolveResourceRequestOptions16(options, (options2) => ({
+    return this._client.get("/organization/usage/web_search_calls", Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132323,9 +132774,6 @@ var Usage = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/groups/roles.mjs
-function resolveResourceRequestOptions17(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Roles2 = class extends APIResource {
   /**
    * Assigns an organization role to a group within the organization.
@@ -132340,7 +132788,7 @@ var Roles2 = class extends APIResource {
    * ```
    */
   create(groupID, body, options) {
-    return this._client.post(path2`/organization/groups/${groupID}/roles`, resolveResourceRequestOptions17(options, (options2) => ({
+    return this._client.post(path2`/organization/groups/${groupID}/roles`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132360,7 +132808,7 @@ var Roles2 = class extends APIResource {
    */
   retrieve(roleID, params, options) {
     const { group_id } = params;
-    return this._client.get(path2`/organization/groups/${group_id}/roles/${roleID}`, resolveResourceRequestOptions17(options, (options2) => ({
+    return this._client.get(path2`/organization/groups/${group_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132372,7 +132820,7 @@ var Roles2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/groups/${groupID}/roles`, NextCursorPage, resolveResourceRequestOptions17(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/groups/${groupID}/roles`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132392,7 +132840,7 @@ var Roles2 = class extends APIResource {
    */
   delete(roleID, params, options) {
     const { group_id } = params;
-    return this._client.delete(path2`/organization/groups/${group_id}/roles/${roleID}`, resolveResourceRequestOptions17(options, (options2) => ({
+    return this._client.delete(path2`/organization/groups/${group_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132400,9 +132848,6 @@ var Roles2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/groups/users.mjs
-function resolveResourceRequestOptions18(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Users = class extends APIResource {
   /**
    * Adds a user to a group.
@@ -132417,7 +132862,7 @@ var Users = class extends APIResource {
    * ```
    */
   create(groupID, body, options) {
-    return this._client.post(path2`/organization/groups/${groupID}/users`, resolveResourceRequestOptions18(options, (options2) => ({
+    return this._client.post(path2`/organization/groups/${groupID}/users`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132437,7 +132882,7 @@ var Users = class extends APIResource {
    */
   retrieve(userID, params, options) {
     const { group_id } = params;
-    return this._client.get(path2`/organization/groups/${group_id}/users/${userID}`, resolveResourceRequestOptions18(options, (options2) => ({
+    return this._client.get(path2`/organization/groups/${group_id}/users/${userID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132449,7 +132894,7 @@ var Users = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/groups/${groupID}/users`, NextCursorPage, resolveResourceRequestOptions18(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/groups/${groupID}/users`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132469,7 +132914,7 @@ var Users = class extends APIResource {
    */
   delete(userID, params, options) {
     const { group_id } = params;
-    return this._client.delete(path2`/organization/groups/${group_id}/users/${userID}`, resolveResourceRequestOptions18(options, (options2) => ({
+    return this._client.delete(path2`/organization/groups/${group_id}/users/${userID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132477,9 +132922,6 @@ var Users = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/groups/groups.mjs
-function resolveResourceRequestOptions19(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Groups = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -132497,7 +132939,7 @@ var Groups = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/groups", resolveResourceRequestOptions19(options, (options2) => ({
+    return this._client.post("/organization/groups", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132515,7 +132957,7 @@ var Groups = class extends APIResource {
    * ```
    */
   retrieve(groupID, options) {
-    return this._client.get(path2`/organization/groups/${groupID}`, resolveResourceRequestOptions19(options, (options2) => ({
+    return this._client.get(path2`/organization/groups/${groupID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132532,7 +132974,7 @@ var Groups = class extends APIResource {
    * ```
    */
   update(groupID, body, options) {
-    return this._client.post(path2`/organization/groups/${groupID}`, resolveResourceRequestOptions19(options, (options2) => ({
+    return this._client.post(path2`/organization/groups/${groupID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132545,7 +132987,7 @@ var Groups = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/groups", NextCursorPage, resolveResourceRequestOptions19(options, (options2) => ({
+    return this._client.getAPIList("/organization/groups", NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132562,7 +133004,7 @@ var Groups = class extends APIResource {
    * ```
    */
   delete(groupID, options) {
-    return this._client.delete(path2`/organization/groups/${groupID}`, resolveResourceRequestOptions19(options, (options2) => ({
+    return this._client.delete(path2`/organization/groups/${groupID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132572,9 +133014,6 @@ Groups.Users = Users;
 Groups.Roles = Roles2;
 
 // node_modules/openai/resources/admin/organization/health/alert-rules.mjs
-function resolveResourceRequestOptions20(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var AlertRules = class extends APIResource {
   /**
    * Create an organization-owned health alert rule.
@@ -132593,7 +133032,7 @@ var AlertRules = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/health/alert_rules", resolveResourceRequestOptions20(options, (options2) => ({
+    return this._client.post("/organization/health/alert_rules", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132611,7 +133050,7 @@ var AlertRules = class extends APIResource {
    * ```
    */
   retrieve(alertRuleID, options) {
-    return this._client.get(path2`/organization/health/alert_rules/${alertRuleID}`, resolveResourceRequestOptions20(options, (options2) => ({
+    return this._client.get(path2`/organization/health/alert_rules/${alertRuleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132630,7 +133069,7 @@ var AlertRules = class extends APIResource {
    * ```
    */
   update(alertRuleID, body, options) {
-    return this._client.post(path2`/organization/health/alert_rules/${alertRuleID}`, resolveResourceRequestOptions20(options, (options2) => ({
+    return this._client.post(path2`/organization/health/alert_rules/${alertRuleID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132643,7 +133082,7 @@ var AlertRules = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/health/alert_rules", TokenPage, resolveResourceRequestOptions20(options, (options2) => ({
+    return this._client.getAPIList("/organization/health/alert_rules", TokenPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132662,7 +133101,7 @@ var AlertRules = class extends APIResource {
    * ```
    */
   delete(alertRuleID, query, options) {
-    return this._client.delete(path2`/organization/health/alert_rules/${alertRuleID}`, resolveResourceRequestOptions20(options, (options2) => ({
+    return this._client.delete(path2`/organization/health/alert_rules/${alertRuleID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132671,9 +133110,6 @@ var AlertRules = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/health/alerts.mjs
-function resolveResourceRequestOptions21(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Alerts = class extends APIResource {
   /**
    * Retrieve an immutable trigger or recovery snapshot, retained for 30 days.
@@ -132687,7 +133123,7 @@ var Alerts = class extends APIResource {
    * ```
    */
   retrieve(alertID, options) {
-    return this._client.get(path2`/organization/health/alerts/${alertID}`, resolveResourceRequestOptions21(options, (options2) => ({
+    return this._client.get(path2`/organization/health/alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132706,9 +133142,6 @@ Health.Alerts = Alerts;
 Health.AlertRules = AlertRules;
 
 // node_modules/openai/resources/admin/organization/projects/api-keys.mjs
-function resolveResourceRequestOptions22(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var APIKeys = class extends APIResource {
   /**
    * Retrieves an API key's current retained metadata in the project.
@@ -132730,7 +133163,7 @@ var APIKeys = class extends APIResource {
    */
   retrieve(apiKeyID, params, options) {
     const { project_id, ...query } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/api_keys/${apiKeyID}`, resolveResourceRequestOptions22(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/api_keys/${apiKeyID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132771,7 +133204,7 @@ var APIKeys = class extends APIResource {
    */
   update(apiKeyID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/api_keys/${apiKeyID}`, resolveResourceRequestOptions22(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/api_keys/${apiKeyID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132784,7 +133217,7 @@ var APIKeys = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/api_keys`, ConversationCursorPage, resolveResourceRequestOptions22(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/api_keys`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132809,7 +133242,7 @@ var APIKeys = class extends APIResource {
    */
   delete(apiKeyID, params, options) {
     const { project_id } = params;
-    return this._client.delete(path2`/organization/projects/${project_id}/api_keys/${apiKeyID}`, resolveResourceRequestOptions22(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${project_id}/api_keys/${apiKeyID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132817,9 +133250,6 @@ var APIKeys = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/certificates.mjs
-function resolveResourceRequestOptions23(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Certificates2 = class extends APIResource {
   list(projectID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -132828,7 +133258,7 @@ var Certificates2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/certificates`, ConversationCursorPage, resolveResourceRequestOptions23(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/certificates`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132851,7 +133281,7 @@ var Certificates2 = class extends APIResource {
    * ```
    */
   activate(projectID, body, options) {
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/certificates/activate`, Page, resolveResourceRequestOptions23(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/certificates/activate`, Page, Promise.resolve(options).then((options2) => ({
       body,
       method: "post",
       ...options2,
@@ -132874,7 +133304,7 @@ var Certificates2 = class extends APIResource {
    * ```
    */
   deactivate(projectID, body, options) {
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/certificates/deactivate`, Page, resolveResourceRequestOptions23(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/certificates/deactivate`, Page, Promise.resolve(options).then((options2) => ({
       body,
       method: "post",
       ...options2,
@@ -132884,9 +133314,6 @@ var Certificates2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/data-retention.mjs
-function resolveResourceRequestOptions24(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var DataRetention2 = class extends APIResource {
   /**
    * Retrieves project data retention controls.
@@ -132900,7 +133327,7 @@ var DataRetention2 = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}/data_retention`, resolveResourceRequestOptions24(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}/data_retention`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132918,7 +133345,7 @@ var DataRetention2 = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/data_retention`, resolveResourceRequestOptions24(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/data_retention`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132927,9 +133354,6 @@ var DataRetention2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/hosted-tool-permissions.mjs
-function resolveResourceRequestOptions25(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var HostedToolPermissions = class extends APIResource {
   /**
    * Returns hosted tool permissions for a project.
@@ -132943,7 +133367,7 @@ var HostedToolPermissions = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}/hosted_tool_permissions`, resolveResourceRequestOptions25(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}/hosted_tool_permissions`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -132960,7 +133384,7 @@ var HostedToolPermissions = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/hosted_tool_permissions`, resolveResourceRequestOptions25(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/hosted_tool_permissions`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -132969,9 +133393,6 @@ var HostedToolPermissions = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/model-permissions.mjs
-function resolveResourceRequestOptions26(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ModelPermissions = class extends APIResource {
   /**
    * Returns model permissions for a project.
@@ -132985,7 +133406,7 @@ var ModelPermissions = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}/model_permissions`, resolveResourceRequestOptions26(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}/model_permissions`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133003,7 +133424,7 @@ var ModelPermissions = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/model_permissions`, resolveResourceRequestOptions26(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/model_permissions`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133021,7 +133442,7 @@ var ModelPermissions = class extends APIResource {
    * ```
    */
   delete(projectID, options) {
-    return this._client.delete(path2`/organization/projects/${projectID}/model_permissions`, resolveResourceRequestOptions26(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${projectID}/model_permissions`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133029,9 +133450,6 @@ var ModelPermissions = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/rate-limits.mjs
-function resolveResourceRequestOptions27(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var RateLimits = class extends APIResource {
   listRateLimits(projectID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "before", "limit"], options);
@@ -133040,7 +133458,7 @@ var RateLimits = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/rate_limits`, ConversationCursorPage, resolveResourceRequestOptions27(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/rate_limits`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133060,7 +133478,7 @@ var RateLimits = class extends APIResource {
    */
   updateRateLimit(rateLimitID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/rate_limits/${rateLimitID}`, resolveResourceRequestOptions27(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/rate_limits/${rateLimitID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133069,9 +133487,6 @@ var RateLimits = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/roles.mjs
-function resolveResourceRequestOptions28(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Roles3 = class extends APIResource {
   /**
    * Creates a custom role for a project.
@@ -133086,7 +133501,7 @@ var Roles3 = class extends APIResource {
    * ```
    */
   create(projectID, body, options) {
-    return this._client.post(path2`/projects/${projectID}/roles`, resolveResourceRequestOptions28(options, (options2) => ({
+    return this._client.post(path2`/projects/${projectID}/roles`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133106,7 +133521,7 @@ var Roles3 = class extends APIResource {
    */
   retrieve(roleID, params, options) {
     const { project_id } = params;
-    return this._client.get(path2`/projects/${project_id}/roles/${roleID}`, resolveResourceRequestOptions28(options, (options2) => ({
+    return this._client.get(path2`/projects/${project_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133125,7 +133540,7 @@ var Roles3 = class extends APIResource {
    */
   update(roleID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/projects/${project_id}/roles/${roleID}`, resolveResourceRequestOptions28(options, (options2) => ({
+    return this._client.post(path2`/projects/${project_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133138,7 +133553,7 @@ var Roles3 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/projects/${projectID}/roles`, NextCursorPage, resolveResourceRequestOptions28(options, (options2) => ({
+    return this._client.getAPIList(path2`/projects/${projectID}/roles`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133158,7 +133573,7 @@ var Roles3 = class extends APIResource {
    */
   delete(roleID, params, options) {
     const { project_id } = params;
-    return this._client.delete(path2`/projects/${project_id}/roles/${roleID}`, resolveResourceRequestOptions28(options, (options2) => ({
+    return this._client.delete(path2`/projects/${project_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133166,9 +133581,6 @@ var Roles3 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/service-tier-settings.mjs
-function resolveResourceRequestOptions29(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ServiceTierSettings2 = class extends APIResource {
   /**
    * Retrieve the configured default and enabled service tiers for a project.
@@ -133182,7 +133594,7 @@ var ServiceTierSettings2 = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}/service_tier_settings`, resolveResourceRequestOptions29(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}/service_tier_settings`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133201,7 +133613,7 @@ var ServiceTierSettings2 = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/service_tier_settings`, resolveResourceRequestOptions29(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/service_tier_settings`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133210,9 +133622,6 @@ var ServiceTierSettings2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/spend-alerts.mjs
-function resolveResourceRequestOptions30(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var SpendAlerts2 = class extends APIResource {
   /**
    * Creates a project spend alert.
@@ -133235,7 +133644,7 @@ var SpendAlerts2 = class extends APIResource {
    * ```
    */
   create(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/spend_alerts`, resolveResourceRequestOptions30(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/spend_alerts`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133255,7 +133664,7 @@ var SpendAlerts2 = class extends APIResource {
    */
   retrieve(alertID, params, options) {
     const { project_id } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/spend_alerts/${alertID}`, resolveResourceRequestOptions30(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/spend_alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133283,7 +133692,7 @@ var SpendAlerts2 = class extends APIResource {
    */
   update(alertID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/spend_alerts/${alertID}`, resolveResourceRequestOptions30(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/spend_alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133296,7 +133705,7 @@ var SpendAlerts2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/spend_alerts`, ConversationCursorPage, resolveResourceRequestOptions30(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/spend_alerts`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133316,7 +133725,7 @@ var SpendAlerts2 = class extends APIResource {
    */
   delete(alertID, params, options) {
     const { project_id } = params;
-    return this._client.delete(path2`/organization/projects/${project_id}/spend_alerts/${alertID}`, resolveResourceRequestOptions30(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${project_id}/spend_alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133324,9 +133733,6 @@ var SpendAlerts2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/spend-limit.mjs
-function resolveResourceRequestOptions31(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var SpendLimit2 = class extends APIResource {
   /**
    * Get a project's hard spend limit.
@@ -133340,7 +133746,7 @@ var SpendLimit2 = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}/spend_limit`, resolveResourceRequestOptions31(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}/spend_limit`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133362,7 +133768,7 @@ var SpendLimit2 = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/spend_limit`, resolveResourceRequestOptions31(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/spend_limit`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133380,7 +133786,7 @@ var SpendLimit2 = class extends APIResource {
    * ```
    */
   delete(projectID, options) {
-    return this._client.delete(path2`/organization/projects/${projectID}/spend_limit`, resolveResourceRequestOptions31(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${projectID}/spend_limit`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133388,9 +133794,6 @@ var SpendLimit2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/text-watermarking.mjs
-function resolveResourceRequestOptions32(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var TextWatermarking2 = class extends APIResource {
   /**
    * Get a project's effective text watermarking model selection. If the project
@@ -133409,7 +133812,7 @@ var TextWatermarking2 = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}/text_watermarking`, resolveResourceRequestOptions32(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}/text_watermarking`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133444,7 +133847,7 @@ var TextWatermarking2 = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/text_watermarking`, resolveResourceRequestOptions32(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/text_watermarking`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133453,9 +133856,6 @@ var TextWatermarking2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/groups/roles.mjs
-function resolveResourceRequestOptions33(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Roles4 = class extends APIResource {
   /**
    * Assigns a project role to a group within a project.
@@ -133471,7 +133871,7 @@ var Roles4 = class extends APIResource {
    */
   create(groupID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/projects/${project_id}/groups/${groupID}/roles`, resolveResourceRequestOptions33(options, (options2) => ({
+    return this._client.post(path2`/projects/${project_id}/groups/${groupID}/roles`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133491,7 +133891,7 @@ var Roles4 = class extends APIResource {
    */
   retrieve(roleID, params, options) {
     const { project_id, group_id } = params;
-    return this._client.get(path2`/projects/${project_id}/groups/${group_id}/roles/${roleID}`, resolveResourceRequestOptions33(options, (options2) => ({
+    return this._client.get(path2`/projects/${project_id}/groups/${group_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133512,7 +133912,7 @@ var Roles4 = class extends APIResource {
    */
   list(groupID, params, options) {
     const { project_id, ...query } = params;
-    return this._client.getAPIList(path2`/projects/${project_id}/groups/${groupID}/roles`, NextCursorPage, resolveResourceRequestOptions33(options, (options2) => ({
+    return this._client.getAPIList(path2`/projects/${project_id}/groups/${groupID}/roles`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133532,7 +133932,7 @@ var Roles4 = class extends APIResource {
    */
   delete(roleID, params, options) {
     const { project_id, group_id } = params;
-    return this._client.delete(path2`/projects/${project_id}/groups/${group_id}/roles/${roleID}`, resolveResourceRequestOptions33(options, (options2) => ({
+    return this._client.delete(path2`/projects/${project_id}/groups/${group_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133540,9 +133940,6 @@ var Roles4 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/groups/groups.mjs
-function resolveResourceRequestOptions34(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Groups2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -133561,7 +133958,7 @@ var Groups2 = class extends APIResource {
    * ```
    */
   create(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/groups`, resolveResourceRequestOptions34(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/groups`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133581,7 +133978,7 @@ var Groups2 = class extends APIResource {
    */
   retrieve(groupID, params, options) {
     const { project_id, ...query } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/groups/${groupID}`, resolveResourceRequestOptions34(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/groups/${groupID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133594,7 +133991,7 @@ var Groups2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/groups`, NextCursorPage, resolveResourceRequestOptions34(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/groups`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133614,7 +134011,7 @@ var Groups2 = class extends APIResource {
    */
   delete(groupID, params, options) {
     const { project_id } = params;
-    return this._client.delete(path2`/organization/projects/${project_id}/groups/${groupID}`, resolveResourceRequestOptions34(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${project_id}/groups/${groupID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133623,9 +134020,6 @@ var Groups2 = class extends APIResource {
 Groups2.Roles = Roles4;
 
 // node_modules/openai/resources/admin/organization/projects/health/alert-rules.mjs
-function resolveResourceRequestOptions35(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var AlertRules2 = class extends APIResource {
   /**
    * Create a project-owned health alert rule. Project filters are bound to the URL
@@ -133648,7 +134042,7 @@ var AlertRules2 = class extends APIResource {
    * ```
    */
   create(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/health/alert_rules`, resolveResourceRequestOptions35(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/health/alert_rules`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133668,7 +134062,7 @@ var AlertRules2 = class extends APIResource {
    */
   retrieve(alertRuleID, params, options) {
     const { project_id } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/health/alert_rules/${alertRuleID}`, resolveResourceRequestOptions35(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/health/alert_rules/${alertRuleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133688,7 +134082,7 @@ var AlertRules2 = class extends APIResource {
    */
   update(alertRuleID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/health/alert_rules/${alertRuleID}`, resolveResourceRequestOptions35(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/health/alert_rules/${alertRuleID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133701,7 +134095,7 @@ var AlertRules2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/health/alert_rules`, TokenPage, resolveResourceRequestOptions35(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/health/alert_rules`, TokenPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133721,7 +134115,7 @@ var AlertRules2 = class extends APIResource {
    */
   delete(alertRuleID, params, options) {
     const { project_id, expected_version } = params;
-    return this._client.delete(path2`/organization/projects/${project_id}/health/alert_rules/${alertRuleID}`, resolveResourceRequestOptions35(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${project_id}/health/alert_rules/${alertRuleID}`, Promise.resolve(options).then((options2) => ({
       query: { expected_version },
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133730,9 +134124,6 @@ var AlertRules2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/health/alerts.mjs
-function resolveResourceRequestOptions36(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Alerts2 = class extends APIResource {
   /**
    * Retrieve a retained notification owned by this project using an organization
@@ -133749,7 +134140,7 @@ var Alerts2 = class extends APIResource {
    */
   retrieve(alertID, params, options) {
     const { project_id } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/health/alerts/${alertID}`, resolveResourceRequestOptions36(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/health/alerts/${alertID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133768,9 +134159,6 @@ Health2.Alerts = Alerts2;
 Health2.AlertRules = AlertRules2;
 
 // node_modules/openai/resources/admin/organization/projects/service-accounts/api-keys.mjs
-function resolveResourceRequestOptions37(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var APIKeys2 = class extends APIResource {
   /**
    * Creates an API key for a service account in the project.
@@ -133786,7 +134174,7 @@ var APIKeys2 = class extends APIResource {
    */
   create(serviceAccountID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}/api_keys`, resolveResourceRequestOptions37(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}/api_keys`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133795,9 +134183,6 @@ var APIKeys2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/service-accounts/service-accounts.mjs
-function resolveResourceRequestOptions38(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ServiceAccounts = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -133817,7 +134202,7 @@ var ServiceAccounts = class extends APIResource {
    * ```
    */
   create(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/service_accounts`, resolveResourceRequestOptions38(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/service_accounts`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133837,7 +134222,7 @@ var ServiceAccounts = class extends APIResource {
    */
   retrieve(serviceAccountID, params, options) {
     const { project_id } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`, resolveResourceRequestOptions38(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133856,7 +134241,7 @@ var ServiceAccounts = class extends APIResource {
    */
   update(serviceAccountID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`, resolveResourceRequestOptions38(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133869,7 +134254,7 @@ var ServiceAccounts = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/service_accounts`, ConversationCursorPage, resolveResourceRequestOptions38(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/service_accounts`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133892,7 +134277,7 @@ var ServiceAccounts = class extends APIResource {
    */
   delete(serviceAccountID, params, options) {
     const { project_id } = params;
-    return this._client.delete(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`, resolveResourceRequestOptions38(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${project_id}/service_accounts/${serviceAccountID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133901,9 +134286,6 @@ var ServiceAccounts = class extends APIResource {
 ServiceAccounts.APIKeys = APIKeys2;
 
 // node_modules/openai/resources/admin/organization/projects/users/roles.mjs
-function resolveResourceRequestOptions39(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Roles5 = class extends APIResource {
   /**
    * Assigns a project role to a user within a project.
@@ -133919,7 +134301,7 @@ var Roles5 = class extends APIResource {
    */
   create(userID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/projects/${project_id}/users/${userID}/roles`, resolveResourceRequestOptions39(options, (options2) => ({
+    return this._client.post(path2`/projects/${project_id}/users/${userID}/roles`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133939,7 +134321,7 @@ var Roles5 = class extends APIResource {
    */
   retrieve(roleID, params, options) {
     const { project_id, user_id } = params;
-    return this._client.get(path2`/projects/${project_id}/users/${user_id}/roles/${roleID}`, resolveResourceRequestOptions39(options, (options2) => ({
+    return this._client.get(path2`/projects/${project_id}/users/${user_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133960,7 +134342,7 @@ var Roles5 = class extends APIResource {
    */
   list(userID, params, options) {
     const { project_id, ...query } = params;
-    return this._client.getAPIList(path2`/projects/${project_id}/users/${userID}/roles`, NextCursorPage, resolveResourceRequestOptions39(options, (options2) => ({
+    return this._client.getAPIList(path2`/projects/${project_id}/users/${userID}/roles`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -133980,7 +134362,7 @@ var Roles5 = class extends APIResource {
    */
   delete(roleID, params, options) {
     const { project_id, user_id } = params;
-    return this._client.delete(path2`/projects/${project_id}/users/${user_id}/roles/${roleID}`, resolveResourceRequestOptions39(options, (options2) => ({
+    return this._client.delete(path2`/projects/${project_id}/users/${user_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -133988,9 +134370,6 @@ var Roles5 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/projects/users/users.mjs
-function resolveResourceRequestOptions40(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Users2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -134010,7 +134389,7 @@ var Users2 = class extends APIResource {
    * ```
    */
   create(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/users`, resolveResourceRequestOptions40(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/users`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134030,7 +134409,7 @@ var Users2 = class extends APIResource {
    */
   retrieve(userID, params, options) {
     const { project_id } = params;
-    return this._client.get(path2`/organization/projects/${project_id}/users/${userID}`, resolveResourceRequestOptions40(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${project_id}/users/${userID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134049,7 +134428,7 @@ var Users2 = class extends APIResource {
    */
   update(userID, params, options) {
     const { project_id, ...body } = params;
-    return this._client.post(path2`/organization/projects/${project_id}/users/${userID}`, resolveResourceRequestOptions40(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${project_id}/users/${userID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134062,7 +134441,7 @@ var Users2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/projects/${projectID}/users`, ConversationCursorPage, resolveResourceRequestOptions40(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/projects/${projectID}/users`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134085,7 +134464,7 @@ var Users2 = class extends APIResource {
    */
   delete(userID, params, options) {
     const { project_id } = params;
-    return this._client.delete(path2`/organization/projects/${project_id}/users/${userID}`, resolveResourceRequestOptions40(options, (options2) => ({
+    return this._client.delete(path2`/organization/projects/${project_id}/users/${userID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134094,9 +134473,6 @@ var Users2 = class extends APIResource {
 Users2.Roles = Roles5;
 
 // node_modules/openai/resources/admin/organization/projects/projects.mjs
-function resolveResourceRequestOptions41(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Projects = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -134129,7 +134505,7 @@ var Projects = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/projects", resolveResourceRequestOptions41(options, (options2) => ({
+    return this._client.post("/organization/projects", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134147,7 +134523,7 @@ var Projects = class extends APIResource {
    * ```
    */
   retrieve(projectID, options) {
-    return this._client.get(path2`/organization/projects/${projectID}`, resolveResourceRequestOptions41(options, (options2) => ({
+    return this._client.get(path2`/organization/projects/${projectID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134164,7 +134540,7 @@ var Projects = class extends APIResource {
    * ```
    */
   update(projectID, body, options) {
-    return this._client.post(path2`/organization/projects/${projectID}`, resolveResourceRequestOptions41(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134177,7 +134553,7 @@ var Projects = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/projects", ConversationCursorPage, resolveResourceRequestOptions41(options, (options2) => ({
+    return this._client.getAPIList("/organization/projects", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134196,7 +134572,7 @@ var Projects = class extends APIResource {
    * ```
    */
   archive(projectID, options) {
-    return this._client.post(path2`/organization/projects/${projectID}/archive`, resolveResourceRequestOptions41(options, (options2) => ({
+    return this._client.post(path2`/organization/projects/${projectID}/archive`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134219,9 +134595,6 @@ Projects.Health = Health2;
 Projects.TextWatermarking = TextWatermarking2;
 
 // node_modules/openai/resources/admin/organization/users/roles.mjs
-function resolveResourceRequestOptions42(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Roles6 = class extends APIResource {
   /**
    * Assigns an organization role to a user within the organization.
@@ -134236,7 +134609,7 @@ var Roles6 = class extends APIResource {
    * ```
    */
   create(userID, body, options) {
-    return this._client.post(path2`/organization/users/${userID}/roles`, resolveResourceRequestOptions42(options, (options2) => ({
+    return this._client.post(path2`/organization/users/${userID}/roles`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134256,7 +134629,7 @@ var Roles6 = class extends APIResource {
    */
   retrieve(roleID, params, options) {
     const { user_id } = params;
-    return this._client.get(path2`/organization/users/${user_id}/roles/${roleID}`, resolveResourceRequestOptions42(options, (options2) => ({
+    return this._client.get(path2`/organization/users/${user_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134268,7 +134641,7 @@ var Roles6 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/users/${userID}/roles`, NextCursorPage, resolveResourceRequestOptions42(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/users/${userID}/roles`, NextCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134288,7 +134661,7 @@ var Roles6 = class extends APIResource {
    */
   delete(roleID, params, options) {
     const { user_id } = params;
-    return this._client.delete(path2`/organization/users/${user_id}/roles/${roleID}`, resolveResourceRequestOptions42(options, (options2) => ({
+    return this._client.delete(path2`/organization/users/${user_id}/roles/${roleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134296,9 +134669,6 @@ var Roles6 = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/users/users.mjs
-function resolveResourceRequestOptions43(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Users3 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -134314,7 +134684,7 @@ var Users3 = class extends APIResource {
    * ```
    */
   retrieve(userID, options) {
-    return this._client.get(path2`/organization/users/${userID}`, resolveResourceRequestOptions43(options, (options2) => ({
+    return this._client.get(path2`/organization/users/${userID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134329,7 +134699,7 @@ var Users3 = class extends APIResource {
    * ```
    */
   update(userID, body, options) {
-    return this._client.post(path2`/organization/users/${userID}`, resolveResourceRequestOptions43(options, (options2) => ({
+    return this._client.post(path2`/organization/users/${userID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134342,7 +134712,7 @@ var Users3 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/users", ConversationCursorPage, resolveResourceRequestOptions43(options, (options2) => ({
+    return this._client.getAPIList("/organization/users", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134359,7 +134729,7 @@ var Users3 = class extends APIResource {
    * ```
    */
   delete(userID, options) {
-    return this._client.delete(path2`/organization/users/${userID}`, resolveResourceRequestOptions43(options, (options2) => ({
+    return this._client.delete(path2`/organization/users/${userID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134368,9 +134738,6 @@ var Users3 = class extends APIResource {
 Users3.Roles = Roles6;
 
 // node_modules/openai/resources/admin/organization/webhooks/event-types.mjs
-function resolveResourceRequestOptions44(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var EventTypes = class extends APIResource {
   /**
    * Returns webhook event types visible to the authenticated organization.
@@ -134382,7 +134749,7 @@ var EventTypes = class extends APIResource {
    * ```
    */
   list(options) {
-    return this._client.get("/organization/webhook_event_types", resolveResourceRequestOptions44(options, (options2) => ({
+    return this._client.get("/organization/webhook_event_types", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134390,9 +134757,6 @@ var EventTypes = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/webhooks/webhooks.mjs
-function resolveResourceRequestOptions45(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Webhooks2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -134414,7 +134778,7 @@ var Webhooks2 = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/webhook_endpoints", resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.post("/organization/webhook_endpoints", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       maxRetries: options2?.maxRetries ?? 0,
@@ -134433,7 +134797,7 @@ var Webhooks2 = class extends APIResource {
    * ```
    */
   retrieve(webhookEndpointID, options) {
-    return this._client.get(path2`/organization/webhook_endpoints/${webhookEndpointID}`, resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.get(path2`/organization/webhook_endpoints/${webhookEndpointID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134455,7 +134819,7 @@ var Webhooks2 = class extends APIResource {
    * ```
    */
   update(webhookEndpointID, body = {}, options) {
-    return this._client.post(path2`/organization/webhook_endpoints/${webhookEndpointID}`, resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.post(path2`/organization/webhook_endpoints/${webhookEndpointID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134468,7 +134832,7 @@ var Webhooks2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/webhook_endpoints", CursorPage, resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.getAPIList("/organization/webhook_endpoints", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134486,7 +134850,7 @@ var Webhooks2 = class extends APIResource {
    * ```
    */
   delete(webhookEndpointID, options) {
-    return this._client.delete(path2`/organization/webhook_endpoints/${webhookEndpointID}`, resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.delete(path2`/organization/webhook_endpoints/${webhookEndpointID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134505,7 +134869,7 @@ var Webhooks2 = class extends APIResource {
    * ```
    */
   rotateSecret(webhookEndpointID, body = {}, options) {
-    return this._client.post(path2`/organization/webhook_endpoints/${webhookEndpointID}/rotate_secret`, resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.post(path2`/organization/webhook_endpoints/${webhookEndpointID}/rotate_secret`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       maxRetries: options2?.maxRetries ?? 0,
@@ -134524,7 +134888,7 @@ var Webhooks2 = class extends APIResource {
    * ```
    */
   test(webhookEndpointID, body, options) {
-    return this._client.post(path2`/organization/webhook_endpoints/${webhookEndpointID}/test`, resolveResourceRequestOptions45(options, (options2) => ({
+    return this._client.post(path2`/organization/webhook_endpoints/${webhookEndpointID}/test`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       maxRetries: options2?.maxRetries ?? 0,
@@ -134535,9 +134899,6 @@ var Webhooks2 = class extends APIResource {
 Webhooks2.EventTypes = EventTypes;
 
 // node_modules/openai/resources/admin/organization/workload-identity-providers/federation-rules.mjs
-function resolveResourceRequestOptions46(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var FederationRules = class extends APIResource {
   /**
    * Bind verified token attributes to an existing project service account.
@@ -134556,7 +134917,7 @@ var FederationRules = class extends APIResource {
    * ```
    */
   create(workloadIdentityProviderID, body, options) {
-    return this._client.post(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}/federation_rules`, resolveResourceRequestOptions46(options, (options2) => ({
+    return this._client.post(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}/federation_rules`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134576,7 +134937,7 @@ var FederationRules = class extends APIResource {
    */
   retrieve(workloadIdentityFederationRuleID, params, options) {
     const { workload_identity_provider_id } = params;
-    return this._client.get(path2`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`, resolveResourceRequestOptions46(options, (options2) => ({
+    return this._client.get(path2`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134595,7 +134956,7 @@ var FederationRules = class extends APIResource {
    */
   update(workloadIdentityFederationRuleID, params, options) {
     const { workload_identity_provider_id, ...body } = params;
-    return this._client.post(path2`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`, resolveResourceRequestOptions46(options, (options2) => ({
+    return this._client.post(path2`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134608,7 +134969,7 @@ var FederationRules = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}/federation_rules`, CursorPage, resolveResourceRequestOptions46(options, (options2) => ({
+    return this._client.getAPIList(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}/federation_rules`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134628,7 +134989,7 @@ var FederationRules = class extends APIResource {
    */
   delete(workloadIdentityFederationRuleID, params, options) {
     const { workload_identity_provider_id } = params;
-    return this._client.delete(path2`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`, resolveResourceRequestOptions46(options, (options2) => ({
+    return this._client.delete(path2`/organization/workload_identity_providers/${workload_identity_provider_id}/federation_rules/${workloadIdentityFederationRuleID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134636,9 +134997,6 @@ var FederationRules = class extends APIResource {
 };
 
 // node_modules/openai/resources/admin/organization/workload-identity-providers/workload-identity-providers.mjs
-function resolveResourceRequestOptions47(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var WorkloadIdentityProviders = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -134661,7 +135019,7 @@ var WorkloadIdentityProviders = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/organization/workload_identity_providers", resolveResourceRequestOptions47(options, (options2) => ({
+    return this._client.post("/organization/workload_identity_providers", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134679,7 +135037,7 @@ var WorkloadIdentityProviders = class extends APIResource {
    * ```
    */
   retrieve(workloadIdentityProviderID, options) {
-    return this._client.get(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}`, resolveResourceRequestOptions47(options, (options2) => ({
+    return this._client.get(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134696,7 +135054,7 @@ var WorkloadIdentityProviders = class extends APIResource {
    * ```
    */
   update(workloadIdentityProviderID, body = {}, options) {
-    return this._client.post(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}`, resolveResourceRequestOptions47(options, (options2) => ({
+    return this._client.post(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134709,7 +135067,7 @@ var WorkloadIdentityProviders = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/organization/workload_identity_providers", CursorPage, resolveResourceRequestOptions47(options, (options2) => ({
+    return this._client.getAPIList("/organization/workload_identity_providers", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134727,7 +135085,7 @@ var WorkloadIdentityProviders = class extends APIResource {
    * ```
    */
   delete(workloadIdentityProviderID, options) {
-    return this._client.delete(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}`, resolveResourceRequestOptions47(options, (options2) => ({
+    return this._client.delete(path2`/organization/workload_identity_providers/${workloadIdentityProviderID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134736,9 +135094,6 @@ var WorkloadIdentityProviders = class extends APIResource {
 WorkloadIdentityProviders.FederationRules = FederationRules;
 
 // node_modules/openai/resources/admin/organization/organization.mjs
-function resolveResourceRequestOptions48(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Organization = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -134774,7 +135129,7 @@ var Organization = class extends APIResource {
    * ```
    */
   retrieve(options) {
-    return this._client.get("/organization", resolveResourceRequestOptions48(options, (options2) => ({
+    return this._client.get("/organization", Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -134789,7 +135144,7 @@ var Organization = class extends APIResource {
    * ```
    */
   update(body, options) {
-    return this._client.post("/organization", resolveResourceRequestOptions48(options, (options2) => ({
+    return this._client.post("/organization", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -134827,9 +135182,6 @@ var Admin = class extends APIResource {
 Admin.Organization = Organization;
 
 // node_modules/openai/resources/audio/speech.mjs
-function resolveResourceRequestOptions49(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Speech = class extends APIResource {
   /**
    * Generates audio from the input text.
@@ -134857,7 +135209,7 @@ var Speech = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/audio/speech", resolveResourceRequestOptions49(options, (options2) => ({
+    return this._client.post("/audio/speech", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "application/octet-stream" }, options2?.headers]),
@@ -134868,15 +135220,12 @@ var Speech = class extends APIResource {
 };
 
 // node_modules/openai/resources/audio/transcriptions.mjs
-function resolveResourceRequestOptions50(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization2(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
 var Transcriptions = class extends APIResource {
   create(body, options) {
-    return this._client.post("/audio/transcriptions", resolveResourceRequestOptions50(options, (options2) => multipartFormRequestOptions(withBodyFinalization2(((request2) => ({ ...request2, __metadata: { model: body.model } }))({
+    return this._client.post("/audio/transcriptions", Promise.resolve(options).then((options2) => multipartFormRequestOptions(withBodyFinalization2(((request2) => ({ ...request2, __metadata: { model: body.model } }))({
       body,
       ...options2,
       stream: body.stream ?? false,
@@ -134886,12 +135235,9 @@ var Transcriptions = class extends APIResource {
 };
 
 // node_modules/openai/resources/audio/translations.mjs
-function resolveResourceRequestOptions51(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Translations = class extends APIResource {
   create(body, options) {
-    return this._client.post("/audio/translations", resolveResourceRequestOptions51(options, (options2) => multipartFormRequestOptions(((request2) => ({ ...request2, __metadata: { model: body.model } }))({
+    return this._client.post("/audio/translations", Promise.resolve(options).then((options2) => multipartFormRequestOptions(((request2) => ({ ...request2, __metadata: { model: body.model } }))({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -134900,9 +135246,6 @@ var Translations = class extends APIResource {
 };
 
 // node_modules/openai/resources/audio/voice-consents.mjs
-function resolveResourceRequestOptions52(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var VoiceConsents = class extends APIResource {
   /**
    * Upload a voice consent recording.
@@ -134918,7 +135261,7 @@ var VoiceConsents = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/audio/voice_consents", resolveResourceRequestOptions52(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/audio/voice_consents", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   /**
    * Retrieves a voice consent recording.
@@ -134930,7 +135273,10 @@ var VoiceConsents = class extends APIResource {
    * ```
    */
   retrieve(consentID, options) {
-    return this._client.get(path2`/audio/voice_consents/${consentID}`, resolveResourceRequestOptions52(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/audio/voice_consents/${consentID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Updates a voice consent recording (metadata only).
@@ -134945,7 +135291,7 @@ var VoiceConsents = class extends APIResource {
    * ```
    */
   update(consentID, body, options) {
-    return this._client.post(path2`/audio/voice_consents/${consentID}`, resolveResourceRequestOptions52(options, (options2) => ({
+    return this._client.post(path2`/audio/voice_consents/${consentID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -134958,7 +135304,7 @@ var VoiceConsents = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/audio/voice_consents", CursorPage, resolveResourceRequestOptions52(options, (options2) => ({
+    return this._client.getAPIList("/audio/voice_consents", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -134974,14 +135320,14 @@ var VoiceConsents = class extends APIResource {
    * ```
    */
   delete(consentID, options) {
-    return this._client.delete(path2`/audio/voice_consents/${consentID}`, resolveResourceRequestOptions52(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/audio/voice_consents/${consentID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
 // node_modules/openai/resources/audio/voices.mjs
-function resolveResourceRequestOptions53(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Voices2 = class extends APIResource {
   /**
    * Creates a voice from a text prompt or from a consent recording and an audio
@@ -135006,7 +135352,7 @@ var Voices2 = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/audio/voices", resolveResourceRequestOptions53(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/audio/voices", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   /**
    * Deletes a voice created from a text prompt or an audio sample.
@@ -135026,7 +135372,10 @@ var Voices2 = class extends APIResource {
    * ```
    */
   delete(voiceID, options) {
-    return this._client.delete(path2`/audio/voices/${voiceID}`, resolveResourceRequestOptions53(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/audio/voices/${voiceID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
@@ -135048,15 +135397,12 @@ Audio.Voices = Voices2;
 Audio.VoiceConsents = VoiceConsents;
 
 // node_modules/openai/resources/batches.mjs
-function resolveResourceRequestOptions54(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Batches2 = class extends APIResource {
   /**
    * Creates and executes a batch from an uploaded file of requests
    */
   create(body, options) {
-    return this._client.post("/batches", resolveResourceRequestOptions54(options, (options2) => ({
+    return this._client.post("/batches", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -135066,7 +135412,10 @@ var Batches2 = class extends APIResource {
    * Retrieves a batch.
    */
   retrieve(batchID, options) {
-    return this._client.get(path2`/batches/${batchID}`, resolveResourceRequestOptions54(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/batches/${batchID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit"], options);
@@ -135075,7 +135424,7 @@ var Batches2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/batches", CursorPage, resolveResourceRequestOptions54(options, (options2) => ({
+    return this._client.getAPIList("/batches", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -135087,14 +135436,14 @@ var Batches2 = class extends APIResource {
    * (if any) available in the output file.
    */
   cancel(batchID, options) {
-    return this._client.post(path2`/batches/${batchID}/cancel`, resolveResourceRequestOptions54(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/batches/${batchID}/cancel`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
 // node_modules/openai/resources/beta/assistants.mjs
-function resolveResourceRequestOptions55(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Assistants = class extends APIResource {
   /**
    * The Assistants API shut down on August 26, 2026.
@@ -135105,7 +135454,7 @@ var Assistants = class extends APIResource {
    * @deprecated
    */
   create(body, options) {
-    return this._client.post("/assistants", resolveResourceRequestOptions55(options, (options2) => ({
+    return this._client.post("/assistants", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -135121,7 +135470,7 @@ var Assistants = class extends APIResource {
    * @deprecated
    */
   retrieve(assistantID, options) {
-    return this._client.get(path2`/assistants/${assistantID}`, resolveResourceRequestOptions55(options, (options2) => ({
+    return this._client.get(path2`/assistants/${assistantID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135136,7 +135485,7 @@ var Assistants = class extends APIResource {
    * @deprecated
    */
   update(assistantID, body, options) {
-    return this._client.post(path2`/assistants/${assistantID}`, resolveResourceRequestOptions55(options, (options2) => ({
+    return this._client.post(path2`/assistants/${assistantID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -135150,7 +135499,7 @@ var Assistants = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/assistants", CursorPage, resolveResourceRequestOptions55(options, (options2) => ({
+    return this._client.getAPIList("/assistants", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -135166,7 +135515,7 @@ var Assistants = class extends APIResource {
    * @deprecated
    */
   delete(assistantID, options) {
-    return this._client.delete(path2`/assistants/${assistantID}`, resolveResourceRequestOptions55(options, (options2) => ({
+    return this._client.delete(path2`/assistants/${assistantID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135175,9 +135524,6 @@ var Assistants = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/automations/invocations.mjs
-function resolveResourceRequestOptions56(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Invocations = class extends APIResource {
   /**
    * Queues a manual delivery without changing the saved schedule.
@@ -135191,7 +135537,7 @@ var Invocations = class extends APIResource {
    * ```
    */
   create(automationID, options) {
-    return this._client.post(path2`/agents/automations/${automationID}/invocations`, resolveResourceRequestOptions56(options, (options2) => ({
+    return this._client.post(path2`/agents/automations/${automationID}/invocations`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135211,7 +135557,7 @@ var Invocations = class extends APIResource {
    */
   retrieve(invocationID, params, options) {
     const { automation_id } = params;
-    return this._client.get(path2`/agents/automations/${automation_id}/invocations/${invocationID}`, resolveResourceRequestOptions56(options, (options2) => ({
+    return this._client.get(path2`/agents/automations/${automation_id}/invocations/${invocationID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135224,7 +135570,7 @@ var Invocations = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/automations/${automationID}/invocations`, CursorPage, resolveResourceRequestOptions56(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/automations/${automationID}/invocations`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135234,9 +135580,6 @@ var Invocations = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/automations/automations.mjs
-function resolveResourceRequestOptions57(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Automations = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -135267,7 +135610,7 @@ var Automations = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/agents/automations", resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.post("/agents/automations", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135286,7 +135629,7 @@ var Automations = class extends APIResource {
    * ```
    */
   retrieve(automationID, options) {
-    return this._client.get(path2`/agents/automations/${automationID}`, resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.get(path2`/agents/automations/${automationID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135304,7 +135647,7 @@ var Automations = class extends APIResource {
    * ```
    */
   update(automationID, body, options) {
-    return this._client.post(path2`/agents/automations/${automationID}`, resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.post(path2`/agents/automations/${automationID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135318,7 +135661,7 @@ var Automations = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents/automations", CursorPage, resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.getAPIList("/agents/automations", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135338,7 +135681,7 @@ var Automations = class extends APIResource {
    * ```
    */
   delete(automationID, options) {
-    return this._client.delete(path2`/agents/automations/${automationID}`, resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.delete(path2`/agents/automations/${automationID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135356,7 +135699,7 @@ var Automations = class extends APIResource {
    * ```
    */
   pause(automationID, options) {
-    return this._client.post(path2`/agents/automations/${automationID}/pause`, resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.post(path2`/agents/automations/${automationID}/pause`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135375,7 +135718,7 @@ var Automations = class extends APIResource {
    * ```
    */
   resume(automationID, options) {
-    return this._client.post(path2`/agents/automations/${automationID}/resume`, resolveResourceRequestOptions57(options, (options2) => ({
+    return this._client.post(path2`/agents/automations/${automationID}/resume`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135463,9 +135806,6 @@ async function uploadAgentFile(client, resource, environmentID, params, options)
 }
 
 // node_modules/openai/resources/beta/agents/environments/files.mjs
-function resolveResourceRequestOptions58(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Files3 = class extends APIResource {
   /**
    * Writes inline bytes or a Files API file, replacing an existing regular file at
@@ -135487,7 +135827,7 @@ var Files3 = class extends APIResource {
    * ```
    */
   create(environmentID, body, options) {
-    return this._client.post(path2`/agents/environments/${environmentID}/files`, resolveResourceRequestOptions58(options, (options2) => ({
+    return this._client.post(path2`/agents/environments/${environmentID}/files`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135510,7 +135850,7 @@ var Files3 = class extends APIResource {
    * ```
    */
   list(environmentID, query = {}, options) {
-    return this._client.getAPIList(path2`/agents/environments/${environmentID}/files`, TokenPage, resolveResourceRequestOptions58(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/environments/${environmentID}/files`, TokenPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135528,9 +135868,6 @@ var Files3 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/environments/templates.mjs
-function resolveResourceRequestOptions59(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Templates2 = class extends APIResource {
   /**
    * Creates reusable environment configuration without returning confidential setup
@@ -135544,7 +135881,7 @@ var Templates2 = class extends APIResource {
    * ```
    */
   create(body = {}, options) {
-    return this._client.post("/agents/environments/templates", resolveResourceRequestOptions59(options, (options2) => ({
+    return this._client.post("/agents/environments/templates", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135565,7 +135902,7 @@ var Templates2 = class extends APIResource {
    * ```
    */
   retrieve(environmentTemplateID, options) {
-    return this._client.get(path2`/agents/environments/templates/${environmentTemplateID}`, resolveResourceRequestOptions59(options, (options2) => ({
+    return this._client.get(path2`/agents/environments/templates/${environmentTemplateID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135585,7 +135922,7 @@ var Templates2 = class extends APIResource {
    * ```
    */
   update(environmentTemplateID, body = {}, options) {
-    return this._client.post(path2`/agents/environments/templates/${environmentTemplateID}`, resolveResourceRequestOptions59(options, (options2) => ({
+    return this._client.post(path2`/agents/environments/templates/${environmentTemplateID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135599,7 +135936,7 @@ var Templates2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents/environments/templates", CursorPage, resolveResourceRequestOptions59(options, (options2) => ({
+    return this._client.getAPIList("/agents/environments/templates", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135620,7 +135957,7 @@ var Templates2 = class extends APIResource {
    * ```
    */
   delete(environmentTemplateID, options) {
-    return this._client.delete(path2`/agents/environments/templates/${environmentTemplateID}`, resolveResourceRequestOptions59(options, (options2) => ({
+    return this._client.delete(path2`/agents/environments/templates/${environmentTemplateID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135629,9 +135966,6 @@ var Templates2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/environments/environments.mjs
-function resolveResourceRequestOptions60(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Environments2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -135652,7 +135986,7 @@ var Environments2 = class extends APIResource {
    */
   create(params, options) {
     const { "Idempotency-Key": idempotencyKey, ...body } = params;
-    return this._client.post("/agents/environments", resolveResourceRequestOptions60(options, (options2) => ({
+    return this._client.post("/agents/environments", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([
@@ -135679,7 +136013,7 @@ var Environments2 = class extends APIResource {
    * ```
    */
   retrieve(environmentID, options) {
-    return this._client.get(path2`/agents/environments/${environmentID}`, resolveResourceRequestOptions60(options, (options2) => ({
+    return this._client.get(path2`/agents/environments/${environmentID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135692,7 +136026,7 @@ var Environments2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents/environments", EnvironmentInfosPage, resolveResourceRequestOptions60(options, (options2) => ({
+    return this._client.getAPIList("/agents/environments", EnvironmentInfosPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135712,9 +136046,6 @@ Environments2.Files = Files3;
 Environments2.Templates = Templates2;
 
 // node_modules/openai/resources/beta/agents/history-stores/sessions.mjs
-function resolveResourceRequestOptions61(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Sessions = class extends APIResource {
   list(storeID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["limit", "page"], options);
@@ -135723,7 +136054,7 @@ var Sessions = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/history_stores/${storeID}/sessions`, TokenPage, resolveResourceRequestOptions61(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/history_stores/${storeID}/sessions`, TokenPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135733,9 +136064,6 @@ var Sessions = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/history-stores/history-stores.mjs
-function resolveResourceRequestOptions62(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var HistoryStores = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -135753,7 +136081,7 @@ var HistoryStores = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/agents/history_stores", resolveResourceRequestOptions62(options, (options2) => ({
+    return this._client.post("/agents/history_stores", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135772,7 +136100,7 @@ var HistoryStores = class extends APIResource {
    * ```
    */
   retrieve(storeID, options) {
-    return this._client.get(path2`/agents/history_stores/${storeID}`, resolveResourceRequestOptions62(options, (options2) => ({
+    return this._client.get(path2`/agents/history_stores/${storeID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135791,7 +136119,7 @@ var HistoryStores = class extends APIResource {
    * ```
    */
   update(storeID, body, options) {
-    return this._client.post(path2`/agents/history_stores/${storeID}`, resolveResourceRequestOptions62(options, (options2) => ({
+    return this._client.post(path2`/agents/history_stores/${storeID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135805,7 +136133,7 @@ var HistoryStores = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents/history_stores", TokenPage, resolveResourceRequestOptions62(options, (options2) => ({
+    return this._client.getAPIList("/agents/history_stores", TokenPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135822,7 +136150,7 @@ var HistoryStores = class extends APIResource {
    * ```
    */
   delete(storeID, options) {
-    return this._client.delete(path2`/agents/history_stores/${storeID}`, resolveResourceRequestOptions62(options, (options2) => ({
+    return this._client.delete(path2`/agents/history_stores/${storeID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135832,9 +136160,6 @@ var HistoryStores = class extends APIResource {
 HistoryStores.Sessions = Sessions;
 
 // node_modules/openai/resources/beta/agents/memory-stores/notes.mjs
-function resolveResourceRequestOptions63(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Notes = class extends APIResource {
   /**
    * Create a memory note.
@@ -135849,7 +136174,7 @@ var Notes = class extends APIResource {
    * ```
    */
   create(storeID, body, options) {
-    return this._client.post(path2`/agents/memory_stores/${storeID}/notes`, resolveResourceRequestOptions63(options, (options2) => ({
+    return this._client.post(path2`/agents/memory_stores/${storeID}/notes`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135870,7 +136195,7 @@ var Notes = class extends APIResource {
    */
   retrieve(noteID, params, options) {
     const { store_id } = params;
-    return this._client.get(path2`/agents/memory_stores/${store_id}/notes/${noteID}`, resolveResourceRequestOptions63(options, (options2) => ({
+    return this._client.get(path2`/agents/memory_stores/${store_id}/notes/${noteID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135894,7 +136219,7 @@ var Notes = class extends APIResource {
    */
   update(noteID, params, options) {
     const { store_id, ...body } = params;
-    return this._client.post(path2`/agents/memory_stores/${store_id}/notes/${noteID}`, resolveResourceRequestOptions63(options, (options2) => ({
+    return this._client.post(path2`/agents/memory_stores/${store_id}/notes/${noteID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135908,7 +136233,7 @@ var Notes = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/memory_stores/${storeID}/notes`, CursorPage, resolveResourceRequestOptions63(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/memory_stores/${storeID}/notes`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135929,7 +136254,7 @@ var Notes = class extends APIResource {
    */
   delete(noteID, params, options) {
     const { store_id, expected_revision } = params;
-    return this._client.delete(path2`/agents/memory_stores/${store_id}/notes/${noteID}`, resolveResourceRequestOptions63(options, (options2) => ({
+    return this._client.delete(path2`/agents/memory_stores/${store_id}/notes/${noteID}`, Promise.resolve(options).then((options2) => ({
       query: { expected_revision },
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135939,9 +136264,6 @@ var Notes = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/memory-stores/memory-stores.mjs
-function resolveResourceRequestOptions64(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var MemoryStores = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -135959,7 +136281,7 @@ var MemoryStores = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/agents/memory_stores", resolveResourceRequestOptions64(options, (options2) => ({
+    return this._client.post("/agents/memory_stores", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -135978,7 +136300,7 @@ var MemoryStores = class extends APIResource {
    * ```
    */
   retrieve(storeID, options) {
-    return this._client.get(path2`/agents/memory_stores/${storeID}`, resolveResourceRequestOptions64(options, (options2) => ({
+    return this._client.get(path2`/agents/memory_stores/${storeID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -135996,7 +136318,7 @@ var MemoryStores = class extends APIResource {
    * ```
    */
   update(storeID, body, options) {
-    return this._client.post(path2`/agents/memory_stores/${storeID}`, resolveResourceRequestOptions64(options, (options2) => ({
+    return this._client.post(path2`/agents/memory_stores/${storeID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136010,7 +136332,7 @@ var MemoryStores = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents/memory_stores", TokenPage, resolveResourceRequestOptions64(options, (options2) => ({
+    return this._client.getAPIList("/agents/memory_stores", TokenPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136096,9 +136418,6 @@ var AgentResultArtifacts = class {
 _AgentResultArtifacts_resource = /* @__PURE__ */ new WeakMap(), _AgentResultArtifacts_sessionID = /* @__PURE__ */ new WeakMap(), _AgentResultArtifacts_turnID = /* @__PURE__ */ new WeakMap();
 
 // node_modules/openai/resources/beta/agents/sessions/artifacts.mjs
-function resolveResourceRequestOptions65(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Artifacts = class extends APIResource {
   /**
    * Retrieves immutable metadata for one durable session artifact. See
@@ -136115,7 +136434,7 @@ var Artifacts = class extends APIResource {
    */
   retrieve(artifactID, params, options) {
     const { session_id } = params;
-    return this._client.get(path2`/agents/sessions/${session_id}/artifacts/${artifactID}`, resolveResourceRequestOptions65(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${session_id}/artifacts/${artifactID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -136128,7 +136447,7 @@ var Artifacts = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/artifacts`, CursorPage, resolveResourceRequestOptions65(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/artifacts`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136151,7 +136470,7 @@ var Artifacts = class extends APIResource {
    */
   delete(artifactID, params, options) {
     const { session_id } = params;
-    return this._client.delete(path2`/agents/sessions/${session_id}/artifacts/${artifactID}`, resolveResourceRequestOptions65(options, (options2) => ({
+    return this._client.delete(path2`/agents/sessions/${session_id}/artifacts/${artifactID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -136176,7 +136495,7 @@ var Artifacts = class extends APIResource {
    */
   content(artifactID, params, options) {
     const { session_id } = params;
-    return this._client.get(path2`/agents/sessions/${session_id}/artifacts/${artifactID}/content`, resolveResourceRequestOptions65(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${session_id}/artifacts/${artifactID}/content`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([
         { "OpenAI-Beta": "agents=v1", Accept: "application/octet-stream" },
@@ -136193,9 +136512,6 @@ var Artifacts = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/events.mjs
-function resolveResourceRequestOptions66(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Events = class extends APIResource {
   /**
    * Submits message, cancellation, tool-result, or computer-use approval-response
@@ -136213,13 +136529,12 @@ var Events = class extends APIResource {
    *   {
    *     events: [
    *       {
-   *         request_id: 'request_id',
-   *         response: {
-   *           decision: 'approve',
-   *           type: 'mcp_tool_call',
+   *         outcome: {
+   *           input: 'string',
+   *           max_iterations: 0,
+   *           model: 'model',
    *         },
-   *         type:
-   *           'agent.session.input.mcp_approval_request_result',
+   *         type: 'agent.session.input.set_outcome',
    *       },
    *     ],
    *   },
@@ -136228,7 +136543,7 @@ var Events = class extends APIResource {
    */
   create(sessionID, params, options) {
     const { "Idempotency-Key": idempotencyKey, ...body } = params;
-    return this._client.post(path2`/agents/sessions/${sessionID}/events`, resolveResourceRequestOptions66(options, (options2) => ({
+    return this._client.post(path2`/agents/sessions/${sessionID}/events`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([
@@ -136248,7 +136563,7 @@ var Events = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.get(path2`/agents/sessions/${sessionID}/events`, resolveResourceRequestOptions66(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${sessionID}/events`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([
@@ -136263,9 +136578,6 @@ var Events = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/items.mjs
-function resolveResourceRequestOptions67(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Items = class extends APIResource {
   list(sessionID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -136274,7 +136586,54 @@ var Items = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/items`, CursorPage, resolveResourceRequestOptions67(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/items`, CursorPage, Promise.resolve(options).then((options2) => ({
+      query,
+      ...options2,
+      headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
+      __security: { bearerAuth: true }
+    })));
+  }
+};
+
+// node_modules/openai/resources/beta/agents/sessions/outcome-evaluations.mjs
+var OutcomeEvaluations = class extends APIResource {
+  /**
+   * Returns one evaluation and its latest status.
+   *
+   * @example
+   * ```ts
+   * const outcomeEvaluation =
+   *   await client.beta.agents.sessions.outcomeEvaluations.retrieve(
+   *     'evaluation_id',
+   *     { session_id: 'session_id', outcome_id: 'outcome_id' },
+   *   );
+   * ```
+   */
+  retrieve(evaluationID, params, options) {
+    const { session_id, outcome_id } = params;
+    return this._client.get(path2`/agents/sessions/${session_id}/outcomes/${outcome_id}/evaluations/${evaluationID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
+      __security: { bearerAuth: true }
+    })));
+  }
+  /**
+   * Lists evaluations in turn order, including pending evaluations.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const outcomeEvaluation of client.beta.agents.sessions.outcomeEvaluations.list(
+   *   'outcome_id',
+   *   { session_id: 'session_id' },
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(outcomeID, params, options) {
+    const { session_id, ...query } = params;
+    return this._client.getAPIList(path2`/agents/sessions/${session_id}/outcomes/${outcomeID}/evaluations`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136284,9 +136643,6 @@ var Items = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/traces.mjs
-function resolveResourceRequestOptions68(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Traces = class extends APIResource {
   list(sessionID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -136295,7 +136651,7 @@ var Traces = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/traces`, CursorPage, resolveResourceRequestOptions68(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/traces`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136305,9 +136661,6 @@ var Traces = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/subagents/items.mjs
-function resolveResourceRequestOptions69(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Items2 = class extends APIResource {
   /**
    * Lists this subagent's own items across all of its turns. See
@@ -136326,7 +136679,7 @@ var Items2 = class extends APIResource {
    */
   list(subagentID, params, options) {
     const { session_id, ...query } = params;
-    return this._client.getAPIList(path2`/agents/sessions/${session_id}/subagents/${subagentID}/items`, CursorPage, resolveResourceRequestOptions69(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${session_id}/subagents/${subagentID}/items`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136336,9 +136689,6 @@ var Items2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/subagents/turns/items.mjs
-function resolveResourceRequestOptions70(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Items3 = class extends APIResource {
   /**
    * Lists items belonging to one turn of this subagent. See
@@ -136357,7 +136707,7 @@ var Items3 = class extends APIResource {
    */
   list(turnID, params, options) {
     const { session_id, subagent_id, ...query } = params;
-    return this._client.getAPIList(path2`/agents/sessions/${session_id}/subagents/${subagent_id}/turns/${turnID}/items`, CursorPage, resolveResourceRequestOptions70(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${session_id}/subagents/${subagent_id}/turns/${turnID}/items`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136367,9 +136717,6 @@ var Items3 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/subagents/turns/turns.mjs
-function resolveResourceRequestOptions71(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Turns = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -136393,7 +136740,7 @@ var Turns = class extends APIResource {
    */
   retrieve(turnID, params, options) {
     const { session_id, subagent_id } = params;
-    return this._client.get(path2`/agents/sessions/${session_id}/subagents/${subagent_id}/turns/${turnID}`, resolveResourceRequestOptions71(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${session_id}/subagents/${subagent_id}/turns/${turnID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -136416,7 +136763,7 @@ var Turns = class extends APIResource {
    */
   list(subagentID, params, options) {
     const { session_id, ...query } = params;
-    return this._client.getAPIList(path2`/agents/sessions/${session_id}/subagents/${subagentID}/turns`, CursorPage, resolveResourceRequestOptions71(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${session_id}/subagents/${subagentID}/turns`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136427,9 +136774,6 @@ var Turns = class extends APIResource {
 Turns.Items = Items3;
 
 // node_modules/openai/resources/beta/agents/sessions/subagents/subagents.mjs
-function resolveResourceRequestOptions72(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Subagents = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -136451,7 +136795,7 @@ var Subagents = class extends APIResource {
    */
   retrieve(subagentID, params, options) {
     const { session_id } = params;
-    return this._client.get(path2`/agents/sessions/${session_id}/subagents/${subagentID}`, resolveResourceRequestOptions72(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${session_id}/subagents/${subagentID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -136464,7 +136808,7 @@ var Subagents = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/subagents`, CursorPage, resolveResourceRequestOptions72(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/subagents`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136476,9 +136820,6 @@ Subagents.Items = Items2;
 Subagents.Turns = Turns;
 
 // node_modules/openai/resources/beta/agents/sessions/turns/items.mjs
-function resolveResourceRequestOptions73(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Items4 = class extends APIResource {
   /**
    * Lists items belonging to one root-agent turn, including its interactions with
@@ -136498,7 +136839,7 @@ var Items4 = class extends APIResource {
    */
   list(turnID, params, options) {
     const { session_id, ...query } = params;
-    return this._client.getAPIList(path2`/agents/sessions/${session_id}/turns/${turnID}/items`, ConversationCursorPage, resolveResourceRequestOptions73(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${session_id}/turns/${turnID}/items`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136508,9 +136849,6 @@ var Items4 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/sessions/turns/turns.mjs
-function resolveResourceRequestOptions74(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Turns2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -136532,7 +136870,7 @@ var Turns2 = class extends APIResource {
    */
   retrieve(turnID, params, options) {
     const { session_id } = params;
-    return this._client.get(path2`/agents/sessions/${session_id}/turns/${turnID}`, resolveResourceRequestOptions74(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${session_id}/turns/${turnID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -136545,7 +136883,7 @@ var Turns2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/turns`, CursorPage, resolveResourceRequestOptions74(options, (options2) => ({
+    return this._client.getAPIList(path2`/agents/sessions/${sessionID}/turns`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -136733,12 +137071,12 @@ _AgentToolDispatcher_handlers = /* @__PURE__ */ new WeakMap(), _AgentToolDispatc
   });
   let stage = "arguments";
   try {
-    const args = typeof call.arguments === "string" ? JSON.parse(call.arguments) : call.arguments;
-    if (!isObj(args)) {
+    const args2 = typeof call.arguments === "string" ? JSON.parse(call.arguments) : call.arguments;
+    if (!isObj(args2)) {
       throw new OpenAIError("Function arguments must be a JSON object");
     }
     stage = "execution";
-    const arguments_ = args;
+    const arguments_ = args2;
     const output = await __classPrivateFieldGet(this, _AgentToolDispatcher_instances, "m", _AgentToolDispatcher_wait).call(this, () => {
       if (acceptsToolContext(handler2)) {
         return handler2(arguments_, context4);
@@ -137413,9 +137751,6 @@ function captureCreationTools(body, options) {
 }
 
 // node_modules/openai/resources/beta/agents/sessions/sessions.mjs
-function resolveResourceRequestOptions75(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization3(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -137428,11 +137763,12 @@ var Sessions2 = class extends APIResource {
     this.events = new Events(this._client);
     this.traces = new Traces(this._client);
     this.turns = new Turns2(this._client);
+    this.outcomeEvaluations = new OutcomeEvaluations(this._client);
   }
   create(body, options) {
     const creation = captureCreationTools(body, options);
     const output = captureAgentOutput(creation.body, creation.options);
-    const request2 = (body2, options2) => this._client.post("/agents/sessions", resolveResourceRequestOptions75(options2, (options3) => withBodyFinalization3({
+    const request2 = (body2, options2) => this._client.post("/agents/sessions", Promise.resolve(options2).then((options3) => withBodyFinalization3({
       body: body2,
       ...options3,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options3?.headers]),
@@ -137456,7 +137792,7 @@ var Sessions2 = class extends APIResource {
    * ```
    */
   retrieve(sessionID, options) {
-    return this._client.get(path2`/agents/sessions/${sessionID}`, resolveResourceRequestOptions75(options, (options2) => ({
+    return this._client.get(path2`/agents/sessions/${sessionID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137475,7 +137811,7 @@ var Sessions2 = class extends APIResource {
    * ```
    */
   update(sessionID, body = {}, options) {
-    return this._client.post(path2`/agents/sessions/${sessionID}`, resolveResourceRequestOptions75(options, (options2) => ({
+    return this._client.post(path2`/agents/sessions/${sessionID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137489,7 +137825,7 @@ var Sessions2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents/sessions", CursorPage, resolveResourceRequestOptions75(options, (options2) => ({
+    return this._client.getAPIList("/agents/sessions", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137511,7 +137847,7 @@ var Sessions2 = class extends APIResource {
    * ```
    */
   delete(sessionID, options) {
-    return this._client.delete(path2`/agents/sessions/${sessionID}`, resolveResourceRequestOptions75(options, (options2) => ({
+    return this._client.delete(path2`/agents/sessions/${sessionID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137528,11 +137864,9 @@ Sessions2.Items = Items;
 Sessions2.Events = Events;
 Sessions2.Traces = Traces;
 Sessions2.Turns = Turns2;
+Sessions2.OutcomeEvaluations = OutcomeEvaluations;
 
 // node_modules/openai/resources/beta/agents/vaults/credentials.mjs
-function resolveResourceRequestOptions76(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Credentials2 = class extends APIResource {
   /**
    * Creates a vault credential. Secret values are write-only and are never returned.
@@ -137556,7 +137890,7 @@ var Credentials2 = class extends APIResource {
    * ```
    */
   create(vaultID, body, options) {
-    return this._client.post(path2`/vaults/${vaultID}/credentials`, resolveResourceRequestOptions76(options, (options2) => ({
+    return this._client.post(path2`/vaults/${vaultID}/credentials`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137578,7 +137912,7 @@ var Credentials2 = class extends APIResource {
    */
   retrieve(credentialID, params, options) {
     const { vault_id } = params;
-    return this._client.get(path2`/vaults/${vault_id}/credentials/${credentialID}`, resolveResourceRequestOptions76(options, (options2) => ({
+    return this._client.get(path2`/vaults/${vault_id}/credentials/${credentialID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137602,7 +137936,7 @@ var Credentials2 = class extends APIResource {
    */
   update(credentialID, params, options) {
     const { vault_id, ...body } = params;
-    return this._client.post(path2`/vaults/${vault_id}/credentials/${credentialID}`, resolveResourceRequestOptions76(options, (options2) => ({
+    return this._client.post(path2`/vaults/${vault_id}/credentials/${credentialID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137616,7 +137950,7 @@ var Credentials2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/vaults/${vaultID}/credentials`, CursorPage, resolveResourceRequestOptions76(options, (options2) => ({
+    return this._client.getAPIList(path2`/vaults/${vaultID}/credentials`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137638,7 +137972,7 @@ var Credentials2 = class extends APIResource {
    */
   delete(credentialID, params, options) {
     const { vault_id } = params;
-    return this._client.delete(path2`/vaults/${vault_id}/credentials/${credentialID}`, resolveResourceRequestOptions76(options, (options2) => ({
+    return this._client.delete(path2`/vaults/${vault_id}/credentials/${credentialID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137647,9 +137981,6 @@ var Credentials2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/agents/vaults/vaults.mjs
-function resolveResourceRequestOptions77(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Vaults = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -137665,7 +137996,7 @@ var Vaults = class extends APIResource {
    * ```
    */
   create(body = {}, options) {
-    return this._client.post("/vaults", resolveResourceRequestOptions77(options, (options2) => ({
+    return this._client.post("/vaults", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137684,7 +138015,7 @@ var Vaults = class extends APIResource {
    * ```
    */
   retrieve(vaultID, options) {
-    return this._client.get(path2`/vaults/${vaultID}`, resolveResourceRequestOptions77(options, (options2) => ({
+    return this._client.get(path2`/vaults/${vaultID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137704,7 +138035,7 @@ var Vaults = class extends APIResource {
    * ```
    */
   update(vaultID, body, options) {
-    return this._client.post(path2`/vaults/${vaultID}`, resolveResourceRequestOptions77(options, (options2) => ({
+    return this._client.post(path2`/vaults/${vaultID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137718,7 +138049,7 @@ var Vaults = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/vaults", CursorPage, resolveResourceRequestOptions77(options, (options2) => ({
+    return this._client.getAPIList("/vaults", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137737,7 +138068,7 @@ var Vaults = class extends APIResource {
    * ```
    */
   delete(vaultID, options) {
-    return this._client.delete(path2`/vaults/${vaultID}`, resolveResourceRequestOptions77(options, (options2) => ({
+    return this._client.delete(path2`/vaults/${vaultID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137747,9 +138078,6 @@ var Vaults = class extends APIResource {
 Vaults.Credentials = Credentials2;
 
 // node_modules/openai/resources/beta/agents/agents.mjs
-function resolveResourceRequestOptions78(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Agents2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -137772,7 +138100,7 @@ var Agents2 = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/agents", resolveResourceRequestOptions78(options, (options2) => ({
+    return this._client.post("/agents", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137789,7 +138117,7 @@ var Agents2 = class extends APIResource {
    * ```
    */
   retrieve(agentID, options) {
-    return this._client.get(path2`/agents/${agentID}`, resolveResourceRequestOptions78(options, (options2) => ({
+    return this._client.get(path2`/agents/${agentID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137805,7 +138133,7 @@ var Agents2 = class extends APIResource {
    * ```
    */
   update(agentID, body = {}, options) {
-    return this._client.post(path2`/agents/${agentID}`, resolveResourceRequestOptions78(options, (options2) => ({
+    return this._client.post(path2`/agents/${agentID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137819,7 +138147,7 @@ var Agents2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/agents", CursorPage, resolveResourceRequestOptions78(options, (options2) => ({
+    return this._client.getAPIList("/agents", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
@@ -137838,7 +138166,7 @@ var Agents2 = class extends APIResource {
    * ```
    */
   delete(agentID, options) {
-    return this._client.delete(path2`/agents/${agentID}`, resolveResourceRequestOptions78(options, (options2) => ({
+    return this._client.delete(path2`/agents/${agentID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "agents=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137853,9 +138181,6 @@ Agents2.HistoryStores = HistoryStores;
 Agents2.MemoryStores = MemoryStores;
 
 // node_modules/openai/resources/beta/chatkit/sessions.mjs
-function resolveResourceRequestOptions79(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Sessions3 = class extends APIResource {
   /**
    * Create a ChatKit session.
@@ -137870,7 +138195,7 @@ var Sessions3 = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/chatkit/sessions", resolveResourceRequestOptions79(options, (options2) => ({
+    return this._client.post("/chatkit/sessions", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "chatkit_beta=v1" }, options2?.headers]),
@@ -137889,7 +138214,7 @@ var Sessions3 = class extends APIResource {
    * ```
    */
   cancel(sessionID, options) {
-    return this._client.post(path2`/chatkit/sessions/${sessionID}/cancel`, resolveResourceRequestOptions79(options, (options2) => ({
+    return this._client.post(path2`/chatkit/sessions/${sessionID}/cancel`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "chatkit_beta=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137898,9 +138223,6 @@ var Sessions3 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/chatkit/threads.mjs
-function resolveResourceRequestOptions80(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Threads = class extends APIResource {
   /**
    * Retrieve a ChatKit thread by its identifier.
@@ -137912,7 +138234,7 @@ var Threads = class extends APIResource {
    * ```
    */
   retrieve(threadID, options) {
-    return this._client.get(path2`/chatkit/threads/${threadID}`, resolveResourceRequestOptions80(options, (options2) => ({
+    return this._client.get(path2`/chatkit/threads/${threadID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "chatkit_beta=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137925,7 +138247,7 @@ var Threads = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/chatkit/threads", ConversationCursorPage, resolveResourceRequestOptions80(options, (options2) => ({
+    return this._client.getAPIList("/chatkit/threads", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "chatkit_beta=v1" }, options2?.headers]),
@@ -137943,7 +138265,7 @@ var Threads = class extends APIResource {
    * ```
    */
   delete(threadID, options) {
-    return this._client.delete(path2`/chatkit/threads/${threadID}`, resolveResourceRequestOptions80(options, (options2) => ({
+    return this._client.delete(path2`/chatkit/threads/${threadID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "chatkit_beta=v1" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -137956,7 +138278,7 @@ var Threads = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/chatkit/threads/${threadID}/items`, ConversationCursorPage, resolveResourceRequestOptions80(options, (options2) => ({
+    return this._client.getAPIList(path2`/chatkit/threads/${threadID}/items`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "chatkit_beta=v1" }, options2?.headers]),
@@ -137977,9 +138299,6 @@ ChatKit.Sessions = Sessions3;
 ChatKit.Threads = Threads;
 
 // node_modules/openai/resources/beta/responses/input-items.mjs
-function resolveResourceRequestOptions81(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var InputItems = class extends APIResource {
   list(responseID, params = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(params, ["after", "betas", "include", "limit", "order"], options);
@@ -137989,7 +138308,7 @@ var InputItems = class extends APIResource {
     }
     params = params;
     const { betas, ...query } = params ?? {};
-    return this._client.getAPIList(path2`/responses/${responseID}/input_items?beta=true`, CursorPage, resolveResourceRequestOptions81(options, (options2) => ({
+    return this._client.getAPIList(path2`/responses/${responseID}/input_items?beta=true`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([
@@ -138002,9 +138321,6 @@ var InputItems = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/responses/input-tokens.mjs
-function resolveResourceRequestOptions82(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var InputTokens = class extends APIResource {
   /**
    * Returns input token counts of the request.
@@ -138020,7 +138336,7 @@ var InputTokens = class extends APIResource {
    */
   count(params = {}, options) {
     const { betas, ...body } = params ?? {};
-    return this._client.post("/responses/input_tokens?beta=true", resolveResourceRequestOptions82(options, (options2) => ({
+    return this._client.post("/responses/input_tokens?beta=true", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([
@@ -138033,9 +138349,6 @@ var InputTokens = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/responses/responses.mjs
-function resolveResourceRequestOptions83(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization4(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -138047,7 +138360,7 @@ var Responses = class extends APIResource {
   }
   create(params, options) {
     const { betas, ...body } = params;
-    return this._client.post("/responses?beta=true", resolveResourceRequestOptions83(options, (options2) => withBodyFinalization4({
+    return this._client.post("/responses?beta=true", Promise.resolve(options).then((options2) => withBodyFinalization4({
       body,
       ...options2,
       headers: buildHeaders([
@@ -138066,7 +138379,7 @@ var Responses = class extends APIResource {
     }
     params = params;
     const { betas, ...query } = params ?? {};
-    return this._client.get(path2`/responses/${responseID}?beta=true`, resolveResourceRequestOptions83(options, (options2) => ({
+    return this._client.get(path2`/responses/${responseID}?beta=true`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([
@@ -138089,7 +138402,7 @@ var Responses = class extends APIResource {
    */
   delete(responseID, params = {}, options) {
     const { betas } = params ?? {};
-    return this._client.delete(path2`/responses/${responseID}?beta=true`, resolveResourceRequestOptions83(options, (options2) => ({
+    return this._client.delete(path2`/responses/${responseID}?beta=true`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([
         {
@@ -138115,7 +138428,7 @@ var Responses = class extends APIResource {
    */
   cancel(responseID, params = {}, options) {
     const { betas } = params ?? {};
-    return this._client.post(path2`/responses/${responseID}/cancel?beta=true`, resolveResourceRequestOptions83(options, (options2) => ({
+    return this._client.post(path2`/responses/${responseID}/cancel?beta=true`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([
         { ...betas?.toString() != null ? { "openai-beta": betas?.toString() } : void 0 },
@@ -138142,7 +138455,7 @@ var Responses = class extends APIResource {
    */
   compact(params, options) {
     const { betas, ...body } = params;
-    return this._client.post("/responses/compact?beta=true", resolveResourceRequestOptions83(options, (options2) => ({
+    return this._client.post("/responses/compact?beta=true", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([
@@ -138157,9 +138470,6 @@ Responses.InputItems = InputItems;
 Responses.InputTokens = InputTokens;
 
 // node_modules/openai/resources/beta/threads/messages.mjs
-function resolveResourceRequestOptions84(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Messages2 = class extends APIResource {
   /**
    * The Assistants API shut down on August 26, 2026.
@@ -138170,7 +138480,7 @@ var Messages2 = class extends APIResource {
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
   create(threadID, body, options) {
-    return this._client.post(path2`/threads/${threadID}/messages`, resolveResourceRequestOptions84(options, (options2) => ({
+    return this._client.post(path2`/threads/${threadID}/messages`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -138187,7 +138497,7 @@ var Messages2 = class extends APIResource {
    */
   retrieve(messageID, params, options) {
     const { thread_id } = params;
-    return this._client.get(path2`/threads/${thread_id}/messages/${messageID}`, resolveResourceRequestOptions84(options, (options2) => ({
+    return this._client.get(path2`/threads/${thread_id}/messages/${messageID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -138203,7 +138513,7 @@ var Messages2 = class extends APIResource {
    */
   update(messageID, params, options) {
     const { thread_id, ...body } = params;
-    return this._client.post(path2`/threads/${thread_id}/messages/${messageID}`, resolveResourceRequestOptions84(options, (options2) => ({
+    return this._client.post(path2`/threads/${thread_id}/messages/${messageID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -138217,7 +138527,7 @@ var Messages2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/threads/${threadID}/messages`, CursorPage, resolveResourceRequestOptions84(options, (options2) => ({
+    return this._client.getAPIList(path2`/threads/${threadID}/messages`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -138234,7 +138544,7 @@ var Messages2 = class extends APIResource {
    */
   delete(messageID, params, options) {
     const { thread_id } = params;
-    return this._client.delete(path2`/threads/${thread_id}/messages/${messageID}`, resolveResourceRequestOptions84(options, (options2) => ({
+    return this._client.delete(path2`/threads/${thread_id}/messages/${messageID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -138243,9 +138553,6 @@ var Messages2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/beta/threads/runs/steps.mjs
-function resolveResourceRequestOptions85(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Steps = class extends APIResource {
   /**
    * The Assistants API shut down on August 26, 2026.
@@ -138257,7 +138564,7 @@ var Steps = class extends APIResource {
    */
   retrieve(stepID, params, options) {
     const { thread_id, run_id, ...query } = params;
-    return this._client.get(path2`/threads/${thread_id}/runs/${run_id}/steps/${stepID}`, resolveResourceRequestOptions85(options, (options2) => ({
+    return this._client.get(path2`/threads/${thread_id}/runs/${run_id}/steps/${stepID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -138274,7 +138581,7 @@ var Steps = class extends APIResource {
    */
   list(runID, params, options) {
     const { thread_id, ...query } = params;
-    return this._client.getAPIList(path2`/threads/${thread_id}/runs/${runID}/steps`, CursorPage, resolveResourceRequestOptions85(options, (options2) => ({
+    return this._client.getAPIList(path2`/threads/${thread_id}/runs/${runID}/steps`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -138412,13 +138719,23 @@ var fromBase64 = (str) => {
   }
   throw new OpenAIError("Cannot decode base64 string; Expected `Buffer` or `atob` to be defined");
 };
+function copyFloats(values) {
+  const result = new Array(values.length);
+  for (let i2 = 0; i2 < values.length; i2++) {
+    if (i2 in Array.prototype) {
+      return Array.from(values);
+    }
+    result[i2] = values[i2];
+  }
+  return result;
+}
 var toFloat32Array = (base64Str) => {
   if (typeof Buffer !== "undefined") {
     const buf = Buffer.from(base64Str, "base64");
     if (buf.length % Float32Array.BYTES_PER_ELEMENT !== 0) {
       throw new RangeError("Invalid base64-encoded float32 array: byte length must be a multiple of 4");
     }
-    return Array.from(new Float32Array(buf.buffer, buf.byteOffset, buf.length / Float32Array.BYTES_PER_ELEMENT));
+    return copyFloats(new Float32Array(buf.buffer, buf.byteOffset, buf.length / Float32Array.BYTES_PER_ELEMENT));
   } else {
     const binaryStr = atob(base64Str);
     const len = binaryStr.length;
@@ -138426,7 +138743,7 @@ var toFloat32Array = (base64Str) => {
     for (let i2 = 0; i2 < len; i2++) {
       bytes[i2] = binaryStr.charCodeAt(i2);
     }
-    return Array.from(new Float32Array(bytes.buffer));
+    return copyFloats(new Float32Array(bytes.buffer));
   }
 };
 
@@ -138844,10 +139161,10 @@ var AssistantStream = class _AssistantStream extends EventStream {
     }));
     return runner;
   }
-  async _createToolAssistantStream(run2, runId, params, options) {
+  async _createToolAssistantStream(run3, runId, params, options) {
     this._listenForAbort(options?.signal);
     const body = { ...params, stream: true };
-    const stream2 = await run2.submitToolOutputs(runId, body, {
+    const stream2 = await run3.submitToolOutputs(runId, body, {
       ...options,
       signal: this.controller.signal
     });
@@ -138932,10 +139249,10 @@ var AssistantStream = class _AssistantStream extends EventStream {
     }
     return this._addRun(__classPrivateFieldGet(this, _AssistantStream_instances, "m", _AssistantStream_endRequest).call(this));
   }
-  async _createAssistantStream(run2, threadId, params, options) {
+  async _createAssistantStream(run3, threadId, params, options) {
     this._listenForAbort(options?.signal);
     const body = { ...params, stream: true };
-    const stream2 = await run2.create(threadId, body, { ...options, signal: this.controller.signal });
+    const stream2 = await run3.create(threadId, body, { ...options, signal: this.controller.signal });
     this._connected();
     for await (const event of stream2) {
       __classPrivateFieldGet(this, _AssistantStream_instances, "m", _AssistantStream_addEvent).call(this, event);
@@ -138952,9 +139269,9 @@ var AssistantStream = class _AssistantStream extends EventStream {
   static accumulateDelta(acc, delta) {
     return accumulateAssistantStreamDelta(acc, delta);
   }
-  _addRun(run2) {
-    __classPrivateFieldGet(this, _AssistantStream_instances, "m", _AssistantStream_emitExposed).call(this, "run", run2);
-    return run2;
+  _addRun(run3) {
+    __classPrivateFieldGet(this, _AssistantStream_instances, "m", _AssistantStream_emitExposed).call(this, "run", run3);
+    return run3;
   }
   async _threadAssistantStream(params, thread, options) {
     return await this._createThreadAssistantStream(thread, params, options);
@@ -139304,13 +139621,13 @@ _AssistantStream_addEvent = function _AssistantStream_addEvent2(event) {
       break;
     }
   }
-}, _AssistantStream_emitExposed = function _AssistantStream_emitExposed2(event, ...args) {
+}, _AssistantStream_emitExposed = function _AssistantStream_emitExposed2(event, ...args2) {
   if (this._hasListeners(event)) {
-    for (const value of args) {
+    for (const value of args2) {
       markAssistantStreamValueExternallyMutable(value);
     }
   }
-  this._emit(event, ...args);
+  this._emit(event, ...args2);
 }, _AssistantStream_handleEvent = function _AssistantStream_handleEvent2(event) {
   __classPrivateFieldGet(this, _AssistantStream_instances, "m", _AssistantStream_emitExposed).call(this, "event", event);
 }, _AssistantStream_accumulateRunStep = function _AssistantStream_accumulateRunStep2(event, runStepID) {
@@ -139423,9 +139740,6 @@ function assertNever2(_x) {
 }
 
 // node_modules/openai/resources/beta/threads/runs/runs.mjs
-function resolveResourceRequestOptions86(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization5(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -139436,7 +139750,7 @@ var Runs = class extends APIResource {
   }
   create(threadID, params, options) {
     const { include, ...body } = params;
-    return this._client.post(path2`/threads/${threadID}/runs`, resolveResourceRequestOptions86(options, (options2) => withBodyFinalization5({
+    return this._client.post(path2`/threads/${threadID}/runs`, Promise.resolve(options).then((options2) => withBodyFinalization5({
       query: { include },
       body,
       ...options2,
@@ -139471,7 +139785,7 @@ var Runs = class extends APIResource {
    */
   retrieve(runID, params, options) {
     const { thread_id } = params;
-    return this._client.get(path2`/threads/${thread_id}/runs/${runID}`, resolveResourceRequestOptions86(options, (options2) => ({
+    return this._client.get(path2`/threads/${thread_id}/runs/${runID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -139487,7 +139801,7 @@ var Runs = class extends APIResource {
    */
   update(runID, params, options) {
     const { thread_id, ...body } = params;
-    return this._client.post(path2`/threads/${thread_id}/runs/${runID}`, resolveResourceRequestOptions86(options, (options2) => ({
+    return this._client.post(path2`/threads/${thread_id}/runs/${runID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -139501,7 +139815,7 @@ var Runs = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/threads/${threadID}/runs`, CursorPage, resolveResourceRequestOptions86(options, (options2) => ({
+    return this._client.getAPIList(path2`/threads/${threadID}/runs`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -139518,7 +139832,7 @@ var Runs = class extends APIResource {
    */
   cancel(runID, params, options) {
     const { thread_id } = params;
-    return this._client.post(path2`/threads/${thread_id}/runs/${runID}/cancel`, resolveResourceRequestOptions86(options, (options2) => ({
+    return this._client.post(path2`/threads/${thread_id}/runs/${runID}/cancel`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -139540,7 +139854,7 @@ var Runs = class extends APIResource {
   }
   submitToolOutputs(runID, params, options) {
     const { thread_id, ...body } = params;
-    return this._client.post(path2`/threads/${thread_id}/runs/${runID}/submit_tool_outputs`, resolveResourceRequestOptions86(options, (options2) => withBodyFinalization5({
+    return this._client.post(path2`/threads/${thread_id}/runs/${runID}/submit_tool_outputs`, Promise.resolve(options).then((options2) => withBodyFinalization5({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -139568,9 +139882,6 @@ var Runs = class extends APIResource {
 Runs.Steps = Steps;
 
 // node_modules/openai/resources/beta/threads/threads.mjs
-function resolveResourceRequestOptions87(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization6(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -139589,7 +139900,7 @@ var Threads2 = class extends APIResource {
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
   create(body = {}, options) {
-    return this._client.post("/threads", resolveResourceRequestOptions87(options, (options2) => ({
+    return this._client.post("/threads", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -139605,7 +139916,7 @@ var Threads2 = class extends APIResource {
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
   retrieve(threadID, options) {
-    return this._client.get(path2`/threads/${threadID}`, resolveResourceRequestOptions87(options, (options2) => ({
+    return this._client.get(path2`/threads/${threadID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -139620,7 +139931,7 @@ var Threads2 = class extends APIResource {
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
   update(threadID, body, options) {
-    return this._client.post(path2`/threads/${threadID}`, resolveResourceRequestOptions87(options, (options2) => ({
+    return this._client.post(path2`/threads/${threadID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -139636,14 +139947,14 @@ var Threads2 = class extends APIResource {
    * @deprecated The Assistants API is deprecated in favor of the Responses API
    */
   delete(threadID, options) {
-    return this._client.delete(path2`/threads/${threadID}`, resolveResourceRequestOptions87(options, (options2) => ({
+    return this._client.delete(path2`/threads/${threadID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
     })));
   }
   createAndRun(body, options) {
-    return this._client.post("/threads/runs", resolveResourceRequestOptions87(options, (options2) => withBodyFinalization6({
+    return this._client.post("/threads/runs", Promise.resolve(options).then((options2) => withBodyFinalization6({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -139658,8 +139969,8 @@ var Threads2 = class extends APIResource {
    * https://platform.openai.com/docs/assistants/how-it-works/runs-and-run-steps
    */
   async createAndRunPoll(body, options) {
-    const run2 = await this.createAndRun(body, options);
-    return await this.runs.poll(run2.id, { thread_id: run2.thread_id }, options);
+    const run3 = await this.createAndRun(body, options);
+    return await this.runs.poll(run3.id, { thread_id: run3.thread_id }, options);
   }
   /**
    * Create a thread and stream the run back
@@ -139756,29 +140067,23 @@ Beta.Assistants = Assistants;
 Beta.Threads = Threads2;
 
 // node_modules/openai/resources/completions.mjs
-function resolveResourceRequestOptions88(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization7(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
 var Completions2 = class extends APIResource {
   create(body, options) {
-    return this._client.post("/completions", resolveResourceRequestOptions88(options, (options2) => withBodyFinalization7({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })));
+    return this._client.post("/completions", Promise.resolve(options).then((options2) => withBodyFinalization7({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })));
   }
 };
 
 // node_modules/openai/resources/containers/files/content.mjs
-function resolveResourceRequestOptions89(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Content = class extends APIResource {
   /**
    * Retrieve Container File Content
    */
-  retrieve(fileID2, params, options) {
+  retrieve(fileID, params, options) {
     const { container_id } = params;
-    return this._client.get(path2`/containers/${container_id}/files/${fileID2}/content`, resolveResourceRequestOptions89(options, (options2) => ({
+    return this._client.get(path2`/containers/${container_id}/files/${fileID}/content`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "application/binary" }, options2?.headers]),
       __security: { bearerAuth: true },
@@ -139788,9 +140093,6 @@ var Content = class extends APIResource {
 };
 
 // node_modules/openai/resources/containers/files/files.mjs
-function resolveResourceRequestOptions90(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization8(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -139806,14 +140108,17 @@ var Files4 = class extends APIResource {
    * a JSON request with a file ID.
    */
   create(containerID, body, options) {
-    return this._client.post(path2`/containers/${containerID}/files`, resolveResourceRequestOptions90(options, (options2) => maybeMultipartFormRequestOptions(withBodyFinalization8({ body, ...options2, __security: { bearerAuth: true } }, { finalizeMultipart: true }), this._client)));
+    return this._client.post(path2`/containers/${containerID}/files`, Promise.resolve(options).then((options2) => maybeMultipartFormRequestOptions(withBodyFinalization8({ body, ...options2, __security: { bearerAuth: true } }, { finalizeMultipart: true }), this._client)));
   }
   /**
    * Retrieve Container File
    */
-  retrieve(fileID2, params, options) {
+  retrieve(fileID, params, options) {
     const { container_id } = params;
-    return this._client.get(path2`/containers/${container_id}/files/${fileID2}`, resolveResourceRequestOptions90(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/containers/${container_id}/files/${fileID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(containerID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -139822,7 +140127,7 @@ var Files4 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/containers/${containerID}/files`, CursorPage, resolveResourceRequestOptions90(options, (options2) => ({
+    return this._client.getAPIList(path2`/containers/${containerID}/files`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -139831,9 +140136,9 @@ var Files4 = class extends APIResource {
   /**
    * Delete Container File
    */
-  delete(fileID2, params, options) {
+  delete(fileID, params, options) {
     const { container_id } = params;
-    return this._client.delete(path2`/containers/${container_id}/files/${fileID2}`, resolveResourceRequestOptions90(options, (options2) => ({
+    return this._client.delete(path2`/containers/${container_id}/files/${fileID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -139843,9 +140148,6 @@ var Files4 = class extends APIResource {
 Files4.Content = Content;
 
 // node_modules/openai/resources/containers/containers.mjs
-function resolveResourceRequestOptions91(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Containers = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -139855,7 +140157,7 @@ var Containers = class extends APIResource {
    * Create Container
    */
   create(body, options) {
-    return this._client.post("/containers", resolveResourceRequestOptions91(options, (options2) => ({
+    return this._client.post("/containers", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -139865,7 +140167,10 @@ var Containers = class extends APIResource {
    * Retrieve Container
    */
   retrieve(containerID, options) {
-    return this._client.get(path2`/containers/${containerID}`, resolveResourceRequestOptions91(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/containers/${containerID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "name", "order"], options);
@@ -139874,7 +140179,7 @@ var Containers = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/containers", CursorPage, resolveResourceRequestOptions91(options, (options2) => ({
+    return this._client.getAPIList("/containers", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -139884,7 +140189,7 @@ var Containers = class extends APIResource {
    * Delete Container
    */
   delete(containerID, options) {
-    return this._client.delete(path2`/containers/${containerID}`, resolveResourceRequestOptions91(options, (options2) => ({
+    return this._client.delete(path2`/containers/${containerID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -139894,9 +140199,6 @@ var Containers = class extends APIResource {
 Containers.Files = Files4;
 
 // node_modules/openai/resources/content-provenance-checks.mjs
-function resolveResourceRequestOptions92(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ContentProvenanceChecks = class extends APIResource {
   /**
    * Check whether an image or audio file contains known OpenAI provenance signals.
@@ -139910,21 +140212,18 @@ var ContentProvenanceChecks = class extends APIResource {
    * company's model, which the tool currently does not detect.
    */
   create(body, options) {
-    return this._client.post("/content_provenance_checks", resolveResourceRequestOptions92(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/content_provenance_checks", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
 };
 
 // node_modules/openai/resources/conversations/items.mjs
-function resolveResourceRequestOptions93(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Items5 = class extends APIResource {
   /**
    * Create items in a conversation with the given ID.
    */
   create(conversationID, params, options) {
     const { include, ...body } = params;
-    return this._client.post(path2`/conversations/${conversationID}/items`, resolveResourceRequestOptions93(options, (options2) => ({
+    return this._client.post(path2`/conversations/${conversationID}/items`, Promise.resolve(options).then((options2) => ({
       query: { include },
       body,
       ...options2,
@@ -139936,7 +140235,7 @@ var Items5 = class extends APIResource {
    */
   retrieve(itemID, params, options) {
     const { conversation_id, ...query } = params;
-    return this._client.get(path2`/conversations/${conversation_id}/items/${itemID}`, resolveResourceRequestOptions93(options, (options2) => ({
+    return this._client.get(path2`/conversations/${conversation_id}/items/${itemID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -139949,7 +140248,7 @@ var Items5 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/conversations/${conversationID}/items`, ConversationCursorPage, resolveResourceRequestOptions93(options, (options2) => ({
+    return this._client.getAPIList(path2`/conversations/${conversationID}/items`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -139960,14 +140259,14 @@ var Items5 = class extends APIResource {
    */
   delete(itemID, params, options) {
     const { conversation_id } = params;
-    return this._client.delete(path2`/conversations/${conversation_id}/items/${itemID}`, resolveResourceRequestOptions93(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/conversations/${conversation_id}/items/${itemID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
 // node_modules/openai/resources/conversations/conversations.mjs
-function resolveResourceRequestOptions94(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Conversations = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -139977,7 +140276,7 @@ var Conversations = class extends APIResource {
    * Create a conversation.
    */
   create(body = {}, options) {
-    return this._client.post("/conversations", resolveResourceRequestOptions94(options, (options2) => ({
+    return this._client.post("/conversations", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -139987,13 +140286,16 @@ var Conversations = class extends APIResource {
    * Get a conversation
    */
   retrieve(conversationID, options) {
-    return this._client.get(path2`/conversations/${conversationID}`, resolveResourceRequestOptions94(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/conversations/${conversationID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Update a conversation
    */
   update(conversationID, body, options) {
-    return this._client.post(path2`/conversations/${conversationID}`, resolveResourceRequestOptions94(options, (options2) => ({
+    return this._client.post(path2`/conversations/${conversationID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140003,22 +140305,22 @@ var Conversations = class extends APIResource {
    * Delete a conversation. Items in the conversation will not be deleted.
    */
   delete(conversationID, options) {
-    return this._client.delete(path2`/conversations/${conversationID}`, resolveResourceRequestOptions94(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/conversations/${conversationID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 Conversations.Items = Items5;
 
 // node_modules/openai/resources/decisions.mjs
-function resolveResourceRequestOptions95(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Decisions2 = class extends APIResource {
   /**
    * Use this endpoint to quickly answer classification or scoring questions about
    * some input. You can ask multiple questions in one request.
    */
   create(body, options) {
-    return this._client.post("/decisions", resolveResourceRequestOptions95(options, (options2) => ({
+    return this._client.post("/decisions", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140074,9 +140376,6 @@ var Embeddings = class extends APIResource {
 };
 
 // node_modules/openai/resources/evals/runs/output-items.mjs
-function resolveResourceRequestOptions96(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var OutputItems = class extends APIResource {
   /**
    * Get an evaluation run output item by ID.
@@ -140088,7 +140387,10 @@ var OutputItems = class extends APIResource {
    */
   retrieve(outputItemID, params, options) {
     const { eval_id, run_id } = params;
-    return this._client.get(path2`/evals/${eval_id}/runs/${run_id}/output_items/${outputItemID}`, resolveResourceRequestOptions96(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/evals/${eval_id}/runs/${run_id}/output_items/${outputItemID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Get a list of output items for an evaluation run.
@@ -140100,7 +140402,7 @@ var OutputItems = class extends APIResource {
    */
   list(runID, params, options) {
     const { eval_id, ...query } = params;
-    return this._client.getAPIList(path2`/evals/${eval_id}/runs/${runID}/output_items`, CursorPage, resolveResourceRequestOptions96(options, (options2) => ({
+    return this._client.getAPIList(path2`/evals/${eval_id}/runs/${runID}/output_items`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140109,9 +140411,6 @@ var OutputItems = class extends APIResource {
 };
 
 // node_modules/openai/resources/evals/runs/runs.mjs
-function resolveResourceRequestOptions97(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Runs2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -140128,7 +140427,7 @@ var Runs2 = class extends APIResource {
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
    */
   create(evalID, body, options) {
-    return this._client.post(path2`/evals/${evalID}/runs`, resolveResourceRequestOptions97(options, (options2) => ({
+    return this._client.post(path2`/evals/${evalID}/runs`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140144,7 +140443,10 @@ var Runs2 = class extends APIResource {
    */
   retrieve(runID, params, options) {
     const { eval_id } = params;
-    return this._client.get(path2`/evals/${eval_id}/runs/${runID}`, resolveResourceRequestOptions97(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/evals/${eval_id}/runs/${runID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(evalID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order", "status"], options);
@@ -140153,7 +140455,7 @@ var Runs2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/evals/${evalID}/runs`, CursorPage, resolveResourceRequestOptions97(options, (options2) => ({
+    return this._client.getAPIList(path2`/evals/${evalID}/runs`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140169,7 +140471,10 @@ var Runs2 = class extends APIResource {
    */
   delete(runID, params, options) {
     const { eval_id } = params;
-    return this._client.delete(path2`/evals/${eval_id}/runs/${runID}`, resolveResourceRequestOptions97(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/evals/${eval_id}/runs/${runID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Cancel an ongoing evaluation run.
@@ -140181,15 +140486,15 @@ var Runs2 = class extends APIResource {
    */
   cancel(runID, params, options) {
     const { eval_id } = params;
-    return this._client.post(path2`/evals/${eval_id}/runs/${runID}/cancel`, resolveResourceRequestOptions97(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/evals/${eval_id}/runs/${runID}/cancel`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 Runs2.OutputItems = OutputItems;
 
 // node_modules/openai/resources/evals/evals.mjs
-function resolveResourceRequestOptions98(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Evals = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -140209,7 +140514,7 @@ var Evals = class extends APIResource {
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
    */
   create(body, options) {
-    return this._client.post("/evals", resolveResourceRequestOptions98(options, (options2) => ({
+    return this._client.post("/evals", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140224,7 +140529,10 @@ var Evals = class extends APIResource {
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
    */
   retrieve(evalID, options) {
-    return this._client.get(path2`/evals/${evalID}`, resolveResourceRequestOptions98(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/evals/${evalID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Update certain properties of an evaluation.
@@ -140235,7 +140543,7 @@ var Evals = class extends APIResource {
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
    */
   update(evalID, body, options) {
-    return this._client.post(path2`/evals/${evalID}`, resolveResourceRequestOptions98(options, (options2) => ({
+    return this._client.post(path2`/evals/${evalID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140248,7 +140556,7 @@ var Evals = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/evals", CursorPage, resolveResourceRequestOptions98(options, (options2) => ({
+    return this._client.getAPIList("/evals", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140263,7 +140571,10 @@ var Evals = class extends APIResource {
    * @deprecated The Evals API is deprecated. OpenAI scheduled its shutdown for November 30, 2026. Use Promptfoo instead.
    */
   delete(evalID, options) {
-    return this._client.delete(path2`/evals/${evalID}`, resolveResourceRequestOptions98(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/evals/${evalID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 Evals.Runs = Runs2;
@@ -140286,9 +140597,6 @@ async function waitForFileProcessing(resource, id, pollInterval, maxWait) {
 }
 
 // node_modules/openai/resources/files.mjs
-function resolveResourceRequestOptions99(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Files5 = class extends APIResource {
   /**
    * Upload a file that can be used across various endpoints. Individual files can be
@@ -140320,13 +140628,16 @@ var Files5 = class extends APIResource {
    * storage limits.
    */
   create(body, options) {
-    return this._client.post("/files", resolveResourceRequestOptions99(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/files", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   /**
    * Returns information about a specific file.
    */
-  retrieve(fileID2, options) {
-    return this._client.get(path2`/files/${fileID2}`, resolveResourceRequestOptions99(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+  retrieve(fileID, options) {
+    return this._client.get(path2`/files/${fileID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order", "purpose"], options);
@@ -140335,7 +140646,7 @@ var Files5 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/files", CursorPage, resolveResourceRequestOptions99(options, (options2) => ({
+    return this._client.getAPIList("/files", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140344,14 +140655,17 @@ var Files5 = class extends APIResource {
   /**
    * Delete a file and remove it from all vector stores.
    */
-  delete(fileID2, options) {
-    return this._client.delete(path2`/files/${fileID2}`, resolveResourceRequestOptions99(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+  delete(fileID, options) {
+    return this._client.delete(path2`/files/${fileID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Returns a response containing the contents of the specified file.
    */
-  content(fileID2, options) {
-    return this._client.get(path2`/files/${fileID2}/content`, resolveResourceRequestOptions99(options, (options2) => ({
+  content(fileID, options) {
+    return this._client.get(path2`/files/${fileID}/content`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "application/binary" }, options2?.headers]),
       __security: { bearerAuth: true },
@@ -140371,9 +140685,6 @@ var Methods = class extends APIResource {
 };
 
 // node_modules/openai/resources/fine-tuning/alpha/graders.mjs
-function resolveResourceRequestOptions100(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Graders = class extends APIResource {
   /**
    * This operation shut down for self-serve fine-tuning on December 15, 2026.
@@ -140386,7 +140697,7 @@ var Graders = class extends APIResource {
    * @deprecated
    */
   run(body, options) {
-    return this._client.post("/fine_tuning/alpha/graders/run", resolveResourceRequestOptions100(options, (options2) => ({
+    return this._client.post("/fine_tuning/alpha/graders/run", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140403,7 +140714,7 @@ var Graders = class extends APIResource {
    * @deprecated
    */
   validate(body, options) {
-    return this._client.post("/fine_tuning/alpha/graders/validate", resolveResourceRequestOptions100(options, (options2) => ({
+    return this._client.post("/fine_tuning/alpha/graders/validate", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140421,9 +140732,6 @@ var Alpha = class extends APIResource {
 Alpha.Graders = Graders;
 
 // node_modules/openai/resources/fine-tuning/checkpoints/permissions.mjs
-function resolveResourceRequestOptions101(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Permissions = class extends APIResource {
   /**
    * This operation shut down for self-serve fine-tuning on December 15, 2026.
@@ -140440,7 +140748,7 @@ var Permissions = class extends APIResource {
    * @deprecated
    */
   create(fineTunedModelCheckpoint, body, options) {
-    return this._client.getAPIList(path2`/fine_tuning/checkpoints/${fineTunedModelCheckpoint}/permissions`, Page, resolveResourceRequestOptions101(options, (options2) => ({
+    return this._client.getAPIList(path2`/fine_tuning/checkpoints/${fineTunedModelCheckpoint}/permissions`, Page, Promise.resolve(options).then((options2) => ({
       body,
       method: "post",
       ...options2,
@@ -140454,7 +140762,7 @@ var Permissions = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.get(path2`/fine_tuning/checkpoints/${fineTunedModelCheckpoint}/permissions`, resolveResourceRequestOptions101(options, (options2) => ({
+    return this._client.get(path2`/fine_tuning/checkpoints/${fineTunedModelCheckpoint}/permissions`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -140467,7 +140775,7 @@ var Permissions = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/fine_tuning/checkpoints/${fineTunedModelCheckpoint}/permissions`, ConversationCursorPage, resolveResourceRequestOptions101(options, (options2) => ({
+    return this._client.getAPIList(path2`/fine_tuning/checkpoints/${fineTunedModelCheckpoint}/permissions`, ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { adminAPIKeyAuth: true }
@@ -140489,7 +140797,7 @@ var Permissions = class extends APIResource {
    */
   delete(permissionID, params, options) {
     const { fine_tuned_model_checkpoint } = params;
-    return this._client.delete(path2`/fine_tuning/checkpoints/${fine_tuned_model_checkpoint}/permissions/${permissionID}`, resolveResourceRequestOptions101(options, (options2) => ({
+    return this._client.delete(path2`/fine_tuning/checkpoints/${fine_tuned_model_checkpoint}/permissions/${permissionID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       __security: { adminAPIKeyAuth: true }
     })));
@@ -140506,9 +140814,6 @@ var Checkpoints = class extends APIResource {
 Checkpoints.Permissions = Permissions;
 
 // node_modules/openai/resources/fine-tuning/jobs/checkpoints.mjs
-function resolveResourceRequestOptions102(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Checkpoints2 = class extends APIResource {
   list(fineTuningJobID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit"], options);
@@ -140517,7 +140822,7 @@ var Checkpoints2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/fine_tuning/jobs/${fineTuningJobID}/checkpoints`, CursorPage, resolveResourceRequestOptions102(options, (options2) => ({
+    return this._client.getAPIList(path2`/fine_tuning/jobs/${fineTuningJobID}/checkpoints`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140526,9 +140831,6 @@ var Checkpoints2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/fine-tuning/jobs/jobs.mjs
-function resolveResourceRequestOptions103(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Jobs = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -140551,7 +140853,7 @@ var Jobs = class extends APIResource {
    * @deprecated
    */
   create(body, options) {
-    return this._client.post("/fine_tuning/jobs", resolveResourceRequestOptions103(options, (options2) => ({
+    return this._client.post("/fine_tuning/jobs", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140570,7 +140872,10 @@ var Jobs = class extends APIResource {
    * @deprecated
    */
   retrieve(fineTuningJobID, options) {
-    return this._client.get(path2`/fine_tuning/jobs/${fineTuningJobID}`, resolveResourceRequestOptions103(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/fine_tuning/jobs/${fineTuningJobID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "metadata"], options);
@@ -140579,7 +140884,7 @@ var Jobs = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/fine_tuning/jobs", CursorPage, resolveResourceRequestOptions103(options, (options2) => ({
+    return this._client.getAPIList("/fine_tuning/jobs", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140596,7 +140901,10 @@ var Jobs = class extends APIResource {
    * @deprecated
    */
   cancel(fineTuningJobID, options) {
-    return this._client.post(path2`/fine_tuning/jobs/${fineTuningJobID}/cancel`, resolveResourceRequestOptions103(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/fine_tuning/jobs/${fineTuningJobID}/cancel`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   listEvents(fineTuningJobID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit"], options);
@@ -140605,7 +140913,7 @@ var Jobs = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/fine_tuning/jobs/${fineTuningJobID}/events`, CursorPage, resolveResourceRequestOptions103(options, (options2) => ({
+    return this._client.getAPIList(path2`/fine_tuning/jobs/${fineTuningJobID}/events`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -140622,7 +140930,10 @@ var Jobs = class extends APIResource {
    * @deprecated
    */
   pause(fineTuningJobID, options) {
-    return this._client.post(path2`/fine_tuning/jobs/${fineTuningJobID}/pause`, resolveResourceRequestOptions103(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/fine_tuning/jobs/${fineTuningJobID}/pause`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * This operation shut down for self-serve fine-tuning on December 15, 2026.
@@ -140635,7 +140946,10 @@ var Jobs = class extends APIResource {
    * @deprecated
    */
   resume(fineTuningJobID, options) {
-    return this._client.post(path2`/fine_tuning/jobs/${fineTuningJobID}/resume`, resolveResourceRequestOptions103(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/fine_tuning/jobs/${fineTuningJobID}/resume`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 Jobs.Checkpoints = Checkpoints2;
@@ -140669,9 +140983,6 @@ var Graders2 = class extends APIResource {
 Graders2.GraderModels = GraderModels;
 
 // node_modules/openai/resources/images.mjs
-function resolveResourceRequestOptions104(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization9(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -140686,10 +140997,10 @@ var Images = class extends APIResource {
    * @deprecated
    */
   createVariation(body, options) {
-    return this._client.post("/images/variations", resolveResourceRequestOptions104(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/images/variations", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   edit(body, options) {
-    return this._client.post("/images/edits", resolveResourceRequestOptions104(options, (options2) => multipartFormRequestOptions(withBodyFinalization9(((requestOptions) => {
+    return this._client.post("/images/edits", Promise.resolve(options).then((options2) => multipartFormRequestOptions(withBodyFinalization9(((requestOptions) => {
       const omitNulls = (value, paths) => {
         if (value === null || typeof value !== "object" || Array.isArray(value))
           return value;
@@ -140721,14 +141032,11 @@ var Images = class extends APIResource {
     }), { streamFromBody: true }), this._client)));
   }
   generate(body, options) {
-    return this._client.post("/images/generations", resolveResourceRequestOptions104(options, (options2) => withBodyFinalization9({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })));
+    return this._client.post("/images/generations", Promise.resolve(options).then((options2) => withBodyFinalization9({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })));
   }
 };
 
 // node_modules/openai/resources/live/sessions.mjs
-function resolveResourceRequestOptions105(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Sessions5 = class extends APIResource {
   /**
    * Accept an incoming SIP call. Supply session with type live, the model, and
@@ -140740,12 +141048,12 @@ var Sessions5 = class extends APIResource {
    * @example
    * ```ts
    * await client.live.sessions.accept('session_id', {
-   *   session: { model: 'gpt-live-1.1', type: 'live' },
+   *   session: { model: 'gpt-live-1.2', type: 'live' },
    * });
    * ```
    */
   accept(sessionID, body, options) {
-    return this._client.post(path2`/live/sessions/${sessionID}/accept`, resolveResourceRequestOptions105(options, (options2) => ({
+    return this._client.post(path2`/live/sessions/${sessionID}/accept`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
@@ -140765,7 +141073,7 @@ var Sessions5 = class extends APIResource {
    * ```
    */
   downloadRecording(sessionID, options) {
-    return this._client.get(path2`/live/sessions/${sessionID}/content`, resolveResourceRequestOptions105(options, (options2) => ({
+    return this._client.get(path2`/live/sessions/${sessionID}/content`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "application/binary" }, options2?.headers]),
       __security: { bearerAuth: true },
@@ -140784,7 +141092,7 @@ var Sessions5 = class extends APIResource {
    * ```
    */
   fork(sessionID, body, options) {
-    return this._client.post(path2`/live/sessions/${sessionID}/fork`, resolveResourceRequestOptions105(options, (options2) => ({
+    return this._client.post(path2`/live/sessions/${sessionID}/fork`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140799,7 +141107,7 @@ var Sessions5 = class extends APIResource {
    * ```
    */
   hangup(sessionID, options) {
-    return this._client.post(path2`/live/sessions/${sessionID}/hangup`, resolveResourceRequestOptions105(options, (options2) => ({
+    return this._client.post(path2`/live/sessions/${sessionID}/hangup`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -140817,7 +141125,7 @@ var Sessions5 = class extends APIResource {
    * ```
    */
   refer(sessionID, body, options) {
-    return this._client.post(path2`/live/sessions/${sessionID}/refer`, resolveResourceRequestOptions105(options, (options2) => ({
+    return this._client.post(path2`/live/sessions/${sessionID}/refer`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
@@ -140836,7 +141144,7 @@ var Sessions5 = class extends APIResource {
    * ```
    */
   reject(sessionID, body, options) {
-    return this._client.post(path2`/live/sessions/${sessionID}/reject`, resolveResourceRequestOptions105(options, (options2) => ({
+    return this._client.post(path2`/live/sessions/${sessionID}/reject`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
@@ -140854,9 +141162,6 @@ var Sideband = class extends APIResource {
 };
 
 // node_modules/openai/resources/live/live.mjs
-function resolveResourceRequestOptions106(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Live2 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -140868,16 +141173,22 @@ var Live2 = class extends APIResource {
    * Create a Live WebRTC session. Start with the
    * [Live prompting guide](https://developers.openai.com/api/docs/guides/live-prompting).
    *
+   * For video input on supported models, add a video track alongside audio on the
+   * same WebRTC peer connection before calling `createOffer()`. Keep H.264 enabled
+   * and pass the offer in `transport.sdp`. To start video later, negotiate a
+   * `sendonly` video transceiver in the initial offer and attach the track with
+   * `replaceTrack()`.
+   *
    * @example
    * ```ts
    * const live = await client.live.create({
-   *   session: { model: 'gpt-live-1.1' },
+   *   session: { model: 'gpt-live-1.2' },
    *   transport: { sdp: 'x', type: 'webrtc' },
    * });
    * ```
    */
   create(body, options) {
-    return this._client.post("/live/sessions", resolveResourceRequestOptions106(options, (options2) => ({
+    return this._client.post("/live/sessions", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140889,37 +141200,40 @@ Live2.Forks = Forks;
 Live2.Sessions = Sessions5;
 
 // node_modules/openai/resources/models.mjs
-function resolveResourceRequestOptions107(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Models3 = class extends APIResource {
   /**
    * Retrieves a model instance, providing basic information about the model such as
    * the owner and permissioning.
    */
   retrieve(model, options) {
-    return this._client.get(path2`/models/${model}`, resolveResourceRequestOptions107(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/models/${model}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Lists the currently available models, and provides basic information about each
    * one such as the owner and availability.
    */
   list(options) {
-    return this._client.getAPIList("/models", Page, resolveResourceRequestOptions107(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.getAPIList("/models", Page, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Delete a fine-tuned model. You must have the Owner role in your organization to
    * delete a model.
    */
   delete(model, options) {
-    return this._client.delete(path2`/models/${model}`, resolveResourceRequestOptions107(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/models/${model}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
 // node_modules/openai/resources/moderations.mjs
-function resolveResourceRequestOptions108(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Moderations = class extends APIResource {
   /**
    * Classifies if text and/or image inputs are potentially harmful. Learn more in
@@ -140927,7 +141241,7 @@ var Moderations = class extends APIResource {
    * [moderation guide](https://developers.openai.com/api/docs/guides/moderation).
    */
   create(body, options) {
-    return this._client.post("/moderations", resolveResourceRequestOptions108(options, (options2) => ({
+    return this._client.post("/moderations", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -140978,9 +141292,6 @@ async function encodedMultipartFormRequestOptions(options, client, encodings, ra
 }
 
 // node_modules/openai/resources/realtime/calls.mjs
-function resolveResourceRequestOptions109(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Calls = class extends APIResource {
   /**
    * Create a new Realtime API call over WebRTC and receive the SDP answer needed to
@@ -141012,7 +141323,7 @@ var Calls = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/realtime/calls", resolveResourceRequestOptions109(options, (options2) => encodedMultipartFormRequestOptions({
+    return this._client.post("/realtime/calls", Promise.resolve(options).then((options2) => encodedMultipartFormRequestOptions({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "application/sdp" }, options2?.headers]),
@@ -141050,7 +141361,7 @@ var Calls = class extends APIResource {
    * ```
    */
   accept(callID, body, options) {
-    return this._client.post(path2`/realtime/calls/${callID}/accept`, resolveResourceRequestOptions109(options, (options2) => ({
+    return this._client.post(path2`/realtime/calls/${callID}/accept`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
@@ -141066,7 +141377,7 @@ var Calls = class extends APIResource {
    * ```
    */
   hangup(callID, options) {
-    return this._client.post(path2`/realtime/calls/${callID}/hangup`, resolveResourceRequestOptions109(options, (options2) => ({
+    return this._client.post(path2`/realtime/calls/${callID}/hangup`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -141083,7 +141394,7 @@ var Calls = class extends APIResource {
    * ```
    */
   refer(callID, body, options) {
-    return this._client.post(path2`/realtime/calls/${callID}/refer`, resolveResourceRequestOptions109(options, (options2) => ({
+    return this._client.post(path2`/realtime/calls/${callID}/refer`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
@@ -141099,7 +141410,7 @@ var Calls = class extends APIResource {
    * ```
    */
   reject(callID, body = {}, options) {
-    return this._client.post(path2`/realtime/calls/${callID}/reject`, resolveResourceRequestOptions109(options, (options2) => ({
+    return this._client.post(path2`/realtime/calls/${callID}/reject`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
@@ -141109,9 +141420,6 @@ var Calls = class extends APIResource {
 };
 
 // node_modules/openai/resources/realtime/client-secrets.mjs
-function resolveResourceRequestOptions110(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ClientSecrets = class extends APIResource {
   /**
    * Create a Realtime client secret with an associated session configuration.
@@ -141156,7 +141464,7 @@ var ClientSecrets = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/realtime/client_secrets", resolveResourceRequestOptions110(options, (options2) => ({
+    return this._client.post("/realtime/client_secrets", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -141165,9 +141473,6 @@ var ClientSecrets = class extends APIResource {
 };
 
 // node_modules/openai/resources/realtime/translations/client-secrets.mjs
-function resolveResourceRequestOptions111(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var ClientSecrets2 = class extends APIResource {
   /**
    * Create a Realtime translation client secret with an associated translation
@@ -141190,7 +141495,7 @@ var ClientSecrets2 = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/realtime/translations/client_secrets", resolveResourceRequestOptions111(options, (options2) => ({
+    return this._client.post("/realtime/translations/client_secrets", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -141221,9 +141526,6 @@ Realtime2.Calls = Calls;
 Realtime2.Translations = Translations2;
 
 // node_modules/openai/resources/responses/input-items.mjs
-function resolveResourceRequestOptions112(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var InputItems2 = class extends APIResource {
   list(responseID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "include", "limit", "order"], options);
@@ -141232,7 +141534,7 @@ var InputItems2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/responses/${responseID}/input_items`, CursorPage, resolveResourceRequestOptions112(options, (options2) => ({
+    return this._client.getAPIList(path2`/responses/${responseID}/input_items`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -141241,9 +141543,6 @@ var InputItems2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/responses/input-tokens.mjs
-function resolveResourceRequestOptions113(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var InputTokens2 = class extends APIResource {
   /**
    * Returns input token counts of the request.
@@ -141257,7 +141556,7 @@ var InputTokens2 = class extends APIResource {
    * ```
    */
   count(body = {}, options) {
-    return this._client.post("/responses/input_tokens", resolveResourceRequestOptions113(options, (options2) => ({
+    return this._client.post("/responses/input_tokens", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -142608,6 +142907,7 @@ var _ResponseStream_interimOrderDirty;
 var _ResponseStream_completedOutput;
 var _ResponseStream_unfinishedOutput;
 var _ResponseStream_beginRequest;
+var _ResponseStream_flushOutputText;
 var _ResponseStream_prepareEvent;
 var _ResponseStream_prepareOutputEvent;
 var _ResponseStream_outputAtWireIndex;
@@ -142617,6 +142917,11 @@ var _ResponseStream_reorderInterimOutput;
 var _ResponseStream_updateInterimResponse;
 var _ResponseStream_addEvent;
 var _ResponseStream_endRequest;
+var emit = EventStream.prototype._emit;
+var iterate = Stream4.prototype[Symbol.asyncIterator];
+function isJSONStream(stream2) {
+  return jsonStreams.has(stream2) && !hasOwn2(stream2, Symbol.asyncIterator) && Object.getPrototypeOf(stream2) === Stream4.prototype && Object.getOwnPropertyDescriptor(Stream4.prototype, Symbol.asyncIterator)?.value === iterate;
+}
 var nativeEventFields = {
   annotation: true,
   annotation_index: true,
@@ -142721,8 +143026,9 @@ var ResponseStream = class _ResponseStream extends EventStream {
       }
     }
     this._connected();
+    const json2 = isJSONStream(stream2);
     for await (const event of stream2) {
-      __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_addEvent).call(this, event, starting_after);
+      __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_addEvent).call(this, event, starting_after, json2);
     }
     if (stream2.controller.signal?.aborted) {
       throw this._userAbortError();
@@ -142734,8 +143040,9 @@ var ResponseStream = class _ResponseStream extends EventStream {
     __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_beginRequest).call(this);
     this._connected();
     const stream2 = Stream4.fromReadableStream(readableStream, this.controller);
+    const json2 = isJSONStream(stream2);
     for await (const event of stream2) {
-      __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_addEvent).call(this, event, null);
+      __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_addEvent).call(this, event, null, json2);
     }
     if (stream2.controller.signal?.aborted) {
       throw this._userAbortError();
@@ -142754,8 +143061,19 @@ var ResponseStream = class _ResponseStream extends EventStream {
     __classPrivateFieldSet(this, _ResponseStream_interimOrderDirty, false, "f");
     __classPrivateFieldGet(this, _ResponseStream_completedOutput, "f").clear();
     __classPrivateFieldGet(this, _ResponseStream_unfinishedOutput, "f").clear();
+  }, _ResponseStream_flushOutputText = function _ResponseStream_flushOutputText2() {
+    const context4 = __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f");
+    if (context4.deferOutputText && __classPrivateFieldGet(this, _ResponseStream_currentResponseSnapshot, "f")) {
+      context4.deferOutputText = false;
+      ensureCanonicalOutputText(context4, __classPrivateFieldGet(this, _ResponseStream_currentResponseSnapshot, "f"));
+      context4.outputTextDirty = false;
+    }
   }, _ResponseStream_prepareEvent = function _ResponseStream_prepareEvent2(event) {
-    if (event.type === "response.created" || event.type === "response.queued" || event.type === "response.in_progress" || event.type === "response.completed" || event.type === "response.failed" || event.type === "response.incomplete") {
+    const terminal = event.type === "response.completed" || event.type === "response.failed" || event.type === "response.incomplete";
+    if (event.type === "response.created" || event.type === "response.queued" || event.type === "response.in_progress" || terminal) {
+      if (terminal) {
+        __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_flushOutputText).call(this);
+      }
       if (!hasOwn2(event, "response")) {
         throw new OpenAIError("Lifecycle events require their own response field.");
       }
@@ -142777,7 +143095,7 @@ var ResponseStream = class _ResponseStream extends EventStream {
           output = [];
         }
         response = { ...response, output };
-        if (event.type === "response.completed" || event.type === "response.failed" || event.type === "response.incomplete") {
+        if (terminal) {
           addOutputText(response);
         }
       }
@@ -142908,11 +143226,14 @@ var ResponseStream = class _ResponseStream extends EventStream {
     const ordered = [...__classPrivateFieldGet(this, _ResponseStream_outputPositions, "f")];
     ordered.sort(([left], [right]) => left - right);
     if (ordered.some(([, oldPosition], newPosition) => oldPosition !== newPosition)) {
-      const derivedText = __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").canonicalSnapshot === response;
+      const previous = __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f");
       response.output = ordered.map(([, oldPosition]) => response.output[oldPosition]);
       __classPrivateFieldSet(this, _ResponseStream_outputPositions, new Map(ordered.map(([wireIndex], newPosition) => [wireIndex, newPosition])), "f");
       __classPrivateFieldSet(this, _ResponseStream_accumulatorContext, createResponseContext(), "f");
-      if (derivedText) {
+      if (previous.deferOutputText) {
+        __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").deferOutputText = true;
+        __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").outputTextDirty = previous.outputTextDirty ?? false;
+      } else if (previous.canonicalSnapshot === response) {
         ensureCanonicalOutputText(__classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f"), response);
       }
     }
@@ -142929,11 +143250,12 @@ var ResponseStream = class _ResponseStream extends EventStream {
         const wire = __classPrivateFieldGet(this, _ResponseStream_wireByIdentity, "f").get(outputIdentity(item));
         const position = wire === void 0 ? void 0 : __classPrivateFieldGet(this, _ResponseStream_outputPositions, "f").get(wire);
         if (wire === void 0 || position === void 0) {
+          __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_flushOutputText).call(this);
           return false;
         }
         replacements.push({ wire, position, item });
       }
-      const updateText = suppliedText == null;
+      const updateText = suppliedText == null && !__classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").deferOutputText;
       if (!updateText) {
         __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").canonicalSnapshot = void 0;
       }
@@ -142951,6 +143273,8 @@ var ResponseStream = class _ResponseStream extends EventStream {
       ensureCanonicalOutputText(__classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f"), snapshot);
       outputText2 = snapshot.output_text;
     } else {
+      __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").deferOutputText = false;
+      __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").outputTextDirty = false;
       __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").canonicalSnapshot = void 0;
     }
     for (const key of Object.keys(snapshot)) {
@@ -142960,7 +143284,7 @@ var ResponseStream = class _ResponseStream extends EventStream {
     }
     Object.defineProperties(snapshot, Object.getOwnPropertyDescriptors({ ...incoming, output, output_text: outputText2 }));
     return true;
-  }, _ResponseStream_addEvent = function _ResponseStream_addEvent2(event, starting_after) {
+  }, _ResponseStream_addEvent = function _ResponseStream_addEvent2(event, starting_after, json2) {
     if (this.ended) {
       return;
     }
@@ -142980,6 +143304,9 @@ var ResponseStream = class _ResponseStream extends EventStream {
     let outputPosition;
     const response = accumulateResponseWithContext(event, __classPrivateFieldGet(this, _ResponseStream_currentResponseSnapshot, "f"), __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f"), true, (sanitizedEvent) => {
       dispatchEvent = sanitizedEvent;
+      if (sanitizedEvent.type === "response.output_text.delta") {
+        __classPrivateFieldGet(this, _ResponseStream_accumulatorContext, "f").deferOutputText = true;
+      }
       const prepared = __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_prepareEvent).call(this, sanitizedEvent);
       if (prepared) {
         if (hasOwn2(prepared, "output_index") && "output_index" in prepared) {
@@ -143009,18 +143336,23 @@ var ResponseStream = class _ResponseStream extends EventStream {
       return;
     }
     const wireSnapshot = { ...dispatchEvent };
-    for (const key of Object.keys(nativeEventFields)) {
-      const descriptor = Object.getOwnPropertyDescriptor(dispatchEvent, key);
-      if (descriptor && !descriptor.enumerable) {
-        Object.defineProperty(wireSnapshot, key, {
-          // oxlint-disable-next-line anti-slop/no-reflect-get -- Read accepted non-enumerable fields from the sanitized Proxy, never the original transport.
-          value: Reflect.get(dispatchEvent, key, dispatchEvent),
-          enumerable: true
-        });
+    if (!json2) {
+      for (const key of Object.keys(nativeEventFields)) {
+        const descriptor = Object.getOwnPropertyDescriptor(dispatchEvent, key);
+        if (descriptor && !descriptor.enumerable) {
+          Object.defineProperty(wireSnapshot, key, {
+            // oxlint-disable-next-line anti-slop/no-reflect-get -- Read accepted non-enumerable fields from the sanitized Proxy, never the original transport.
+            value: Reflect.get(dispatchEvent, key, dispatchEvent),
+            enumerable: true
+          });
+        }
       }
     }
-    const eventSnapshot = structuredClone(wireSnapshot);
-    maybeEmit("event", eventSnapshot);
+    const observed = (name) => !json2 || this._emit !== emit || this._hasListeners(name);
+    const eventSnapshot = observed("event") ? structuredClone(wireSnapshot) : void 0;
+    if (eventSnapshot) {
+      maybeEmit("event", eventSnapshot);
+    }
     switch (wireSnapshot.type) {
       case "response.output_text.delta": {
         const output = response.output[outputPosition ?? wireSnapshot.output_index];
@@ -143035,10 +143367,12 @@ var ResponseStream = class _ResponseStream extends EventStream {
           if (content.type !== "output_text") {
             throw new OpenAIError(`expected content to be 'output_text', got ${content.type}`);
           }
-          maybeEmit("response.output_text.delta", {
-            ...structuredClone(wireSnapshot),
-            snapshot: content.text
-          });
+          if (observed(wireSnapshot.type)) {
+            maybeEmit("response.output_text.delta", {
+              ...structuredClone(wireSnapshot),
+              snapshot: content.text
+            });
+          }
         }
         break;
       }
@@ -143047,7 +143381,7 @@ var ResponseStream = class _ResponseStream extends EventStream {
         if (!output) {
           throw new OpenAIError(`missing output at index ${wireSnapshot.output_index}`);
         }
-        if (output.type === "function_call") {
+        if (output.type === "function_call" && observed(wireSnapshot.type)) {
           maybeEmit("response.function_call_arguments.delta", {
             ...structuredClone(wireSnapshot),
             snapshot: output.arguments
@@ -143056,7 +143390,9 @@ var ResponseStream = class _ResponseStream extends EventStream {
         break;
       }
       default: {
-        maybeEmit(wireSnapshot.type, eventSnapshot);
+        if (eventSnapshot || observed(wireSnapshot.type)) {
+          maybeEmit(wireSnapshot.type, eventSnapshot ?? structuredClone(wireSnapshot));
+        }
         break;
       }
     }
@@ -143068,6 +143404,7 @@ var ResponseStream = class _ResponseStream extends EventStream {
     if (!snapshot) {
       throw new OpenAIError(`request ended without sending any events`);
     }
+    __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_flushOutputText).call(this);
     __classPrivateFieldGet(this, _ResponseStream_instances, "m", _ResponseStream_reorderInterimOutput).call(this, snapshot);
     __classPrivateFieldSet(this, _ResponseStream_currentResponseSnapshot, void 0, "f");
     __classPrivateFieldSet(this, _ResponseStream_accumulatorContext, createResponseContext(), "f");
@@ -143119,9 +143456,6 @@ function finalizeResponse(snapshot, params, format) {
 }
 
 // node_modules/openai/resources/responses/responses.mjs
-function resolveResourceRequestOptions114(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization10(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -143132,7 +143466,7 @@ var Responses2 = class extends APIResource {
     this.inputTokens = new InputTokens2(this._client);
   }
   create(body, options) {
-    return this._client.post("/responses", resolveResourceRequestOptions114(options, (options2) => withBodyFinalization10({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })))._thenUnwrap((rsp) => {
+    return this._client.post("/responses", Promise.resolve(options).then((options2) => withBodyFinalization10({ body, ...options2, stream: body.stream ?? false, __security: { bearerAuth: true } }, { streamFromBody: true })))._thenUnwrap((rsp) => {
       if ("object" in rsp && rsp.object === "response") {
         addOutputText(rsp);
       }
@@ -143146,7 +143480,7 @@ var Responses2 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.get(path2`/responses/${responseID}`, resolveResourceRequestOptions114(options, (options2) => ({
+    return this._client.get(path2`/responses/${responseID}`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       stream: query?.stream ?? false,
@@ -143169,7 +143503,7 @@ var Responses2 = class extends APIResource {
    * ```
    */
   delete(responseID, options) {
-    return this._client.delete(path2`/responses/${responseID}`, resolveResourceRequestOptions114(options, (options2) => ({
+    return this._client.delete(path2`/responses/${responseID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "*/*" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143188,7 +143522,10 @@ var Responses2 = class extends APIResource {
    * ```
    */
   cancel(responseID, options) {
-    return this._client.post(path2`/responses/${responseID}/cancel`, resolveResourceRequestOptions114(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/responses/${responseID}/cancel`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Compact a conversation. Returns a compacted response object.
@@ -143206,7 +143543,7 @@ var Responses2 = class extends APIResource {
    * ```
    */
   compact(body, options) {
-    return this._client.post("/responses/compact", resolveResourceRequestOptions114(options, (options2) => ({
+    return this._client.post("/responses/compact", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -143226,28 +143563,28 @@ Responses2.InputItems = InputItems2;
 Responses2.InputTokens = InputTokens2;
 
 // node_modules/openai/resources/safety/alerts.mjs
-function resolveResourceRequestOptions115(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Alerts3 = class extends APIResource {
   /**
    * Get a safety alert belonging to the authenticated API project.
    */
   retrieve(id, options) {
-    return this._client.get(path2`/safety/alerts/${id}`, resolveResourceRequestOptions115(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/safety/alerts/${id}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
 // node_modules/openai/resources/safety/cases.mjs
-function resolveResourceRequestOptions116(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Cases = class extends APIResource {
   /**
    * Get a safety case by ID.
    */
   retrieve(id, options) {
-    return this._client.get(path2`/safety/cases/${id}`, resolveResourceRequestOptions116(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/safety/cases/${id}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
@@ -143263,15 +143600,12 @@ Safety.Cases = Cases;
 Safety.Alerts = Alerts3;
 
 // node_modules/openai/resources/skills/content.mjs
-function resolveResourceRequestOptions117(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Content2 = class extends APIResource {
   /**
    * Download a skill zip bundle by its ID.
    */
   retrieve(skillID, options) {
-    return this._client.get(path2`/skills/${skillID}/content`, resolveResourceRequestOptions117(options, (options2) => ({
+    return this._client.get(path2`/skills/${skillID}/content`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "application/binary" }, options2?.headers]),
       __security: { bearerAuth: true },
@@ -143281,16 +143615,13 @@ var Content2 = class extends APIResource {
 };
 
 // node_modules/openai/resources/skills/versions/content.mjs
-function resolveResourceRequestOptions118(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Content3 = class extends APIResource {
   /**
    * Download a skill version zip bundle.
    */
   retrieve(version, params, options) {
     const { skill_id } = params;
-    return this._client.get(path2`/skills/${skill_id}/versions/${version}/content`, resolveResourceRequestOptions118(options, (options2) => ({
+    return this._client.get(path2`/skills/${skill_id}/versions/${version}/content`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ Accept: "application/binary" }, options2?.headers]),
       __security: { bearerAuth: true },
@@ -143300,9 +143631,6 @@ var Content3 = class extends APIResource {
 };
 
 // node_modules/openai/resources/skills/versions/versions.mjs
-function resolveResourceRequestOptions119(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization11(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -143322,7 +143650,10 @@ var Versions = class extends APIResource {
    */
   retrieve(version, params, options) {
     const { skill_id } = params;
-    return this._client.get(path2`/skills/${skill_id}/versions/${version}`, resolveResourceRequestOptions119(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/skills/${skill_id}/versions/${version}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(skillID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -143331,7 +143662,7 @@ var Versions = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/skills/${skillID}/versions`, CursorPage, resolveResourceRequestOptions119(options, (options2) => ({
+    return this._client.getAPIList(path2`/skills/${skillID}/versions`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -143342,15 +143673,15 @@ var Versions = class extends APIResource {
    */
   delete(version, params, options) {
     const { skill_id } = params;
-    return this._client.delete(path2`/skills/${skill_id}/versions/${version}`, resolveResourceRequestOptions119(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/skills/${skill_id}/versions/${version}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 Versions.Content = Content3;
 
 // node_modules/openai/resources/skills/skills.mjs
-function resolveResourceRequestOptions120(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization12(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -143370,13 +143701,16 @@ var Skills = class extends APIResource {
    * Get a skill by its ID.
    */
   retrieve(skillID, options) {
-    return this._client.get(path2`/skills/${skillID}`, resolveResourceRequestOptions120(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/skills/${skillID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Update the default version pointer for a skill.
    */
   update(skillID, body, options) {
-    return this._client.post(path2`/skills/${skillID}`, resolveResourceRequestOptions120(options, (options2) => ({
+    return this._client.post(path2`/skills/${skillID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -143389,7 +143723,7 @@ var Skills = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/skills", CursorPage, resolveResourceRequestOptions120(options, (options2) => ({
+    return this._client.getAPIList("/skills", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -143399,16 +143733,16 @@ var Skills = class extends APIResource {
    * Delete a skill by its ID.
    */
   delete(skillID, options) {
-    return this._client.delete(path2`/skills/${skillID}`, resolveResourceRequestOptions120(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/skills/${skillID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 Skills.Content = Content2;
 Skills.Versions = Versions;
 
 // node_modules/openai/resources/uploads/parts.mjs
-function resolveResourceRequestOptions121(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Parts = class extends APIResource {
   /**
    * Adds a
@@ -143425,14 +143759,11 @@ var Parts = class extends APIResource {
    * [complete the Upload](https://developers.openai.com/api/reference/resources/uploads/methods/complete).
    */
   create(uploadID, body, options) {
-    return this._client.post(path2`/uploads/${uploadID}/parts`, resolveResourceRequestOptions121(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post(path2`/uploads/${uploadID}/parts`, Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
 };
 
 // node_modules/openai/resources/uploads/uploads.mjs
-function resolveResourceRequestOptions122(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Uploads = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -143462,7 +143793,7 @@ var Uploads = class extends APIResource {
    * Returns the Upload object with status `pending`.
    */
   create(body, options) {
-    return this._client.post("/uploads", resolveResourceRequestOptions122(options, (options2) => ({
+    return this._client.post("/uploads", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -143474,7 +143805,10 @@ var Uploads = class extends APIResource {
    * Returns the Upload object with status `cancelled`.
    */
   cancel(uploadID, options) {
-    return this._client.post(path2`/uploads/${uploadID}/cancel`, resolveResourceRequestOptions122(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.post(path2`/uploads/${uploadID}/cancel`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Completes the
@@ -143494,7 +143828,7 @@ var Uploads = class extends APIResource {
    * object.
    */
   complete(uploadID, body, options) {
-    return this._client.post(path2`/uploads/${uploadID}/complete`, resolveResourceRequestOptions122(options, (options2) => ({
+    return this._client.post(path2`/uploads/${uploadID}/complete`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -143504,8 +143838,8 @@ var Uploads = class extends APIResource {
 Uploads.Parts = Parts;
 
 // node_modules/openai/lib/vector-store-polling.mjs
-function pollVectorStoreFile(resource, vectorStoreID, fileID2, options) {
-  return pollWithResponse((headers) => resource.retrieve(fileID2, { vector_store_id: vectorStoreID }, { ...options, headers }), ["in_progress"], ["failed", "cancelled", "completed"], options);
+function pollVectorStoreFile(resource, vectorStoreID, fileID, options) {
+  return pollWithResponse((headers) => resource.retrieve(fileID, { vector_store_id: vectorStoreID }, { ...options, headers }), ["in_progress"], ["failed", "cancelled", "completed"], options);
 }
 function pollVectorStoreFileBatch(resource, vectorStoreID, batchID, options) {
   return pollWithResponse((headers) => resource.retrieve(batchID, { vector_store_id: vectorStoreID }, { ...options, headers }), ["in_progress"], ["failed", "cancelled", "completed"], options);
@@ -143559,15 +143893,12 @@ async function uploadAndPollVectorStoreFileBatch(resource, client, vectorStoreId
 }
 
 // node_modules/openai/resources/vector-stores/file-batches.mjs
-function resolveResourceRequestOptions123(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var FileBatches = class extends APIResource {
   /**
    * Create a vector store file batch.
    */
   create(vectorStoreID, body, options) {
-    return this._client.post(path2`/vector_stores/${vectorStoreID}/file_batches`, resolveResourceRequestOptions123(options, (options2) => ({
+    return this._client.post(path2`/vector_stores/${vectorStoreID}/file_batches`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143579,7 +143910,7 @@ var FileBatches = class extends APIResource {
    */
   retrieve(batchID, params, options) {
     const { vector_store_id } = params;
-    return this._client.get(path2`/vector_stores/${vector_store_id}/file_batches/${batchID}`, resolveResourceRequestOptions123(options, (options2) => ({
+    return this._client.get(path2`/vector_stores/${vector_store_id}/file_batches/${batchID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143591,7 +143922,7 @@ var FileBatches = class extends APIResource {
    */
   cancel(batchID, params, options) {
     const { vector_store_id } = params;
-    return this._client.post(path2`/vector_stores/${vector_store_id}/file_batches/${batchID}/cancel`, resolveResourceRequestOptions123(options, (options2) => ({
+    return this._client.post(path2`/vector_stores/${vector_store_id}/file_batches/${batchID}/cancel`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143609,7 +143940,7 @@ var FileBatches = class extends APIResource {
    */
   listFiles(batchID, params, options) {
     const { vector_store_id, ...query } = params;
-    return this._client.getAPIList(path2`/vector_stores/${vector_store_id}/file_batches/${batchID}/files`, CursorPage, resolveResourceRequestOptions123(options, (options2) => ({
+    return this._client.getAPIList(path2`/vector_stores/${vector_store_id}/file_batches/${batchID}/files`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143636,9 +143967,6 @@ var FileBatches = class extends APIResource {
 };
 
 // node_modules/openai/resources/vector-stores/files.mjs
-function resolveResourceRequestOptions124(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Files6 = class extends APIResource {
   /**
    * Create a vector store file by attaching a
@@ -143646,7 +143974,7 @@ var Files6 = class extends APIResource {
    * [vector store](https://developers.openai.com/api/reference/resources/vector_stores).
    */
   create(vectorStoreID, body, options) {
-    return this._client.post(path2`/vector_stores/${vectorStoreID}/files`, resolveResourceRequestOptions124(options, (options2) => ({
+    return this._client.post(path2`/vector_stores/${vectorStoreID}/files`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143656,9 +143984,9 @@ var Files6 = class extends APIResource {
   /**
    * Retrieves a vector store file.
    */
-  retrieve(fileID2, params, options) {
+  retrieve(fileID, params, options) {
     const { vector_store_id } = params;
-    return this._client.get(path2`/vector_stores/${vector_store_id}/files/${fileID2}`, resolveResourceRequestOptions124(options, (options2) => ({
+    return this._client.get(path2`/vector_stores/${vector_store_id}/files/${fileID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143667,9 +143995,9 @@ var Files6 = class extends APIResource {
   /**
    * Update attributes on a vector store file.
    */
-  update(fileID2, params, options) {
+  update(fileID, params, options) {
     const { vector_store_id, ...body } = params;
-    return this._client.post(path2`/vector_stores/${vector_store_id}/files/${fileID2}`, resolveResourceRequestOptions124(options, (options2) => ({
+    return this._client.post(path2`/vector_stores/${vector_store_id}/files/${fileID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143683,7 +144011,7 @@ var Files6 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList(path2`/vector_stores/${vectorStoreID}/files`, CursorPage, resolveResourceRequestOptions124(options, (options2) => ({
+    return this._client.getAPIList(path2`/vector_stores/${vectorStoreID}/files`, CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143696,9 +144024,9 @@ var Files6 = class extends APIResource {
    * [delete file](https://developers.openai.com/api/reference/resources/files/methods/delete)
    * endpoint.
    */
-  delete(fileID2, params, options) {
+  delete(fileID, params, options) {
     const { vector_store_id } = params;
-    return this._client.delete(path2`/vector_stores/${vector_store_id}/files/${fileID2}`, resolveResourceRequestOptions124(options, (options2) => ({
+    return this._client.delete(path2`/vector_stores/${vector_store_id}/files/${fileID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143717,8 +144045,8 @@ var Files6 = class extends APIResource {
    * Note: this will return even if the file failed to process, you need to check
    * file.last_error and file.status to handle these cases
    */
-  async poll(vectorStoreID, fileID2, options) {
-    return await pollVectorStoreFile(this, vectorStoreID, fileID2, options);
+  async poll(vectorStoreID, fileID, options) {
+    return await pollVectorStoreFile(this, vectorStoreID, fileID, options);
   }
   /**
    * Upload a file to the `files` API and then attach it to the given vector store.
@@ -143740,9 +144068,9 @@ var Files6 = class extends APIResource {
   /**
    * Retrieve the parsed contents of a vector store file.
    */
-  content(fileID2, params, options) {
+  content(fileID, params, options) {
     const { vector_store_id } = params;
-    return this._client.getAPIList(path2`/vector_stores/${vector_store_id}/files/${fileID2}/content`, Page, resolveResourceRequestOptions124(options, (options2) => ({
+    return this._client.getAPIList(path2`/vector_stores/${vector_store_id}/files/${fileID}/content`, Page, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143751,9 +144079,6 @@ var Files6 = class extends APIResource {
 };
 
 // node_modules/openai/resources/vector-stores/vector-stores.mjs
-function resolveResourceRequestOptions125(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var VectorStores = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -143764,7 +144089,7 @@ var VectorStores = class extends APIResource {
    * Create a vector store.
    */
   create(body, options) {
-    return this._client.post("/vector_stores", resolveResourceRequestOptions125(options, (options2) => ({
+    return this._client.post("/vector_stores", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143775,7 +144100,7 @@ var VectorStores = class extends APIResource {
    * Retrieves a vector store.
    */
   retrieve(vectorStoreID, options) {
-    return this._client.get(path2`/vector_stores/${vectorStoreID}`, resolveResourceRequestOptions125(options, (options2) => ({
+    return this._client.get(path2`/vector_stores/${vectorStoreID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143785,7 +144110,7 @@ var VectorStores = class extends APIResource {
    * Modifies a vector store.
    */
   update(vectorStoreID, body, options) {
-    return this._client.post(path2`/vector_stores/${vectorStoreID}`, resolveResourceRequestOptions125(options, (options2) => ({
+    return this._client.post(path2`/vector_stores/${vectorStoreID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143799,7 +144124,7 @@ var VectorStores = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/vector_stores", CursorPage, resolveResourceRequestOptions125(options, (options2) => ({
+    return this._client.getAPIList("/vector_stores", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
@@ -143810,7 +144135,7 @@ var VectorStores = class extends APIResource {
    * Delete a vector store.
    */
   delete(vectorStoreID, options) {
-    return this._client.delete(path2`/vector_stores/${vectorStoreID}`, resolveResourceRequestOptions125(options, (options2) => ({
+    return this._client.delete(path2`/vector_stores/${vectorStoreID}`, Promise.resolve(options).then((options2) => ({
       ...options2,
       headers: buildHeaders([{ "OpenAI-Beta": "assistants=v2" }, options2?.headers]),
       __security: { bearerAuth: true }
@@ -143821,7 +144146,7 @@ var VectorStores = class extends APIResource {
    * filter.
    */
   search(vectorStoreID, body, options) {
-    return this._client.getAPIList(path2`/vector_stores/${vectorStoreID}/search`, Page, resolveResourceRequestOptions125(options, (options2) => ({
+    return this._client.getAPIList(path2`/vector_stores/${vectorStoreID}/search`, Page, Promise.resolve(options).then((options2) => ({
       body,
       method: "post",
       ...options2,
@@ -143834,9 +144159,6 @@ VectorStores.Files = Files6;
 VectorStores.FileBatches = FileBatches;
 
 // node_modules/openai/resources/videos.mjs
-function resolveResourceRequestOptions126(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 function withBodyFinalization13(options, finalization) {
   return { ...options, __metadata: { ...options.__metadata, ...finalization } };
 }
@@ -143847,7 +144169,7 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   create(body, options) {
-    return this._client.post("/videos", resolveResourceRequestOptions126(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/videos", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   /**
    * Fetch the latest metadata for a generated video.
@@ -143855,7 +144177,10 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   retrieve(videoID, options) {
-    return this._client.get(path2`/videos/${videoID}`, resolveResourceRequestOptions126(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/videos/${videoID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   list(query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["after", "limit", "order"], options);
@@ -143864,7 +144189,7 @@ var Videos = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/videos", ConversationCursorPage, resolveResourceRequestOptions126(options, (options2) => ({
+    return this._client.getAPIList("/videos", ConversationCursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -143876,7 +144201,10 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   delete(videoID, options) {
-    return this._client.delete(path2`/videos/${videoID}`, resolveResourceRequestOptions126(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/videos/${videoID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Create a character from an uploaded video.
@@ -143884,7 +144212,7 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   createCharacter(body, options) {
-    return this._client.post("/videos/characters", resolveResourceRequestOptions126(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/videos/characters", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   downloadContent(videoID, query = {}, options) {
     const normalizedOptions = normalizeRequestOptionsForQuery(query, ["variant"], options);
@@ -143893,7 +144221,7 @@ var Videos = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.get(path2`/videos/${videoID}/content`, resolveResourceRequestOptions126(options, (options2) => ({
+    return this._client.get(path2`/videos/${videoID}/content`, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       headers: buildHeaders([{ Accept: "application/binary" }, options2?.headers]),
@@ -143908,7 +144236,7 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   edit(body, options) {
-    return this._client.post("/videos/edits", resolveResourceRequestOptions126(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/videos/edits", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   /**
    * Create an extension of a completed video.
@@ -143916,7 +144244,7 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   extend(body, options) {
-    return this._client.post("/videos/extensions", resolveResourceRequestOptions126(options, (options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
+    return this._client.post("/videos/extensions", Promise.resolve(options).then((options2) => multipartFormRequestOptions({ body, ...options2, __security: { bearerAuth: true } }, this._client)));
   }
   /**
    * Fetch a character.
@@ -143924,7 +144252,10 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   getCharacter(characterID, options) {
-    return this._client.get(path2`/videos/characters/${characterID}`, resolveResourceRequestOptions126(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/videos/characters/${characterID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Create a remix of a completed video using a refreshed prompt.
@@ -143932,14 +144263,11 @@ var Videos = class extends APIResource {
    * @deprecated The Sora API is scheduled to permanently shut down on September 24, 2026.
    */
   remix(videoID, body, options) {
-    return this._client.post(path2`/videos/${videoID}/remix`, resolveResourceRequestOptions126(options, (options2) => maybeMultipartFormRequestOptions(withBodyFinalization13({ body, ...options2, __security: { bearerAuth: true } }, { finalizeMultipart: true }), this._client)));
+    return this._client.post(path2`/videos/${videoID}/remix`, Promise.resolve(options).then((options2) => maybeMultipartFormRequestOptions(withBodyFinalization13({ body, ...options2, __security: { bearerAuth: true } }, { finalizeMultipart: true }), this._client)));
   }
 };
 
 // node_modules/openai/resources/webhooks/event-types.mjs
-function resolveResourceRequestOptions127(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var EventTypes2 = class extends APIResource {
   /**
    * Returns webhook event types visible to the authenticated project.
@@ -143951,7 +144279,10 @@ var EventTypes2 = class extends APIResource {
    * ```
    */
   list(options) {
-    return this._client.get("/webhook_event_types", resolveResourceRequestOptions127(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get("/webhook_event_types", Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
 };
 
@@ -144056,9 +144387,6 @@ async function verifyWebhookSignature(payload, signatureHeader, timestamp, webho
 var _Webhooks_instances;
 var _Webhooks_validateSecret;
 var _Webhooks_getRequiredHeader;
-function resolveResourceRequestOptions128(options, buildOptions) {
-  return Promise.resolve(options).then(buildOptions);
-}
 var Webhooks3 = class extends APIResource {
   constructor() {
     super(...arguments);
@@ -144079,7 +144407,7 @@ var Webhooks3 = class extends APIResource {
    * ```
    */
   create(body, options) {
-    return this._client.post("/webhook_endpoints", resolveResourceRequestOptions128(options, (options2) => ({
+    return this._client.post("/webhook_endpoints", Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -144096,7 +144424,10 @@ var Webhooks3 = class extends APIResource {
    * ```
    */
   retrieve(webhookEndpointID, options) {
-    return this._client.get(path2`/webhook_endpoints/${webhookEndpointID}`, resolveResourceRequestOptions128(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.get(path2`/webhook_endpoints/${webhookEndpointID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Updates a webhook endpoint for the authenticated project.
@@ -144107,7 +144438,7 @@ var Webhooks3 = class extends APIResource {
    * ```
    */
   update(webhookEndpointID, body = {}, options) {
-    return this._client.post(path2`/webhook_endpoints/${webhookEndpointID}`, resolveResourceRequestOptions128(options, (options2) => ({
+    return this._client.post(path2`/webhook_endpoints/${webhookEndpointID}`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -144120,7 +144451,7 @@ var Webhooks3 = class extends APIResource {
       query = {};
     }
     query = query;
-    return this._client.getAPIList("/webhook_endpoints", CursorPage, resolveResourceRequestOptions128(options, (options2) => ({
+    return this._client.getAPIList("/webhook_endpoints", CursorPage, Promise.resolve(options).then((options2) => ({
       query,
       ...options2,
       __security: { bearerAuth: true }
@@ -144137,7 +144468,10 @@ var Webhooks3 = class extends APIResource {
    * ```
    */
   delete(webhookEndpointID, options) {
-    return this._client.delete(path2`/webhook_endpoints/${webhookEndpointID}`, resolveResourceRequestOptions128(options, (options2) => ({ ...options2, __security: { bearerAuth: true } })));
+    return this._client.delete(path2`/webhook_endpoints/${webhookEndpointID}`, Promise.resolve(options).then((options2) => ({
+      ...options2,
+      __security: { bearerAuth: true }
+    })));
   }
   /**
    * Rotates the signing secret for a webhook endpoint in the authenticated project.
@@ -144149,7 +144483,7 @@ var Webhooks3 = class extends APIResource {
    * ```
    */
   rotateSecret(webhookEndpointID, body = {}, options) {
-    return this._client.post(path2`/webhook_endpoints/${webhookEndpointID}/rotate_secret`, resolveResourceRequestOptions128(options, (options2) => ({
+    return this._client.post(path2`/webhook_endpoints/${webhookEndpointID}/rotate_secret`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -144167,7 +144501,7 @@ var Webhooks3 = class extends APIResource {
    * ```
    */
   test(webhookEndpointID, body, options) {
-    return this._client.post(path2`/webhook_endpoints/${webhookEndpointID}/test`, resolveResourceRequestOptions128(options, (options2) => ({
+    return this._client.post(path2`/webhook_endpoints/${webhookEndpointID}/test`, Promise.resolve(options).then((options2) => ({
       body,
       ...options2,
       __security: { bearerAuth: true }
@@ -144791,8 +145125,8 @@ var OpenAI = class {
       if (onRetry || onCallFinished)
         observer = new CallObserver(started, onRetry, onCallFinished);
       const authentication = __classPrivateFieldGet(this, _OpenAI_x509Authentication, "f") ?? this._workloadIdentityAuth;
-      const send = () => this.makeRequest(options, remainingRetries, void 0, observer);
-      return await (authentication instanceof X509WorkloadIdentityAuth ? authentication.runRequest(send, this) : send());
+      const send2 = () => this.makeRequest(options, remainingRetries, void 0, observer);
+      return await (authentication instanceof X509WorkloadIdentityAuth ? authentication.runRequest(send2, this) : send2());
     } catch (error2) {
       const failure2 = error2 instanceof RequestPreparationFailure ? error2 : void 0;
       const cause = failure2 ? failure2.cause : error2;
@@ -145087,26 +145421,34 @@ var OpenAI = class {
       const isTimeout = isAbortError2(response) || /timed? ?out/i.test(String(response) + ("cause" in response ? String(response.cause) : ""));
       const shouldRetry = !x509Authentication || isTransientX509ConnectionError2(response);
       if (retriesRemaining && !hasStreamingBody && shouldRetry) {
-        loggerFor(this).info(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} - ${retryMessage}`);
-        loggerFor(this).debug(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} (${retryMessage})`, formatRequestDetails({
-          retryOfRequestLogID,
-          url,
-          durationMs: headersTime - startTime,
-          message: x509Authentication ? "X.509 workload identity API connection failed." : response.message
-        }));
+        if (this.logLevel === "info" || this.logLevel === "debug") {
+          loggerFor(this).info(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} - ${retryMessage}`);
+        }
+        if (this.logLevel === "debug") {
+          loggerFor(this).debug(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} (${retryMessage})`, formatRequestDetails({
+            retryOfRequestLogID,
+            url,
+            durationMs: headersTime - startTime,
+            message: x509Authentication ? "X.509 workload identity API connection failed." : response.message
+          }));
+        }
         return this.retryRequest(options, retriesRemaining, retryOfRequestLogID ?? requestLogID, observer, tokenFailed ? "authentication" : isTimeout ? "timeout" : "connection", void 0, req.signal);
       }
       if (observer) {
         observer.stopReason = !shouldRetry ? "non_retryable" : hasStreamingBody ? "streaming_body" : "retries_exhausted";
       }
       const terminalMessage = !shouldRetry ? "error; not retryable" : hasStreamingBody ? "error; streaming body cannot be retried" : "error; no more retries left";
-      loggerFor(this).info(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} - ${terminalMessage}`);
-      loggerFor(this).debug(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} (${terminalMessage})`, formatRequestDetails({
-        retryOfRequestLogID,
-        url,
-        durationMs: headersTime - startTime,
-        message: x509Authentication ? "X.509 workload identity API connection failed." : response.message
-      }));
+      if (this.logLevel === "info" || this.logLevel === "debug") {
+        loggerFor(this).info(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} - ${terminalMessage}`);
+      }
+      if (this.logLevel === "debug") {
+        loggerFor(this).debug(`[${requestLogID}] connection ${isTimeout ? "timed out" : "failed"} (${terminalMessage})`, formatRequestDetails({
+          retryOfRequestLogID,
+          url,
+          durationMs: headersTime - startTime,
+          message: x509Authentication ? "X.509 workload identity API connection failed." : response.message
+        }));
+      }
       if (response instanceof OAuthError || response instanceof SubjectTokenProviderError) {
         throw response;
       }
@@ -145130,9 +145472,12 @@ var OpenAI = class {
       });
     }
     observer?.received(response);
-    const specialHeaders = [...response.headers.entries()].filter(([name]) => name === "x-request-id").map(([name, value]) => ", " + name + ": " + JSON.stringify(value)).join("");
-    const responseInfo = `[${requestLogID}${retryLogStr}${specialHeaders}] ${req.method} ${redactURL(url)} ${response.ok ? "succeeded" : "failed"} with status ${response.status} in ${headersTime - startTime}ms`;
+    const formatResponseInfo = (received, requestID = received.headers.get("x-request-id")) => {
+      const requestIDHeader = requestID == null ? "" : ", x-request-id: " + JSON.stringify(requestID);
+      return `[${requestLogID}${retryLogStr}${requestIDHeader}] ${req.method} ${redactURL(url)} ${received.ok ? "succeeded" : "failed"} with status ${received.status} in ${headersTime - startTime}ms`;
+    };
     if (!response.ok) {
+      const originalRequestID = response.headers.get("x-request-id");
       const rejectedX509Credential = response.status === 401 && x509Authentication && security.bearerAuth && x509Authentication.usedWorkloadToken(options);
       if (rejectedX509Credential) {
         x509Authentication.invalidateToken();
@@ -145162,14 +145507,18 @@ var OpenAI = class {
         } else {
           await CancelReadableStream(response.body);
         }
-        loggerFor(this).info(`${responseInfo} - ${retryMessage2}`);
-        loggerFor(this).debug(`[${requestLogID}] response error (${retryMessage2})`, formatRequestDetails({
-          retryOfRequestLogID,
-          url: response.url,
-          status: response.status,
-          headers: response.headers,
-          durationMs: headersTime - startTime
-        }));
+        if (this.logLevel === "info" || this.logLevel === "debug") {
+          loggerFor(this).info(`${formatResponseInfo(response, originalRequestID)} - ${retryMessage2}`);
+        }
+        if (this.logLevel === "debug") {
+          loggerFor(this).debug(`[${requestLogID}] response error (${retryMessage2})`, formatRequestDetails({
+            retryOfRequestLogID,
+            url: response.url,
+            status: response.status,
+            headers: response.headers,
+            durationMs: headersTime - startTime
+          }));
+        }
         return this.retryRequest(options, retriesRemaining, retryOfRequestLogID ?? requestLogID, observer, "http", response.headers, req.signal);
       }
       const retryable = shouldRetry || canRefreshWorkloadToken;
@@ -145177,29 +145526,37 @@ var OpenAI = class {
         observer.stopReason = !retryable ? "non_retryable" : hasStreamingBody ? "streaming_body" : "retries_exhausted";
       }
       const retryMessage = retryable ? hasStreamingBody ? `error; streaming body cannot be retried` : `error; no more retries left` : `error; not retryable`;
-      loggerFor(this).info(`${responseInfo} - ${retryMessage}`);
+      if (this.logLevel === "info" || this.logLevel === "debug") {
+        loggerFor(this).info(`${formatResponseInfo(response, originalRequestID)} - ${retryMessage}`);
+      }
       const errText = x509Authentication ? await this.readX509ResponseError(response, options, timeout, controller, x509Authentication) : await response.text().catch((err2) => castToError(err2).message);
       const errJSON = safeJSON(errText);
       const errMessage = errJSON ? void 0 : errText;
-      loggerFor(this).debug(`[${requestLogID}] response error (${retryMessage})`, formatRequestDetails({
+      if (this.logLevel === "debug") {
+        loggerFor(this).debug(`[${requestLogID}] response error (${retryMessage})`, formatRequestDetails({
+          retryOfRequestLogID,
+          url: response.url,
+          status: response.status,
+          headers: response.headers,
+          message: errMessage,
+          durationMs: Date.now() - startTime
+        }));
+      }
+      const err = this.makeStatusError(response.status, errJSON, errMessage, response.headers);
+      throw err;
+    }
+    if (this.logLevel === "info" || this.logLevel === "debug") {
+      loggerFor(this).info(formatResponseInfo(response));
+    }
+    if (this.logLevel === "debug") {
+      loggerFor(this).debug(`[${requestLogID}] response start`, formatRequestDetails({
         retryOfRequestLogID,
         url: response.url,
         status: response.status,
         headers: response.headers,
-        message: errMessage,
-        durationMs: Date.now() - startTime
+        durationMs: headersTime - startTime
       }));
-      const err = this.makeStatusError(response.status, errJSON, errMessage, response.headers);
-      throw err;
     }
-    loggerFor(this).info(responseInfo);
-    loggerFor(this).debug(`[${requestLogID}] response start`, formatRequestDetails({
-      retryOfRequestLogID,
-      url: response.url,
-      status: response.status,
-      headers: response.headers,
-      durationMs: headersTime - startTime
-    }));
     const continueRequest = x509Authentication?.continuation();
     x509Authentication?.releaseRequestCredentials();
     __classPrivateFieldGet(this, _OpenAI_responseAttempts, "f").set(controller, {
@@ -145308,25 +145665,60 @@ var OpenAI = class {
   async retryRequest(options, retriesRemaining, requestLogID, observer, reason, responseHeaders, requestSignal = options.signal) {
     let timeoutMillis;
     let delaySource = "backoff";
-    const retryAfterMillisHeader = responseHeaders?.get("retry-after-ms");
+    const parseDelay = (value) => /^0[box]/i.test(value) ? NaN : Number(value);
+    const retryAfterMillisHeader = responseHeaders?.get("retry-after-ms")?.trim();
+    let rejectedMillis;
     if (retryAfterMillisHeader) {
-      const timeoutMs = parseFloat(retryAfterMillisHeader);
-      if (!Number.isNaN(timeoutMs)) {
-        timeoutMillis = timeoutMs;
-        delaySource = "retry-after-ms";
+      const timeoutMs = parseDelay(retryAfterMillisHeader);
+      if (Number.isFinite(timeoutMs)) {
+        if (timeoutMs < 0) {
+          rejectedMillis = timeoutMs;
+        } else {
+          timeoutMillis = timeoutMs;
+          delaySource = "retry-after-ms";
+        }
       }
     }
-    const retryAfterHeader = responseHeaders?.get("retry-after");
+    const newlyConsidered = timeoutMillis === void 0 && retryAfterMillisHeader !== void 0 && !Number.isNaN(parseFloat(retryAfterMillisHeader));
+    const rawRetryAfter = responseHeaders?.get("retry-after");
+    const retryAfterHeader = newlyConsidered && rawRetryAfter && /[^\t\x20-\x7e]/.test(rawRetryAfter) ? void 0 : rawRetryAfter?.trim();
+    const parseDateDelay = (value) => {
+      if (!newlyConsidered)
+        return Date.parse(value) - Date.now();
+      const now = Date.now();
+      let standard = value;
+      if (value.length === 24) {
+        standard = value.replace(/^(\w{3}) (\w{3}) ([ \d]\d) (\d\d:\d\d:\d\d) (\d{4})$/, "$1, $3 $2 $5 $4 GMT").replace(",  ", ", 0");
+      } else if (value.indexOf(",") > 3) {
+        const rfc850 = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\d\d)-(\w{3})-(\d\d) (\d\d:\d\d:\d\d) GMT$/.exec(value);
+        if (!rfc850)
+          return NaN;
+        const limit3 = new Date(now);
+        const month = limit3.getUTCMonth();
+        limit3.setUTCFullYear(limit3.getUTCFullYear() + 50);
+        if (limit3.getUTCMonth() !== month)
+          limit3.setUTCHours(0, 0, 0, -1);
+        const year = Math.floor(limit3.getUTCFullYear() / 100) * 100 + Number(rfc850[4]);
+        const format = (yyyy) => `${value.slice(0, 3)}, ${rfc850[2]} ${rfc850[3]} ${yyyy} ${rfc850[5]} GMT`;
+        standard = format(year);
+        if (Date.parse(standard) > limit3.getTime())
+          standard = format(year - 100);
+      }
+      if (standard.length !== 29)
+        return NaN;
+      const date = Date.parse(standard);
+      return new Date(date).toUTCString() === standard ? date - now : NaN;
+    };
     if (retryAfterHeader && timeoutMillis === void 0) {
       delaySource = "retry-after";
-      const timeoutSeconds = parseFloat(retryAfterHeader);
+      const timeoutSeconds = parseDelay(retryAfterHeader);
       if (!Number.isNaN(timeoutSeconds)) {
         timeoutMillis = timeoutSeconds * 1e3;
-      } else {
-        timeoutMillis = Date.parse(retryAfterHeader) - Date.now();
+      } else if (Number.isNaN(parseFloat(retryAfterHeader))) {
+        timeoutMillis = parseDateDelay(retryAfterHeader);
       }
     }
-    const serverDelayMs = timeoutMillis;
+    const serverDelayMs = timeoutMillis !== void 0 && Number.isFinite(timeoutMillis) && timeoutMillis >= 0 ? timeoutMillis : rejectedMillis ?? timeoutMillis;
     if (timeoutMillis === void 0 || !Number.isFinite(timeoutMillis) || timeoutMillis < 0 || timeoutMillis > 60 * 1e3) {
       const maxRetries = __classPrivateFieldGet(this, _OpenAI_instances, "m", _OpenAI_normalizeRetries).call(this, options.maxRetries ?? this.maxRetries);
       delaySource = "backoff";
@@ -145870,9 +146262,9 @@ _a4 = OpenAI, _OpenAI_encoder = /* @__PURE__ */ new WeakMap(), _OpenAI_x509Authe
       if (typeof property !== "string" || !["debug", "info", "warn", "error", "trace", "log"].includes(property)) {
         return value.bind(logger);
       }
-      return (...args) => {
+      return (...args2) => {
         const seen = /* @__PURE__ */ new WeakMap();
-        return globalThis.Reflect.apply(value, logger, args.map((entry) => __classPrivateFieldGet(this, _OpenAI_instances, "m", _OpenAI_sanitizeLogValue).call(this, entry, seen)));
+        return globalThis.Reflect.apply(value, logger, args2.map((entry) => __classPrivateFieldGet(this, _OpenAI_instances, "m", _OpenAI_sanitizeLogValue).call(this, entry, seen)));
       };
     },
     set: (_facade, property, value) => globalThis.Reflect.set(logger, property, value, logger)
@@ -146557,7 +146949,7 @@ async function findCheckRun(octokit, query, externalId) {
   try {
     const { data } = await octokit.rest.checks.listForRef({ ...query, per_page: 100 });
     return data.check_runs.find(
-      (run2) => run2.external_id === externalId
+      (run3) => run3.external_id === externalId
     )?.id;
   } catch {
     return void 0;
@@ -146783,7 +147175,7 @@ ${options.body}`;
 // packages/run-reviews/src/main.ts
 var import_child_process = require("child_process");
 var import_crypto = require("crypto");
-var fs11 = __toESM(require("fs"));
+var fs9 = __toESM(require("fs"));
 var path8 = __toESM(require("path"));
 
 // packages/previous-reviews/src/index.ts
@@ -147319,7 +147711,7 @@ Your previous reply failed schema validation: ${err.details ?? err.message}. Rep
 async function runPool(items, limit3, worker) {
   const results = new Array(items.length);
   let next = 0;
-  const run2 = async () => {
+  const run3 = async () => {
     while (next < items.length) {
       const index = next;
       next += 1;
@@ -147330,7 +147722,7 @@ async function runPool(items, limit3, worker) {
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit3, items.length) }, run2));
+  await Promise.all(Array.from({ length: Math.min(limit3, items.length) }, run3));
   return results;
 }
 
@@ -147397,7 +147789,7 @@ function description(finding) {
   const base = oneLine2(claim) || oneLine2(evidence) || oneLine2(title) || "No description provided.";
   return oneLine2(finding.note ? `${base} (${finding.note})` : base);
 }
-function renderReview(args) {
+function renderReview(args2) {
   const sortFindings = (list) => [...list].sort(
     (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9) || a.finding.file.localeCompare(b.finding.file) || a.finding.startLine - b.finding.startLine
   );
@@ -147410,20 +147802,20 @@ function renderReview(args) {
     description: description(finding)
   });
   const document2 = {
-    title: args.title,
-    triage: args.triage,
+    title: args2.title,
+    triage: args2.triage,
     scope: [
-      `Reviewed ${args.diffFiles.length} files (${args.changedLines} changed lines); depth: ${args.depth}.`,
-      ...args.scope
+      `Reviewed ${args2.diffFiles.length} files (${args2.changedLines} changed lines); depth: ${args2.depth}.`,
+      ...args2.scope
     ],
     summary: {
-      new: args.kept.length,
-      unresolved: args.duplicates,
+      new: args2.kept.length,
+      unresolved: args2.duplicates,
       resolved: 0,
-      ...args.uncertain.length > 0 ? { uncertain: args.uncertain.length } : {}
+      ...args2.uncertain.length > 0 ? { uncertain: args2.uncertain.length } : {}
     },
-    findings: sortFindings(args.kept).map(toParsed),
-    ...args.uncertain.length > 0 ? { uncertain: sortFindings(args.uncertain).map(toParsed) } : {}
+    findings: sortFindings(args2.kept).map(toParsed),
+    ...args2.uncertain.length > 0 ? { uncertain: sortFindings(args2.uncertain).map(toParsed) } : {}
   };
   return renderDocument(document2);
 }
@@ -147608,7 +148000,7 @@ ${document2}`);
 }
 
 // packages/run-reviews/src/context-artifacts.ts
-var fs8 = __toESM(require("fs"));
+var fs6 = __toESM(require("fs"));
 var path5 = __toESM(require("path"));
 var CONTEXT_PER_FILE_CHARS = 4e4;
 var CONTEXT_MAX_CHARS = 12e4;
@@ -147620,24 +148012,24 @@ function allowed(root, target) {
   const segments = relative3.split(path5.sep);
   return segments[0] !== ".." && !path5.isAbsolute(relative3) && !segments.includes(".git");
 }
-function walk3(directory, out) {
-  const entries = fs8.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1);
+function walk(directory, out) {
+  const entries = fs6.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1);
   for (const entry of entries) {
     if (out.length >= CONTEXT_MAX_FILES) return;
     const full = path5.join(directory, entry.name);
-    if (entry.isDirectory() && entry.name !== ".git") walk3(full, out);
+    if (entry.isDirectory() && entry.name !== ".git") walk(full, out);
     else if (entry.isFile() && entry.name !== ".git") out.push(full);
   }
 }
 function readStart(file, maxChars) {
-  const size = fs8.statSync(file).size;
+  const size = fs6.statSync(file).size;
   const buffer2 = Buffer.alloc(Math.min(size, (maxChars + 1) * 4));
-  const handle = fs8.openSync(file, "r");
+  const handle = fs6.openSync(file, "r");
   try {
-    const read = fs8.readSync(handle, buffer2, 0, buffer2.length, 0);
+    const read = fs6.readSync(handle, buffer2, 0, buffer2.length, 0);
     return { text: buffer2.subarray(0, read).toString("utf8"), whole: read >= size };
   } finally {
-    fs8.closeSync(handle);
+    fs6.closeSync(handle);
   }
 }
 function truncateContext(text, maxChars) {
@@ -147661,23 +148053,23 @@ function readContextArtifacts(workspace, raw, budget = {}) {
   const files = [];
   const notes = [];
   if (requested.length === 0) return { files, notes };
-  const root = fs8.realpathSync(workspace);
+  const root = fs6.realpathSync(workspace);
   const found = /* @__PURE__ */ new Set();
   for (const entry of requested) {
     const joined = path5.resolve(root, entry);
     if (!allowed(root, joined)) {
       throw new Error(`context-paths must stay inside the workspace, outside .git (received '${entry}')`);
     }
-    if (!fs8.existsSync(joined)) {
+    if (!fs6.existsSync(joined)) {
       throw new Error(`context-paths entry does not exist: '${entry}'`);
     }
-    const real = fs8.realpathSync(joined);
+    const real = fs6.realpathSync(joined);
     if (!allowed(root, real)) {
       throw new Error(`context-paths must stay inside the workspace, outside .git ('${entry}' links elsewhere)`);
     }
-    if (fs8.statSync(real).isDirectory()) {
+    if (fs6.statSync(real).isDirectory()) {
       const inside = [];
-      walk3(real, inside);
+      walk(real, inside);
       if (inside.length >= CONTEXT_MAX_FILES) notes.push(`context directory capped at ${CONTEXT_MAX_FILES} files: ${entry}`);
       for (const file of inside) found.add(file);
     } else {
@@ -147707,7 +148099,7 @@ function readContextArtifacts(workspace, raw, budget = {}) {
 }
 
 // packages/run-reviews/src/event-context.ts
-var fs9 = __toESM(require("fs"));
+var fs7 = __toESM(require("fs"));
 var os6 = __toESM(require("os"));
 var path6 = __toESM(require("path"));
 var REVIEW_OUTPUT_DIRNAME = "ai-review";
@@ -147719,15 +148111,15 @@ function buildReviewOutputPath(eventContext) {
 }
 function ensureReviewOutputDirExists(reviewOutputPath) {
   const directory = path6.dirname(reviewOutputPath);
-  if (!fs9.existsSync(directory)) {
-    fs9.mkdirSync(directory, { recursive: true, mode: 448 });
+  if (!fs7.existsSync(directory)) {
+    fs7.mkdirSync(directory, { recursive: true, mode: 448 });
   }
 }
 function getEventContext() {
   const eventName = process.env.GITHUB_EVENT_NAME || "unknown";
   let event = {};
   if (process.env.GITHUB_EVENT_PATH) {
-    event = JSON.parse(fs9.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+    event = JSON.parse(fs7.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   }
   const context4 = {
     eventName,
@@ -147761,7 +148153,7 @@ function titleOrRefForHeading(eventContext) {
 }
 
 // packages/run-reviews/src/prompt-composer.ts
-var fs10 = __toESM(require("fs"));
+var fs8 = __toESM(require("fs"));
 var path7 = __toESM(require("path"));
 function parsePrompts(input) {
   const workspace = path7.resolve(process.env.GITHUB_WORKSPACE || process.cwd());
@@ -147779,7 +148171,7 @@ function parsePrompts(input) {
       return {
         type: "file",
         source: filePath,
-        content: fs10.readFileSync(filePath, "utf8")
+        content: fs8.readFileSync(filePath, "utf8")
       };
     }
     if (entry.startsWith("text:")) {
@@ -147800,7 +148192,7 @@ function sha2562(value) {
 function bundleHash() {
   try {
     const entry = process.argv[1];
-    return entry ? sha2562(fs11.readFileSync(entry)) : "";
+    return entry ? sha2562(fs9.readFileSync(entry)) : "";
   } catch {
     return "";
   }
@@ -147974,8 +148366,8 @@ async function runReviews(options) {
     { llm, decisions, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m2) => console.log(m2) }
   );
   if (reviewOutputPath && result.document) {
-    fs11.mkdirSync(path8.dirname(reviewOutputPath), { recursive: true });
-    fs11.writeFileSync(reviewOutputPath, result.document, { encoding: "utf8", mode: 384 });
+    fs9.mkdirSync(path8.dirname(reviewOutputPath), { recursive: true });
+    fs9.writeFileSync(reviewOutputPath, result.document, { encoding: "utf8", mode: 384 });
   }
   const verdict = result.status === "failed" ? null : buildVerdict({
     kept: result.kept,
@@ -148009,8 +148401,8 @@ ${taskPrompt}`),
   });
   if (verdict && options.verdictPath) {
     const target = path8.resolve(workingDir, options.verdictPath);
-    fs11.mkdirSync(path8.dirname(target), { recursive: true });
-    fs11.writeFileSync(target, `${JSON.stringify(verdict, null, 2)}
+    fs9.mkdirSync(path8.dirname(target), { recursive: true });
+    fs9.writeFileSync(target, `${JSON.stringify(verdict, null, 2)}
 `, "utf8");
   }
   return {
@@ -148344,7 +148736,7 @@ async function runWithDeps(deps) {
     await reportFailure(`Publishing the review failed: ${errorMessage3(error2)}`, deps, ctx);
   }
 }
-async function run() {
+async function run2() {
   try {
     await runWithDeps(runDeps);
   } catch (error2) {
@@ -148360,7 +148752,7 @@ async function run() {
 
 // packages/root-action/src/action-entry.ts
 if (require.main === module) {
-  void run();
+  void run2();
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
