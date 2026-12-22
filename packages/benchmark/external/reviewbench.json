@@ -1,0 +1,3584 @@
+{
+  "dataset": "reviewbench",
+  "url": "https://github.com/review-bench/ReviewBench",
+  "datasetCommit": "e8321ec0d744cc948464129c46fb746b82225106",
+  "filters": "tp, category correctness, scope introduced-by-pr, severity above low",
+  "skipped": {
+    "too_large": 184,
+    "missing_commit": 51,
+    "no_location": 0,
+    "not_in_diff": 23,
+    "pre_existing": 34,
+    "out_of_scope": 3931
+  },
+  "skippedFindings": [
+    {
+      "pr": "AntManThePro_TwistedsCommandCenter_13-78f6157e",
+      "finding": 0,
+      "reason": "not_in_diff",
+      "detail": "src/hooks/useInventory.ts"
+    },
+    {
+      "pr": "CLJunge_REFW.Umbra_88-600fa7cb",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 222529 bytes"
+    },
+    {
+      "pr": "CLJunge_REFW.Umbra_88-600fa7cb",
+      "finding": 12,
+      "reason": "too_large",
+      "detail": "diff is 222529 bytes"
+    },
+    {
+      "pr": "CLJunge_REFW.Umbra_88-600fa7cb",
+      "finding": 13,
+      "reason": "too_large",
+      "detail": "diff is 222529 bytes"
+    },
+    {
+      "pr": "EdV4H_usketch_534-719aa834",
+      "finding": 0,
+      "reason": "not_in_diff",
+      "detail": "plugins/usketch-plugin-shape-text/src/plugin.tsx"
+    },
+    {
+      "pr": "EdV4H_usketch_534-719aa834",
+      "finding": 1,
+      "reason": "not_in_diff",
+      "detail": "plugins/usketch-plugin-shape-sticky/src/plugin.tsx"
+    },
+    {
+      "pr": "EdV4H_usketch_534-719aa834",
+      "finding": 5,
+      "reason": "not_in_diff",
+      "detail": "packages/store/src/collision-utils.ts"
+    },
+    {
+      "pr": "FreeRTOS_FreeRTOS-Kernel_1379-c926adcf",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "tasks.c (200)"
+    },
+    {
+      "pr": "FreeRTOS_FreeRTOS-Kernel_1379-c926adcf",
+      "finding": 2,
+      "reason": "too_large",
+      "detail": "tasks.c (200)"
+    },
+    {
+      "pr": "Gibbs-Morris_mississippi_471-fdc4ff8d",
+      "finding": 12,
+      "reason": "too_large",
+      "detail": "diff is 856281 bytes"
+    },
+    {
+      "pr": "Gibbs-Morris_mississippi_471-fdc4ff8d",
+      "finding": 18,
+      "reason": "too_large",
+      "detail": "diff is 856281 bytes"
+    },
+    {
+      "pr": "Gibbs-Morris_mississippi_471-fdc4ff8d",
+      "finding": 20,
+      "reason": "too_large",
+      "detail": "diff is 856281 bytes"
+    },
+    {
+      "pr": "Hermione-Granger-1176_artifacts_24-5d880a71",
+      "finding": 16,
+      "reason": "too_large",
+      "detail": "diff is 1055776 bytes"
+    },
+    {
+      "pr": "Nixbug_entebus-android-operator_67-21b50bbb",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Nixbug_entebus-android-operator_67-21b50bbb",
+      "finding": 1,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Nixbug_entebus-android-operator_67-21b50bbb",
+      "finding": 3,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Nixbug_entebus-web-executive_120-630b29d5",
+      "finding": 0,
+      "reason": "not_in_diff",
+      "detail": "src/lib/schemas.ts"
+    },
+    {
+      "pr": "Nixbug_entebus-web-executive_120-630b29d5",
+      "finding": 27,
+      "reason": "not_in_diff",
+      "detail": "src/routes/company/+page.svelte"
+    },
+    {
+      "pr": "Pushedskydiver_chief-clancy_216-6baec2ab",
+      "finding": 12,
+      "reason": "not_in_diff",
+      "detail": "packages/plan/src/workflows/approve-plan.md"
+    },
+    {
+      "pr": "ROCm_TransferBench_256-1cfd8bd9",
+      "finding": 2,
+      "reason": "not_in_diff",
+      "detail": "src/client/Presets/GfxSweep.hpp"
+    },
+    {
+      "pr": "SolidOS_solid-panes_598-38141b1f",
+      "finding": 2,
+      "reason": "too_large",
+      "detail": "diff is 727694 bytes"
+    },
+    {
+      "pr": "SolidOS_solid-panes_598-38141b1f",
+      "finding": 3,
+      "reason": "too_large",
+      "detail": "diff is 727694 bytes"
+    },
+    {
+      "pr": "SolidOS_solid-panes_598-38141b1f",
+      "finding": 4,
+      "reason": "too_large",
+      "detail": "diff is 727694 bytes"
+    },
+    {
+      "pr": "SolidOS_solid-panes_598-38141b1f",
+      "finding": 20,
+      "reason": "too_large",
+      "detail": "diff is 727694 bytes"
+    },
+    {
+      "pr": "SolidOS_solid-panes_598-38141b1f",
+      "finding": 36,
+      "reason": "too_large",
+      "detail": "diff is 727694 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 11,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 12,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 13,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 14,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 15,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 16,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "SpanPanel_span_207-212c534d",
+      "finding": 18,
+      "reason": "too_large",
+      "detail": "diff is 2590439 bytes"
+    },
+    {
+      "pr": "Tzeusy_butlers_990-d66a3fe8",
+      "finding": 1,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Tzeusy_butlers_990-d66a3fe8",
+      "finding": 20,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Tzeusy_butlers_990-d66a3fe8",
+      "finding": 21,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Tzeusy_butlers_990-d66a3fe8",
+      "finding": 22,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Tzeusy_butlers_997-6890b2bc",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "Tzeusy_butlers_997-6890b2bc",
+      "finding": 17,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 569343 bytes"
+    },
+    {
+      "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
+      "finding": 14,
+      "reason": "too_large",
+      "detail": "diff is 569343 bytes"
+    },
+    {
+      "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
+      "finding": 15,
+      "reason": "too_large",
+      "detail": "diff is 569343 bytes"
+    },
+    {
+      "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
+      "finding": 16,
+      "reason": "too_large",
+      "detail": "diff is 569343 bytes"
+    },
+    {
+      "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
+      "finding": 21,
+      "reason": "too_large",
+      "detail": "diff is 569343 bytes"
+    },
+    {
+      "pr": "WhatIfWeDigDeeper_application-tracker_261-c1bdc879",
+      "finding": 28,
+      "reason": "too_large",
+      "detail": "diff is 569343 bytes"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 5,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 19,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 20,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 23,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 25,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 27,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 28,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 29,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 30,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "anokye-labs_kbexplorer_38-cf24fe27",
+      "finding": 31,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "ardevd_jadx-collaboration_3-853179dc",
+      "finding": 5,
+      "reason": "not_in_diff",
+      "detail": "src/main/kotlin/uk/oshawk/jadx/collaboration/Plugin.kt"
+    },
+    {
+      "pr": "arolariu_arolariu.ro_615-ef4814f4",
+      "finding": 2,
+      "reason": "not_in_diff",
+      "detail": "sites/arolariu.ro/src/lib/config/configProxy.ts"
+    },
+    {
+      "pr": "arolariu_arolariu.ro_615-ef4814f4",
+      "finding": 3,
+      "reason": "not_in_diff",
+      "detail": "sites/arolariu.ro/src/lib/config/configProxy.ts"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 16,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 18,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 20,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 21,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 22,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 23,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 24,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 32,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "auspatious_ldn-lulc_44-bc5877c7",
+      "finding": 36,
+      "reason": "too_large",
+      "detail": "diff is 5745997 bytes"
+    },
+    {
+      "pr": "bndF1_wavely_133-70f0d898",
+      "finding": 4,
+      "reason": "too_large",
+      "detail": "diff is 239280 bytes"
+    },
+    {
+      "pr": "bndF1_wavely_133-70f0d898",
+      "finding": 31,
+      "reason": "too_large",
+      "detail": "diff is 239280 bytes"
+    },
+    {
+      "pr": "bndF1_wavely_198-38986612",
+      "finding": 1,
+      "reason": "not_in_diff",
+      "detail": "src/app/store/player/player.store.ts"
+    },
+    {
+      "pr": "bndF1_wavely_198-38986612",
+      "finding": 2,
+      "reason": "not_in_diff",
+      "detail": "src/app/core/services/audio.service.ts"
+    },
+    {
+      "pr": "brendanjerwin_simple_wiki_766-dc1bd9ae",
+      "finding": 3,
+      "reason": "not_in_diff",
+      "detail": "static/js/web-components/inventory-move-item-dialog.ts"
+    },
+    {
+      "pr": "brendanjerwin_simple_wiki_766-dc1bd9ae",
+      "finding": 4,
+      "reason": "not_in_diff",
+      "detail": "static/js/web-components/chat-message-bubble.ts"
+    },
+    {
+      "pr": "brianc_node-postgres_3650-b922f0dd",
+      "finding": 0,
+      "reason": "not_in_diff",
+      "detail": "packages/pg/lib/client.js"
+    },
+    {
+      "pr": "burglekitt_worktree_17-276940da",
+      "finding": 15,
+      "reason": "too_large",
+      "detail": "diff is 317283 bytes"
+    },
+    {
+      "pr": "burglekitt_worktree_17-276940da",
+      "finding": 21,
+      "reason": "too_large",
+      "detail": "diff is 317283 bytes"
+    },
+    {
+      "pr": "burglekitt_worktree_17-276940da",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 317283 bytes"
+    },
+    {
+      "pr": "cds-snc_notification-terraform_2458-f3a830d5",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 243048 bytes"
+    },
+    {
+      "pr": "cds-snc_notification-terraform_2458-f3a830d5",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 243048 bytes"
+    },
+    {
+      "pr": "cds-snc_notification-terraform_2458-f3a830d5",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 243048 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 2,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 3,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 15,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 16,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 17,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 18,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 19,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 20,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 21,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 22,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 23,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 27,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 30,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "chrisdevchroma_gsd-ng_16-3a6681c0",
+      "finding": 31,
+      "reason": "too_large",
+      "detail": "diff is 476467 bytes"
+    },
+    {
+      "pr": "control-theory_gonzo_129-0b9dd56f",
+      "finding": 3,
+      "reason": "too_large",
+      "detail": "diff is 545467 bytes"
+    },
+    {
+      "pr": "control-theory_gonzo_129-0b9dd56f",
+      "finding": 9,
+      "reason": "too_large",
+      "detail": "diff is 545467 bytes"
+    },
+    {
+      "pr": "control-theory_gonzo_129-0b9dd56f",
+      "finding": 12,
+      "reason": "too_large",
+      "detail": "diff is 545467 bytes"
+    },
+    {
+      "pr": "control-theory_gonzo_129-0b9dd56f",
+      "finding": 17,
+      "reason": "too_large",
+      "detail": "diff is 545467 bytes"
+    },
+    {
+      "pr": "dotnet_android_11084-ac02d09a",
+      "finding": 2,
+      "reason": "not_in_diff",
+      "detail": "src/Xamarin.Android.Build.Tasks/MSBuild/Xamarin/Android/Xamarin.Android.Resource.Designer.targets"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_134-986305ff",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 2,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 3,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 9,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 30,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 31,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 32,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 33,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 34,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 38,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 43,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 44,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_198-76a99258",
+      "finding": 45,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_202-7e51d062",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_202-7e51d062",
+      "finding": 2,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_202-7e51d062",
+      "finding": 3,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_202-7e51d062",
+      "finding": 6,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "edercnj_ia-dev-environment_202-7e51d062",
+      "finding": 23,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 3,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 4,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 7,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 8,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 16,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 24,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "gagneurlab_PROTRIDER_10-b462b109",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 206604 bytes"
+    },
+    {
+      "pr": "github_gh-aw_26515-b028adc4",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 632109 bytes"
+    },
+    {
+      "pr": "github_gh-aw_26515-b028adc4",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 632109 bytes"
+    },
+    {
+      "pr": "github_gh-aw_26515-b028adc4",
+      "finding": 9,
+      "reason": "too_large",
+      "detail": "diff is 632109 bytes"
+    },
+    {
+      "pr": "handlebars-lang_handlebars.js_2132-dcaafb42",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 241751 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 2,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 3,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 8,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 31,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 32,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 35,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 36,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 38,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 39,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 40,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 41,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 42,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 43,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 44,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 45,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 46,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 47,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 48,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 49,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 50,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 51,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 52,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 53,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 54,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 55,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 56,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 57,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 58,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 59,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 60,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hoangsonww_Claude-Code-Agent-Monitor_58-cd6b385a",
+      "finding": 61,
+      "reason": "too_large",
+      "detail": "diff is 595471 bytes"
+    },
+    {
+      "pr": "hughdidit_DAISy-Agency_274-1c88a238",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "hughdidit_DAISy-Agency_274-1c88a238",
+      "finding": 1,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "hughdidit_DAISy-Agency_309-ac6e2196",
+      "finding": 6,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "hughdidit_DAISy-Agency_309-ac6e2196",
+      "finding": 16,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "indice-co_Indice.Cryptography_18-5c0b52a3",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 222190 bytes"
+    },
+    {
+      "pr": "indice-co_Indice.Cryptography_18-5c0b52a3",
+      "finding": 2,
+      "reason": "too_large",
+      "detail": "diff is 222190 bytes"
+    },
+    {
+      "pr": "indice-co_Indice.Cryptography_18-5c0b52a3",
+      "finding": 30,
+      "reason": "too_large",
+      "detail": "diff is 222190 bytes"
+    },
+    {
+      "pr": "indice-co_Indice.Cryptography_18-5c0b52a3",
+      "finding": 33,
+      "reason": "too_large",
+      "detail": "diff is 222190 bytes"
+    },
+    {
+      "pr": "indice-co_Indice.Cryptography_18-5c0b52a3",
+      "finding": 35,
+      "reason": "too_large",
+      "detail": "diff is 222190 bytes"
+    },
+    {
+      "pr": "indice-co_Indice.Cryptography_18-5c0b52a3",
+      "finding": 37,
+      "reason": "too_large",
+      "detail": "diff is 222190 bytes"
+    },
+    {
+      "pr": "jeduden_mdsmith_125-06f9d050",
+      "finding": 1,
+      "reason": "not_in_diff",
+      "detail": "internal/rules/requiredstructure/rule.go"
+    },
+    {
+      "pr": "jongalloway_DiagramForge_101-8be727e4",
+      "finding": 1,
+      "reason": "not_in_diff",
+      "detail": "src/DiagramForge/Layout/DefaultLayoutEngine.cs"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 3,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 19,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 24,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 30,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 32,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 33,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 34,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 35,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "khanjal_gig-logger_430-f5e5bf9b",
+      "finding": 36,
+      "reason": "too_large",
+      "detail": "diff is 449203 bytes"
+    },
+    {
+      "pr": "konturio_disaster-ninja-fe_1081-d2c0c636",
+      "finding": 2,
+      "reason": "not_in_diff",
+      "detail": "src/core/logical_layers/renderers/ClickableFeaturesRenderer/ClickableFeaturesRenderer.tsx"
+    },
+    {
+      "pr": "konturio_disaster-ninja-fe_1081-d2c0c636",
+      "finding": 3,
+      "reason": "not_in_diff",
+      "detail": "src/core/logical_layers/renderers/MultivariateRenderer/MultivariateRenderer.tsx"
+    },
+    {
+      "pr": "mamu7211_feirb-mailclient_215-d15c6ca6",
+      "finding": 2,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "mamu7211_feirb-mailclient_215-d15c6ca6",
+      "finding": 3,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "mamu7211_feirb-mailclient_215-d15c6ca6",
+      "finding": 28,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "mamu7211_feirb-mailclient_215-d15c6ca6",
+      "finding": 35,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "pnpm_pnpm_11268-e4127110",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 1377735 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 25,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 29,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 30,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 32,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 33,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 34,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "psxsplash_splashedit_22-431d5728",
+      "finding": 35,
+      "reason": "too_large",
+      "detail": "diff is 201629 bytes"
+    },
+    {
+      "pr": "saasquatch_program-tools_490-7a9aa6b4",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 6219635 bytes"
+    },
+    {
+      "pr": "saasquatch_program-tools_490-7a9aa6b4",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 6219635 bytes"
+    },
+    {
+      "pr": "saasquatch_program-tools_490-7a9aa6b4",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 6219635 bytes"
+    },
+    {
+      "pr": "shartma2_TTP_v2_33-e249f90f",
+      "finding": 0,
+      "reason": "not_in_diff",
+      "detail": "backend/modules/export/main.py"
+    },
+    {
+      "pr": "simnaut_emdash_2-41d75006",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 852286 bytes"
+    },
+    {
+      "pr": "simnaut_emdash_2-41d75006",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 852286 bytes"
+    },
+    {
+      "pr": "simnaut_emdash_2-41d75006",
+      "finding": 4,
+      "reason": "too_large",
+      "detail": "diff is 852286 bytes"
+    },
+    {
+      "pr": "superhighfives_pika_200-b227aff0",
+      "finding": 0,
+      "reason": "not_in_diff",
+      "detail": "Pika/Services/Eyedroppers.swift"
+    },
+    {
+      "pr": "swarmbase_swarmbase_161-46963834",
+      "finding": 2,
+      "reason": "too_large",
+      "detail": "diff is 228178 bytes"
+    },
+    {
+      "pr": "swarmbase_swarmbase_161-46963834",
+      "finding": 42,
+      "reason": "too_large",
+      "detail": "diff is 228178 bytes"
+    },
+    {
+      "pr": "swarmbase_swarmbase_161-46963834",
+      "finding": 43,
+      "reason": "too_large",
+      "detail": "diff is 228178 bytes"
+    },
+    {
+      "pr": "swarmbase_swarmbase_161-46963834",
+      "finding": 44,
+      "reason": "too_large",
+      "detail": "diff is 228178 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 26,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 27,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 28,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 29,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 30,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 31,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 32,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 33,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 34,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 35,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 36,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 37,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 38,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 39,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 40,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 41,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 42,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 43,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 44,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 45,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 49,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 50,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 51,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tallclub_matimo_77-7e783139",
+      "finding": 52,
+      "reason": "too_large",
+      "detail": "diff is 3224007 bytes"
+    },
+    {
+      "pr": "tforster_gilbert_39-9ccd6995",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 1027154 bytes"
+    },
+    {
+      "pr": "tforster_gilbert_39-9ccd6995",
+      "finding": 8,
+      "reason": "too_large",
+      "detail": "diff is 1027154 bytes"
+    },
+    {
+      "pr": "tforster_gilbert_39-9ccd6995",
+      "finding": 23,
+      "reason": "too_large",
+      "detail": "diff is 1027154 bytes"
+    },
+    {
+      "pr": "tforster_gilbert_39-9ccd6995",
+      "finding": 30,
+      "reason": "too_large",
+      "detail": "diff is 1027154 bytes"
+    },
+    {
+      "pr": "tforster_gilbert_39-9ccd6995",
+      "finding": 34,
+      "reason": "too_large",
+      "detail": "diff is 1027154 bytes"
+    },
+    {
+      "pr": "vanyastaff_nebula_224-d5ba86dd",
+      "finding": 0,
+      "reason": "too_large",
+      "detail": "diff is 234304 bytes"
+    },
+    {
+      "pr": "vanyastaff_nebula_224-d5ba86dd",
+      "finding": 1,
+      "reason": "too_large",
+      "detail": "diff is 234304 bytes"
+    },
+    {
+      "pr": "vanyastaff_nebula_224-d5ba86dd",
+      "finding": 5,
+      "reason": "too_large",
+      "detail": "diff is 234304 bytes"
+    },
+    {
+      "pr": "whispr-messenger_mobile-app_64-9e7742e5",
+      "finding": 0,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "whispr-messenger_mobile-app_64-9e7742e5",
+      "finding": 1,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "whispr-messenger_mobile-app_64-9e7742e5",
+      "finding": 2,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    },
+    {
+      "pr": "whispr-messenger_mobile-app_64-9e7742e5",
+      "finding": 3,
+      "reason": "missing_commit",
+      "detail": "compare 404"
+    }
+  ],
+  "cases": [
+    {
+      "id": "external-reviewbench-agent-sh-agentsys-298-a5224fae",
+      "prKey": "agent-sh_agentsys_298-a5224fae",
+      "repo": "agent-sh/agentsys",
+      "license": "MIT",
+      "title": "chore: sync core lib and CLAUDE.md from agent-core",
+      "base": "11dc08f5f3eeb1fd6c7c4f081e3892fa19617f4a",
+      "head": "a5224fae28f2cc4092bf2d19958bfd88afe0f667",
+      "language": "javascript",
+      "bugs": [
+        {
+          "id": "rb3",
+          "file": "lib/collectors/git.js",
+          "startLine": 14,
+          "endLine": 17,
+          "description": "The `adjustForAi` option is declared in `DEFAULT_OPTIONS`, documented in the JSDoc (`@param {boolean} [options.adjustForAi=false] - Adjust bus factor for AI commits`), and accepted by callers, but it is never read anywhere in the function body. The bus factor calculation always ignores AI attribution regardless of this flag. Callers passing `adjustForAi: true` will silently get the same result as the default, violating the documented contract."
+        },
+        {
+          "id": "rb5",
+          "file": "lib/collectors/git.js",
+          "startLine": 99,
+          "endLine": 102,
+          "description": "The `aiRatio` calculation is flawed. It calculates `totalCommits` from only human contributors, but `allCommits` can fall back to this human-only total. The `aiTotal` is then divided by a potentially human-only `allCommits`, which can lead to an inflated and incorrect AI ratio if `map.git.totalCommitsAnalyzed` is not present. The total should consistently include both human and AI commits for an accurate ratio."
+        }
+      ],
+      "contentHash": "sha256:7282201321c1a639fd384c7c6837f2b829f09d6adb4fe1e508fc8b9c2c332ef8"
+    },
+    {
+      "id": "external-reviewbench-agentparadise-agent-paradise-standards-system-61-fbdecd6b",
+      "prKey": "AgentParadise_agent-paradise-standards-system_61-fbdecd6b",
+      "repo": "AgentParadise/agent-paradise-standards-system",
+      "license": "MIT",
+      "title": "feat: EXP-V1-0004 documentation and context engineering standard",
+      "base": "d541a92be2f2e1ceed397d4e0afaf933df8972fd",
+      "head": "fbdecd6bd0b3148b84d91b6c4eff3c6d7ce54198",
+      "language": "rust",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "standards-experimental/v1/EXP-V1-0004-documentation/src/lib.rs",
+          "startLine": 134,
+          "endLine": 205,
+          "description": "`collect_indexes_recursive` and `write_indexes_recursive` never check `config.readme.max_depth`. They recurse unboundedly into all subdirectories, while `validate_readmes` (via WalkDir) does respect `max_depth`. A project configured with `max_depth = 1` will have validation limited to one level, but `aps run docs index --write` will scan and overwrite README files arbitrarily deep. These two behaviours are inconsistent and the index commands can touch files the user never intended."
+        },
+        {
+          "id": "rb2",
+          "file": "crates/aps-cli/src/main.rs",
+          "startLine": 1107,
+          "endLine": 1113,
+          "description": "Relative `--config` paths are resolved against `target` (the docs validation path), not the current working directory or `repo_root`. When the user runs `aps run docs validate src --config .apss/config.toml`, `target` becomes `repo_root/src`, so the resolved config path is `repo_root/src/.apss/config.toml` instead of `repo_root/.apss/config.toml`. The same bug exists in the `index` command. The comment even says 'Resolve relative --config paths against the target directory', which is the wrong anchor — the standard places config at `.apss/config.toml` relative to the repo root, not the docs target."
+        },
+        {
+          "id": "rb9",
+          "file": "crates/aps-cli/src/main.rs",
+          "startLine": 1141,
+          "endLine": 1155,
+          "description": "When `--config` is provided to `aps run docs validate`, the `DocValidator` is constructed with `&target` as its repo root, but `AdrValidator::with_config` is also called with `&target`. Both validators will therefore treat `target` (the docs path argument) as the repository root when searching for ADR directories and root-level context files. If the user passes a sub-path (e.g., `aps run docs validate docs --config /abs/path/config.toml`), the ADR validator will look for `docs/docs/adrs/` and the context validator will look for `docs/CLAUDE.md`, both of which are wrong."
+        },
+        {
+          "id": "rb12",
+          "file": "standards-experimental/v1/EXP-V1-0004-documentation/src/index.rs",
+          "startLine": 156,
+          "endLine": 158,
+          "description": "The custom fields logic in `render_index_table` is incomplete and will render empty values for any custom field that is not `description`. It filters out the `name` field, but then inside the loop over entries, it only checks for `description` and provides `\"\"` for everything else. This means if the config is `frontmatter_fields = [\"name\", \"status\"]`, the 'Status' column in the generated table will always be empty."
+        },
+        {
+          "id": "rb39",
+          "file": "standards-experimental/v1/EXP-V1-0004-documentation/src/index.rs",
+          "startLine": 56,
+          "endLine": 58,
+          "description": "Front matter parse failures and missing front matter are silently converted to `None` here and then indexed using the filename with an empty description. I couldn't find any parent-standard validation that reports missing or malformed front matter, so documents without the required metadata still pass validation despite the PR's stated goal of enforcing YAML front matter on every Markdown file."
+        },
+        {
+          "id": "rb41",
+          "file": "standards-experimental/v1/EXP-V1-0004-documentation/src/lib.rs",
+          "startLine": 113,
+          "endLine": 116,
+          "description": "`write_indexes` only checks `docs.index.auto_generate`, so `aps run docs index --write` will still modify README files when the docs standard is disabled (`docs.enabled = false`) or index enforcement is disabled (`docs.index.enabled = false`). The config describes `docs.enabled` as the master switch and `docs.index.enabled` as controlling README indexes, so the write path should honor those flags before making changes."
+        }
+      ],
+      "contentHash": "sha256:e285df68b37428ca839ab3370750e03472c7af3e3e60da9f14429bb3fbe12954"
+    },
+    {
+      "id": "external-reviewbench-andresharpe-dotbot-131-cf5016a1",
+      "prKey": "andresharpe_dotbot_131-cf5016a1",
+      "repo": "andresharpe/dotbot",
+      "license": "MIT",
+      "title": "feat: add subfolder tree navigation to Product tab (#31)",
+      "base": "3aca583499731814d73c2da1d78248dd102f0977",
+      "head": "cf5016a1a8c829b1a685ffd3b98292b64f31813f",
+      "language": "javascript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "workflows/default/systems/ui/static/modules/workflow.js",
+          "startLine": 169,
+          "endLine": 178,
+          "description": "The folder rendering loop in the `hasFolders` branch is not recursive. It only renders `folder.items` (direct children) and ignores `folder.folders` (subfolders), so any items at depth ≥ 3 (e.g. `a/b/c.md`) are silently dropped. The old code used flat grouping by full folder path so nothing was lost; the new tree-based approach requires a recursive render like `renderProductTree` uses in product.js. Additionally, `folder.items.length` is passed to `renderFolderGroup` as the badge count, but should be `countTreeItems(folder)` to correctly include nested items."
+        },
+        {
+          "id": "rb1",
+          "file": "workflows/default/systems/ui/modules/ProductAPI.psm1",
+          "startLine": 99,
+          "endLine": 100,
+          "description": "Switching from `-Filter '*.md'` to all files causes user-uploaded kickstart briefing files (PDFs, images, docs) stored in `workspace/product/briefing/` to appear in the product navigation tree. `Start-ProductKickstart` writes decoded uploads to that subdirectory and it is never excluded by the new filter. These are input/staging files, not product documents, and their unexpected appearance in the sidebar is likely unintentional. The filter should at minimum exclude the `briefing` subdirectory."
+        }
+      ],
+      "contentHash": "sha256:1d044eb9ae8e6d8c97602691d96f44ccfa3cce8bf16060e536ce807694588ea9"
+    },
+    {
+      "id": "external-reviewbench-ardevd-jadx-collaboration-3-853179dc",
+      "prKey": "ardevd_jadx-collaboration_3-853179dc",
+      "repo": "ardevd/jadx-collaboration",
+      "license": "MIT",
+      "title": "perf: serialize pull/push on a shared background executor; guard invokeAndWait exceptions",
+      "base": "a9627c7cd6695e2389a68033c3985a0809f2978e",
+      "head": "853179dcb73aed6afab52d11324ea3ff3eac8b8a",
+      "language": "kotlin",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": "src/main/kotlin/uk/oshawk/jadx/collaboration/Plugin.kt",
+          "startLine": 645,
+          "endLine": 647,
+          "description": "`localRepository` is declared as `var localRepository: LocalRepository? = null` (nullable). Inside the non-inline `uiRun` lambda, it is passed directly to `localRepositoryToProject(localRepository: LocalRepository)` which requires a non-null type. Kotlin's smart-cast rules do not apply to captured `var` variables inside non-inline lambdas, so this is either a compile error under the K2 compiler or will throw a NullPointerException at runtime if the smart-cast is somehow accepted. The fix is to capture a non-nullable local copy before the lambda: `val repo = localRepository!!; uiRun { localRepositoryToProject(repo) }`."
+        },
+        {
+          "id": "rb3",
+          "file": "src/main/kotlin/uk/oshawk/jadx/collaboration/Plugin.kt",
+          "startLine": 572,
+          "endLine": 575,
+          "description": "`uiRun` delegates to `SwingUtilities.invokeLater` (asynchronous). Scheduling `localRepositoryToProject` inside `uiRun` means `pull()` returns — and the background thread exits — before the project state has actually been updated. If a new pull is triggered immediately afterwards (which is possible because no serialization exists), `projectToLocalRepository` in the new pull reads stale project renames/comments from before the previous pull's EDT update ran. The same problem applies to the equivalent block at the end of `push()` (lines 645–648)."
+        }
+      ],
+      "contentHash": "sha256:529d68379ed49cfdc2bf48ab4004e9732fd5b59785592535e90a54591333ae7c"
+    },
+    {
+      "id": "external-reviewbench-arolariu-arolariu-ro-615-ef4814f4",
+      "prKey": "arolariu_arolariu.ro_615-ef4814f4",
+      "repo": "arolariu/arolariu.ro",
+      "license": "MIT",
+      "title": "Enhance local development with hot reload, workspaces, and docs",
+      "base": "ffbc51dba52141fe693a4991ff911b4456fb5078",
+      "head": "ef4814f491112c82ae7e2fe9a821b71f9994b506",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb25",
+          "file": "sites/api.arolariu.ro/project.json",
+          "startLine": 32,
+          "endLine": 32,
+          "description": "The `--verbose` flag is being forwarded after `run`, which means it is parsed by `dotnet run` rather than by `dotnet watch`; the established command examples in this repo use `dotnet watch --project sites/api.arolariu.ro/src/Core` without this trailing flag. As written, `npm run dev:api` can fail or pass an unexpected argument instead of starting the watched API."
+        },
+        {
+          "id": "rb26",
+          "file": ".devcontainer/devcontainer.json",
+          "startLine": 62,
+          "endLine": 62,
+          "description": "This setup command invokes `npm run generate` without any generation flags. The generator’s entrypoint only prints help and selects no tasks when called with no arguments, so the post-start hook does not actually generate the env/i18n/GraphQL files that the devcontainer setup is intended to prepare."
+        }
+      ],
+      "contentHash": "sha256:b3b4afac731c8fa46f549f892e8d00a3956123331e3cebc591dd61c2fd230142"
+    },
+    {
+      "id": "external-reviewbench-brendanjerwin-simple-wiki-766-dc1bd9ae",
+      "prKey": "brendanjerwin_simple_wiki_766-dc1bd9ae",
+      "repo": "brendanjerwin/simple_wiki",
+      "license": "MIT",
+      "title": "Add full dark mode support with design token system",
+      "base": "642528cca446173e59a044717165351a2b9c3f52",
+      "head": "dc1bd9aecf652eaa797a22df901c3792b71b0d59",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb5",
+          "file": "static/js/web-components/shared-styles.ts",
+          "startLine": 40,
+          "endLine": 46,
+          "description": "The action tokens --color-action-confirm, --color-action-confirm-hover, --color-action-danger, --color-action-danger-hover, --color-action-warning-btn, --color-action-warning-btn-text, and --color-action-warning-btn-hover are defined only in the light-mode :host block and have no @media (prefers-color-scheme: dark) overrides in colorCSS. Components that use these tokens (e.g. confirmation-dialog button-primary, button-danger, button-warning) will render with light-mode button colours in dark mode. Compounding this, --color-text-inverse is overridden to #1e1e1e in dark mode, so buttons using `color: var(--color-text-inverse)` will have near-black text on undarkened backgrounds."
+        },
+        {
+          "id": "rb18",
+          "file": "static/js/web-components/shared-styles.ts",
+          "startLine": 12,
+          "endLine": 84,
+          "description": "This change renames the tokens `--color-background-primary`, `--color-border-primary`, and `--color-hover-light` (e.g. to `--color-surface-elevated`, `--color-border-default`, `--color-hover-overlay`) and removes the originals from `colorCSS`, but existing consumers were not updated. `page-chat-panel.ts` still references `var(--color-background-primary)` and `var(--color-border-primary)` (lines 67, 68, 96, 97, 111, 205, 217), and `toast-message.ts` still references `var(--color-hover-light)` (line 141). These vars are no longer defined anywhere, so those styles will silently fall back to the initial value and produce broken visuals (transparent backgrounds / no hover state). Either keep aliases for the old names or update the call sites."
+        },
+        {
+          "id": "rb22",
+          "file": "static/js/web-components/chat-message-bubble.ts",
+          "startLine": 45,
+          "endLine": 45,
+          "description": "This added `color` does not affect the actual message text because the nested `.content` rule sets its own `color: var(--color-text-primary)`. With the new light-mode tokens, user messages render dark text on the dark blue user bubble; the user-bubble-specific color needs to target the child content (and related metadata) or use the dedicated chat text token there."
+        },
+        {
+          "id": "rb23",
+          "file": "static/js/web-components/shared-styles.ts",
+          "startLine": 842,
+          "endLine": 842,
+          "description": "Adding `colorCSS` to every `dialogStyles()` consumer makes dialogs use dark-mode text/surface tokens, but several existing dialog containers still hard-code `background: white` (for example `blog-new-post-dialog.ts`, `inventory-add-item-dialog.ts`, `insert-new-page-dialog.ts`, `frontmatter-editor-dialog.ts`, and `page-import-dialog.ts`). In dark mode those dialogs can render light tokenized text on a white modal, so the shared dialog helper should also standardize the dialog surface/foreground or the consumers need to be updated together."
+        },
+        {
+          "id": "rb30",
+          "file": "static/js/web-components/shared-styles.ts",
+          "startLine": 17,
+          "endLine": 20,
+          "description": "The old `--color-background-primary`, `--color-border-primary`, and `--color-hover-light` tokens were removed without keeping aliases, but they are still consumed by existing components (`page-chat-panel.ts` uses the background/border tokens and `toast-message.ts` uses `--color-hover-light`). Those styles will resolve to invalid values after this change, breaking the chat panel surfaces/borders and toast hover state."
+        }
+      ],
+      "contentHash": "sha256:5750af5507c37041f7ff35b78b75ef944f250efd548fab5ab8b8bfab1d8efe2b"
+    },
+    {
+      "id": "external-reviewbench-caasi-town-zero-6-f6ef91ce",
+      "prKey": "caasi_town-zero_6-f6ef91ce",
+      "repo": "caasi/town-zero",
+      "license": "MIT",
+      "title": "feat: dialogue script system with beliefs and triggers",
+      "base": "10daec495f5c7513cfcfe25543f3c7bdf9fd7f94",
+      "head": "f6ef91cec23186113b32a994b447ce89bcbc5cc6",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "server/src/dialogue/trigger-registry.ts",
+          "startLine": 83,
+          "endLine": 83,
+          "description": "`rule.fired = true` mutates the TriggerRule object in place. `loadScenario` registers the same object references from `ScenarioData` directly (no copy). If `ScenarioData` is a module-level singleton (as `villagerBasicScenario` is), `fired` state bleeds across multiple game rooms or test runs that load the same scenario. Any `once: true` trigger that fires in one room will appear already-fired in the next room loaded from that singleton."
+        },
+        {
+          "id": "rb1",
+          "file": "server/src/dialogue/trigger-registry.ts",
+          "startLine": 10,
+          "endLine": 26,
+          "description": "`extractFactKeys` only traverses `fact_ref` nodes. Trigger conditions that reference only `prop_ref` (e.g., `$npc.hp < 10`), `local_ref`, or builtin `call` nodes without any `fact_ref` subexpressions produce an empty `deps` set. An empty `deps` means no key in `changedFacts` can ever match, so `relevant` is always false and those triggers silently never evaluate, regardless of whether their condition is met."
+        },
+        {
+          "id": "rb2",
+          "file": "server/src/dialogue/trigger-registry.ts",
+          "startLine": 71,
+          "endLine": 80,
+          "description": "The `EvalContext` used for trigger condition evaluation stubs out `player` and `npc` accessors to always return `0`. Any trigger `when` expression using `has_item(\"$player\", ...)`, `faction_of(\"$npc\")`, `distance(\"$player\", \"$npc\")`, or `prop_ref` against player/npc silently evaluates those sub-expressions as `0` instead of the actual agent state. This causes triggers to fire or not fire incorrectly without any error."
+        },
+        {
+          "id": "rb3",
+          "file": "server/src/simulation/tick.ts",
+          "startLine": 190,
+          "endLine": 217,
+          "description": "Phase 8 trigger execution only handles `set_fact` effects; `give_item`, `take_item`, `damage`, and `register_trigger` emit a console.warn and are dropped silently. The DSL allows all these effect types on triggers (they're in the `Effect` union), they serialize and load without error, and the executor in `executor.ts` correctly handles them — but the tick loop's trigger execution path simply ignores them. Authors who write triggers with item or damage effects will get no runtime error and no functional behaviour."
+        },
+        {
+          "id": "rb9",
+          "file": "server/src/simulation/tick.ts",
+          "startLine": 181,
+          "endLine": 196,
+          "description": "When a trigger fires and applies a `set_fact` effect, the `evaluate` call to resolve the fact's value is provided with a limited `EvalContext` that does not include full agent or settlement state. The context is hardcoded with accessors that return 0 for most properties, which will lead to incorrect calculations for any expression that relies on agent state (like HP, position, or inventory other than what's held by the target agent). This breaks triggers that need to compute new facts based on the state of the world."
+        },
+        {
+          "id": "rb21",
+          "file": "server/src/simulation/tick.ts",
+          "startLine": 161,
+          "endLine": 223,
+          "description": "Phase 8 trigger evaluation depends on `recordChangedFact` being called when beliefs change, but `recordChangedFact` is only invoked from `DialogueSession.setFact` (see `dialogue-session.ts:174`). The other paths that mutate beliefs — `Agent.setBelief` called from `scenario-loader.ts:30`, `Agent.mergeBeliefs` called from `vision.ts:58-59` during phase 7, and the trigger's own `targetAgent.setBelief(...)` at line 209 below — never record changes. As a result, scenario-level triggers will essentially never fire from normal gameplay (belief merges between adjacent agents won't trigger anything), and triggers that themselves modify facts won't cause downstream triggers to fire on the next tick. Consider routing belief mutations through a helper that records the change, or have `Agent.setBeli..."
+        },
+        {
+          "id": "rb22",
+          "file": "server/src/simulation/scenario-loader.ts",
+          "startLine": 11,
+          "endLine": 52,
+          "description": "`loadScenario` returns a `triggerRegistry` but does not assign it to `state.triggerRegistry`. Since `processTick` only evaluates triggers when `state.triggerRegistry` is set (see `tick.ts:161`), callers have to remember to do `state.triggerRegistry = loadScenario(...).triggerRegistry` manually, otherwise the entire trigger system is silently inert. Consider either assigning it inside `loadScenario` (since the loader is already mutating `state.agents`), or returning a result that makes the wiring explicit."
+        },
+        {
+          "id": "rb25",
+          "file": "server/src/simulation/vision.ts",
+          "startLine": 58,
+          "endLine": 59,
+          "description": "Beliefs learned through adjacency are not reported to the trigger registry. Because Phase 8 filters rules using `changedFacts`, a trigger depending on a fact propagated by `mergeBeliefs` will be skipped even though the target agent's beliefs changed this tick."
+        },
+        {
+          "id": "rb27",
+          "file": "server/src/simulation/tick.ts",
+          "startLine": 188,
+          "endLine": 190,
+          "description": "The effect's own `target` is ignored here; every `set_fact` effect is applied to each trigger target being iterated. For example, a rule with `targets: [\"elder\", \"scout\"]` and `setFact(\"elder\", ...)` will write the fact to both elder and scout, which changes the authored semantics of the effect."
+        },
+        {
+          "id": "rb28",
+          "file": "server/src/simulation/tick.ts",
+          "startLine": 183,
+          "endLine": 185,
+          "description": "Trigger targets only resolve concrete agent IDs in this branch. The shared `AgentRef` type and DSL allow `$player`/`$npc`, but those refs fall through to `agents.get(\"$player\")`/`agents.get(\"$npc\")` and are skipped, so valid trigger targets never receive their effects."
+        },
+        {
+          "id": "rb35",
+          "file": "server/src/dialogue/dialogue-session.ts",
+          "startLine": 160,
+          "endLine": 164,
+          "description": "Dialogue action effects can be authored with any `AgentRef` (including concrete agent IDs and `$faction:*`), but session execution only resolves `$npc` and `$player`. A valid scripted effect such as `setFact(\"elder\", ...)` will throw at runtime when reached in dialogue."
+        }
+      ],
+      "contentHash": "sha256:59d711addfc32f5668f479e165dddadd2b028ec1e92902d7f56a8cce8cfea350"
+    },
+    {
+      "id": "external-reviewbench-capawesome-team-cli-126-2d997db6",
+      "prKey": "capawesome-team_cli_126-2d997db6",
+      "repo": "capawesome-team/cli",
+      "license": "MIT",
+      "title": "feat: add certificate and destination CRUD commands",
+      "base": "a03825128b8380f86dcf85e8d3507b3a41d9f775",
+      "head": "2d997db6e53c75213cbb13f2d3fdb636984eead4",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/commands/apps/destinations/create.ts",
+          "startLine": 53,
+          "endLine": 252,
+          "description": "`appleApiKeyId` is declared as a local variable (never settable from CLI options) but the options schema has no `--apple-api-key-id` flag. In non-interactive mode with API Key auth, the check `if (!appleApiKeyId)` is always true, causing `process.exit(1)` unconditionally. The update command correctly exposes this as a CLI option but the create command does not, making non-interactive iOS API Key auth completely broken."
+        },
+        {
+          "id": "rb6",
+          "file": "src/utils/prompt.ts",
+          "startLine": 46,
+          "endLine": 46,
+          "description": "`promptAppSelection` fetches at most 50 apps with no fallback, warning, or pagination. Organizations with more than 50 apps will silently have apps beyond the 50th inaccessible in any interactive selection prompt. The function is used everywhere certificates, destinations, channels, etc. are created interactively."
+        },
+        {
+          "id": "rb21",
+          "file": "src/commands/apps/certificates/delete.ts",
+          "startLine": 53,
+          "endLine": 55,
+          "description": "When filtering certificates by name and platform, only the first result is selected without informing users if multiple matches exist, which could lead to unintended deletion."
+        },
+        {
+          "id": "rb22",
+          "file": "src/commands/apps/destinations/delete.ts",
+          "startLine": 52,
+          "endLine": 54,
+          "description": "When filtering destinations by name and platform, only the first result is selected without informing users if multiple matches exist, which could lead to unintended deletion."
+        },
+        {
+          "id": "rb26",
+          "file": "src/commands/apps/destinations/get.ts",
+          "startLine": 32,
+          "endLine": 39,
+          "description": "When `name && platform` are passed but no `destinationId`, `findAll` is called without a `limit`, and only `destinations[0]` is used. Since the API likely supports partial-match filtering (there is also a separate `query` field on `FindAllAppDestinationsDto`), the first result may not be the intended exact match if multiple destinations share or contain `name`. Consider either checking that the returned name matches exactly (case-insensitively), or erroring out when more than one result is returned, so users don't accidentally operate on the wrong destination. The same concern applies to `src/commands/apps/destinations/delete.ts:33-40` and to the certificates get/delete counterparts."
+        },
+        {
+          "id": "rb31",
+          "file": "src/commands/apps/certificates/get.ts",
+          "startLine": 35,
+          "endLine": 37,
+          "description": "Looking up a certificate by name only filters by `name` and `platform`, even though certificates also have a `type` and the service/list command support filtering by `type`. If development and production certificates share the same name/platform, this command will return whichever one the API returns first instead of letting the user disambiguate by type."
+        },
+        {
+          "id": "rb37",
+          "file": "src/commands/apps/certificates/create.ts",
+          "startLine": 157,
+          "endLine": 160,
+          "description": "Provisioning profiles are uploaded whenever the option is provided, regardless of the selected certificate platform. Because provisioning profiles are iOS-specific, a non-interactive Android/Web certificate creation with `--provisioning-profile` will still upload and link those profiles to the wrong kind of certificate; reject the option unless `platform === 'ios'`."
+        }
+      ],
+      "contentHash": "sha256:8cc118a2f7a8bf4af3b519d8b6ecf3d4e1a054e0084dfc8da445bb00e11e360f"
+    },
+    {
+      "id": "external-reviewbench-cardstack-boxel-4369-e9a6ef34",
+      "prKey": "cardstack_boxel_4369-e9a6ef34",
+      "repo": "cardstack/boxel",
+      "license": "MIT",
+      "title": "CS-10672: Implement IssueScheduler and issue-driven loop (Phase 2)",
+      "base": "7848a41383a06db0ec0ebaabb603636306c0acaa",
+      "head": "e9a6ef340c9a6bee7b5872588c2b4af6d16d64cb",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "packages/software-factory/src/issue-scheduler.ts",
+          "startLine": 234,
+          "endLine": 260,
+          "description": "ID format mismatch between `extractLinksToManyIds` and `mapCardToSchedulableIssue` breaks all dependency resolution. `card.id` from Boxel's search response is a full URL (e.g., `https://realm/Issues/abc`), confirmed by search-test.ts: `ids = results.data.map(e => e.id)` equals `[testRealm.url + 'test-card', ...]`. But `extractLinksToManyIds` extracts only the last two path segments from the relative `links.self` URL (e.g., `'../Issues/abc'` → `'Issues/abc'`). The `statusMap` in `getUnblockedIssues` is keyed by full URLs, so `statusMap.get('Issues/abc')` always returns `undefined`, which is treated as non-done, making every issue with `blockedBy` entries permanently blocked when loaded from a real realm."
+        },
+        {
+          "id": "rb2",
+          "file": "packages/software-factory/src/issue-scheduler.ts",
+          "startLine": 278,
+          "endLine": 303,
+          "description": "`mapCardToSchedulableIssue` only maps scheduling fields and silently drops all card content fields. It returns an object with only `id`, `status`, `priority`, `blockedBy`, `order`, and `summary`, but not `title`, `description`, or any other content attributes the card may have. When the `IssueData` value is passed to `contextBuilder.buildForIssue`, the agent context lacks the content fields needed to understand what to implement. The existing `fetchCard` pattern in `factory-implement.ts` spreads all `doc.data.attributes` to preserve every field; this mapping should do the same."
+        },
+        {
+          "id": "rb5",
+          "file": "packages/software-factory/src/issue-loop.ts",
+          "startLine": 243,
+          "endLine": 260,
+          "description": "Inner loop has no exit condition for `review` status. If an agent transitions an issue to `review` (a valid `IssueStatus`), neither the `done` nor `blocked` branch is triggered. The inner loop continues running the agent on the same issue until `maxIterationsPerIssue` is reached, at which point the issue is added to `exhaustedIssues`. This is likely unintended — a `review` status should probably exit the inner loop similar to `blocked`, rather than burning iterations."
+        },
+        {
+          "id": "rb19",
+          "file": "packages/software-factory/src/issue-loop.ts",
+          "startLine": 247,
+          "endLine": 252,
+          "description": "The loop exits as `done` solely based on the refreshed issue status, even when the validation that just ran failed. Because validation happens after the agent turn, an agent can mark the issue done before seeing those results, causing `runIssueLoop` to report `all_issues_done` with a failing `lastValidation` instead of feeding the failures into another iteration."
+        }
+      ],
+      "contentHash": "sha256:0b386c65b5c1012786d842b5ab8d0e2533c745568f0a6006151f76275216aaaf"
+    },
+    {
+      "id": "external-reviewbench-charmbracelet-catwalk-268-69124a43",
+      "prKey": "charmbracelet_catwalk_268-69124a43",
+      "repo": "charmbracelet/catwalk",
+      "license": "MIT",
+      "title": "fix(neuralwatt): remove hardcoded overrides",
+      "base": "1902a50102a8657a1db822fdc43fa5552f22783d",
+      "head": "69124a435edb2431c929e8ff1db7b2efd835f789",
+      "language": "go",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "cmd/neuralwatt/main.go",
+          "startLine": 144,
+          "endLine": 148,
+          "description": "Models with PricingTBD=true likely have null InputPerMillion/OutputPerMillion fields. ptrDeref falls back to 0, so these models appear free (cost $0). The PricingTBD flag is never checked, meaning the generator will silently emit models with $0 cost instead of skipping them or flagging the pricing as unknown."
+        },
+        {
+          "id": "rb4",
+          "file": "internal/providers/configs/neuralwatt.json",
+          "startLine": 35,
+          "endLine": 45,
+          "description": "zai-org/GLM-5.1-FP8 previously had reasoning_levels=[\"low\",\"medium\",\"high\"] and default_reasoning_effort=\"medium\" alongside can_reason:true. The regenerated JSON now has can_reason:true but no reasoning_levels or default_reasoning_effort. The same applies to MiniMaxAI/MiniMax-M2.5 and Qwen/Qwen3.5-397B-A17B-FP8. If the API now reports Reasoning=true, ReasoningEffort=false for these models, this is a silent breaking change for any client that previously sent reasoning_effort parameters to these models."
+        }
+      ],
+      "contentHash": "sha256:bb81494f195db36f39d74e297db98f2bb2428c0733dde69ae28213a50222c965"
+    },
+    {
+      "id": "external-reviewbench-cjolivier01-hm-cupano-14-03aa0246",
+      "prKey": "cjolivier01_hm-cupano_14-03aa0246",
+      "repo": "cjolivier01/hm-cupano",
+      "license": "MIT",
+      "title": "[codex] fix make perf with bzlmod ffmpeg + runtime checks",
+      "base": "7abef34a645daae09b8b0617c2abb133a491d7f6",
+      "head": "03aa02465ce1ab5aae982ace21812b35cbe04eb3",
+      "language": "shell",
+      "bugs": [
+        {
+          "id": "rb3",
+          "file": "buildfiles/third_party/opencv_linux_defs.bzl",
+          "startLine": 67,
+          "endLine": 87,
+          "description": "_REQUIRED_OPENCV_LIBS now includes cudacodec, cudaimgproc, and cudawarping, making them mandatory for every caller of opencv_library(). _ensure_required_libs() is called unconditionally from opencv_library(), so any target that depends on @opencv_linux//:opencv will fail at analysis time on systems without a CUDA-enabled OpenCV build. This is a breaking change for non-CUDA configurations and machines with a stock OpenCV package."
+        },
+        {
+          "id": "rb14",
+          "file": "bazel/ffmpeg_repo.bzl",
+          "startLine": 117,
+          "endLine": 122,
+          "description": "Detection uses `ctx.which(\"rocm-smi\")` as a proxy for AMD AMF availability, but `rocm-smi` is part of ROCm and is unrelated to the AMF SDK (AMD's hardware-encode SDK headers/libs). On systems that have ROCm installed but no AMF SDK, this branch will add `--enable-amf` and FFmpeg's configure step will fail. Detection should look for the AMF SDK itself (e.g. presence of `AMF/core/Factory.h` or pkg-config for `libamf`) rather than `rocm-smi`."
+        },
+        {
+          "id": "rb17",
+          "file": "tests/BUILD.bazel",
+          "startLine": 92,
+          "endLine": 99,
+          "description": "This test is included in `//...` and unconditionally references `@ffmpeg_linux`, whose repository rule fails if `nvcc` is unavailable. That breaks existing ROCm-only flows such as `make rocm`/`make test-rocm` (the Makefile intentionally allows CUDA detection to fail for those targets), because analysis of this test still tries to create the CUDA FFmpeg repository. Consider gating the target on a CUDA config or excluding it from non-CUDA builds."
+        },
+        {
+          "id": "rb22",
+          "file": "bazel/ffmpeg_repo.bzl",
+          "startLine": 94,
+          "endLine": 99,
+          "description": "If CUDA is installed outside `/usr/local/cuda` and only `nvcc` is on `PATH`, the `command -v nvcc` check can pass via the inherited PATH while `cuda_home` remains `/usr/local/cuda`. The subsequent configure arguments then point at `/usr/local/cuda/include`, `/usr/local/cuda/lib64`, and `/usr/local/cuda/bin/nvcc`, so repository creation fails despite a usable CUDA toolkit being available. Derive `cuda_home` from the resolved `nvcc` path or validate the selected root before using it."
+        }
+      ],
+      "contentHash": "sha256:948c89352463be2b5c1edbd42bbbdd6362b92cc71f446861f31ab5e060d14605"
+    },
+    {
+      "id": "external-reviewbench-cmik-apilix-12-0c34439a",
+      "prKey": "cmik_apilix_12-0c34439a",
+      "repo": "cmik/apilix",
+      "license": "MIT",
+      "title": "implement data storages",
+      "base": "4fe23e22e3937c38cb859a3b9c00b193bb309aa1",
+      "head": "0c34439aeebedc646d76d90db6b79a5c54b4cb8f",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb3",
+          "file": "client/src/utils/syncEngine.ts",
+          "startLine": 49,
+          "endLine": 51,
+          "description": "`syncConfig.lastSynced` is never written by `writeSyncConfig` in storageDriver.ts, and the `SyncConfig` objects constructed in WorkspaceManagerModal never include a `lastSynced` field. As a result `localTs` is always `null`, the condition `remoteTs && localTs && remoteTs > localTs` is always false, and conflict detection is completely disabled — every pull silently overwrites local changes without warning."
+        },
+        {
+          "id": "rb4",
+          "file": "client/src/utils/syncEngine.ts",
+          "startLine": 50,
+          "endLine": 51,
+          "description": "Conflict detection compares timestamps as strings (`remoteTs > localTs`). The HTTP adapter returns `Last-Modified` (RFC 2822 format, e.g. `Mon, 01 Jan 2024 00:00:00 GMT`) and S3 also returns `Last-Modified` in RFC 2822. RFC 2822 strings are not lexicographically sortable, so the comparison produces incorrect results for those providers. All timestamps should be parsed into `Date` objects before comparing."
+        },
+        {
+          "id": "rb5",
+          "file": "client/src/store.tsx",
+          "startLine": 573,
+          "endLine": 573,
+          "description": "`saveTimer` is stored in React `useState` rather than `useRef`. Every time the 300ms debounce timer is set, `setSaveTimer(t)` triggers an additional component re-render. Because `saveTimer` is not in the effect dependency array, the effect closure captures a stale value of it, making the `if (saveTimer) clearTimeout(saveTimer)` guard unreliable. The cleanup function (`return () => clearTimeout(t)`) already handles timer cancellation correctly; `saveTimer` state serves no purpose and adds unnecessary renders. Use `useRef` instead."
+        },
+        {
+          "id": "rb6",
+          "file": "client/src/store.tsx",
+          "startLine": 648,
+          "endLine": 668,
+          "description": "When the user switches workspaces, the dependency-change triggers the save effect to re-run, which first runs the cleanup (`clearTimeout(t)`) cancelling any pending 300ms debounce timer for the previous workspace before it fires. Edits made to workspace A in the 300ms window before switching are silently lost because the save for workspace A is cancelled and a new timer starts for workspace B. There is no flush-before-switch logic in either handleSwitch implementation."
+        },
+        {
+          "id": "rb7",
+          "file": "client/src/utils/storageDriver.ts",
+          "startLine": 179,
+          "endLine": 191,
+          "description": "In `writeSyncConfig`, if the Electron API's `readJsonFile` call throws (e.g. corrupted file, permission error), the `catch` silently falls through with `store` still set to `{}`. The subsequent `lsWrite` then writes only the current workspace's config, erasing all other workspaces' sync credentials from localStorage. To fix: read the existing localStorage store as the fallback when the file read fails, rather than using the empty `store`."
+        },
+        {
+          "id": "rb19",
+          "file": "client/src/utils/sync/s3Adapter.ts",
+          "startLine": 20,
+          "endLine": 39,
+          "description": "`s3Adapter` calls `(window as any).electronAPI.getPresignedUrl(...)`, but no `getPresignedUrl` is exposed in `electron/preload.js` and no `get-presigned-url` IPC handler is registered in `electron/main.js`. As a result, every push/pull/timestamp call for the S3 provider will throw `S3 presigned URL generation requires Electron (not available in browser mode)` even when running inside Electron. The S3 provider is documented as a supported, Electron-only option (see `WORKSPACES.md` §7 and `README.md`), but it is non-functional in this PR. Either implement the `get-presigned-url` IPC channel (and add `getPresignedUrl` to preload) or remove S3 from the provider list and documentation until it lands."
+        },
+        {
+          "id": "rb24",
+          "file": "client/src/components/WorkspaceManagerModal.tsx",
+          "startLine": 444,
+          "endLine": 476,
+          "description": "`TeamTab` imports `dispatch` from `useApp()` but never uses it; it also reads `activeWorkspace.teamServerUrl` and writes to local `serverUrl` state but never persists the entered Server URL or JWT token anywhere (no `StorageDriver.writeSyncConfig` call). After \"Test connection\" succeeds the credentials are simply discarded on tab change or modal close, contradicting `WORKSPACES.md` §9 step 6 which says clicking \"Test connection in the Team tab\" is part of the connect-and-sync flow. Either remove the unused `dispatch`, wire up the team-server credential save, or document that this tab is informational only."
+        },
+        {
+          "id": "rb25",
+          "file": "client/src/components/WorkspaceManagerModal.tsx",
+          "startLine": 227,
+          "endLine": 228,
+          "description": "These S3 field keys do not match what the S3 adapter reads: the UI stores `accessKeyId` and `secretAccessKey`, while `s3Adapter` sends `config.keyId` and `config.secret` to the presigner. Even after adding the missing IPC handler, S3 requests would be generated with undefined credentials."
+        },
+        {
+          "id": "rb27",
+          "file": "client/src/components/WorkspaceSwitcher.tsx",
+          "startLine": 46,
+          "endLine": 47,
+          "description": "Switching workspaces reads the target workspace and dispatches immediately without flushing the active workspace. Since `AppProvider` persists on a 300 ms debounce and cancels the pending timer on state changes, edits made shortly before switching can be dropped instead of saved to the previous workspace."
+        },
+        {
+          "id": "rb28",
+          "file": "client/src/components/WorkspaceManagerModal.tsx",
+          "startLine": 67,
+          "endLine": 68,
+          "description": "This workspace switch path also bypasses a flush of the currently active workspace before replacing state. With the debounced persistence in `AppProvider`, recent edits can be lost when switching from the manager modal before the pending save fires."
+        },
+        {
+          "id": "rb31",
+          "file": "client/src/components/WorkspaceManagerModal.tsx",
+          "startLine": 287,
+          "endLine": 291,
+          "description": "Push reads the workspace from StorageDriver instead of the current in-memory state. Because workspace persistence is debounced, clicking Push immediately after edits can upload the previous on-disk version and omit the user's latest changes."
+        },
+        {
+          "id": "rb33",
+          "file": "client/src/components/WorkspaceSwitcher.tsx",
+          "startLine": 60,
+          "endLine": 62,
+          "description": "Creating a new workspace switches `activeWorkspaceId` without first persisting the current workspace. With the debounced save in `AppProvider`, any edits made shortly before creating the workspace can be discarded when the pending save is cancelled."
+        }
+      ],
+      "contentHash": "sha256:8c614e578e3aba1c1865453fd63980cae8c217f566a9af07c43937d1391c9864"
+    },
+    {
+      "id": "external-reviewbench-communitytoolkit-maui-3181-1e8d2e2f",
+      "prKey": "CommunityToolkit_Maui_3181-1e8d2e2f",
+      "repo": "CommunityToolkit/Maui",
+      "license": "MIT",
+      "title": "Add stream media source",
+      "base": "c7cb65bc98e429401e4f792f6b7aa21f94e81933",
+      "head": "1e8d2e2f880cfe1d9bcbdfbc6078cb6b72fd35ce",
+      "language": "csharp",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Extensions/StreamExtensions.shared.cs",
+          "startLine": 140,
+          "endLine": 144,
+          "description": "MPEG-TS detection uses only `header[0] is 0x47`, which is the ASCII code for 'G'. Any file whose first byte is 0x47 (common in many formats) will be misidentified as `video/mp2t` on Windows, causing `WinMediaSource.CreateFromStream` to reject it and silently fail playback. A valid MPEG-TS detection requires verifying the sync byte at 188-byte intervals, or at minimum checking multiple bytes."
+        },
+        {
+          "id": "rb2",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Primitives/StreamAssetResourceLoader.macios.cs",
+          "startLine": 23,
+          "endLine": 36,
+          "description": "`loadingRequest.FinishLoading()` is always called regardless of whether `FillDataRequest` failed. When `FillDataRequest` catches an exception and responds with no data, AVFoundation is told the request succeeded (not errored). The correct behaviour is to call `loadingRequest.FinishLoadingWithError(NSError)` on failure so AVFoundation can raise a `MediaFailed` event instead of silently hanging."
+        },
+        {
+          "id": "rb3",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Views/MediaManager.tizen.cs",
+          "startLine": 189,
+          "endLine": 194,
+          "description": "`NotSupportedException` is thrown synchronously from `PlatformUpdateSource`. The call chain is: `MapSource` → `MediaManager.UpdateSource()` → `PlatformUpdateSource()`. `MapSource` discards the returned `ValueTask` without awaiting it, but because the Tizen implementation throws synchronously (not via a faulted task), the exception propagates up through the call stack as an unhandled exception, crashing the app. Signalling the failure via `MediaElement.MediaFailed()` or returning a faulted `ValueTask` would be more consistent with the other platforms."
+        },
+        {
+          "id": "rb4",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Views/MediaManager.macios.cs",
+          "startLine": 507,
+          "endLine": 548,
+          "description": "`GetStreamContentType` only recognises MP4/MOV/QuickTime and defaults to `\"public.mpeg-4\"` (a video container UTI) for everything else. A stream containing MP3, AAC, WAV, or any other format will receive `\"public.mpeg-4\"` as its content type. AVFoundation will then reject or misparse the data, causing silent playback failure for all non-MP4 audio streams. The shared `StreamExtensions.GetMimeType` already detects many more formats but is not used here."
+        },
+        {
+          "id": "rb5",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Primitives/StreamDataSourceFactory.android.cs",
+          "startLine": 19,
+          "endLine": 22,
+          "description": "`CreateDataSource()` returns a new `StreamDataSource` every time it is called, but all instances wrap the same underlying `stream`. ExoPlayer's `ProgressiveMediaSource` can call `CreateDataSource()` more than once (e.g. for parallel or retry reads). Two concurrent `StreamDataSource` instances will race on `stream.Position` and `stream.Seek`, corrupting reads. The factory should either enforce single-instance use or create an independent stream per call (e.g. via a stream-provider callback)."
+        },
+        {
+          "id": "rb21",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Primitives/StreamDataSourceFactory.android.cs",
+          "startLine": 63,
+          "endLine": 71,
+          "description": "When the underlying stream is non-seekable (`length == C.LengthUnset`) and the `dataSpec.Length` is also `C.LengthUnset`, the conditional expression assigns `C.LengthUnset` (-1) to `bytesRemaining`. The very next check (`if (bytesRemaining < 0)`) will then throw `ArgumentOutOfRangeException`, breaking the legitimate case of \"read until end of stream\" for non-seekable sources. The negative-position guard should be performed on `dataSpec.Position` against `length`, not on the resulting `bytesRemaining`."
+        },
+        {
+          "id": "rb22",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Primitives/StreamAssetResourceLoader.macios.cs",
+          "startLine": 65,
+          "endLine": 73,
+          "description": "`Stream.Read(buffer, 0, requestedLength)` is not guaranteed to return all requested bytes in a single call (this is especially true for network-backed streams or any non-MemoryStream). The current implementation responds with only the bytes returned by a single `Read` and then calls `loadingRequest.FinishLoading()` in the caller, so AVFoundation will receive truncated chunks. The read should loop until either `requestedLength` bytes have been read or end of stream is reached before calling `Respond`. Additionally, allocating `new byte[requestedLength]` for potentially large requests is wasteful — consider reading in fixed-size buffers and calling `Respond` multiple times."
+        },
+        {
+          "id": "rb28",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Primitives/StreamAssetResourceLoader.macios.cs",
+          "startLine": 41,
+          "endLine": 43,
+          "description": "For non-seekable streams this reports a `ContentLength` of `0`, which tells AVFoundation the resource is empty even when there is data available. That makes non-seekable stream playback fail or end immediately; avoid setting a false zero length or require/validate seekable streams instead."
+        },
+        {
+          "id": "rb29",
+          "file": "src/CommunityToolkit.Maui.MediaElement/Primitives/StreamAssetResourceLoader.macios.cs",
+          "startLine": 65,
+          "endLine": 72,
+          "description": "`Stream.Read` is allowed to return fewer bytes than requested, but this loader responds with only a single read and then the request is finished by the caller. Partial reads will truncate the requested range and can cause playback stalls or corrupted media; keep reading/responding until the requested length is satisfied or EOF is reached."
+        }
+      ],
+      "contentHash": "sha256:cd610f0b30632186692f25da1ae61c84cbb3470b587abefb3f8a3499b3547823"
+    },
+    {
+      "id": "external-reviewbench-concord-consortium-collaborative-learning-2816-16329ddc",
+      "prKey": "concord-consortium_collaborative-learning_2816-16329ddc",
+      "repo": "concord-consortium/collaborative-learning",
+      "license": "MIT",
+      "title": "feat: add keyboard navigation and screen reader support to bar graph tile [CLUE-454]",
+      "base": "fd3bc6241f856ddd2db4a0c2f24553b05835c4d1",
+      "head": "16329ddcee590f752cbdb600e9ff88d141d3d3e2",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb24",
+          "file": "src/components/tiles/tile-component.tsx",
+          "startLine": 524,
+          "endLine": 525,
+          "description": "When focus is on the content container itself, it is not part of the descendant-only `focusables` list, so Tab immediately exits the content area and skips any focusable children. This breaks the new within-content tab cycling for tiles whose `focusContent` focuses the container rather than the first child."
+        }
+      ],
+      "contentHash": "sha256:b39f86ce3caa17e5f4cf1927cde4d3c20ec420ee21bc80a7fc3d5d7ed16c0a11"
+    },
+    {
+      "id": "external-reviewbench-cybershoe-pingbar-4-e40744b3",
+      "prKey": "cybershoe_PingBar_4-e40744b3",
+      "repo": "cybershoe/PingBar",
+      "license": "MIT",
+      "title": "Implement alternate display mode (dot)",
+      "base": "4d3e6a709035034b02f8a20fa5de158750f2a305",
+      "head": "e40744b3e202baec480f06c308d3ef071918bc1f",
+      "language": "python",
+      "bugs": [
+        {
+          "id": "rb12",
+          "file": "icon.py",
+          "startLine": 55,
+          "endLine": 58,
+          "description": "This treats the whole status as no-data whenever either metric is missing, even if the other metric is available and severe. For example, if all probes time out, the pinger can report `latency=None` but `loss=1.0`; Dot mode would show the dotted no-data icon instead of the critical red status implied by the known packet loss."
+        }
+      ],
+      "contentHash": "sha256:25829c5cbd44ee492d29b4c2b7672042a230964cb5e269f2516067f62bad1087"
+    },
+    {
+      "id": "external-reviewbench-disciplinedsoftware-codebase-conversion-1-4b46d68c",
+      "prKey": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c",
+      "repo": "DisciplinedSoftware/Codebase-Conversion",
+      "license": "MIT",
+      "title": "Fortran-to-Rust conversion pipeline with devcontainer",
+      "base": "ed10728c91f7858a0bd95a97c754f4bd6c0487ec",
+      "head": "4b46d68c215dd2448a62f751e81218a0da789165",
+      "language": "python",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "convert.py",
+          "startLine": 37,
+          "endLine": 43,
+          "description": "The .env loader in convert.py does not strip surrounding quotes from values. If a user writes `LLM_API_KEY=\"ghp_abc\"` in .env, the stored value will be `\"ghp_abc\"` (with quotes) because only `_val.strip()` is called, not quote-stripping. The llm_client.py loader (also used at LLMClient init time) does strip quotes, but since convert.py's loader runs first and uses `os.environ.setdefault`, the already-set (quoted) value is never overridden. The result is that the API key sent in the Authorization header will include literal quote characters, causing silent authentication failure."
+        },
+        {
+          "id": "rb2",
+          "file": "fortran_to_rust/fetcher.py",
+          "startLine": 85,
+          "endLine": 92,
+          "description": "`_try_download_tarball` calls `output_dir.rglob('*.f')` to copy extracted files into the cache dir, but the cache dir (`output_dir/fortran/blas/`) is itself inside `output_dir`. Any files already cached there will be found by `rglob` and `shutil.copy2(extracted, cache / extracted.name)` will attempt to copy a file to itself, raising `shutil.SameFileError`. This exception is caught by the outer `except Exception: return False`, so the function reports failure even when the tarball was extracted successfully and all needed files are present. Additionally, if the tarball contains the same filename in multiple subdirectories (e.g. `BLAS/SRC/dgemm.f` and `TESTING/dgemm.f`), whichever is encountered last in the rglob walk silently overwrites the previously-copied version in the cache."
+        },
+        {
+          "id": "rb3",
+          "file": "fortran_to_rust/strategies/hybrid.py",
+          "startLine": 161,
+          "endLine": 172,
+          "description": "The `_c_to_rust` step filters out any line that starts with `/*` (to remove f2c header comments). However, f2c emits the function prototype itself as `/* Subroutine */ int dgemm_(...)`, which also starts with `/*` and is therefore removed. As a consequence `in_body` is never set to True, the entire translated C body is silently dropped, and the generated Rust function contains only the empty return-default stub. Every conversion via Strategy 3 that goes through f2c will produce a do-nothing function body without any diagnostic."
+        },
+        {
+          "id": "rb4",
+          "file": "fortran_to_rust/test_harness.py",
+          "startLine": 672,
+          "endLine": 691,
+          "description": "`run_accuracy_check` returns `AccuracyResult(passed=True, ...)` in two infrastructure-failure cases: (1) when neither `routine` nor `fortran_source_path` is provided, and (2) when the routine cannot be found in the parsed source file. Reporting `passed=True` on an infrastructure failure means the HTML/Markdown report will show a green checkmark for functions that were never actually tested, masking the problem."
+        },
+        {
+          "id": "rb37",
+          "file": "fortran_to_rust/benchmarker.py",
+          "startLine": 183,
+          "endLine": 190,
+          "description": "The Rust benchmark template never actually calls the converted function — the call line is commented out and the body only runs `std::hint::black_box(&{first_array})`. As a result, the reported \"Rust ms/call\" and the \"Speedup\" column in the report measure overhead of a black-box on a vector reference, not the conversion's real performance. Any speedup numbers shown to users will be meaningless (and typically wildly favorable to Rust). Either enable the actual call (since `_generate_rust_example` in `test_harness.py` already demonstrates a working `unsafe { fn(...) }` invocation pattern that compiled successfully when accuracy passed), or skip producing a Rust time / speedup entirely when the function cannot be called."
+        },
+        {
+          "id": "rb40",
+          "file": "fortran_to_rust/strategies/llm_first.py",
+          "startLine": 100,
+          "endLine": 103,
+          "description": "The conversion result is marked successful even when every `quick_check` attempt failed. In that case `compiler_errors` is populated but `success=True`, so the CLI/report can show the routine as converted successfully while scaffolding uncompilable Rust."
+        },
+        {
+          "id": "rb41",
+          "file": "fortran_to_rust/strategies/agentic.py",
+          "startLine": 141,
+          "endLine": 144,
+          "description": "The agentic strategy always reports `success=True` after the repair loop, even if `quick_check` failed on all attempts or repair aborted. This makes failed translations appear successful in the CLI/report and lets invalid Rust proceed to crate packaging."
+        },
+        {
+          "id": "rb42",
+          "file": "fortran_to_rust/strategies/hybrid.py",
+          "startLine": 97,
+          "endLine": 100,
+          "description": "The hybrid strategy reports success without running the documented compile check. The f2c/C-to-Rust path can emit untranslated C syntax/TODOs, but callers and reports will still treat the conversion as successful until the later crate build fails."
+        },
+        {
+          "id": "rb43",
+          "file": "fortran_to_rust/test_harness.py",
+          "startLine": 553,
+          "endLine": 560,
+          "description": "For function routines, the Rust example prints the return value before array outputs, while the generated Fortran driver appends the function result after the array print loops. Functions such as `DDOT`/`IDAMAX` that take array arguments will compare streams in different orders and fail or report meaningless errors."
+        },
+        {
+          "id": "rb44",
+          "file": "fortran_to_rust/test_harness.py",
+          "startLine": 446,
+          "endLine": 449,
+          "description": "This assumes double-precision scalar arguments are read-only, but the selected BLAS set includes routines such as `DROTG`/`DROTMG` that return results through scalar arguments. Those outputs are never printed, so the harness can pass or skip comparisons without checking the routine's actual modified scalar results."
+        },
+        {
+          "id": "rb48",
+          "file": "fortran_to_rust/benchmarker.py",
+          "startLine": 142,
+          "endLine": 143,
+          "description": "The Fortran benchmark always emits a `CALL`, so it cannot benchmark Fortran `FUNCTION`s such as `DDOT`, `DASUM`, `DNRM2`, or `IDAMAX`; those need an assignment/return variable instead of a subroutine call. These functions will fail to compile in the benchmark path."
+        },
+        {
+          "id": "rb49",
+          "file": "fortran_to_rust/llm_client.py",
+          "startLine": 186,
+          "endLine": 189,
+          "description": "`openai_compatible` providers are treated as unavailable unless an API key is set, even though the README documents `LLM_API_KEY` as optional for local endpoints such as Ollama. This prevents no-auth local model servers from being used because `chat()` raises `LLMUnavailableError` before sending the request."
+        },
+        {
+          "id": "rb50",
+          "file": "fortran_to_rust/strategies/hybrid.py",
+          "startLine": 190,
+          "endLine": 197,
+          "description": "All scalar Fortran arguments are emitted as by-value Rust parameters. Fortran passes dummy arguments by reference, and several BLAS routines in the selected set (for example `DROTG`) modify scalar arguments, so the generated signatures cannot represent those outputs and will be semantically wrong even if the stub compiles."
+        }
+      ],
+      "contentHash": "sha256:7631e3c6cee96e748bf47dfaf56efc681cd3fb92b1790da04454b33fb3afee29"
+    },
+    {
+      "id": "external-reviewbench-dotnet-android-11084-ac02d09a",
+      "prKey": "dotnet_android_11084-ac02d09a",
+      "repo": "dotnet/android",
+      "license": "MIT",
+      "title": "Run FixLegacyResourceDesigner before trimming",
+      "base": "e67a3fd36ca5e24b0007a170ea77037e4437f9d3",
+      "head": "ac02d09a29b6492b0e1a01b48f5fcb3efa561a6c",
+      "language": "csharp",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/Xamarin.Android.Build.Tasks/Tasks/PreTrimmingFixLegacyDesigner.cs",
+          "startLine": 62,
+          "endLine": 74,
+          "description": "When FixLegacyResourceDesignerStep.ProcessAssemblyDesigner() returns false because the designer assembly cannot be resolved (LoadDesigner() only logs at debug level), the library assembly is silently not written to the prelink directory. _PreTrimmingFixLegacyDesignerUpdateItems then won't swap it, so ILLink receives the original unrewritten assembly. Without the TrimmerRootDescriptor that this PR removes, ILLink may trim designer types that the unrewritten code depends on, causing wrong resource IDs at runtime. The failure should be treated as an error, or the root descriptor should be kept as a fallback."
+        }
+      ],
+      "contentHash": "sha256:d247fc9c75b85f956cf84b0a1de134363af229973ab1e62f01c2a2c87ceaebd8"
+    },
+    {
+      "id": "external-reviewbench-fredericboyer-dev-team-797-3bc9ea25",
+      "prKey": "fredericboyer_dev-team_797-3bc9ea25",
+      "repo": "fredericboyer/dev-team",
+      "license": "MIT",
+      "title": "fix: hook to prevent premature implementer shutdown before review",
+      "base": "5708e07e9626ec3621b8eed703bb6fb08e457c0a",
+      "head": "3bc9ea25d3896d759a6395a585aaf1400ea05c28",
+      "language": "javascript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "templates/hooks/dev-team-implementer-guard.js",
+          "startLine": 98,
+          "endLine": 103,
+          "description": "Sidecar matching uses only filename substring check (`f.includes(sanitizedBranch)`) without reading the JSON `branch` field for exact match. Branch `feat/1` (sanitized: `feat-1`) would match sidecar files for `feat/123`, `feat/10-thing`, etc. — all contain `feat-1` as a substring — giving a false positive and allowing premature implementer shutdown when no valid review exists for the current branch. The `merge-gate.js` solves this by reading each sidecar JSON and checking `data.branch === mergeBranch` first, falling back to substring only if no `branch` field is present. The guard should use the same approach."
+        },
+        {
+          "id": "rb9",
+          "file": "templates/hooks/dev-team-implementer-guard.js",
+          "startLine": 79,
+          "endLine": 106,
+          "description": "The guard derives the branch from the orchestrator's `process.cwd()` (the cwd of whatever process invokes `SendMessage`), not from the implementer being shut down. In the real flow described in issue #795, the orchestrator (Drucker) sends `shutdown_request` while sitting on `main`/`master` or its own coordination branch — not on the implementer's feature branch (which lives in a separate worktree). Because lines 91–94 explicitly `exit(0)` for `main`/`master`/`HEAD`/empty branches, the guard will silently allow every implementer shutdown in the exact scenario it is meant to prevent, and the only test that exercises the \"block\" path passes only because the test fixture artificially `git checkout -b feat/123-test`s the orchestrator's cwd.\n\nThe target agent name (e.g. `voss-implement-773`) ..."
+        },
+        {
+          "id": "rb11",
+          "file": "tests/unit/hooks.test.js",
+          "startLine": 2864,
+          "endLine": 2865,
+          "description": "This fixture does not follow the review sidecar contract used by the review gate (`<agent>--<content-hash>.json`), so the test only proves the new branch-in-filename heuristic works and misses the production case where valid review evidence is keyed by content hash. Add coverage for the actual sidecar shape so the guard cannot regress against real review artifacts."
+        }
+      ],
+      "contentHash": "sha256:79263d9799b49d10b9bfc80331cd7939b23ec692cb6b828de6a01260e2f6eb19"
+    },
+    {
+      "id": "external-reviewbench-github-copilot-sdk-1049-4f18d31b",
+      "prKey": "github_copilot-sdk_1049-4f18d31b",
+      "repo": "github/copilot-sdk",
+      "license": "MIT",
+      "title": "Fix CallToolResult handling across all SDKs",
+      "base": "6029b37401e8a9f85f4c1afab128ef55cc128773",
+      "head": "4f18d31b70f5c23aa4a23701ca4cfd85c7eeae25",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "go/definetool.go",
+          "startLine": 112,
+          "endLine": 130,
+          "description": "convertCallToolResult JSON-marshals and unmarshals arbitrary user-defined structs to check for the CallToolResult shape. Any Go struct with a `Content []T` field where T has a `Type string` field (e.g. a SearchResult with document/image items, an HTTP response wrapper, etc.) will match the heuristic. Unknown block types are silently dropped, so the struct's entire payload is lost and replaced with an empty-text ToolResult. Before this PR, such structs would have been correctly JSON-serialized verbatim. This is a silent data-loss regression for any user struct that happens to share the CallToolResult shape."
+        },
+        {
+          "id": "rb5",
+          "file": "go/definetool.go",
+          "startLine": 155,
+          "endLine": 202,
+          "description": "Content blocks with unknown `type` values (anything other than `\"text\"`, `\"image\"`, `\"resource\"`) are silently dropped after the struct has already been committed as a CallToolResult. If a user struct has a `content` array with custom types like `\"document\"` or `\"audio\"`, those items are discarded entirely and the function returns `(ToolResult{TextResultForLLM:\"\", ResultType:\"success\"}, true)` with no warning. The same silent discard happens in Python and Node.js, but in those SDKs only plain dicts / plain JS objects trigger the path, making accidental matches far less likely than in Go where arbitrary structs are JSON-round-tripped."
+        },
+        {
+          "id": "rb7",
+          "file": "python/copilot/tools.py",
+          "startLine": 283,
+          "endLine": 290,
+          "description": "`_is_call_tool_result` only accepts plain `dict` values. If the MCP Python SDK returns a Pydantic model (`CallToolResult` from `mcp` package), `isinstance(value, dict)` is `False` and the detection fails. The fix then falls through to JSON serialisation and re-encodes the Pydantic model as a JSON string — the original bug. The Go SDK handles this via JSON round-trip; Python does not. There are no tests covering Pydantic-based CallToolResult inputs."
+        },
+        {
+          "id": "rb21",
+          "file": "dotnet/src/Types.cs",
+          "startLine": 334,
+          "endLine": 344,
+          "description": "`TryConvertFromCallToolResult` only accepts `JsonElement` input — any other shape (including a strongly-typed CallToolResult POCO returned by an `AIFunction` implementation) silently falls through to the default JSON-serialize fallback and the bug described in #937 will recur. The Node.js, Python, and Go counterparts accept either typed objects or maps/dicts. Consider also detecting a plain CLR object/dictionary with the CallToolResult shape (e.g., by serializing to JSON and re-parsing, similar to the Go implementation), so the conversion is consistent across SDKs."
+        },
+        {
+          "id": "rb23",
+          "file": "go/definetool.go",
+          "startLine": 130,
+          "endLine": 133,
+          "description": "This only accepts `content` when its dynamic type is `[]any`. A common Go literal such as `map[string]any{\"content\": []map[string]any{...}}` has a different slice type, so it falls through to JSON serialization and the CallToolResult is still sent as raw JSON. Consider normalizing non-`[]any` slices (or always using the JSON round-trip) before rejecting the shape."
+        }
+      ],
+      "contentHash": "sha256:e1b03983bb1ca86612de3955c2cb16e64bb4595986c376146ca16f49ec6027e3"
+    },
+    {
+      "id": "external-reviewbench-haoling-diary-notebook-blog-transformer-24-876934a6",
+      "prKey": "haoling_diary-notebook-blog-transformer_24-876934a6",
+      "repo": "haoling/diary-notebook-blog-transformer",
+      "license": "MIT",
+      "title": "feat: Google Drive クライアントモジュール (DriveClient) を実装",
+      "base": "d98d6da454bafa63c79df728790e0c50bb8ca668",
+      "head": "876934a63ff912a060320102a818b48476a59136",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb5",
+          "file": "src/lib/drive-client.ts",
+          "startLine": 161,
+          "endLine": 177,
+          "description": "getAppDataFileByName has no orderBy clause, so when multiple files share the same name in appDataFolder (which createAppDataFile allows, since it does no deduplication check), the returned file is non-deterministic. Combined with the lack of a duplicate-creation guard, repeated calls to createAppDataFile with the same name accumulate stale copies and the retrieved file is arbitrary."
+        },
+        {
+          "id": "rb21",
+          "file": "src/lib/drive-client.ts",
+          "startLine": 368,
+          "endLine": 389,
+          "description": "`findFolderByName` searches `spaces=drive` for any folder matching the name. With the OAuth scopes currently requested in `auth-context.tsx` (`drive.file` + `drive.appdata`), the app can only see folders it has itself created/opened, which means this method silently returns `null` for folders the user created via the Drive UI. If that is intended behavior it should be documented in the JSDoc, otherwise callers may be surprised that `findOrCreateFolder` creates duplicate folders alongside user‑owned ones with the same name."
+        },
+        {
+          "id": "rb23",
+          "file": "src/lib/drive-client.ts",
+          "startLine": 370,
+          "endLine": 375,
+          "description": "`findFolderByName` is documented and paired with `createFolder` as operating on the My Drive root, but the query does not constrain the parent to `root`. Drive searches the whole `drive` space here, so `findOrCreateFolder` can return an unrelated same-named folder from a nested/shared location and subsequent uploads will go to the wrong folder. Add a parent constraint (for example the root folder, or an explicit parent parameter) to make lookup match creation."
+        }
+      ],
+      "contentHash": "sha256:532d7f807358b83cf146055df7d1d4e811abcc38a86092c100c16920a821c920"
+    },
+    {
+      "id": "external-reviewbench-imageomics-catalog-75-a8a7cdc7",
+      "prKey": "Imageomics_catalog_75-a8a7cdc7",
+      "repo": "Imageomics/catalog",
+      "license": "MIT",
+      "title": "Add ADDITIONAL_HF_REPOS config option for Hugging Face repos outside the org",
+      "base": "5f10688a0afd8b2891d6cec32f0c3bfca9a7aaed",
+      "head": "a8a7cdc7b0cbac54485dbcf53cf6ae6ddbecfe92",
+      "language": "javascript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "scripts/export-tags.js",
+          "startLine": 48,
+          "endLine": 52,
+          "description": "Throws if ADDITIONAL_HF_REPOS is absent from config (Array.isArray(undefined) === false). This is a breaking change for any existing config.yaml that doesn't include the new field. The PR description says the parameter is optional and defaults to [], but the script enforces its presence. The fix is to treat a missing key as an empty array before the validation check (e.g. rawConfig.ADDITIONAL_HF_REPOS ??= []) rather than throwing."
+        },
+        {
+          "id": "rb1",
+          "file": "main.js",
+          "startLine": 765,
+          "endLine": 767,
+          "description": "Validation treats a missing ADDITIONAL_HF_REPOS as a fatal config error, appending it to the missing list and throwing. For any existing deployment whose config.yaml predates this PR, the page will render the configuration error banner and fall back to the hardcoded defaults instead of simply treating the absent key as []. The PR advertises this as an optional field; the implementation should default it to [] rather than reject its absence."
+        }
+      ],
+      "contentHash": "sha256:22b6694b8a84f54eb49035c538de0a4eb3a980afe7ea914a1eb46bdbb68666ab"
+    },
+    {
+      "id": "external-reviewbench-jeduden-mdsmith-125-06f9d050",
+      "prKey": "jeduden_mdsmith_125-06f9d050",
+      "repo": "jeduden/mdsmith",
+      "license": "unknown",
+      "title": "Prevent YAML billion-laughs attacks by rejecting anchors/aliases",
+      "base": "4193ee5a64fc948386b03a05cde8444cd9f86796",
+      "head": "06f9d050aef8ca40c6c1a49478aecee995dce362",
+      "language": "go",
+      "bugs": [
+        {
+          "id": "rb2",
+          "file": "internal/rules/catalog/rule.go",
+          "startLine": 415,
+          "endLine": 416,
+          "description": "When a file's YAML front matter contains anchors, RejectYAMLAliases returns an error and readFrontMatter returns nil with no diagnostic. The caller at line 261 iterates over the nil map (a no-op), so the catalog entry silently contains only its filename with all other front matter fields missing. No error or warning is surfaced to the user. A file with anchor syntax in its front matter would silently produce an incomplete catalog entry, which could lead to incorrect catalog output (missing rows, wrong sort order, failed CUE path resolution) without any indication of why."
+        }
+      ],
+      "contentHash": "sha256:90e4236fc343f1141070920417c43e01a6242bb8fcd82f39261feb0d3f9f38b7"
+    },
+    {
+      "id": "external-reviewbench-jongalloway-diagramforge-101-8be727e4",
+      "prKey": "jongalloway_DiagramForge_101-8be727e4",
+      "repo": "jongalloway/DiagramForge",
+      "license": "MIT",
+      "title": "Size and lay out class diagram nodes from compartment content",
+      "base": "969398a66116b68aafa8d267e824442000229ec7",
+      "head": "8be727e43f0bfd1dd285794ce5c557b5ea44336e",
+      "language": "csharp",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/DiagramForge/Layout/DefaultLayoutEngine.cs",
+          "startLine": 436,
+          "endLine": 440,
+          "description": "SizeStandardNode delegates to SizeClassNode only when Compartments.Count > 0, but the renderer (SvgNodeWriter.cs line 151) calls AppendClassCompartments whenever Annotations.Count > 0 OR Compartments.Count > 0. A node with annotations but no compartments is sized by SizeStandardNode as if it had no annotations (no extra header height, no label:centerY offset). The annotations then render at pad + fontSize * 0.85 from the top, while the class name label falls back to node.Height / 2 — both converge to approximately the same Y position, causing the annotation and label to overlap and the annotation to overflow the node box."
+        },
+        {
+          "id": "rb18",
+          "file": "src/DiagramForge/Layout/DefaultLayoutEngine.cs",
+          "startLine": 506,
+          "endLine": 509,
+          "description": "Compartment height is calculated as one line-height per `Label`, while rendering expands each label with `GetRenderedLabelLines`. A compartment entry containing embedded newlines or pre-populated `Label.Lines` will be laid out too short, causing following compartments or the node border to overlap the rendered text."
+        }
+      ],
+      "contentHash": "sha256:c1d824776125e4ea39d63906441f6d21febb499a27cba7883250cd1f60244859"
+    },
+    {
+      "id": "external-reviewbench-joshjohanning-npm-version-check-action-92-a9fce756",
+      "prKey": "joshjohanning_npm-version-check-action_92-a9fce756",
+      "repo": "joshjohanning/npm-version-check-action",
+      "license": "MIT",
+      "title": "fix: resolve false-positive file detection by switching to GitHub API",
+      "base": "07b04f0ea37de3f7ef1856351823972176766903",
+      "head": "a9fce75678bb88cbbaabf793b8e7bd89abc100fb",
+      "language": "javascript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/index.js",
+          "startLine": 917,
+          "endLine": 922,
+          "description": "detectNodeRuntimeChange returns { changed: true, baseVersion: null, headVersion: null } on any non-404 API error (rate limit, 403, 500). In run() at lines 1496 and 1502 this produces error messages like 'Node.js Actions runtime changed from nodenull to nodenull', and the action fails PRs with a requirement for a major version bump when the runtime may not have actually changed. A transient API error becomes a false positive that blocks legitimate merges."
+        },
+        {
+          "id": "rb2",
+          "file": "src/index.js",
+          "startLine": 248,
+          "endLine": 265,
+          "description": "When a non-skipped commit's SHA returns 404 from getFilesForCommit, that function returns [] silently (only a warning is logged). Those files are absent from filesFromNonSkippedCommits, so prDiffFiles.filter() at line 265 excludes them from changedFiles. If a file in the PR diff was touched only by a commit whose getCommit returns 404, the version check for that file is silently skipped — a false negative."
+        },
+        {
+          "id": "rb14",
+          "file": "src/index.js",
+          "startLine": 353,
+          "endLine": 353,
+          "description": "`repos.getContent` does not always return base64 file contents for large files; package-lock.json files over the Contents API inline-content limit can come back with empty/non-base64 content. Decoding that as UTF-8 can make base and head look identical (or empty), causing dependency changes in large lockfiles to be missed. This should request raw/blob content or validate the returned encoding/content before treating it as a successful read."
+        }
+      ],
+      "contentHash": "sha256:ac912a1f3b15921844726ce22bdbb61d5f7691cf63ab8195e76550030ea1e465"
+    },
+    {
+      "id": "external-reviewbench-k1low-gh-copilot-review-9-f9828193",
+      "prKey": "k1LoW_gh-copilot-review_9-f9828193",
+      "repo": "k1LoW/gh-copilot-review",
+      "license": "MIT",
+      "title": "feat: skip Copilot review request when existing review is newer than last commit",
+      "base": "5f3765a9ef25d9c5a57699418bed105d9ac54691",
+      "head": "f98281938e63acd1d2df9b89d6af98dcf58c9fa8",
+      "language": "go",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "internal/github/github.go",
+          "startLine": 84,
+          "endLine": 91,
+          "description": "c.rest.Get() fetches only the first page (30 items by default) from the commits endpoint. For PRs with more than 30 commits, commits[len(commits)-1] is the 30th commit, not the actual last commit. This causes IsCopilotReviewFresh to compare against an older commit's date, potentially returning false when Copilot has already reviewed the real head, and triggering an unnecessary re-review request."
+        },
+        {
+          "id": "rb2",
+          "file": "internal/github/github.go",
+          "startLine": 91,
+          "endLine": 116,
+          "description": "Freshness is determined by comparing the Copilot review's submitted_at timestamp against the last commit's committer.Date. Committer dates are set by the committer's local clock and can be arbitrary: a force-push or amend without changing the commit timestamp leaves the committer date unchanged but produces new content Copilot hasn't seen. In that case IsCopilotReviewFresh incorrectly returns true, skipping a needed review. The correct approach (described in the PR description but not implemented) is to compare each review's commit_id against the PR's current head SHA."
+        },
+        {
+          "id": "rb5",
+          "file": "cmd/root.go",
+          "startLine": 70,
+          "endLine": 79,
+          "description": "IsCopilotReviewFresh is called after HasCopilotPendingReview, meaning a non-pending state (COMMENTED, APPROVED, CHANGES_REQUESTED) from an earlier commit could still satisfy the freshness check if its submitted_at is newer than the committer date. A dismissed or superseded Copilot review submitted long ago on the same committer-dated commit would prevent a fresh review from being requested."
+        },
+        {
+          "id": "rb10",
+          "file": "internal/github/github.go",
+          "startLine": 75,
+          "endLine": 117,
+          "description": "The implementation here diverges substantially from what the PR description states. The description says:\n- A method named `CheckCopilotReviewStatus()` is added that returns both pending and fresh status in a single pass.\n- Freshness is determined by comparing each Copilot review's `commit_id` against the current PR head SHA.\n- Pagination is handled with `gh api --paginate --jq '.[]'` and `json.Decoder`.\n- `HasCopilotPendingReview()` is consolidated into the new method to reduce rate-limit usage.\n\nThe actual code introduces a separate `IsCopilotReviewFresh()` that compares timestamps (`commit.committer.date` vs `submitted_at`), does not paginate, and leaves `HasCopilotPendingReview()` as a separate call. Either the description or the implementation needs to be updated so they match; the..."
+        },
+        {
+          "id": "rb11",
+          "file": "cmd/root.go",
+          "startLine": 73,
+          "endLine": 79,
+          "description": "This freshness check runs after `MinimizeCopilotComments`, which minimizes every unminimized Copilot review. In the up-to-date case this means the current/fresh Copilot review is hidden as `OUTDATED` and then no replacement review is requested. The fresh check needs to happen before minimizing, or minimization needs to exclude the review for the current head."
+        }
+      ],
+      "contentHash": "sha256:119ab1a94286cfb415c98845909ba368ba1b697499fcdc3ef02d412f887b0f8f"
+    },
+    {
+      "id": "external-reviewbench-konturio-disaster-ninja-fe-1081-d2c0c636",
+      "prKey": "konturio_disaster-ninja-fe_1081-d2c0c636",
+      "repo": "konturio/disaster-ninja-fe",
+      "license": "MIT",
+      "title": "refactor(bivariate): #0000 delegate to MultivariateRenderer",
+      "base": "9f04fad3b614c5bad660916916d4f1f5ff0e8b9e",
+      "head": "d2c0c636fc49cb7e318c17ad8e4a96aaddba9511",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/core/logical_layers/renderers/BivariateRenderer/BivariateRenderer.tsx",
+          "startLine": 2,
+          "endLine": 2,
+          "description": "LAYER_BIVARIATE_PREFIX and SOURCE_BIVARIATE_PREFIX are imported from './constants' (BivariateRenderer/constants.ts), but those symbols are not exported from that file. They are defined in '~core/logical_layers/constants'. At runtime this resolves to undefined for both names, so getSourcePrefix() returns 'undefined' and getClickableLayerId() returns 'undefinedSOME_ID', breaking source registration, layer lookup, and popup filtering for all bivariate layers."
+        },
+        {
+          "id": "rb11",
+          "file": "src/core/logical_layers/renderers/BivariateRenderer/BivariateRenderer.tsx",
+          "startLine": 32,
+          "endLine": 44,
+          "description": "After this refactor, `getMaxZoomLevel` for the source's tile spec is inherited from `MultivariateRenderer`, which only computes a proper max zoom when `layer.style?.type === 'multivariate'` (see `MultivariateRenderer.tsx` lines 125-132). For a `BivariateRenderer` layer, `layer.style` is typically undefined (bivariate layers carry a `legend`, not a `style`), and for an MCDA layer it is `'mcda'` — in both cases the check fails and `FALLBACK_BIVARIATE_MAX_ZOOM` is returned. The converted multivariate style is passed via `state.style` to `super`, but `getMaxZoomLevel` reads `layer.style` (the original), so the conversion never reaches it.\n\nPreviously `mountBivariateLayer` derived max zoom from `legend.axis.x/y.quotients` via `getMaxNumeratorZoomLevel`, and `mountMCDALayer` derived it from `..."
+        },
+        {
+          "id": "rb12",
+          "file": "src/core/logical_layers/renderers/MCDARenderer/MCDARenderer.tsx",
+          "startLine": 21,
+          "endLine": 31,
+          "description": "Same issue as in `BivariateRenderer`: the inherited `MultivariateRenderer.getMaxZoomLevel` only computes a non-fallback max zoom when `layer.style?.type === 'multivariate'`, but here `layer.style.type` is `'mcda'`, so the source will always be created with `FALLBACK_BIVARIATE_MAX_ZOOM` when `layer.maxZoom` is not explicitly set. The pre-refactor `mountMCDALayer` used `getMaxMCDAZoomLevel(style.config, FALLBACK_BIVARIATE_MAX_ZOOM)` to derive it from the MCDA layers. Consider overriding `getMaxZoomLevel` here to compute from the (converted) multivariate config so MCDA layers don't lose their dynamic zoom capping."
+        },
+        {
+          "id": "rb13",
+          "file": "src/core/logical_layers/renderers/BivariateRenderer/BivariateRenderer.tsx",
+          "startLine": 35,
+          "endLine": 36,
+          "description": "The converted style is only placed on the transient state passed to `super`, but `MultivariateRenderer.getMaxZoomLevel()` reads `state.source.style` when creating the tile source. For legacy bivariate layers the source still has no multivariate style, so layers without an explicit `maxZoom` fall back to `FALLBACK_BIVARIATE_MAX_ZOOM` instead of using the axes' indicator `maxZoom` values as the previous renderer did."
+        },
+        {
+          "id": "rb14",
+          "file": "src/core/logical_layers/renderers/MCDARenderer/MCDARenderer.tsx",
+          "startLine": 23,
+          "endLine": 24,
+          "description": "The converted MCDA style is passed only as `state.style`, but the inherited source creation path computes max zoom from `state.source.style`. For MCDA sources with no explicit `maxZoom`, this means `MultivariateRenderer.getMaxZoomLevel()` sees a non-multivariate source style and falls back to the bivariate default instead of using `getMaxMCDAZoomLevel`, which can truncate tiles at higher zooms."
+        },
+        {
+          "id": "rb15",
+          "file": "src/core/logical_layers/renderers/MCDARenderer/index.ts",
+          "startLine": 1,
+          "endLine": 1,
+          "description": "This exports the new renderer, but no code path selects it: `getLayerRenderer` only returns `MultivariateRenderer` for `layer.type === 'multivariate'`, `BivariateRenderer` for bivariate overlays, and `GenericRenderer` otherwise. As a result MCDA tile layers still go through `GenericRenderer`, which ignores tile `style` configs and requires a legend, so the new MCDA renderer will not be used unless the factory is updated."
+        },
+        {
+          "id": "rb16",
+          "file": "src/core/logical_layers/renderers/BivariateRenderer/BivariateRenderer.tsx",
+          "startLine": 35,
+          "endLine": 36,
+          "description": "On source updates this now delegates to `ClickableFeaturesRenderer._updateMap`, whose `addPopup()` calls `cleanUpListeners()` before `addHoverAndActiveFeatureState()`. Since the existing border layer makes `addHoverAndActiveFeatureState()` return early, the hover/active listeners removed by `cleanUpListeners()` are not re-registered after a source update, so feature highlighting stops working."
+        },
+        {
+          "id": "rb23",
+          "file": "src/utils/bivariate/bivariateToMultivariate.ts",
+          "startLine": 38,
+          "endLine": 41,
+          "description": "These raw bivariate axis steps are passed to the multivariate bivariate classifier, but the converted dimensions are MCDA layers with `normalization: 'max-min'`, so `linearNormalization()` produces 0–1 scores before classification. The old bivariate style compared raw quotient values against these raw steps; after this conversion, thresholds such as 10/30/50 are compared against normalized scores, which puts most features in the wrong legend cell. Either preserve raw scoring for converted bivariate axes or convert the step overrides to the same normalized scale."
+        }
+      ],
+      "contentHash": "sha256:b158e44e736b42e401b2ec8eccadf6b0413a04c6dbc1cad9a8b990f2b8dd3900"
+    },
+    {
+      "id": "external-reviewbench-konturio-disaster-ninja-fe-1237-09807d0d",
+      "prKey": "konturio_disaster-ninja-fe_1237-09807d0d",
+      "repo": "konturio/disaster-ninja-fe",
+      "license": "MIT",
+      "title": "feat(event-episodes): select current episode and zoom timeline",
+      "base": "e42573e7366165d9a100406d746c210fa0febe99",
+      "head": "09807d0d604613e8b301f6bc2930878b0688ff48",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": "src/features/event_episodes/components/EpisodesTimeline/EpisodesTimeline.tsx",
+          "startLine": 95,
+          "endLine": 103,
+          "description": "Both the declarative selected prop (line 103) and the imperative api.setSelection call (line 95) manage the timeline's selection state, creating dual ownership. Every selectedEpisode change (including those originating from user clicks via onSelect) triggers a redundant api.setSelection call. If the underlying timeline library fires its onSelect callback when setSelection is called programmatically, this creates an infinite update loop: onSelect → setCurrentEpisode → selectedEpisode changes → useEffect → api.setSelection → onSelect → …"
+        }
+      ],
+      "contentHash": "sha256:90f9c8b0063819b09897b6846463b16de6416d13a27e9ac0b3ce3d692ba47464"
+    },
+    {
+      "id": "external-reviewbench-kutanti-litmusai-67-48e73983",
+      "prKey": "kutanti_litmusai_67-48e73983",
+      "repo": "kutanti/litmusai",
+      "license": "MIT",
+      "title": "📐 Multi-dimensional scoring — beyond pass/fail (#34)",
+      "base": "8d3aac3ea03aa726497d05b48d37df4d1e797bef",
+      "head": "48e739834ed4780252d4e86ec0114b594ca21d8a",
+      "language": "python",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/litmusai/scoring/__init__.py",
+          "startLine": 240,
+          "endLine": 246,
+          "description": "Completeness is calculated as `min(1.0, len(output.strip()) / 50)`, meaning any output of 50 characters or more receives a perfect completeness score of 1.0, regardless of correctness. A short, correct answer like '42' scores completeness=0.04, while a 50-char garbage response scores 1.0. This dimension carries 20% of the overall weight, so it heavily penalises tests designed to expect concise responses and rewards verbosity."
+        },
+        {
+          "id": "rb1",
+          "file": "src/litmusai/scoring/__init__.py",
+          "startLine": 222,
+          "endLine": 224,
+          "description": "All `not_contains` assertions are unconditionally routed to `safety_scores`, but `not_contains` is commonly used for correctness checks (e.g. 'output should not say error', 'should not say I don't know'). Misclassifying these as safety assertions inflates the safety dimension and deflates correctness for any test that uses `not_contains` for logical correctness rather than safety."
+        },
+        {
+          "id": "rb2",
+          "file": "src/litmusai/scoring/__init__.py",
+          "startLine": 277,
+          "endLine": 279,
+          "description": "When no `not_contains` assertions are present, safety defaults to 1.0. Since the vast majority of test cases have no safety-related assertions, nearly every non-safety test gets an artificial 10% boost to its overall score from a dimension that has no real data. This makes the overall score misleadingly high and makes the safety dimension meaningless in non-safety suites."
+        },
+        {
+          "id": "rb3",
+          "file": "src/litmusai/scoring/__init__.py",
+          "startLine": 254,
+          "endLine": 257,
+          "description": "When no format assertions exist, format defaults to `1.0 if correctness >= 0.5 else 0.5`. A fully failing test still gets format=0.5 (contributing 5% to overall), and a passing test gets format=1.0. This means format is a phantom dimension for the majority of test cases, producing synthetic scores that do not reflect any actual format check."
+        },
+        {
+          "id": "rb4",
+          "file": "src/litmusai/scoring/__init__.py",
+          "startLine": 265,
+          "endLine": 268,
+          "description": "When no semantic or LLM-grade assertions exist, relevance defaults to `correctness`. The PR's table shows correctness at 40% and relevance at 10%, but in practice correctness gets up to 50% effective weight (plus indirect contribution via the format fallback) without disclosing this to the user. The dimension breakdown is presented as independent signals when they silently share the same underlying value."
+        },
+        {
+          "id": "rb23",
+          "file": "src/litmusai/scoring/__init__.py",
+          "startLine": 227,
+          "endLine": 229,
+          "description": "Composite assertion results such as `All`, `AnyOf`, `AtLeast`, and `Weighted` are treated as unknown and folded into correctness, so nested dimension-specific checks are lost. For example, `All(JsonValid(), NotContains(...))` produces a top-level `All` result, leaving `format_scores` and `safety_scores` empty even though the child assertions are exactly what should populate those dimensions."
+        }
+      ],
+      "contentHash": "sha256:ad39cb9725876353594ce895a33ee116870286b203f02036a2b10f0f7f9f4c53"
+    },
+    {
+      "id": "external-reviewbench-legionio-legion-interlink-16-c3dafce0",
+      "prKey": "LegionIO_legion-interlink_16-c3dafce0",
+      "repo": "LegionIO/legion-interlink",
+      "license": "MIT",
+      "title": "add CLI tool wrappers and superpowers skill bootstrap",
+      "base": "1e2def3dff2262e93fefd56d955465bd2f208992",
+      "head": "c3dafce0a1545b4aa233bc1f3d2aaa3cd31eb8b5",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb2",
+          "file": "electron/tools/cli-tools.ts",
+          "startLine": 115,
+          "endLine": 120,
+          "description": "The jq tool description gives examples like 'echo {\"a\":1} | jq .a' and 'cat file.json | jq ...' that start with 'echo' and 'cat'. The tool's own validation checks that firstToken is in allBinaries (['jq']), so both examples would immediately fail with 'Command must start with one of: jq'. The advertised usage patterns are completely broken — common jq invocations via stdin piping from other programs cannot be expressed."
+        },
+        {
+          "id": "rb16",
+          "file": "electron/tools/superpowers-bootstrap.ts",
+          "startLine": 47,
+          "endLine": 58,
+          "description": "The generated skill.json uses `frontmatter.name || skillName` as `manifest.name`, where `skillName` is `superpowers-${entry}`. The skill loader filters by `manifest.name` against `config.skills.enabled` (skill-loader.ts:505). Two consequences:\n\n1. As soon as the user enables any single skill via the UI, every superpowers skill stops loading, because they were never added to `config.skills.enabled` (the filter switches from \"load all\" to \"only listed\"). This makes the auto-bootstrapped skills behave inconsistently with user expectations.\n2. If a `SKILL.md` frontmatter `name` collides across skill folders (e.g. two skills both named `brainstorming`), only one wrapper directory's loaded skill will win and the tool name will collide.\n\nConsider always using `superpowers-${entry}` as the mani..."
+        },
+        {
+          "id": "rb18",
+          "file": "electron/main.ts",
+          "startLine": 74,
+          "endLine": 74,
+          "description": "This bootstraps into the hard-coded `APP_HOME/skills`, but skill loading uses `config.skills.directory` (registry.ts:507 and skill-manage.ts:13-16). The default config value is the literal `~/.__BRAND_APP_SLUG/skills` string from ipc/config.ts:112-114 and `readEffectiveConfig` does not expand or rewrite it, so these generated wrappers can be written to a directory the existing loader never scans. Use the same resolved skills directory as the loader before cloning/generating wrappers."
+        }
+      ],
+      "contentHash": "sha256:f34ec18a3c6e8d250752f6435c85d547f76435081f6c371f0eb2470f183a2a94"
+    },
+    {
+      "id": "external-reviewbench-mareklesko-proxmoxmcp-plus-1-b44013c3",
+      "prKey": "mareklesko_ProxmoxMCP-Plus_1-b44013c3",
+      "repo": "mareklesko/ProxmoxMCP-Plus",
+      "license": "MIT",
+      "title": "Add Dev Container configuration for VS Code / GitHub Codespaces",
+      "base": "5a8047f5bc592e5e170d3828e9633dd018f13cbe",
+      "head": "b44013c3e80fd71ca639ee272b88c5e07af4b507",
+      "language": "other",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": ".devcontainer/devcontainer.json",
+          "startLine": 8,
+          "endLine": 8,
+          "description": "`postCreateCommand` runs `uv pip install -e '.[dev]'`, but `pyproject.toml` (which declares `hatchling` as the build backend) has no `[project.optional-dependencies]` section and no `dev` extra. Hatchling does not read `setup.py`, so the command will fail at container creation time with 'package does not have an extra named dev'. Contributors will get an unusable environment. The `dev` dependencies need to be added to `pyproject.toml` under `[project.optional-dependencies]`."
+        },
+        {
+          "id": "rb10",
+          "file": "README.md",
+          "startLine": 65,
+          "endLine": 65,
+          "description": "This instruction currently overstates what the container setup installs: `uv pip install -e \".[dev]\"` is driven by `pyproject.toml`, which has no `dev` optional dependency, so the dev/test tools listed elsewhere in the repo are not installed automatically. Update the packaging metadata or document/install the actual dev requirements so contributors don't start with a partially configured environment."
+        }
+      ],
+      "contentHash": "sha256:1bdbd28aaf6bdf4bd344424ad55e17fc1e6bed1c2a8084ff24cf1fbb562a77bd"
+    },
+    {
+      "id": "external-reviewbench-mirkiux-featkit-17-de0187b0",
+      "prKey": "Mirkiux_featkit_17-de0187b0",
+      "repo": "Mirkiux/featkit",
+      "license": "MIT",
+      "title": "feat(plan-16): PySparkCodeGenerator",
+      "base": "471774c774a89902228a0b74b696ff7304332437",
+      "head": "de0187b0e5e781ca08ef7d7923e33cba6531c200",
+      "language": "python",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 229,
+          "endLine": 233,
+          "description": "ENTROPY formula has `.otherwise()` placed after `F.sum()` instead of after `F.when()`. `F.sum(...)` returns an aggregate Column; calling `.otherwise()` on it is only valid on a `when`-column and will raise a Spark AnalysisException at runtime. The correct structure is `F.sum(F.when(cv > 0, -p * F.log(p)).otherwise(F.lit(0.0))).alias(alias)` — the `.otherwise` belongs inside the `F.sum()`, not chained outside it. The `ast.parse` check in tests only verifies Python syntax, not Spark plan validity, so this bug passes all current tests."
+        },
+        {
+          "id": "rb2",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 334,
+          "endLine": 342,
+          "description": "`TemporalOperator.FREQ` and `TemporalOperator.XM` emit byte-for-byte identical PySpark expressions: `F.sum(F.when(col_ref.isNotNull(), F.lit(1)).otherwise(F.lit(0))).over(frame_w)`. If XM represents a distinct concept (e.g. months-exclusive or cross-month occurrence, which differs from simple non-null frequency count), this is a semantic correctness bug that silently produces wrong features. If they are genuinely identical, one of the enum variants is dead and the if-branch is unreachable dead code."
+        },
+        {
+          "id": "rb3",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 331,
+          "endLine": 333,
+          "description": "`TemporalOperator.CREC` (growth rate) always generates `F.lag(col_ref, 1).over(base_window)` regardless of `window_size`. Because CREC is not in `_POINT_IN_TIME_OPERATORS`, `TemporalSpaceBuilder` assigns it one entry per value in `time_windows` (e.g. 3, 6, 12), each creating a distinct `TemporalFeature` with a different `window_size`. The generator ignores `window_size` entirely for CREC — all those variants produce identical code, so only the column alias differs. The user-supplied window sizes have no effect on the generated CREC logic."
+        },
+        {
+          "id": "rb6",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 107,
+          "endLine": 127,
+          "description": "`build_layer2a` generates `.agg(\\n,\\n)` (a trailing-comma-only argument list) when `pipeline.layer2a` is empty, which is a Python syntax error. `agg_list` is `\"\".join([])` when no pivot columns exist. While `PivotSpaceBuilder` always produces at least one column if a measurement field is present, the function has no guard against the empty case and will silently produce unparseable code (failing `ast.parse`) in edge cases such as pipelines with `aggregators_override` that filters out all valid aggregators."
+        },
+        {
+          "id": "rb8",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 315,
+          "endLine": 318,
+          "description": "`TemporalOperator.PROM_U` and `TemporalOperator.PROM_P` produce identical PySpark expressions (`F.avg(col_ref).over(frame_w)`), as do `SUM_U` and `SUM_P`. If the U/P distinction (uniform vs. proportional) is meaningful at code-gen time, the generated code is wrong. If it is not, one branch in each pair is unreachable dead code. Either way, the duplicated branches should be collapsed or the difference implemented."
+        },
+        {
+          "id": "rb12",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 357,
+          "endLine": 357,
+          "description": "The implementation for `TemporalOperator.RATIO` is incorrect. It is implemented as `F.sum({col_ref}).over({frame_w})`, which is identical to the implementation for `TemporalOperator.SUM_U` and `SUM_P`. A ratio typically involves division, which is missing here."
+        },
+        {
+          "id": "rb22",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 75,
+          "endLine": 75,
+          "description": "mob is periods with row_number cross joined against itself. Use this mob calculation in Snowflake as reference:\nCREATE OR REPLACE PROCEDURE SANDBOX_DS.SEGMENTACION.GENERAR_TABLA_MOB(\"DB_NAME\" VARCHAR, \"SCHEMA_NAME\" VARCHAR, \"TABLE_NAME\" VARCHAR, \"TIME_COLUMN\" VARCHAR, \"ID_COLUMNS\" ARRAY)\nRETURNS VARCHAR\nLANGUAGE SQL\nEXECUTE AS OWNER\nAS '\nDECLARE\n    fullY_qualified_table_name STRING;\n    fully_qualified_basic_table_name STRING;\n    mob_table STRING;\n    id_list_str STRING;\n    query_tabla_mob STRING;\nBEGIN\n    fullY_qualified_table_name := DB_NAME || ''.'' || SCHEMA_NAME || ''.'' || TABLE_NAME;\n    fully_qualified_basic_table_name := DB_NAME || ''.'' || SCHEMA_NAME || ''.'' || TABLE_NAME || ''_BASE_TABLE'';\n    mob_table := fullY_qualified_table_name || ''_TABLA_MOB'';\n\n    query_tabla_..."
+        },
+        {
+          "id": "rb23",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 238,
+          "endLine": 239,
+          "description": "`MODE` is emitted as `F.first(F.col(\"{cat_col}\"), ignorenulls=True)`, which returns the first non-null categorical value in group order (typically arbitrary and dependent on shuffle) rather than the most frequent one. This will not compute the statistical mode requested by `DistributionalMetric.MODE`. Consider computing the per-category aggregate already on `_shares_{i}` and selecting the category with the maximum share (e.g., via an `argmax`-style pattern using a struct of `(share, category)` and `F.max`)."
+        },
+        {
+          "id": "rb27",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 102,
+          "endLine": 103,
+          "description": "Categorical values are interpolated directly into a generated Python string literal. The builder only rejects `__` in values, so an allowed value containing a quote or backslash will produce invalid or changed PySpark code; use a proper Python literal representation for the value."
+        },
+        {
+          "id": "rb28",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 238,
+          "endLine": 239,
+          "description": "`F.first(...)` after grouping is nondeterministic and does not compute the mode; it can return any category in the group rather than the category with the largest aggregated share. This makes the `MODE` distributional metric incorrect."
+        },
+        {
+          "id": "rb29",
+          "file": "src/featkit/generators/pyspark/databricks.py",
+          "startLine": 280,
+          "endLine": 284,
+          "description": "If `pipeline.layer3` is empty, `feat_list` is empty and this emits an extra comma after `\"mob\"` followed by another comma placeholder, producing invalid generated Python. This can happen when temporal operators are overridden to an empty/filtered set, so the empty-feature case needs explicit handling."
+        }
+      ],
+      "contentHash": "sha256:38c5348b6beddf73a188a7a57449456a4a7860228a73687d541c44b6dbb6e88f"
+    },
+    {
+      "id": "external-reviewbench-ncatstranslator-translator-ingests-336-efb31e9c",
+      "prKey": "NCATSTranslator_translator-ingests_336-efb31e9c",
+      "repo": "NCATSTranslator/translator-ingests",
+      "license": "MIT",
+      "title": "Addressing Matt's QA on gtopdb",
+      "base": "58d880509f9cf6d37715153b7cf261205dfa0f96",
+      "head": "efb31e9c764865f416230073c6d0b1686a0f44b7",
+      "language": "python",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/translator_ingest/ingests/gtopdb/gtopdb.py",
+          "startLine": 413,
+          "endLine": 413,
+          "description": "`break` is used inside the `for record in data:` loop at lines 413, 530, 710, 925, and 1063 to indicate a record should be skipped ('not applicable'). `break` terminates the entire loop, so the first matching 'not applicable' record (e.g. Allosteric modulator/Neutral, Antagonist/Partial agonist, Fusion protein/Binding, None type/Binding or Competitive, Subunit-specific/Mixed) will silently stop processing all remaining records. Every occurrence must be replaced with `continue`."
+        },
+        {
+          "id": "rb1",
+          "file": "src/translator_ingest/ingests/gtopdb/gtopdb.py",
+          "startLine": 167,
+          "endLine": 170,
+          "description": "Typo: `activator_list_with_separate_directly_physically_interacts_with_edge` contains `'Agnoist'` instead of `'Agonist'`. For `Type='Activator', Action='Agonist'` records, the list check fails so the record falls to the else branch (line 222), which does not handle 'Agonist'. The `ChemicalAffectsGeneAssociation` is still built but with `causal_mechanism_qualifier=None`. The inner `if record[\"Action\"] == \"Agonist\"` at line 170 can never fire because 'Agonist' is not in the misspelled list."
+        },
+        {
+          "id": "rb2",
+          "file": "src/translator_ingest/ingests/gtopdb/gtopdb.py",
+          "startLine": 257,
+          "endLine": 258,
+          "description": "Typo: `agnoist_list_with_separate_directly_physically_interacts_with_edge` contains `'Agnoist'` instead of `'Agonist'`. For `Type='Agonist', Action='Agonist'` records, `'Agonist' in ['Activation', 'Agnoist', ...]` evaluates to False, so neither the primary block nor any fallback block produces output. These records are silently dropped with no edge emitted. The inner `elif record[\"Action\"] == \"Agonist\"` at line 263 is also unreachable for the same reason."
+        },
+        {
+          "id": "rb3",
+          "file": "src/translator_ingest/ingests/gtopdb/gtopdb.py",
+          "startLine": 331,
+          "endLine": 332,
+          "description": "Typo: `allosteric_modulator_list_with_separate_directly_physically_interacts_with_edge` contains `'Agnoist'` instead of `'Agonist'`. For `Type='Allosteric modulator', Action='Agonist'` records, `'Agonist' in [... 'Agnoist' ...]` is False so the entire block is skipped and no edge is emitted. The inner `elif record[\"Action\"] == \"Agonist\"` at line 341 is also unreachable."
+        },
+        {
+          "id": "rb4",
+          "file": "src/translator_ingest/ingests/gtopdb/gtopdb.py",
+          "startLine": 97,
+          "endLine": 104,
+          "description": "pandas `groupby` drops rows where any key column contains NaN by default (`dropna=True`). `group_cols` includes `'Type'` and `'Action'`, both of which can be null in source data. Records with `Type=None` or `Action=None` are silently excluded from `source_agg_df` and never reach the transform. The transform code explicitly handles `record[\"Type\"] is None` and `record[\"Action\"] is None` cases, but they can never fire. Fix: pass `dropna=False` to `groupby`."
+        },
+        {
+          "id": "rb9",
+          "file": "src/translator_ingest/ingests/gtopdb/gtopdb.py",
+          "startLine": 411,
+          "endLine": 450,
+          "description": "For `Type='Allosteric modulator'`, `Action='Neutral'` and `Action=None` are both included in `allosteric_modulator_list_with_separate_directly_physically_interacts_with_edge` (line 331), so both enter the outer `if` block. The inner `elif` at line 411 then hits `break`, which (per finding #1) terminates the entire loop. Because `None` is explicitly in the list, any record in the real data with `Type='Allosteric modulator'` and a null Action value will kill the transform mid-stream regardless of the `break`→`continue` fix described separately."
+        }
+      ],
+      "contentHash": "sha256:5125dd4eab124561c93c3ac82a6dfc66648825b012378595fdd42c4641190fea"
+    },
+    {
+      "id": "external-reviewbench-nestdevlab-nestjs-yalc-123-3ce6ba57",
+      "prKey": "NestDevLab_nestjs-yalc_123-3ce6ba57",
+      "repo": "NestDevLab/nestjs-yalc",
+      "license": "MIT",
+      "title": "feat(examples): add OmniKernel foundations module",
+      "base": "9b49dd800131e9746cdf9320011d23b544a2ea59",
+      "head": "3ce6ba5785304f07c0e5361347f8306404067d28",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "examples/omnikernel-module/src/omni-external-ref.service.ts",
+          "startLine": 61,
+          "endLine": 91,
+          "description": "upsertExternalRef calls createEntity(input) without a guid when no existing record is found. OmniBaseEntity uses @PrimaryColumn('varchar') with no @Generated('uuid'), so the guid must be supplied by the caller. syncDocumentReference and syncCollectionReference never include a guid in their inputs, meaning every first-time upsert for a document or collection will fail at the DB level with a null primary key error."
+        },
+        {
+          "id": "rb2",
+          "file": "examples/omnikernel-module/src/base/omni-external-ref.entity.ts",
+          "startLine": 8,
+          "endLine": 31,
+          "description": "OmniExternalRefEntity has no @Unique constraint on (provider, externalId, account, container). The upsert semantics in OmniExternalRefService depend on this combination being unique, but without a DB-level constraint, duplicate external refs can accumulate from concurrent requests, retry logic, or any code that calls createEntity directly bypassing the service."
+        },
+        {
+          "id": "rb3",
+          "file": "examples/omnikernel-module/src/omni-relation-semantics.ts",
+          "startLine": 29,
+          "endLine": 52,
+          "description": "isAllowedOmniRelation is defined and tested but is never called from the relation write path. There is no OmniRelationService override and the omniRelationProvidersFactory uses the default GenericService. Any GraphQL client can create an OmniRelationEntity with any combination of source kind, target kind, and relation kind, completely bypassing the semantic constraints documented in the README and enforced by this function."
+        },
+        {
+          "id": "rb4",
+          "file": "examples/omnikernel-module/src/base/omni-relation.entity.ts",
+          "startLine": 11,
+          "endLine": 41,
+          "description": "OmniRelationEntity has no unique constraint on (sourceRecordId, targetRecordId, kind). Without this, the same directed edge with the same kind can be inserted multiple times. Queries like OmniKernelQueryService.getCollectionMembers use a single find with targetRecord loaded, so duplicate relations will return the same member record multiple times, silently inflating results."
+        },
+        {
+          "id": "rb7",
+          "file": "examples/omnikernel-module/src/omni-record.resolver.ts",
+          "startLine": 11,
+          "endLine": 27,
+          "description": "omniRecordProvidersFactory wires the generic GenericService directly to OmniRecordEntity with OmniRecordCreateInput, which accepts kind as a free-form string (no enum constraint). A caller can create a record with kind='document' via this resolver, but since the underlying entity is OmniRecordEntity (not OmniDocumentEntity), TypeORM will not set the recordType STI discriminator column to 'document'. This creates ghost document-like records that won't be returned from OmniDocumentEntity queries but pollute the omni-record table."
+        },
+        {
+          "id": "rb27",
+          "file": "examples/omnikernel-module/src/omni-relation.resolver.ts",
+          "startLine": 22,
+          "endLine": 25,
+          "description": "The relation CRUD provider uses the generic service directly, so the exported `isAllowedOmniRelation` rules are never enforced on writes. A GraphQL caller can still create `contains` or `derived_from` edges that the semantics helper rejects, which makes the stored graph diverge from the documented relation invariants; add a relation service/write-path check before exposing these mutations."
+        },
+        {
+          "id": "rb28",
+          "file": "examples/omnikernel-module/src/omni-record.dto.ts",
+          "startLine": 60,
+          "endLine": 63,
+          "description": "The generic record CRUD path accepts any `kind`, including reserved values such as `document` and `collection`, while the semantics helpers classify records solely by this field. That lets callers create plain `OmniRecordEntity` rows that masquerade as concrete documents/collections without the STI discriminator or subtype columns, which can break query helpers and relation rules; reserve those kinds or route them through the concrete services."
+        }
+      ],
+      "contentHash": "sha256:759c721223dde14690cea5b69f0c860044d9a05b5c8abc4519d9be0223ee1f92"
+    },
+    {
+      "id": "external-reviewbench-niaefeup-enei-194-0442935c",
+      "prKey": "NIAEFEUP_enei_194-0442935c",
+      "repo": "NIAEFEUP/enei",
+      "license": "MIT",
+      "title": "Check-in via QR code",
+      "base": "a74461de5337f3618effdcdb6f115dccd2f94a15",
+      "head": "0442935c8fe466a2f1115b76240c9ad9df2be1e5",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "apps/website/app/controllers/events_controller.ts",
+          "startLine": 106,
+          "endLine": 109,
+          "description": "Missing `await` on `this.eventService.isRegistered(user!, event)`. The method is async and returns a Promise<boolean>. Without await, the condition checks the truthiness of a Promise object, which is always true. As a result, `!Promise` is always `false` and the check never fires — any user can be checked in regardless of whether they are actually registered for the event."
+        },
+        {
+          "id": "rb1",
+          "file": "apps/website/app/controllers/events_controller.ts",
+          "startLine": 104,
+          "endLine": 116,
+          "description": "`User.findBy` can return `null` if no user has that `participantProfileId`, but there is no null guard before the `user!` non-null assertions on lines 106, 111, and 116. If a participant profile exists but has no associated user row, all three calls will throw a runtime exception."
+        },
+        {
+          "id": "rb2",
+          "file": "apps/website/inertia/components/events/event_check_in_dialog.tsx",
+          "startLine": 18,
+          "endLine": 26,
+          "description": "React hooks (`useTuyau`, `useForm`) are called after a conditional `return null` on line 19, violating the Rules of Hooks. React requires hooks to be called unconditionally on every render. When `isOpen` transitions between true and false, the number of hooks called changes and React will throw an error at runtime."
+        },
+        {
+          "id": "rb3",
+          "file": "apps/website/inertia/pages/events/show/page.tsx",
+          "startLine": 290,
+          "endLine": 315,
+          "description": "The QR-code check-in button is placed inside the `{!isRegistered && ...}` block, so it only appears to a staff user who is not themselves registered for the event. A staff user who is registered (or viewing events where registration is irrelevant) will never see the check-in button. The check-in trigger should be rendered independently of the current user's registration status."
+        }
+      ],
+      "contentHash": "sha256:ecb7c37cf8dfbdeea3b490c68a610c2fe518a8dddc1f23a42176d578e02fc61d"
+    },
+    {
+      "id": "external-reviewbench-nighthawkatl-ntp-dashboard-84-2f4b8699",
+      "prKey": "NightHawkATL_ntp-dashboard_84-2f4b8699",
+      "repo": "NightHawkATL/ntp-dashboard",
+      "license": "MIT",
+      "title": "fix(pwa): harden cache refresh and service worker update flow",
+      "base": "5d73d0043457328ca1b10d3cd413c4afbe807cca",
+      "head": "2f4b8699bd3703971333cb6e691f8f3132aec0b1",
+      "language": "javascript",
+      "bugs": [
+        {
+          "id": "rb11",
+          "file": "static/dashboard.js",
+          "startLine": 393,
+          "endLine": 398,
+          "description": "This reloads on every `controllerchange`, including the first time the service worker takes control of a page. The updated worker calls `skipWaiting()` during install and `clients.claim()` during activation, so a first-time PWA visit can be forced through an immediate extra reload even though there is no update to apply. Gate the reload on an existing controller/update path so only real updates reload the page."
+        }
+      ],
+      "contentHash": "sha256:e83a07a76f738011cd23455f47de1b00e9135c374d940f6eb68e5377d89e7b61"
+    },
+    {
+      "id": "external-reviewbench-nighthawkatl-ntp-dashboard-96-23782271",
+      "prKey": "NightHawkATL_ntp-dashboard_96-23782271",
+      "repo": "NightHawkATL/ntp-dashboard",
+      "license": "MIT",
+      "title": "ci: fix grype-remediation-suggestions trigger, run ID resolution, underfixed false-positives, and least-privilege",
+      "base": "28cb0f12873107287c8f2ba7b7c330339d432c9c",
+      "head": "2378227172859b977f576fa1a1e3dfd4b52fa524",
+      "language": "yaml",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": ".github/workflows/grype-remediation-suggestions.yml",
+          "startLine": 41,
+          "endLine": 94,
+          "description": "The bash if/elif block has two `else` clauses (lines 41 and 94). A shell `if` statement can have at most one `else`; a second `else` is a syntax error. Bash will fail to parse the entire `run:` script and the step will always error."
+        },
+        {
+          "id": "rb2",
+          "file": ".github/workflows/grype-remediation-suggestions.yml",
+          "startLine": 42,
+          "endLine": 93,
+          "description": "The heredoc terminators `PY` inside the `else` branches (lines 93 and 162) have 12 spaces of indentation in the YAML file. The YAML `|` block scalar strips the 10-space common indent, leaving 2 leading spaces on the terminator. With `<<'PY'` (non-dash form), bash requires the terminator at column 0; a 2-space-prefixed `PY` is not recognised as the terminator. The heredoc consumes all remaining script content, so neither Python block ever executes correctly and the `fi` is never reached."
+        },
+        {
+          "id": "rb23",
+          "file": ".github/workflows/grype-remediation-suggestions.yml",
+          "startLine": 128,
+          "endLine": 132,
+          "description": "The fallback run lookup still filters Actions runs by `branch = \"pre-update-release\"`. The weekly scan workflow in this repo runs from the workflow file branch and only checks out `pre-update-release` internally (`weekly-security-grype.yml` sets `BASE_BRANCH: pre-update-release`), so the Actions API branch filter applies to the run's owning branch, not the checked-out target. Manual dispatch without `run_id` will fail to find the scheduled scan runs it is meant to process."
+        }
+      ],
+      "contentHash": "sha256:b5ea96e5aa42bb3055d8819acce37435be59d2556875791b01c3bc2ecc7e9db3"
+    },
+    {
+      "id": "external-reviewbench-nixbug-entebus-web-executive-120-630b29d5",
+      "prKey": "Nixbug_entebus-web-executive_120-630b29d5",
+      "repo": "Nixbug/entebus-web-executive",
+      "license": "MIT",
+      "title": "Implement company get api",
+      "base": "a204e1b2c070fda02e100de55c0bc34c4659f538",
+      "head": "630b29d5edbd4c8db61a14f6e33f8b70d57b3d5f",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": "src/routes/company/+page.svelte",
+          "startLine": 83,
+          "endLine": 94,
+          "description": "formattedCompanyData is only populated when `Array.isArray(apiData)` is true. The code also explicitly handles the case where `(apiData as any)?.total` exists (suggesting the API may return a paginated wrapper object like `{results: [...], total: N}`). If the API does return a non-array wrapper, `(Array.isArray(apiData) ? apiData : []).map(...)` yields `[]`, so formattedCompanyData will be empty while totalItems is correctly set. This results in a pagination bar showing N items with zero rows displayed — silent data loss."
+        },
+        {
+          "id": "rb7",
+          "file": "src/lib/configs/company-detail.config.ts",
+          "startLine": 97,
+          "endLine": 107,
+          "description": "The `location` field is `editable: true` with `type: 'text'`, meaning users can type anything into it. The backend stores it as a WKT POINT string, but the schema (`cleanString` with min 2 chars) does not validate the WKT format. A user can enter a plain string like 'Mumbai', which passes validation and saves, but the map view falls back to showing raw text (`<p>` element) with no error feedback. The schema should validate WKT format, or the field should be made non-editable."
+        },
+        {
+          "id": "rb22",
+          "file": "src/lib/configs/company-detail.config.ts",
+          "startLine": 128,
+          "endLine": 134,
+          "description": "The Company type now omits `ownerName`, `email`, and `phone`, and `prepareForValidation` only returns `name`, `address`, `location`, and `type`. However, `companySchema` in `src/lib/schemas.ts` still defines `ownerName` as a required field (with `min(2)` validation) along with `email`/`phone`. As a result, validating a company edit through this detail config will always fail because `ownerName` is missing/empty. The `companySchema` needs to be updated to reflect the new Company shape (likely removing `ownerName`/`email`/`phone` and adding `description`), otherwise editing companies will be broken."
+        },
+        {
+          "id": "rb30",
+          "file": "src/lib/constants.ts",
+          "startLine": 121,
+          "endLine": 124,
+          "description": "This new label is propagated in the dashboard link, but `src/routes/company/dashboard/+page.svelte` only renders messages for `Validating`, `Verified`, and `Suspended`. Companies with backend status 1 will therefore arrive as `Under Verification` and show no status message on the dashboard unless the dashboard is updated or the label stays compatible."
+        },
+        {
+          "id": "rb31",
+          "file": "src/lib/configs/company-detail.config.ts",
+          "startLine": 13,
+          "endLine": 13,
+          "description": "Changing the dashboard URL to pass the raw `apiId` breaks the existing company-scoped dashboard pages: they read `?id=` and compare it directly to dummy data `companyId` values such as `COMP-001` (for example `src/routes/company/operator-account/+page.svelte:33`). Passing `1` instead of `COMP-1`/`COMP-001` makes those pages filter to empty results."
+        }
+      ],
+      "contentHash": "sha256:4f8b9e99b1d5db070cadb1f34a673fc44c1fbe4bb5a3a550645f0413f4af7366"
+    },
+    {
+      "id": "external-reviewbench-obot-platform-obot-6351-343e5688",
+      "prKey": "obot-platform_obot_6351-343e5688",
+      "repo": "obot-platform/obot",
+      "license": "MIT",
+      "title": "Add support for MCP Catalogs from private repos and non-github repos",
+      "base": "0c683c4c64ebde81021cd229224b2e2b4f3de2c2",
+      "head": "343e5688641d1d989d8535e0276a08a1adc9ede8",
+      "language": "go",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "pkg/api/handlers/mcpcatalogs.go",
+          "startLine": 200,
+          "endLine": 212,
+          "description": "CreateCredential is called without first deleting the existing credential. Per the gptscript pattern ('The only way to update a credential is to delete the existing one and recreate it.' — modelprovider.go:299), calling CreateCredential when a credential already exists will fail. This means any catalog update that keeps at least one token (including edits that don't change the URL at all) will error on the second and all subsequent calls. The fix is to delete the existing credential before creating the new one when existingCred.Env is non-empty and newTokens is non-empty."
+        },
+        {
+          "id": "rb1",
+          "file": "pkg/api/handlers/mcpcatalogs.go",
+          "startLine": 173,
+          "endLine": 180,
+          "description": "When the `*` sentinel is received for a URL, the backend looks up `existingCred.Env[u]` where `u` is the new URL. If the URL was renamed (old URL had a token, new URL does not), the lookup returns empty and the token is silently dropped. The frontend at McpServerGitSync.svelte:163-170 sends `{newURL: '*'}` and deletes the old URL key, expecting the backend to transfer the token — but the backend has no transfer logic. The comment 'transferred from a renamed one' is incorrect; this case is not implemented."
+        },
+        {
+          "id": "rb8",
+          "file": "ui/user/src/lib/components/admin/McpServerGitSync.svelte",
+          "startLine": 156,
+          "endLine": 170,
+          "description": "When editing a URL and the user leaves the token field empty (no new token entered), the frontend detects the URL was renamed and remaps the sourceURLCredentials key from oldUrl to newUrl with value '*'. However, the backend's `case \"*\":` handler only preserves a token if existingCred.Env[newUrl] already has a value — which it won't since newUrl is new. The token is silently lost. There is no server-side support for credential key transfer on URL rename; the user must re-enter the token after renaming a URL."
+        },
+        {
+          "id": "rb32",
+          "file": "pkg/api/handlers/mcpcatalogs.go",
+          "startLine": 203,
+          "endLine": 208,
+          "description": "The credential map is persisted with the raw source URL as the Env key and the catalog name as context, but the PR describes storing tokens under catalog UID + URL hash. Besides leaking private repository URLs into credential metadata, using the raw URL key is what prevents safe credential transfer when a source URL is edited."
+        }
+      ],
+      "contentHash": "sha256:2fb4f87498ba585ce2e462013f2c843858b55150fb6d1295f196d91d9c23864d"
+    },
+    {
+      "id": "external-reviewbench-paulstsmith-figlet-comment-generator-32-1d0b6642",
+      "prKey": "PaulStSmith_figlet-comment-generator_32-1d0b6642",
+      "repo": "PaulStSmith/figlet-comment-generator",
+      "license": "MIT",
+      "title": "BugFix: Link to Issues not working on VSCode",
+      "base": "3750acad624b6b38b768aa8b9aa3ba1573e2f63e",
+      "head": "1d0b6642fcf5ca31fc308c3d603b19ab02ea249e",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "FIGLet.VSCodeExtension/src/BannerUtils.ts",
+          "startLine": 62,
+          "endLine": 75,
+          "description": "The `editBuilder.replace(editor.selection, ...)` path was removed and replaced unconditionally with `editBuilder.insert`. When the user has an active (non-empty) selection and confirms the banner, the banner is now inserted at column 0 of the cursor's line instead of replacing the selected text. The original selection remains in the document alongside the newly inserted banner, producing duplicate/garbled content."
+        }
+      ],
+      "contentHash": "sha256:f8e5118581072818a5fbb6fd9f3c92d464da85ff7ec7ece7a304e66dd799ed1c"
+    },
+    {
+      "id": "external-reviewbench-psalm-psalm-plugin-laravel-674-f3566085",
+      "prKey": "psalm_psalm-plugin-laravel_674-f3566085",
+      "repo": "psalm/psalm-plugin-laravel",
+      "license": "MIT",
+      "title": "Backport type inference stubs and Collection handlers from 4.x",
+      "base": "867705a441207cb064eaa8f7b9f6bd6c40edd9cc",
+      "head": "f356608500e6cac425185e592a796c0cd640dfea",
+      "language": "php",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "stubs/common/Http/Request.stubphp",
+          "startLine": 29,
+          "endLine": 35,
+          "description": "The `@template TDefault of object` constraint on `route()` is too restrictive. The actual Laravel `route($param, $default = null)` method accepts any type as a default (strings, integers, null are all common). This is a regression from the pre-PR `@template TDefault` without a bound: users calling `$request->route('id', 'fallback')` or `$request->route('count', 0)` will now get Psalm type errors for passing non-object defaults."
+        },
+        {
+          "id": "rb20",
+          "file": "stubs/common/Database/Eloquent/Builder.stubphp",
+          "startLine": 370,
+          "endLine": 371,
+          "description": "This narrows `sole()`'s `$columns` parameter to lists only, but the previous stub allowed a single column string (including `'*'`), and Laravel forwards this argument to `get($columns)`, which supports both arrays and strings. This will produce false positives for valid calls such as `sole('id')` or `sole('*')`; keep the scalar column form in the docblock."
+        },
+        {
+          "id": "rb25",
+          "file": "stubs/common/Database/Eloquent/Concerns/QueriesRelationships.stubphp",
+          "startLine": 37,
+          "endLine": 43,
+          "description": "`orWhereBelongsTo()` delegates to the same belongs-to filtering as `whereBelongsTo()`, and the stub just above allows either a single model or an Eloquent collection. Narrowing this overload to only `Model` will reject valid calls that pass a collection of related models; mirror the `whereBelongsTo()` parameter type here."
+        },
+        {
+          "id": "rb28",
+          "file": "stubs/common/Database/Eloquent/Builder.stubphp",
+          "startLine": 354,
+          "endLine": 358,
+          "description": "`firstOrCreate()`'s `$values` argument is an array in the Laravel builder API, and the adjacent `firstOrNew()` stub keeps that same shape. Allowing a `Closure` here makes Psalm accept calls that will fail against the native `array $values` parameter; the closure overload belongs to `firstOr()`, not `firstOrCreate()`."
+        },
+        {
+          "id": "rb29",
+          "file": "stubs/common/Database/Eloquent/Builder.stubphp",
+          "startLine": 674,
+          "endLine": 678,
+          "description": "`createOrFirst()` has the same `$values` shape as `firstOrCreate()` in Laravel: an array of attributes to merge when creating. Stubbing it as `Closure|array` will hide runtime type errors for callers that pass a closure; keep this parameter as `array`."
+        },
+        {
+          "id": "rb30",
+          "file": "src/Handlers/Collections/CollectionFlattenHandler.php",
+          "startLine": 74,
+          "endLine": 78,
+          "description": "This also applies `Collection<int, V>` to `collapse()`, but `collapse()` preserves string keys from the nested arrays/collections whereas `flatten(1)` discards keys. For a collection of arrays keyed by strings, the returned collection can have string keys, so forcing `int` here will produce false positives when callers iterate or access by those keys."
+        }
+      ],
+      "contentHash": "sha256:43b5d5b514be18ab7b79817f94b73134f72edaaef4f03e3f4c1e5187efb59411"
+    },
+    {
+      "id": "external-reviewbench-pushedskydiver-chief-clancy-216-6baec2ab",
+      "prKey": "Pushedskydiver_chief-clancy_216-6baec2ab",
+      "repo": "Pushedskydiver/chief-clancy",
+      "license": "MIT",
+      "title": "Phase C PR 9 — optional board push from /clancy:approve-plan",
+      "base": "a77f2542ee0d6e041810e373dfed09e8e6ffe696",
+      "head": "6baec2abdca4d6b74b716ee677e88a03a1e63060",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 518,
+          "endLine": 518,
+          "description": "When `--ticket {KEY}` is provided and the plan file has no `**Source:**` header, the workflow silently skips Step 4c entirely (line 518) without checking for the `--ticket` override first. The flag is explicitly documented at line 596 as the solution 'when the brief Source field is missing,' but the missing-Source code path never reaches the key override. An LLM following this spec would silently discard the user's explicit `--ticket` argument with no error or log entry."
+        },
+        {
+          "id": "rb1",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 396,
+          "endLine": 396,
+          "description": "The retry contract promises 'auditing tools see one approval row in `.clancy/progress.txt`, even if 4c was attempted multiple times,' but Step 7's local mode block (line 1512-1515) unconditionally appends a `LOCAL_APPROVE_PLAN` row with no retry guard. On EEXIST+`--push` reruns, Step 7 executes and writes a duplicate `LOCAL_APPROVE_PLAN` entry for every retry, directly contradicting the stated invariant."
+        },
+        {
+          "id": "rb2",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 538,
+          "endLine": 538,
+          "description": "The `BOARD_PUSH_SKIPPED_NO_TICKET` row is described as written 'after the existing `LOCAL_APPROVE_PLAN | {stem} | sha256={...}` row from Step 7's local-mode log block.' But Step 4c runs before Step 7; Step 7 writes `LOCAL_APPROVE_PLAN` (line 1512-1515). The skip row will physically appear before `LOCAL_APPROVE_PLAN` in `progress.txt`, not after. The same ordering contradiction applies to `LOCAL_APPROVE_PLAN_PUSH` at line 742-745. The audit trail ordering the spec promises is impossible given the step execution sequence."
+        },
+        {
+          "id": "rb3",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 524,
+          "endLine": 524,
+          "description": "The bracketed-key detection regex `^\\[(#?\\d+|[A-Z][A-Z0-9]*-\\d+)\\]\\s+.+$` cannot match Notion source values. Notion keys are 32/36 lowercase hex chars (e.g. `[abc123def456abc123def456abc12345] Page title`), which match neither `#?\\d+` nor `[A-Z][A-Z0-9]*-\\d+`. They always fall through to the 'file-path' bucket, logging `BOARD_PUSH_SKIPPED_NO_TICKET`. Notion users in standalone+board mode can never auto-detect their ticket — `--ticket` is always required — but this limitation is not documented anywhere."
+        },
+        {
+          "id": "rb6",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 493,
+          "endLine": 496,
+          "description": "When `--push` is explicitly passed by the user but board credentials are absent, Step 4c silently skips with no warning, no log token, and no stdout note (line 496 'skip Step 4c silently'). A user who runs `/clancy:approve-plan {stem} --push` in standalone mode (e.g. after accidentally deleting `.clancy/.env`) gets zero feedback that the explicit push request was dropped."
+        },
+        {
+          "id": "rb24",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 559,
+          "endLine": 559,
+          "description": "This new GitHub validation is stricter than the existing approve-plan ticket-key validation, which accepts either `#\\d+` or a bare number for GitHub keys. As a result, a key form that works for the normal board transport flow (for example `50`) will hard-error when used with `--ticket`, even though both paths target the same configured board."
+        },
+        {
+          "id": "rb25",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 562,
+          "endLine": 562,
+          "description": "Shortcut validation here only allows bare numeric IDs, but Step 2's existing board-ticket validation for approve-plan accepts either a prefixed Shortcut key (`[A-Za-z]{1,5}-\\d+`, such as `SC-123`) or a bare number. That makes `--ticket SC-123` fail in Step 4c even though the same key shape is accepted by the normal Shortcut approve flow."
+        },
+        {
+          "id": "rb26",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 563,
+          "endLine": 563,
+          "description": "The Notion regex omits the `notion-[a-f0-9]{8}` short key form that Step 2 already accepts for approve-plan ticket keys. This makes `--ticket notion-abcdef12` valid in the existing board transport path but a hard error in the new Step 4c push path."
+        },
+        {
+          "id": "rb27",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 558,
+          "endLine": 558,
+          "description": "Jira ticket keys are treated as case-insensitive in the existing approve-plan resolution flow, but this new Step 4c regex only accepts uppercase keys. A lower-case override such as `proj-123` would be accepted by the normal board path and then rejected here, so the new flag surface is inconsistent with the command's established key handling."
+        },
+        {
+          "id": "rb28",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 560,
+          "endLine": 560,
+          "description": "Linear keys are accepted case-insensitively by the existing Step 2 board-ticket validation, but this Step 4c regex requires uppercase. That makes a lower-case key that works in the normal approve-plan board flow fail when supplied through `--ticket`."
+        },
+        {
+          "id": "rb29",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 530,
+          "endLine": 532,
+          "description": "The skip-no-ticket branch is unconditional for inline-quoted or file-path Sources, but the decision matrix says `--ticket KEY` overrides Source auto-detect and should be validated/pushed. With a file-path Source plus `--push --ticket KEY`, the workflow currently contains conflicting instructions: skip as no-ticket here versus push using the override below."
+        },
+        {
+          "id": "rb30",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 621,
+          "endLine": 625,
+          "description": "Because Source parsing and skip handling are described before the decision matrix, an `--afk` run without `--push` can hit the missing/non-pushable Source skip paths before reaching the `LOCAL_ONLY` cell. That contradicts the documented audit contract on lines 621-625, where every `--afk` without `--push` run should log `LOCAL_ONLY` regardless of Source contents."
+        },
+        {
+          "id": "rb31",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 390,
+          "endLine": 394,
+          "description": "The `EEXIST + --push` retry path skips the marker write without validating that the existing marker's `sha256=` still matches the current plan file. If the plan was edited after the original approval, this path can push unapproved/stale plan content to the board while preserving the old approval marker. The retry should verify the existing marker hash before entering Step 4c, or block and require re-approval on mismatch."
+        },
+        {
+          "id": "rb33",
+          "file": "packages/plan/src/workflows/approve-plan.md",
+          "startLine": 754,
+          "endLine": 760,
+          "description": "The failure semantics require logging the literal HTTP status for non-2xx responses, but the six curl snippets above all use plain `curl -s` without capturing `%{http_code}` or making non-2xx responses distinguishable from successful responses. Without adding status capture to the transport instructions, an implementation cannot reliably populate `{http_status_or_error_class}` and may treat a 4xx/5xx body as a successful push."
+        }
+      ],
+      "contentHash": "sha256:9a89ad01c17edd2abdea6c27ae50e9eae30d21dd70df07ea37fd8838799f039c"
+    },
+    {
+      "id": "external-reviewbench-reactiveui-akavache-1174-14146ee2",
+      "prKey": "reactiveui_Akavache_1174-14146ee2",
+      "repo": "reactiveui/Akavache",
+      "license": "MIT",
+      "title": "fix: Address open issues, update all dependencies, add CodeQL",
+      "base": "eb0d2c1e54c1b773629d8c5acce58cea1654d8b7",
+      "head": "14146ee22d67a23a33d14bb177a9d511485f14c4",
+      "language": "csharp",
+      "bugs": [
+        {
+          "id": "rb4",
+          "file": "src/Akavache.Settings/AkavacheBuilderExtensions.cs",
+          "startLine": 301,
+          "endLine": 324,
+          "description": "In `GetSettingsStore<T>(IAkavacheInstance, IBlobCache, overrideDatabaseName)`, the cache is stored in `BlobCaches[validatedKey]` where `validatedKey` is `overrideDatabaseName ?? typeof(T).Name`. However, `new T()` internally calls `SettingsBase.GetBlobCacheForClass(className)` where `className` is the hardcoded class name (e.g. `\"ViewSettings\"`), NOT `overrideDatabaseName`. When `overrideDatabaseName != typeof(T).Name`, the direct lookup `BlobCaches[className]` fails and the code falls back to `BlobCaches.FirstOrDefault(...)`. If multiple caches are registered, the first one in dictionary iteration order is returned rather than the intended cache, causing the settings object to silently use the wrong backing store."
+        }
+      ],
+      "contentHash": "sha256:32c98c33ecc6dc185f9b73ce46d7c56a29406d3dd85d711ba0f2162d686d3b24"
+    },
+    {
+      "id": "external-reviewbench-renedierking-landalf-88-bc1698f4",
+      "prKey": "renedierking_LANdalf_88-bc1698f4",
+      "repo": "renedierking/LANdalf",
+      "license": "MIT",
+      "title": "Add ping utilities",
+      "base": "cc81fa3dc87a8a50654c1279b3bdb2761e94f832",
+      "head": "bc1698f4dbc3a99dee0a6dcf7629813f2027682a",
+      "language": "csharp",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": "src/API/Dockerfile",
+          "startLine": 31,
+          "endLine": 34,
+          "description": "Installing iputils-ping does not enable .NET's Ping.SendPingAsync() to work in a non-root container. .NET's Ping class creates ICMP sockets directly using the OS socket API; it never invokes the system ping binary. The iputils-ping package only provides the /bin/ping binary (which has a setuid bit). Whether non-root .NET ICMP works on Linux is determined by CAP_NET_RAW capability or the process GID falling within /proc/sys/net/ipv4/ping_group_range. The package installation is therefore ineffective for the stated purpose."
+        }
+      ],
+      "contentHash": "sha256:e843a2e7b6153bfa7f4fc5517bae53ea1aae851284be44c8ac50f3fa3a1c8d25"
+    },
+    {
+      "id": "external-reviewbench-rocm-transferbench-256-1cfd8bd9",
+      "prKey": "ROCm_TransferBench_256-1cfd8bd9",
+      "repo": "ROCm/TransferBench",
+      "license": "MIT",
+      "title": "Modifying the gfxsweep preset",
+      "base": "2dba07f3716d74e6501a6a82d28812f5ba45244e",
+      "head": "1cfd8bd9bfb9cb1b93d8a134c62e03dd42e519a5",
+      "language": "cpp",
+      "bugs": [
+        {
+          "id": "rb0",
+          "file": "src/client/Presets/GfxSweep.hpp",
+          "startLine": 38,
+          "endLine": 53,
+          "description": "`verbose` is collected from VERBOSE env var and printed in the config summary (with the description 'Display test results' vs 'Display summary only'), but it is never consulted anywhere in the function body. The old code had an `if (verbose)` block that called `PrintResults` for each sweep point. That entire capability was silently removed while the env var and its description were kept, giving users a false expectation that VERBOSE=1 does something."
+        },
+        {
+          "id": "rb14",
+          "file": "src/client/Presets/GfxSweep.hpp",
+          "startLine": 88,
+          "endLine": 116,
+          "description": "When `ev.outputToCsv` is true, `sep` is set to `,`, but the format strings on lines 89 and 103 still hard-code multi-space padding around `%c` (e.g. `\" WvO %c WSz %c ...\"` and `\"  %d  %c  %d  %c ...\"`). The resulting CSV output therefore contains extra whitespace inside every field (e.g. `\" WvO , WSz ,...\"` and `\"  0  ,  0  ,...\"`), which spreadsheet importers will preserve as part of the cell values and which defeats the purpose of CSV mode. Consider building the format string conditionally so no surrounding spaces are emitted when `sep == ','` (or trim the columns to match the CSV use case the PR description targets)."
+        }
+      ],
+      "contentHash": "sha256:a69315908f875a728d32754fd881f893e6f5c7312ef879b2c4d4d22374b66d08"
+    },
+    {
+      "id": "external-reviewbench-rulecom-rule-io-sdk-35-9b3046d9",
+      "prKey": "rulecom_rule-io-sdk_35-9b3046d9",
+      "repo": "rulecom/rule-io-sdk",
+      "license": "unknown",
+      "title": "Add Brand Styles + API Key management endpoints",
+      "base": "0e5589a360bb89f887f214f0b2d81bc2a4ad7fa3",
+      "head": "9b3046d9158445e422d08047b98fd0e5a24c524a",
+      "language": "typescript",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": "src/client.ts",
+          "startLine": 1964,
+          "endLine": 1972,
+          "description": "`updateApiKey` uses HTTP PUT, but `RuleApiKeyUpdateRequest` only carries an optional `name` field. PUT semantics imply full resource replacement — if the API key resource has other server-side fields, a PUT with a partial body may silently reset or lose them. `updateBrandStyle` in the same PR correctly uses PATCH for partial updates; `updateApiKey` should be reviewed against the actual API spec to confirm PUT vs PATCH."
+        }
+      ],
+      "contentHash": "sha256:ddf03197df6ba96cd4b857975ed7a5c9cdb908da484becfab67e12addfa798ba"
+    },
+    {
+      "id": "external-reviewbench-s205109-ahkflowapp-35-9ec13217",
+      "prKey": "s205109_AHKFlowApp_35-9ec13217",
+      "repo": "s205109/AHKFlowApp",
+      "license": "MIT",
+      "title": "fix: dispose WebApplicationFactory from WithWebHostBuilder and use async MigrateAsync",
+      "base": "b39f97c4b144b32609705cdfa57c7dca981373eb",
+      "head": "9ec13217fb700d3289ce4a293c17e287bacdff1c",
+      "language": "csharp",
+      "bugs": [
+        {
+          "id": "rb1",
+          "file": "src/Backend/AHKFlowApp.Infrastructure/Persistence/Configurations/TestMessageConfiguration.cs",
+          "startLine": 18,
+          "endLine": 23,
+          "description": "`HasData()` bakes the seed record `{Id=1, Message=\"hello test record\"}` into the EF Core migration, which is applied to every environment — including production. This is test scaffolding masquerading as real seed data. Any deployment that runs migrations will permanently insert this record into the production database. Seed data in migrations should only be used for required reference/lookup data, not test records."
+        },
+        {
+          "id": "rb2",
+          "file": "src/Backend/AHKFlowApp.Infrastructure/Migrations/20260407204315_Initial.cs",
+          "startLine": 28,
+          "endLine": 32,
+          "description": "The `InsertData` call in the migration UP body inserts the test seed row into every environment. If this migration is ever run against a production database, the `TestMessages` table will contain `Id=1, Message=\"hello test record\"`. This is a consequence of the `HasData()` call in `TestMessageConfiguration` — both need to be removed together. The migration `Down()` correctly drops the whole table, but any environment that has already applied this migration will retain the spurious data until manually cleaned."
+        }
+      ],
+      "contentHash": "sha256:3aa61888c257481a9b0f5a3a7d361287309797849996c3154f6c66b29ae9c683"
+    },
+    {
+      "id": "external-reviewbench-scorbo2-ext-sn-statistics-20-12fad831",
+      "prKey": "scorbo2_ext-sn-statistics_20-12fad831",
+      "repo": "scorbo2/ext-sn-statistics",
+      "license": "MIT",
+      "title": "Issue #18 - adding word-based statistics",
+      "base": "da54721276e4132447cd708c35f18f3a635815a2",
+      "head": "12fad8312a7ca0ecc58480c2a582649386cf08a4",
+      "language": "java",
+      "bugs": [
+        {
+          "id": "rb3",
+          "file": "src/main/java/ca/corbett/snotes/extensions/statistics/StatisticsUtil.java",
+          "startLine": 302,
+          "endLine": 318,
+          "description": "`normalizeText` preserves apostrophes throughout the whole token. After splitting on whitespace, tokens can carry leading or trailing apostrophes (e.g., text `\"dogs'\"` (possessive plural) produces token `\"dogs'\"`, and `\"'quoted'\"` produces `\"'quoted'\"` and `\"words'\"` depending on context). These apostrophe-bearing forms are indexed as distinct words from their apostrophe-free counterparts. A user searching for `dogs` will not match `dogs'`. The method should strip leading and trailing apostrophes from each token, or the split step in `findWords` should do so."
+        },
+        {
+          "id": "rb22",
+          "file": "src/main/java/ca/corbett/snotes/extensions/statistics/StatisticsDialog.java",
+          "startLine": 439,
+          "endLine": 446,
+          "description": "When the user's input parses to zero tags (for example, if they type only commas/whitespace), `wordSet` will be empty. Passing an empty set to `StatisticsUtil.findWords(notes, specificWords, N)` is documented to behave like the general top-N overload — so instead of telling the user \"0 occurrences found\", the result dialog will display the top 25 most common words across all notes (with their global counts), which is misleading and not what the user asked for. Consider explicitly handling the empty-`wordSet` case here (e.g., short-circuit and tell the user no valid search terms were provided) before invoking the search."
+        },
+        {
+          "id": "rb23",
+          "file": "src/main/java/ca/corbett/snotes/extensions/statistics/StatisticsDialog.java",
+          "startLine": 358,
+          "endLine": 360,
+          "description": "The Words tab returns before adding the search form whenever the precomputed top-word list is empty. That can happen even when notes exist (for example, only short words or only single-occurrence words are present), but the PR requirement says on-the-fly searches should still work and should ignore the minimum word length. Keep the search controls available as long as there are notes to search, even if there are no top words to display."
+        },
+        {
+          "id": "rb24",
+          "file": "src/main/java/ca/corbett/snotes/extensions/statistics/StatisticsUtil.java",
+          "startLine": 165,
+          "endLine": 169,
+          "description": "The specific-word lookup compares the caller-provided set directly against normalized note tokens. If the search set contains different casing or punctuation (for example “Hello” or “hello!”), it will not match “hello” even though word searches are supposed to use the same case-insensitive, punctuation-stripping normalization rules as the note text. Normalize the requested words with normalizeText before doing contains checks."
+        }
+      ],
+      "contentHash": "sha256:9af73fc9a974d5cb51941e3599c1c299df88e92923a5a20a80820d36e255eb15"
+    }
+  ]
+}

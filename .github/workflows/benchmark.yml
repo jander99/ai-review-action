@@ -12,7 +12,7 @@ on:
       kind:
         description: Case kind
         type: choice
-        options: [all, mined, seeded, clean]
+        options: [all, mined, seeded, clean, external]
         default: all
       tier:
         description: Suite tier
@@ -22,6 +22,10 @@ on:
       cases:
         description: Only case ids containing this text
         type: string
+      external:
+        description: Also run the ReviewBench cases (reported apart, never gated; skipped when stages is above 1)
+        type: boolean
+        default: true
       stages:
         description: Reviews per trajectory (2 or 3 = staged loop)
         type: choice
@@ -74,6 +78,9 @@ on:
       cases:
         type: string
         default: ''
+      external:
+        type: boolean
+        default: true
       stages:
         type: string
         default: '1'
@@ -133,6 +140,21 @@ jobs:
       - name: Build benchmark CLI
         run: yarn nx run benchmark:build-tests
 
+      # Not fatal: if an upstream repo or commit is gone, the run goes on
+      # with the suite alone and says so.
+      - name: Generate external cases
+        id: external
+        if: ${{ inputs.external && inputs.stages == '1' && inputs.kind != 'mined' && inputs.kind != 'seeded' && inputs.kind != 'clean' }}
+        continue-on-error: true
+        working-directory: packages/benchmark
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external
+
+      - name: Warn when external cases are missing
+        if: ${{ steps.external.outcome == 'failure' }}
+        run: echo "::warning::The ReviewBench cases could not be generated; this run covers the suite only."
+
       # Run node directly, not through Nx, so progress shows up live.
       - name: Run benchmark
         working-directory: packages/benchmark
@@ -152,7 +174,7 @@ jobs:
           STABILITY_POOL: ${{ inputs.stability-pool }}
           GATE: ${{ inputs.gate }}
         run: |
-          case "$KIND" in all|mined|seeded|clean) ;; *) echo "kind must be all, mined, seeded or clean" >&2; exit 2 ;; esac
+          case "$KIND" in all|mined|seeded|clean|external) ;; *) echo "kind must be all, mined, seeded, clean or external" >&2; exit 2 ;; esac
           case "$TIER" in all|smoke|release) ;; *) echo "tier must be all, smoke or release" >&2; exit 2 ;; esac
           case "$STAGES" in 1|2|3) ;; *) echo "stages must be 1, 2 or 3" >&2; exit 2 ;; esac
           case "$FIX" in reported|none) ;; *) echo "fix must be reported or none" >&2; exit 2 ;; esac
@@ -172,6 +194,7 @@ jobs:
           if [ "$STABILITY" != true ]; then args+=(--no-stability); fi
           if [ -n "$STABILITY_RUNS" ]; then args+=(--stability-runs "$STABILITY_RUNS"); fi
           if [ "$GATE" = true ]; then args+=(--gate); fi
+          if [ -f cases-external/MANIFEST ]; then args+=(--external cases-external); fi
           node dist-test/cli.cjs "${args[@]}"
 
       - name: Job summary
@@ -182,7 +205,7 @@ jobs:
           fi
           if [ -f packages/benchmark/logs/ci/results.json ]; then
             # Runs that failed with an error are saved with 0 tokens, so this is a lower bound.
-            jq -r '[.results[].observations[].tokens | .llmIn + .llmOut + .decisionIn] | add // 0 |
+            jq -r '[.results[] | (.observations + (.externalObservations // []))[].tokens | .llmIn + .llmOut + .decisionIn] | add // 0 |
               "\n**Total tokens (lower bound, failed runs count as 0):** \(.)"' \
               packages/benchmark/logs/ci/results.json >> "$GITHUB_STEP_SUMMARY"
           fi

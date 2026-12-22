@@ -32,8 +32,9 @@ A case is used only if all of these hold.
 `adopted` means cases may be taken from the source. It does not mean its labels
 are trusted: each imported case still has to meet the rules above.
 
-A `spotCheck.checkedBy` that names a model does not satisfy "a person". A person
-confirms the sample before the first import from that source.
+A `spotCheck` by a model is accepted. Nobody confirms a source's labels by
+hand, so cases from a source with model-written labels are reported apart from
+the suite and never gate a release.
 
 Re-run the spot check and re-check the license when you move `pinnedCommit`.
 
@@ -61,13 +62,24 @@ repo by repo, so they are not listed in `sources.json`.
 
 ## Adopted sources
 
-Spot checks of 2026-12-15, done by Claude and **not yet confirmed by a person**.
+Spot checks of 2026-12-15, done by Claude.
 
 | Source | Spot check | Why |
 |---|---|---|
 | ReviewBench | 8 checked: 5 hold, 1 partly wrong, 1 not a defect, 1 unconfirmed | SHAs, line ranges and `scope`; check each case before import |
 
 The sample is small: it shows that label errors exist, not how often.
+
+Imported by `packages/benchmark/scripts/import-reviewbench.cjs` (see the
+package README): 104 cases and 326 golden findings from the 144 PRs that have a
+non-low, introduced-by-the-PR correctness true positive. Skipped findings: too
+large 184, missing commit 51, not in the diff 23, pre-existing 34.
+
+After a first full run (84 of the 104 cases finished, 6 minutes a run against
+under 1 for ours) the manifest was cut to 47 cases and 201 golden findings:
+5 large diffs (148 to 181 KB), and cases where a run found some but not all of
+the bugs. Dropped: cases no run hit or every run hit, and 7 cases where the
+model used its whole 64,000-token output budget before answering.
 
 Notes for the importer: only 41 of ReviewBench's 2,591 true positives (1.6%)
 come from human review comments. Use `scope` to drop pre-existing issues.

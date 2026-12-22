@@ -37,6 +37,7 @@ import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
+import { externalReports, loadExternalCases, readExternalManifest } from './external';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
 import { assertBaselineCurrent, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
@@ -59,6 +60,8 @@ interface Args {
   tier?: string;
   cases?: string;
   kind?: string;
+  /** Directory of generated external cases (see scripts/import-reviewbench.cjs). */
+  external?: string;
   runs: number;
   concurrency: number;
   stages: number;
@@ -105,6 +108,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--tier': args.tier = value(); break;
       case '--cases': args.cases = value(); break;
       case '--kind': args.kind = value(); break;
+      case '--external': args.external = value(); break;
       case '--runs': args.runs = int(); break;
       case '--concurrency': args.concurrency = int(); break;
       case '--staged': args.stages = MAX_STAGES; break;
@@ -389,12 +393,21 @@ async function main(): Promise<number> {
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
   assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
-  const cases = selectCases(loadCases(casesDir), suite, { tier: args.tier, cases: args.cases, kind: args.kind });
+  const internalCases = selectCases(loadCases(casesDir), suite, { tier: args.tier, cases: args.cases, kind: args.kind });
+  let externalCases = args.external && (!args.kind || args.kind === 'external') ? loadExternalCases(args.external, args.cases) : [];
+  if (externalCases.length && staged) {
+    console.error(`note: ${externalCases.length} external cases have no fixes and are skipped when --stages is above 1`);
+    externalCases = [];
+  }
+  const cases = [...internalCases, ...externalCases];
   if (cases.length === 0) throw new Error('no cases selected');
+  const externalIds = new Set(externalCases.map((c) => c.id));
+  const externalManifests = args.external && externalCases.length ? readExternalManifest(args.external) : {};
+  if (externalCases.length) console.error(`external: ${externalCases.length} cases, never gated; ${args.gate ? 'the gate sees only the internal cases' : ''}`.trim());
 
   const stabilityRuns = args.stability ? stabilityRunsFor(args) : undefined;
   const fixtures = stabilityRuns ? loadStabilityFixtures(stabilityFixturesDir(join(__dirname, '..'))) : [];
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult; confirmation?: ConfirmationResult }> = [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult; confirmation?: ConfirmationResult; externalObservations?: RunObservation[]; externalConfirmation?: Record<string, { grader: GraderId; metrics: ConfirmationResult['metrics'] }> }> = [];
   const stabilityReports: ModelStability[] = [];
   const confirmationReports: Array<{ model: string; grader: GraderId; metrics: ConfirmationResult['metrics'] }> = [];
   const stagedScores: StagedScore[] = [];
@@ -403,9 +416,10 @@ async function main(): Promise<number> {
   // Where the benchmark code lives, not where it was started from.
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
-  const selection = selectionStamp(args, cases.map((c) => c.id));
+  const selection = selectionStamp(args, internalCases.map((c) => c.id));
   const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
   const meta = (config: ConfigStamp) => ({
+    externalManifests,
     schemaVersion: SCHEMA_VERSION,
     graderVersion: GRADER_VERSION,
     startedAt,
@@ -414,7 +428,8 @@ async function main(): Promise<number> {
     selection,
     config,
     ...git,
-    cases: cases.map((c) => c.id),
+    cases: internalCases.map((c) => c.id),
+    externalCases: externalCases.map((c) => c.id),
     models, // holds key env var names, never keys
   });
   const log = createRunLog(args.logDir ?? join(__dirname, '..', 'logs', startedAt.replace(/[:.]/g, '-')), meta(configStamp(configInput)));
@@ -444,10 +459,10 @@ async function main(): Promise<number> {
         log: (m) => progress(`  ${m}`),
         onStage: (caseId, s, calls) => log.run(entry.name, { ...s.observation, caseId: `${caseId}@${s.stage}` }, calls),
       });
-      const score = scoreStaged(entry.name, cases, trajectories);
+      const score = scoreStaged(entry.name, internalCases, trajectories);
       stagedScores.push(score);
       const stage0 = trajectories.flatMap((t) => (t.stages[0] ? [t.stages[0].observation] : []));
-      results.push({ model: entry.name, score: scoreModel(entry.name, cases, stage0), observations: stage0, staged: score, trajectories });
+      results.push({ model: entry.name, score: scoreModel(entry.name, internalCases, stage0), observations: stage0, staged: score, trajectories });
       continue;
     }
     const observations = await runCases(cases, { llm, decisions }, {
@@ -459,9 +474,22 @@ async function main(): Promise<number> {
       log: (m) => progress(`  ${m}`),
       onRun: (o, calls) => log.run(entry.name, o, calls),
     });
-    const score = scoreModel(entry.name, cases, observations);
-    const confirmation = args.confirm ? await confirmHits(decisions, entry, cases, observations, args, progress) : undefined;
-    results.push({ model: entry.name, score, observations, ...(confirmation ? { confirmation } : {}) });
+    // The score and the gate see only the internal cases.
+    const score = scoreModel(entry.name, internalCases, observations.filter((o) => !externalIds.has(o.caseId)));
+    const confirmation = args.confirm ? await confirmHits(decisions, entry, internalCases, observations.filter((o) => !externalIds.has(o.caseId)), args, progress) : undefined;
+    // The same hit confirmation, per external dataset.
+    const externalConfirmation: Record<string, { grader: GraderId; metrics: ConfirmationResult['metrics'] }> = {};
+    if (args.confirm) {
+      for (const dataset of new Set(externalCases.map((c) => c.dataset ?? 'unknown'))) {
+        const mine = externalCases.filter((c) => (c.dataset ?? 'unknown') === dataset);
+        const ids = new Set(mine.map((c) => c.id));
+        const r = await confirmHits(decisions, entry, mine, observations.filter((o) => ids.has(o.caseId)), args, progress);
+        externalConfirmation[dataset] = { grader: r.grader, metrics: r.metrics };
+      }
+    }
+    // Saved results keep the internal observations where compare, regrade and
+    // the baseline read them; external ones go under their own key.
+    results.push({ model: entry.name, score, observations: observations.filter((o) => !externalIds.has(o.caseId)), ...(externalIds.size ? { externalObservations: observations.filter((o) => externalIds.has(o.caseId)) } : {}), ...(confirmation ? { confirmation } : {}), ...(Object.keys(externalConfirmation).length ? { externalConfirmation } : {}) });
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
@@ -471,7 +499,7 @@ async function main(): Promise<number> {
   const stabilityErrors: string[] = [];
   const emit = (final: boolean): void => {
     const resolved: ResolvedModels = Object.fromEntries(
-      results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
+      results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? [...r.observations, ...(r.externalObservations ?? [])])]),
     );
     const configStampValue = configStamp(configInput, resolved);
     log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
@@ -479,10 +507,10 @@ async function main(): Promise<number> {
     for (const r of results) {
       if (r.confirmation && !confirmationReports.some((x) => x.model === r.model)) confirmationReports.push({ model: r.model, grader: r.confirmation.grader, metrics: r.confirmation.metrics });
     }
-    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases, scores: results.map((r) => r.score), violations, gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), ...(confirmationReports.length ? { confirmation: confirmationReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
+    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases: internalCases, scores: results.map((r) => r.score), violations, ...(externalCases.length ? { external: externalReports(externalCases, externalManifests, results) } : {}), gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), ...(confirmationReports.length ? { confirmation: confirmationReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
     log.file('report.md', report + '\n');
     if (args.report) writeFileSync(args.report, report + '\n'); else if (final) console.log(report);
-    const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+    const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: internalCases.map((c) => c.id), ...(externalCases.length ? { external: { manifests: externalManifests, cases: externalCases.map((c) => c.id) } } : {}), results, violations }, null, 2) + '\n';
     log.file('results.json', json);
     if (args.out) writeFileSync(args.out, json);
   };

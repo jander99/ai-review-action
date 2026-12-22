@@ -429,3 +429,40 @@ its Dockerfile changes, and published to GHCR from main.
 Rules for using cases from other repositories are in
 [`docs/benchmark-sources.md`](../../docs/benchmark-sources.md); the vetted
 sources are in `sources.json` and the rejected ones are explained there.
+
+### ReviewBench cases
+
+`external/reviewbench.json` is the committed manifest: the pinned dataset
+commit, one entry per case (repo, base and head SHAs, golden findings as bug
+ranges, a content hash) and a count of every skipped finding by reason
+(`too_large`, `missing_commit`, `no_location`, `not_in_diff`, `pre_existing`,
+`out_of_scope`). The cases themselves are not committed.
+
+```bash
+# Rebuild the manifest from a ReviewBench clone at the pinned commit.
+node scripts/import-reviewbench.cjs select --dataset <clone> --manifest external/reviewbench.json
+# Keep only the cases in a list (one id per line). The committed manifest is
+# the 47 that remain after the first run: 5 large ones and the ones whose
+# result varied, with none that ran out of output budget.
+node scripts/import-reviewbench.cjs prune --manifest external/reviewbench.json --keep <list>
+# Fetch the cases by SHA into a gitignored directory. A changed hash fails.
+node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external
+# Run them next to the suite, or alone with --kind external.
+yarn nx run benchmark:benchmark -- --external cases-external --tier smoke
+```
+
+Both commands need `GITHUB_TOKEN` or a logged-in `gh`. `select` keeps true
+positives that are correctness bugs introduced by the PR and not low severity,
+and skips diffs over the 200 KB review cap. Labels are mostly written by
+models and nobody checks them by hand; the report says so. External cases are
+scored with the same metrics and columns as the suite (clean pass is blank, since they have no clean cases; `--confirm` grades them too), reported apart per dataset, and the gate and the
+release baseline use the internal cases only. Saved results keep external observations under `externalObservations` and list their ids under `external`, so `compare`, `regrade` and the baseline see the suite alone. They have no fixes, so
+`--stages` above 1 skips them. The manifest hash goes into `meta.json` and the
+report, not into `suite.json`, so adding a dataset does not invalidate the
+baseline.
+
+The Benchmark workflow runs both by default: it generates the ReviewBench cases
+(not fatal if upstream has moved; the run then covers the suite alone and
+warns) and passes `--external`, so one report holds the suite and a section for
+each dataset. Turn it off with the `external` input. `kind: external` runs the
+ReviewBench cases alone.

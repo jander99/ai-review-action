@@ -8,13 +8,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CaseKind, EvalCase, FileEdit } from './types';
 
-const KINDS: ReadonlyArray<CaseKind> = ['mined', 'seeded', 'clean'];
+const KINDS: ReadonlyArray<CaseKind> = ['mined', 'seeded', 'clean', 'external'];
 
 /** Licenses whose terms allow redistributing a copy with the notice kept. */
 export const REDISTRIBUTABLE_LICENSES: ReadonlyArray<string> = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC'];
 /** Largest upstream file or generated diff a case may carry (the review cap is 200 KB). */
 export const MAX_CASE_FILE_BYTES = 200_000;
 export const MAX_CASE_DIFF_BYTES = 50_000;
+/** The review cap. The runner always passes `diffTruncated: false`, so a larger diff would be reviewed as if complete. */
+export const MAX_REVIEW_DIFF_BYTES = 200_000;
 
 export function validateCase(value: unknown, where = 'case'): EvalCase {
   const c = value as EvalCase;
@@ -26,7 +28,19 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
   if (typeof c.diff !== 'string' || !c.diff.trim()) fail('diff must be non-empty');
   if (!c.files || typeof c.files !== 'object') fail('files must be an object');
   if (!Array.isArray(c.bugs)) fail('bugs must be an array');
-  if (c.origin !== undefined) {
+  if (c.kind === 'external') {
+    if (typeof c.dataset !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(c.dataset)) fail('an external case needs a dataset id');
+    if (typeof c.language !== 'string' || !c.language) fail('an external case needs a language');
+    if (c.bugs.length === 0) fail('an external case needs at least one bug');
+    if (Buffer.byteLength(c.diff) > MAX_REVIEW_DIFF_BYTES) fail(`diff is over the ${MAX_REVIEW_DIFF_BYTES}-byte review cap`);
+    const o = c.origin;
+    if (typeof o?.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(o.repo)) fail('origin.repo must be owner/name');
+    if (typeof o?.sha !== 'string' || !/^[0-9a-f]{40}$/.test(o.sha)) fail('origin.sha must be a 40-character commit id');
+    // Fetched at run time and never committed, so the redistribution rules do not apply.
+  } else if (c.dataset !== undefined || c.language !== undefined) {
+    fail('dataset and language belong to external cases');
+  }
+  if (c.origin !== undefined && c.kind !== 'external') {
     const o = c.origin;
     if (typeof o?.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(o.repo)) fail('origin.repo must be owner/name');
     if (typeof o.sha !== 'string' || !/^[0-9a-f]{40}$/.test(o.sha)) fail('origin.sha must be a 40-character commit id');

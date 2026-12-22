@@ -40,6 +40,62 @@ export interface ReportInput {
   readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
+  /** Outside datasets, scored apart from `cases` and `scores`; never gated. */
+  readonly external?: ReadonlyArray<ExternalReport>;
+}
+
+export interface ExternalReport {
+  readonly dataset: string;
+  /** The pinned manifest this run used. */
+  readonly manifestHash: string;
+  readonly cases: ReadonlyArray<EvalCase>;
+  readonly scores: ReadonlyArray<ModelScore>;
+  /** Hit confirmation per model on this dataset; omitted when the grader was off. */
+  readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
+}
+
+const SUMMARY_HEADER = [
+  '| Model | Kept recall | Strict recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|',
+];
+
+function summaryRow(s: ModelScore): string {
+  const m = s.metrics;
+  return `| ${s.model} | ${pct(m.keptRecall)} | ${pct(m.strictRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${pct(m.cleanPassRate)} | ${pct(m.judgeRetention)} | ${pct(m.judgeRejection)} | ${num(m.falsePositivesPerRun)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`;
+}
+
+function renderExternal(x: ExternalReport): string[] {
+  const bugs = x.cases.reduce((n, c) => n + c.bugs.length, 0);
+  const languages = new Map<string, number>();
+  for (const c of x.cases) languages.set(c.language ?? 'unknown', (languages.get(c.language ?? 'unknown') ?? 0) + 1);
+  const out = [
+    `### External: ${x.dataset}`,
+    '',
+    `${x.cases.length} cases, ${bugs} golden findings (${[...languages].map(([l, n]) => `${l} ${n}`).join(', ')}). Manifest ${x.manifestHash}. These cases are never gated.`,
+    '',
+    'Golden sets are not exhaustive, and most of these labels were written by models and not checked by a person. A finding that matches no golden finding may still be real, so precision here is a lower bound.',
+    '',
+    ...SUMMARY_HEADER,
+  ];
+  for (const s of x.scores) out.push(summaryRow(s));
+  out.push('', 'These cases have no clean members, so clean pass is not measured.', '');
+  if (x.confirmation?.length) {
+    out.push('| Model | Confirmed recall | Confirmed / graded | Unsure | No verdict | Grader |', '|---|---|---|---|---|---|');
+    for (const { model, grader, metrics: c } of x.confirmation) {
+      out.push(`| ${model} | ${pct(c.confirmedRecall)} | ${pct(c.hitConfirmationRate)} (${c.confirmed}/${c.graded}) | ${c.unsure} | ${c.unconfirmed} | ${grader.provider}/${grader.model} (prompt v${grader.promptVersion}) |`);
+    }
+    out.push('');
+  }
+  for (const s of x.scores) {
+    out.push(`<details><summary>${s.model}: ${x.dataset} per case</summary>`, '', '| Case | Language | Runs | Failed | Bugs kept (rate) | Extra kept/run |', '|---|---|---|---|---|---|');
+    for (const c of s.cases) {
+      const lang = x.cases.find((k) => k.id === c.caseId)?.language ?? '–';
+      const rates = Object.entries(c.bugKeptRate).map(([id, rate]) => `${id} ${pct(rate)}`).join(', ') || '–';
+      out.push(`| ${c.caseId} | ${lang} | ${c.runs} | ${c.failed} | ${rates} | ${num(c.meanKeptFalse)} |`);
+    }
+    out.push('', '</details>', '');
+  }
+  return out;
 }
 
 export function renderReport(r: ReportInput): string {
@@ -64,17 +120,10 @@ export function renderReport(r: ReportInput): string {
       '',
     );
   }
-  out.push(
-    '| Model | Kept recall | Strict recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|',
-  );
-  for (const s of r.scores) {
-    const m = s.metrics;
-    out.push(
-      `| ${s.model} | ${pct(m.keptRecall)} | ${pct(m.strictRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${pct(m.cleanPassRate)} | ${pct(m.judgeRetention)} | ${pct(m.judgeRejection)} | ${num(m.falsePositivesPerRun)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
-    );
-  }
+  out.push(...SUMMARY_HEADER);
+  for (const s of r.scores) out.push(summaryRow(s));
   out.push('');
+  for (const x of r.external ?? []) out.push(...renderExternal(x));
   if (r.confirmation?.length) {
     out.push(
       '### Hit confirmation',
