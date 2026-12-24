@@ -144,7 +144,9 @@ test('syntax checkers reject broken code and accept sound code', async () => {
 for (const c of cases.filter((x) => x.origin)) {
   test(`case ${c.id}: the edit adds no syntax problems and the diff reverts to the original`, async () => {
     for (const [path, text] of Object.entries(c.files)) {
-      const original = revert(c, path);
+      // A mined diff leaves out the fix's lines, so only the fixes restore them.
+      const fixed = () => buildSnapshot(c, new Set(c.bugs.map((b) => b.id))).files[path];
+      const original = c.kind === 'mined' ? fixed() : revert(c, path);
       assert.notEqual(original, text, 'the diff changes the file');
       if (c.fixes) assert.equal(original, buildSnapshot(c, new Set(c.bugs.map((b) => b.id))).files[path], 'reverting the diff gives the fully fixed file');
       assert.deepEqual(added(await check(path, original), await check(path, text)), [], path);

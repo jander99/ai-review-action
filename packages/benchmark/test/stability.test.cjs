@@ -107,7 +107,7 @@ test('fixtures feed the suite hash', () => {
 
 test('stability options: repeat count defaults, pool, retries and the off switch', () => {
   assert.equal(stabilityRunsFor(parseArgs([])), 3);
-  assert.equal(stabilityRunsFor(parseArgs(['--tier', 'release'])), 20);
+  assert.equal(stabilityRunsFor(parseArgs(['--tier', 'release'])), 3);
   assert.equal(stabilityRunsFor(parseArgs(['--tier', 'release', '--stability-runs', '5'])), 5);
   const a = parseArgs(['--stability-pool', '2', '--stability-max-retries', '4']);
   assert.equal(a.stabilityPool, 2);

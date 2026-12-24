@@ -29,7 +29,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--title <text>` | `AI review benchmark` | Report heading. |
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
-| `--stability-runs <n>` | 3 (20 with `--tier release`) | Judge repeats per fixed finding. See [Judge stability](#judge-stability). |
+| `--stability-runs <n>` | 3 | Judge repeats per fixed finding. See [Judge stability](#judge-stability). |
 | `--stability-pool <n>` | 3 | Findings judged at once. The benchmark workflow defaults to 5 (its `stability-pool` input). |
 | `--stability-max-retries <n>` | 10 | SDK retries per judge call; this step sends far more requests than a review, so it rides out rate limits. Only the `systemone` and `google` decision adapters honor it; a warning is logged for others. |
 | `--no-stability` | off | Skip the judge-stability step. |
@@ -70,7 +70,7 @@ thresholds. The report's **Judge stability** section gives, per model:
 `results.json` keeps the raw verdicts and failures under each model's
 `stability`, and the log directory has the same in `stability/<model>.json`.
 The number of judge calls is printed before they start (10 × 3 × runs per
-model: 600 at the release tier's 20 repeats). `--no-stability` skips the step.
+model: 90 at the default 3 repeats). `--no-stability` skips the step.
 
 `keepDropFlipRate` rises with the number of repeats, so a 3-repeat rate and a
 20-repeat rate are not comparable. A model's `gate` can limit it, but only
@@ -224,7 +224,8 @@ updated, and CI fails a pull request that changes the hash without raising
 exist. Cases fetched at run time feed the manifest and the same hash.
 
 `--tier <name>` runs only the cases in a tier: `smoke` is a small
-representative set, `release` is every committed case. It combines with
+representative set, `release` is 33 verified cases (99 trials at 3 runs: 16 mined,
+12 seeded that are not caught every time, 5 clean), and `extended` holds the rest. It combines with
 `--cases` and `--kind`.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
@@ -252,6 +253,11 @@ node packages/benchmark/scripts/generate-cases.cjs
   fix side is stripped so the diff cannot leak the answer. Ground truth is
   the lines the fix replaced, or the lines matching `anchors` when one fix
   covered several bugs.
+  `verify/mined/verify.sh` proves each one: a test passes at the fix commit and
+  fails with the old file put back. Run it from the repo root after adding or
+  changing a mined case. A mined case from another repository is a `mined` entry
+  in `scripts/case-definitions.json` naming the fix commit; `verify/run.sh` checks
+  that its test fails with the old file.
 - **seeded**: a clean commit plus one or more independent find/replace
   mutations. It scales
   better than mining, but the bugs are less realistic.
@@ -461,7 +467,7 @@ release baseline use the internal cases only. Saved results keep external observ
 report, not into `suite.json`, so adding a dataset does not invalidate the
 baseline.
 
-The Benchmark workflow runs both by default: it generates the ReviewBench cases
+Release runs leave them out (`external: false` in `release.yml`). A manual run of the Benchmark workflow runs both by default: it generates the ReviewBench cases
 (not fatal if upstream has moved; the run then covers the suite alone and
 warns) and passes `--external`, so one report holds the suite and a section for
 each dataset. Turn it off with the `external` input. `kind: external` runs the

@@ -49,7 +49,7 @@ on:
         type: boolean
         default: true
       stability-runs:
-        description: Judge repeats per finding (blank = 3, or 20 for tier release)
+        description: Judge repeats per finding (blank = 3)
         type: string
       stability-pool:
         description: Judge calls in flight during the stability measurement

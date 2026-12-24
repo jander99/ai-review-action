@@ -76,6 +76,13 @@
     "mutant": "fail",
     "ok": true
   },
+  "date-fns-interval-overlap-sort": {
+    "kind": "mined",
+    "command": "npx vitest run src/areIntervalsOverlapping/test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "date-fns-start-of-week-off-by-one": {
     "kind": "seeded",
     "command": "cd pkgs/core && corepack pnpm exec vitest run --project main src/startOfWeek/test.ts",
@@ -160,6 +167,13 @@
     "mutant": "fail",
     "ok": true
   },
+  "monolog-telegram-multibyte-split": {
+    "kind": "mined",
+    "command": "vendor/bin/phpunit tests/Monolog/Handler/TelegramBotHandlerTest.php",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "okio-base64-lowercase-off-by-one": {
     "kind": "seeded",
     "command": "./gradlew --no-daemon --console=plain :okio:jvmTest --tests 'okio.ByteString*'",
@@ -188,11 +202,32 @@
     "mutant": "fail",
     "ok": true
   },
+  "p-queue-on-empty-waits": {
+    "kind": "mined",
+    "command": "node --import=tsx/esm --test --test-timeout=60000 test/basic.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "p-queue-queue-type-parameter-rename": {
     "kind": "clean",
     "command": "node --import=tsx/esm --test --test-timeout=60000 test/*.ts",
     "baseline": "pass",
     "mutant": "pass",
+    "ok": true
+  },
+  "psr7-caseless-remove-loose": {
+    "kind": "mined",
+    "command": "vendor/bin/phpunit tests/UtilsTest.php",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "psr7-header-parse-equals": {
+    "kind": "mined",
+    "command": "vendor/bin/phpunit tests/HeaderTest.php",
+    "baseline": "pass",
+    "mutant": "fail",
     "ok": true
   },
   "psr7-query-build-return": {
@@ -223,11 +258,25 @@
     "mutant": "fail",
     "ok": true
   },
+  "requests-empty-netrc-entry": {
+    "kind": "mined",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_utils.py",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "requests-iteration-variable-rename": {
     "kind": "clean",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_structures.py",
     "baseline": "pass",
     "mutant": "pass",
+    "ok": true
+  },
+  "requests-proxied-file-not-streamed": {
+    "kind": "mined",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_requests.py",
+    "baseline": "pass",
+    "mutant": "fail",
     "ok": true
   },
   "requests-text-content-type-encoding": {
@@ -261,6 +310,13 @@
   "serilog-level-override-order": {
     "kind": "seeded",
     "command": "dotnet test test/Serilog.Tests --no-restore --filter \"FullyQualifiedName~LevelOverrideMapTests\"",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "sinatra-content-type-separator": {
+    "kind": "mined",
+    "command": "bundle exec ruby -Ilib -Itest test/helpers_test.rb",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true

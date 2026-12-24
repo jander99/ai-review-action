@@ -117,6 +117,7 @@ jobs:
       concurrency: '5'
       stability-pool: '5'
       tier: release
+      external: false
       stages: '1'
       gate: true
       compare-baseline: true

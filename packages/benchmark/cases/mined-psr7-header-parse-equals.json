@@ -1,0 +1,75 @@
+{
+  "id": "mined-psr7-header-parse-equals",
+  "kind": "mined",
+  "source": "guzzle/psr7: reverse of 460015c",
+  "origin": {
+    "repo": "guzzle/psr7",
+    "sha": "460015c54a9361e95cbe1c260860d57b78e24566",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2015 Michael Dowling <mtdowling@gmail.com>"
+  },
+  "title": "Change to src/Header.php",
+  "diff": "diff --git a/src/Header.php b/src/Header.php\n--- a/src/Header.php\n+++ b/src/Header.php\n@@ -26,13 +26,18 @@\n             foreach (self::splitList($value) as $val) {\n                 $part = [];\n                 foreach (self::splitParameters($val) as $kvp) {\n+                    $count = preg_match_all('/<[^>]+>|[^=]+/', $kvp, $matches);\n \n                     if ($count === false) {\n                         throw new \\RuntimeException('Unable to parse header parameters: '.preg_last_error_msg());\n                     }\n \n                     if ($count !== 0) {\n+                        $m = $matches[0];\n+                        if (isset($m[1])) {\n+                            $part[trim($m[0], $trimmed)] = trim($m[1], $trimmed);\n                         } else {\n+                            $part[] = trim($m[0], $trimmed);\n                         }\n                     }\n                 }\n",
+  "files": {
+    "src/Header.php": "<?php\n\ndeclare(strict_types=1);\n\nnamespace GuzzleHttp\\Psr7;\n\nfinal class Header\n{\n    private function __construct()\n    {\n    }\n\n    /**\n     * Parses semicolon-separated header parameters into associative arrays, one\n     * per comma-separated header value. Parameters without a value are appended\n     * as values under integer keys.\n     *\n     * @param string|array $header Header to parse into components.\n     */\n    public static function parse($header): array\n    {\n        static $trimmed = \"\\\"'  \\n\\t\\r\";\n        $params = $matches = [];\n\n        foreach ((array) $header as $value) {\n            foreach (self::splitList($value) as $val) {\n                $part = [];\n                foreach (self::splitParameters($val) as $kvp) {\n                    $count = preg_match_all('/<[^>]+>|[^=]+/', $kvp, $matches);\n\n                    if ($count === false) {\n                        throw new \\RuntimeException('Unable to parse header parameters: '.preg_last_error_msg());\n                    }\n\n                    if ($count !== 0) {\n                        $m = $matches[0];\n                        if (isset($m[1])) {\n                            $part[trim($m[0], $trimmed)] = trim($m[1], $trimmed);\n                        } else {\n                            $part[] = trim($m[0], $trimmed);\n                        }\n                    }\n                }\n                if ($part) {\n                    $params[] = $part;\n                }\n            }\n        }\n\n        return $params;\n    }\n\n    /**\n     * Split a header value into semicolon-separated parameters.\n     *\n     * @return string[]\n     */\n    private static function splitParameters(string $value): array\n    {\n        $values = [];\n        $start = 0;\n        $isQuoted = false;\n        $isEscaped = false;\n\n        for ($i = 0, $max = \\strlen($value); $i < $max; ++$i) {\n            $char = $value[$i];\n\n            if ($isEscaped) {\n                $isEscaped = false;\n\n                continue;\n            }\n\n            if ($isQuoted && $char === '\\\\') {\n                $isEscaped = true;\n\n                continue;\n            }\n\n            if ($char === '\"') {\n                $isQuoted = !$isQuoted;\n\n                continue;\n            }\n\n            if (!$isQuoted && $char === ';') {\n                $values[] = \\substr($value, $start, $i - $start);\n                $start = $i + 1;\n            }\n        }\n\n        $values[] = \\substr($value, $start);\n\n        return $values;\n    }\n\n    /**\n     * Splits an HTTP header defined to contain a comma-separated list into each\n     * individual value. Empty values are removed.\n     *\n     * Example headers include `accept`, `cache-control`, and `if-none-match`.\n     *\n     * This method must not be used to parse headers that are not defined as a\n     * list, such as `user-agent` or `set-cookie`.\n     *\n     * @param string|string[] $values Header value as returned by\n     *                                MessageInterface::getHeader()\n     *\n     * @return string[]\n     */\n    public static function splitList($values): array\n    {\n        if (!\\is_array($values)) {\n            $values = [$values];\n        }\n\n        $result = [];\n        foreach ($values as $value) {\n            if (!\\is_string($value)) {\n                throw new \\TypeError('$header must either be a string or an array containing strings.');\n            }\n\n            $v = '';\n            $isQuoted = false;\n            $isEscaped = false;\n            for ($i = 0, $max = \\strlen($value); $i < $max; ++$i) {\n                if ($isEscaped) {\n                    $v .= $value[$i];\n                    $isEscaped = false;\n\n                    continue;\n                }\n\n                if (!$isQuoted && $value[$i] === ',') {\n                    $v = \\trim($v, \" \\t\\n\\r\");\n                    if ($v !== '') {\n                        $result[] = $v;\n                    }\n\n                    $v = '';\n                    continue;\n                }\n\n                if ($isQuoted && $value[$i] === '\\\\') {\n                    $isEscaped = true;\n                    $v .= $value[$i];\n\n                    continue;\n                }\n                if ($value[$i] === '\"') {\n                    $isQuoted = !$isQuoted;\n                    $v .= $value[$i];\n\n                    continue;\n                }\n\n                $v .= $value[$i];\n            }\n\n            $v = \\trim($v, \" \\t\\n\\r\");\n            if ($v !== '') {\n                $result[] = $v;\n            }\n        }\n\n        return $result;\n    }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "psr7-header-parse-equals",
+      "file": "src/Header.php",
+      "description": "A header parameter value containing = is cut at the first one, because the pattern splits every run between equals signs and keeps only the second.",
+      "ranges": [
+        {
+          "startLine": 29,
+          "endLine": 29
+        },
+        {
+          "startLine": 36,
+          "endLine": 38
+        },
+        {
+          "startLine": 40,
+          "endLine": 40
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "psr7-header-parse-equals": [
+      {
+        "file": "src/Header.php",
+        "line": 29,
+        "before": [
+          "                    $count = preg_match_all('/<[^>]+>|[^=]+/', $kvp, $matches);"
+        ],
+        "after": [
+          "                    $count = preg_match('/^=*(<[^>]+>|[^=]+)=*(.*)$/Ds', $kvp, $matches);"
+        ]
+      },
+      {
+        "file": "src/Header.php",
+        "line": 36,
+        "before": [
+          "                        $m = $matches[0];",
+          "                        if (isset($m[1])) {",
+          "                            $part[trim($m[0], $trimmed)] = trim($m[1], $trimmed);"
+        ],
+        "after": [
+          "                        if ($matches[2] !== '') {",
+          "                            $part[trim($matches[1], $trimmed)] = trim($matches[2], $trimmed);"
+        ]
+      },
+      {
+        "file": "src/Header.php",
+        "line": 40,
+        "before": [
+          "                            $part[] = trim($m[0], $trimmed);"
+        ],
+        "after": [
+          "                            $part[] = trim($matches[1], $trimmed);"
+        ]
+      }
+    ]
+  }
+}
