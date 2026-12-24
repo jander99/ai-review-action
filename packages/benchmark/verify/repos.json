@@ -6,7 +6,8 @@
   "cases": {
    "p-queue-lower-bound-strict-comparison": "test/priority-queue.ts",
    "p-queue-priority-filter-inverted": "test/priority-queue.ts",
-   "p-queue-concurrency-off-by-one": "test/basic.ts"
+   "p-queue-concurrency-off-by-one": "test/basic.ts",
+   "p-queue-on-empty-waits": "test/basic.ts"
   }
  },
  "date-fns/date-fns": {
@@ -16,7 +17,8 @@
   "cases": {
    "date-fns-start-of-week-off-by-one": "src/startOfWeek/test.ts",
    "date-fns-is-same-day-inverted": "src/isSameDay/test.ts",
-   "date-fns-add-days-wrong-operator": "src/addDays/test.ts"
+   "date-fns-add-days-wrong-operator": "src/addDays/test.ts",
+   "date-fns-interval-overlap-sort": "src/areIntervalsOverlapping/test.ts"
   }
  },
  "google/uuid": {
@@ -76,7 +78,8 @@
   "default": "",
   "cases": {
    "sinatra-transform-keys-renormalize": "-n 'test_transform_keys!'",
-   "sinatra-values-at-indifferent-keys": "-n 'test_values_at'"
+   "sinatra-values-at-indifferent-keys": "-n 'test_values_at'",
+   "sinatra-content-type-separator": "test/helpers_test.rb"
   }
  },
  "serilog/serilog": {
@@ -106,7 +109,9 @@
   "cases": {
    "psr7-query-explode-limit": "--filter QueryTest",
    "psr7-limitstream-getsize-max": "--filter LimitStreamTest",
-   "psr7-uriresolver-drops-separator": "--filter UriResolverTest"
+   "psr7-uriresolver-drops-separator": "--filter UriResolverTest",
+   "psr7-caseless-remove-loose": "tests/UtilsTest.php",
+   "psr7-header-parse-equals": "tests/HeaderTest.php"
   }
  },
  "Seldaek/monolog": {
@@ -116,7 +121,8 @@
   "cases": {
    "monolog-normalizer-depth-offbyone": "--filter NormalizerFormatterTest",
    "monolog-rotating-sort-direction": "--filter RotatingFileHandlerTest",
-   "monolog-buffer-drops-newest": "--filter BufferHandlerTest"
+   "monolog-buffer-drops-newest": "--filter BufferHandlerTest",
+   "monolog-telegram-multibyte-split": "tests/Monolog/Handler/TelegramBotHandlerTest.php"
   }
  },
  "psf/requests": {
@@ -126,7 +132,9 @@
   "cases": {
    "requests-case-insensitive-getitem-index": "tests/test_structures.py::TestCaseInsensitiveDict::test_getitem",
    "requests-lower-items-value-index": "tests/test_structures.py::TestCaseInsensitiveDict::test_lower_items",
-   "requests-text-content-type-encoding": "tests/test_utils.py::test_get_encoding_from_headers"
+   "requests-text-content-type-encoding": "tests/test_utils.py::test_get_encoding_from_headers",
+   "requests-proxied-file-not-streamed": "tests/test_requests.py",
+   "requests-empty-netrc-entry": "tests/test_utils.py"
   }
  },
  "pallets/click": {

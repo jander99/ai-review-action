@@ -94,6 +94,7 @@ export default tseslint.config(
       'packages/benchmark/src/**/*.ts',
       'packages/benchmark/scripts/**/*.cjs',
       'packages/*/test/**/*.cjs',
+      'packages/benchmark/verify/**/*.cjs',
     ],
     rules: { 'no-restricted-properties': 'off' },
   },

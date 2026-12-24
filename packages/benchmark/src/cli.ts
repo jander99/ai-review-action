@@ -8,8 +8,8 @@
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>.
  *
- * Judge stability runs after each model's reviews: --stability-runs <n> (default 3,
- * 20 for --tier release), --stability-pool <n> (3), --stability-max-retries <n> (10),
+ * Judge stability runs after each model's reviews: --stability-runs <n> (default 3),
+ * --stability-pool <n> (3), --stability-max-retries <n> (10),
  * --no-stability to skip it.
  *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
@@ -85,7 +85,7 @@ interface Args {
 const RETRY_PROVIDERS = ['systemone', 'google'];
 
 /** Repeats per finding when --stability-runs is not given. */
-export const stabilityRunsFor = (args: Pick<Args, 'tier' | 'stabilityRuns'>): number => args.stabilityRuns ?? (args.tier === 'release' ? 20 : 3);
+export const stabilityRunsFor = (args: Pick<Args, 'stabilityRuns'>): number => args.stabilityRuns ?? 3;
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');

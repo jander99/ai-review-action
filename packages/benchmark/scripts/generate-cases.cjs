@@ -26,15 +26,15 @@ const show = (ref, file) => {
 };
 
 const PR49 = '122576e';
-// Checking the exit status needs spawnSync, and switching to spawnSync needs
-// the check, so these two bugs are fixed by the same hunks.
+// The shell-string fix switches to spawnSync, which needs the exit-status check,
+// so its hunks include that check.
 const EXEC_FIX = /spawnSync|encoding: 'buffer'|result\.(error|status)|fusionResult/;
 const MINED = [
   { id: 'post-review-swallowed-error', fix: PR49, file: 'packages/post-comment/src/review.ts', description: 'Non-422 createReview errors, and a failed fallback retry, are swallowed and reported as success with an empty reviewUrl.' },
   { id: 'diff-header-in-hunk', fix: PR49, file: 'packages/review-contract/src/diff.ts', description: 'Lines starting with +++ or --- inside a hunk are treated as file headers, so added/removed lines like "++x" or "-- comment" corrupt the parse.' },
   { id: 'diff-section-split', fix: PR49, file: 'packages/review-pipeline/src/context.ts', description: 'splitDiffSections re-derives paths and string-searches for markers; renames, quoted paths, or repeated markers split wrongly or drop sections.' },
   { id: 'render-unsanitized', fix: PR49, file: 'packages/review-pipeline/src/render.ts', description: 'Model-controlled title, claim and file path are rendered unsanitized, so newlines or markdown in them break the review document format.' },
-  { id: 'event-on-failed-review', fix: PR49, file: 'packages/root-action/src/orchestrate.ts', description: 'A failed or incomplete pipeline run can still submit an APPROVE/REQUEST_CHANGES event; only a completed review may.' },
+  { id: 'event-on-failed-review', fix: PR49, file: 'packages/root-action/src/orchestrate.ts', description: 'A run whose proposer produced no valid findings still submits the configured APPROVE/REQUEST_CHANGES event; only a completed review may.' },
   { id: 'git-diff-failure-silent', fix: PR49, file: 'packages/run-reviews/src/main.ts', description: 'A failing git diff (missing base commit) returns an empty diff, so the action silently reports nothing to review; large diffs hitting ENOBUFS are also discarded.' },
   { id: 'secrets-passed-as-env', fix: PR49, file: '.github/workflows/ai-review.yml', description: 'API keys are passed as env vars but the action reads inputs, not env, so the keys never reach the adapters.' },
   {
@@ -42,13 +42,6 @@ const MINED = [
     bugs: [
       { id: 'workspace-symlink-escape', anchors: ['filePath.startsWith(`${workspace}${path.sep}`)'], description: 'isWithinWorkspace compares unresolved paths, so a symlink inside the workspace can point outside it and pass the check.' },
       { id: 'exec-shell-string', needs: EXEC_FIX, anchors: ["execSync(`copilot ${args.map"], description: 'Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.' },
-      { id: 'exec-output-unchecked', needs: EXEC_FIX, anchors: ['fs.writeFileSync(outputFile, result);'], description: 'The review output is written without checking how the CLI exited, so empty or partial output from a failed run is treated as a successful review.' },
-    ],
-  },
-  {
-    id: 'hyphenated-input-expression', fix: '32a4d87', file: '.github/workflows/example-copilot-review.yml',
-    bugs: [
-      { id: 'hyphen-as-minus', anchors: ['inputs.allow-all-tools', 'inputs.post-comment'], description: 'In a GitHub expression, inputs.allow-all-tools parses as inputs.allow - all - tools, so the inputs never pass through; hyphenated names need inputs[\'allow-all-tools\'].' },
     ],
   },
 ];
@@ -57,7 +50,6 @@ const CLEAN = [
   { id: 'octokit-to-actions-github', sha: 'c9d6963' },
   { id: 'knip-config', sha: '877ed50' },
   { id: 'nx-upgrade', sha: '8b56cdd' },
-  { id: 'ci-unblock-renovate', sha: 'b18ad2e' },
 ];
 
 const SEEDED = [
@@ -170,9 +162,13 @@ const MAX_FILES = 12;
 
 /** Hunks of the forward fix, with -U0 so old lines are exactly the changed ones. */
 function forwardHunks(sha, file) {
+  return parseHunks(git(['diff', '-U0', `${sha}~1`, sha, '--', file]), file);
+}
+
+function parseHunks(raw, file) {
   const hunks = [];
   let cur = null;
-  for (const line of git(['diff', '-U0', `${sha}~1`, sha, '--', file]).split('\n')) {
+  for (const line of raw.split('\n')) {
     const h = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(line);
     // "-a,0" means insert after line a.
     if (h) { cur = { line: Number(h[1]) + (h[2] === '0' ? 1 : 0), before: [], after: [] }; hunks.push(cur); continue; }
@@ -253,13 +249,13 @@ function changedFiles(sha) {
 }
 
 /** Unified diff between two texts, labelled as `file`. */
-function textDiff(file, before, after) {
+function textDiff(file, before, after, context = 3) {
   const dir = mkdtempSync(join(tmpdir(), 'benchmark-'));
   try {
     writeFileSync(join(dir, 'old'), before ?? '');
     writeFileSync(join(dir, 'new'), after);
     let raw = '';
-    try { raw = git(['diff', '--no-index', '-U3', join(dir, 'old'), join(dir, 'new')]); } catch (err) { raw = err.stdout; }
+    try { raw = git(['diff', '--no-index', `-U${context}`, join(dir, 'old'), join(dir, 'new')]); } catch (err) { raw = err.stdout; }
     const hunks = raw.slice(raw.indexOf('\n@@') + 1);
     return [`diff --git a/${file} b/${file}`, before === null ? '--- /dev/null' : `--- a/${file}`, `+++ b/${file}`, hunks.replace(/\n+$/, '')].join('\n') + '\n';
   } finally {
@@ -360,7 +356,7 @@ const REDISTRIBUTABLE = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'I
 const MAX_FILE_BYTES = 200_000;
 const MAX_DIFF_BYTES = 50_000;
 
-function upstream(repo, sha) {
+function upstream(repo, sha, depth = 1) {
   const dir = join(REPO_CACHE, repo.replace('/', '__'));
   const run = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
   if (!existsSync(join(dir, '.git')) && !existsSync(join(dir, 'HEAD'))) {
@@ -368,9 +364,11 @@ function upstream(repo, sha) {
     execFileSync('git', ['init', '-q', dir]);
     run(['remote', 'add', 'origin', `https://github.com/${repo}.git`]);
   }
-  try { run(['cat-file', '-e', `${sha}^{commit}`]); } catch { run(['fetch', '-q', '--depth', '1', 'origin', sha]); }
+  const wanted = depth > 1 ? `${sha}~1^{commit}` : `${sha}^{commit}`;
+  try { run(['cat-file', '-e', wanted]); } catch { run(['fetch', '-q', '--depth', String(depth), 'origin', sha]); }
   return {
     show: (file) => run(['show', `${sha}:${file}`]),
+    parent: (file) => run(['show', `${sha}~1:${file}`]),
     /** Text of `path` at the pinned commit, or null. */
     tryShow: (path) => { try { return run(['show', `${sha}:${path}`]); } catch { return null; } },
     /** NOTICE files in the file's directory or any parent of it. */
@@ -386,14 +384,15 @@ function upstream(repo, sha) {
 
 function external(d) {
   const where = `case-definitions.json: ${d.id}`;
-  for (const key of ['id', 'repo', 'sha', 'kind', 'file', 'find', 'replace', 'description', 'license', 'licenseFile']) {
+  const edits = d.kind === 'mined' ? [] : ['find', 'replace'];
+  for (const key of ['id', 'repo', 'sha', 'kind', 'file', ...edits, 'description', 'license', 'licenseFile']) {
     if (typeof d[key] !== 'string' || !d[key]) throw new Error(`${where}: ${key} must be a non-empty string`);
   }
   if (!/^[0-9a-f]{40}$/.test(d.sha)) throw new Error(`${where}: sha must be a full 40-character commit id`);
-  if (!['seeded', 'clean'].includes(d.kind)) throw new Error(`${where}: kind must be seeded or clean`);
+  if (!['mined', 'seeded', 'clean'].includes(d.kind)) throw new Error(`${where}: kind must be mined, seeded or clean`);
   if (!REDISTRIBUTABLE.includes(d.license)) throw new Error(`${where}: license ${d.license} does not allow redistribution here`);
-  if (d.find === d.replace) throw new Error(`${where}: find and replace are identical`);
-  const up = upstream(d.repo, d.sha);
+  if (d.kind !== 'mined' && d.find === d.replace) throw new Error(`${where}: find and replace are identical`);
+  const up = upstream(d.repo, d.sha, d.kind === 'mined' ? 2 : 1);
   // The license file must be in the file's directory or a parent of it, and its text is reproduced in THIRD_PARTY_NOTICES.md.
   const licenseDir = dirname(d.licenseFile) === '.' ? '' : dirname(d.licenseFile);
   const fileDir = dirname(d.file) === '.' ? '' : dirname(d.file);
@@ -403,6 +402,22 @@ function external(d) {
   if (d.notice !== undefined && ![licenseText, ...up.notices(d.file)].some((t) => t.includes(d.notice))) throw new Error(`${where}: notice not found in ${d.licenseFile} or a NOTICE file at ${d.sha}`);
   const original = up.show(d.file);
   if (Buffer.byteLength(original) > MAX_FILE_BYTES) throw new Error(`${where}: ${d.file} is over ${MAX_FILE_BYTES} bytes`);
+  const c = {
+    id: `${d.kind}-${d.id}`, kind: d.kind, source: d.kind === 'mined' ? `${d.repo}: reverse of ${d.sha.slice(0, 7)}` : `${d.repo}@${d.sha.slice(0, 7)} + ${d.kind === 'seeded' ? 'mutation' : 'refactor'}`,
+    origin: { repo: d.repo, sha: d.sha, license: d.license, licenseFile: d.licenseFile, ...(d.notice === undefined ? {} : { notice: d.notice }) },
+    title: `Change to ${d.file}`,
+  };
+  // Mined: the pinned commit is the fix, so the change under review goes from it
+  // back to its parent, with the fix's lines stripped so they cannot leak.
+  if (d.kind === 'mined') {
+    const buggy = up.parent(d.file);
+    const diff = stripRemovedSide(textDiff(d.file, original, buggy));
+    const bugs = [{ id: d.id, file: d.file, description: d.description, ranges: addedRanges(diff) }];
+    if (bugs[0].ranges.length === 0) throw new Error(`${where}: the fix only adds lines, so there is no line to cite`);
+    const mined = { ...c, diff, files: { [d.file]: buggy }, bugs, fixes: { [d.id]: parseHunks(textDiff(d.file, buggy, original, 0), d.file) } };
+    checkAllFixed(mined, { [d.file]: original });
+    return mined;
+  }
   const at = original.indexOf(d.find);
   if (at < 0 || original.indexOf(d.find, at + 1) >= 0) throw new Error(`${where}: find must occur exactly once in ${d.file}`);
   const mutated = original.slice(0, at) + d.replace + original.slice(at + d.find.length);
@@ -419,11 +434,7 @@ function external(d) {
   const changedAt = at + was.slice(0, head).reduce((n, line) => n + line.length + 1, 0);
   const diff = textDiff(d.file, original, mutated);
   if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) throw new Error(`${where}: diff is over ${MAX_DIFF_BYTES} bytes`);
-  const c = {
-    id: `${d.kind}-${d.id}`, kind: d.kind, source: `${d.repo}@${d.sha.slice(0, 7)} + ${d.kind === 'seeded' ? 'mutation' : 'refactor'}`,
-    origin: { repo: d.repo, sha: d.sha, license: d.license, licenseFile: d.licenseFile, ...(d.notice === undefined ? {} : { notice: d.notice }) },
-    title: `Change to ${d.file}`, diff, files: { [d.file]: mutated }, bugs: [],
-  };
+  Object.assign(c, { diff, files: { [d.file]: mutated }, bugs: [] });
   if (d.kind === 'clean') return c;
   const m = { id: d.id, find, replace, ...locateMutation(mutated, d.file, { id: d.id, find, replace }, changedAt) };
   c.bugs = [{ id: d.id, file: d.file, description: d.description, ranges: [m.range] }];

@@ -11,7 +11,7 @@
     {
       "id": "event-on-failed-review",
       "file": "packages/root-action/src/orchestrate.ts",
-      "description": "A failed or incomplete pipeline run can still submit an APPROVE/REQUEST_CHANGES event; only a completed review may.",
+      "description": "A run whose proposer produced no valid findings still submits the configured APPROVE/REQUEST_CHANGES event; only a completed review may.",
       "ranges": [
         {
           "startLine": 242,

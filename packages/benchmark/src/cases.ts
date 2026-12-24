@@ -47,7 +47,6 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
     if (!REDISTRIBUTABLE_LICENSES.includes(o.license)) fail(`origin.license must be one of ${REDISTRIBUTABLE_LICENSES.join(', ')}`);
     if (typeof o.licenseFile !== 'string' || !o.licenseFile.trim()) fail('origin.licenseFile must name the upstream license file');
     if (o.notice !== undefined && (typeof o.notice !== 'string' || !o.notice.trim())) fail('origin.notice, when present, must be non-empty');
-    if (c.kind === 'mined') fail('a case from another repository is seeded or clean');
     for (const [file, text] of Object.entries(c.files)) {
       if (Buffer.byteLength(text) > MAX_CASE_FILE_BYTES) fail(`${file} is over ${MAX_CASE_FILE_BYTES} bytes`);
     }

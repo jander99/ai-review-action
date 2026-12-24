@@ -55,7 +55,6 @@ test('cases from other repositories name their origin and stay small', () => {
     assert.match(c.origin.sha, /^[0-9a-f]{40}$/, c.id);
     assert.ok(c.origin.licenseFile, `${c.id}: names its license file`);
     if (c.origin.notice !== undefined) assert.ok(c.origin.notice.trim(), `${c.id}: notice is not blank`);
-    assert.notEqual(c.kind, 'mined', c.id);
   }
 });
 
@@ -69,7 +68,7 @@ test('validateCase checks origin', () => {
   assert.throws(() => validateCase({ ...ok, origin: { ...origin, licenseFile: '' } }), /origin.licenseFile/);
   assert.ok(validateCase({ ...ok, origin: { repo: 'a/b', sha: 'a'.repeat(40), license: 'MIT', licenseFile: 'LICENSE' } }), 'a notice is optional');
   assert.throws(() => validateCase({ ...ok, origin: { ...origin, repo: 'nope' } }), /origin.repo/);
-  assert.throws(() => validateCase({ ...ok, kind: 'mined' }), /seeded or clean/);
+  assert.ok(validateCase({ ...ok, kind: 'mined' }), 'another repository can supply a mined case');
   assert.throws(() => validateCase({ ...ok, files: { 'a.ts': 'x'.repeat(200_001) } }), /over 200000 bytes/);
   assert.throws(() => validateCase({ ...ok, diff: 'diff --git a/a.ts b/a.ts\n' + 'x'.repeat(50_001) }), /diff is over/);
 });
@@ -77,7 +76,7 @@ test('validateCase checks origin', () => {
 test('every external case was checked against its upstream tests (verification.json)', () => {
   const verified = JSON.parse(readFileSync(join(__dirname, '..', 'verification.json'), 'utf8'));
   for (const c of cases.filter((x) => x.origin)) {
-    const r = verified[c.id.replace(/^(seeded|clean)-/, '')];
+    const r = verified[c.id.replace(/^(mined|seeded|clean)-/, '')];
     assert.ok(r, `${c.id} is not in verification.json; run packages/benchmark/verify/run.sh`);
     assert.strictEqual(r.ok, true, `${c.id}: upstream tests did not behave as expected (${r.baseline} / ${r.mutant})`);
     assert.strictEqual(r.kind, c.kind, `${c.id}: verified as ${r.kind}`);

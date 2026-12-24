@@ -38,38 +38,49 @@ let failed = 0;
 const byRepo = new Map();
 for (const d of definitions) {
   if ((onlyRepo && d.repo !== onlyRepo) || (onlyCase && d.id !== onlyCase)) continue;
-  if (!byRepo.has(d.repo)) byRepo.set(d.repo, []);
-  byRepo.get(d.repo).push(d);
+  // A mined case has its own commit, so its own checkout.
+  const group = d.kind === 'mined' ? `${d.repo}@${d.sha}` : d.repo;
+  if (!byRepo.has(group)) byRepo.set(group, []);
+  byRepo.get(group).push(d);
 }
 
-for (const [repo, cases] of byRepo) {
+for (const [group, cases] of byRepo) {
+  const [repo, pinned] = group.split('@');
   const cfg = repos[repo];
-  const slug = repo.replace('/', '__');
+  const clone = repo.replace('/', '__');
+  const slug = pinned ? `${clone}-${pinned.slice(0, 7)}` : clone;
   if (!cfg) { console.log(`${repo}: no entry in verify/repos.json`); failed += cases.length; continue; }
   const dir = join(work, slug);
   if (!existsSync(dir)) {
-    if (!sh(`mkdir -p '${dir}' && export GIT_INDEX_FILE="$(mktemp -u)" && git --git-dir='${join(cache, slug, '.git')}' --work-tree='${dir}' read-tree ${cases[0].sha} && git --git-dir='${join(cache, slug, '.git')}' --work-tree='${dir}' checkout-index -a -f`, work, join(logDir, `${slug}.clone.log`))) {
+    if (!sh(`mkdir -p '${dir}' && export GIT_INDEX_FILE="$(mktemp -u)" && git --git-dir='${join(cache, clone, '.git')}' --work-tree='${dir}' read-tree ${cases[0].sha} && git --git-dir='${join(cache, clone, '.git')}' --work-tree='${dir}' checkout-index -a -f`, work, join(logDir, `${slug}.clone.log`))) {
       console.log(`${repo}: checkout failed`); failed += cases.length; continue;
     }
   }
   console.log(`${repo}: setup`);
-  if (!sh(cfg.setup, dir, join(logDir, `${slug}.setup.log`))) {
+  if (!sh(cases[0].setup ?? cfg.setup, dir, join(logDir, `${slug}.setup.log`))) {
     console.log(`${repo}: setup failed (${logDir}/${slug}.setup.log)`); failed += cases.length; continue;
   }
   for (const d of cases) {
-    const command = cfg.test.replace('{filter}', cfg.cases[d.id] ?? cfg.default).trim();
+    const command = d.test ?? cfg.test.replace('{filter}', cfg.cases[d.id] ?? cfg.default).trim();
     const log = (what) => join(logDir, `${d.id}.${what}.log`);
     const target = join(dir, d.file);
     const original = readFileSync(target, 'utf8');
-    const parts = original.split(d.find);
+    let edited = null;
+    if (d.kind === 'mined') {
+      const parent = spawnSync('git', ['-C', join(cache, clone), 'show', `${d.sha}~1:${d.file}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
+      if (parent.status === 0) edited = parent.stdout;
+    } else {
+      const parts = original.split(d.find);
+      if (parts.length === 2) edited = parts.join(d.replace);
+    }
     let baseline = null;
     let mutant = null;
-    if (parts.length === 2) {
+    if (edited !== null) {
       baseline = sh(command, dir, log('baseline'));
-      writeFileSync(target, parts.join(d.replace));
+      writeFileSync(target, edited);
       try { mutant = sh(command, dir, log('mutant')); } finally { writeFileSync(target, original); }
     }
-    const expected = d.kind === 'seeded' ? false : true;
+    const expected = d.kind === 'clean';
     const ok = baseline === true && mutant === expected;
     results[d.id] = { kind: d.kind, command, baseline: baseline === null ? 'edit-not-applicable' : baseline ? 'pass' : 'fail', mutant: mutant === null ? 'not-run' : mutant ? 'pass' : 'fail', ok };
     if (!ok) failed++;
