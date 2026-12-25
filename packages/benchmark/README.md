@@ -500,3 +500,16 @@ yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
 ```
 
 External (ReviewBench) cases and staged runs are not recorded.
+
+To rank profiles (model, effort, prompt, thresholds) on any two axes:
+
+```bash
+yarn nx run benchmark:metrics-pull
+yarn nx run benchmark:metrics-pareto -- --x costPerBug --y keptRecall --chart logs/pareto.html
+```
+
+Axes: `keptRecall`, `proposedRecall`, `precision`, `cleanPassRate`,
+`costPerTrial`, `costPerBug`, `tokensPerBug`, `secondsPerTrial`,
+`secondsPerBug`. Cost comes from `prices.json` (list prices). Profiles are only
+compared within one suite and grader. A failed trial counts as a miss, and its
+tokens are not recorded, so costs are a lower bound.

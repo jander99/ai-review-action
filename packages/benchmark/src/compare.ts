@@ -39,7 +39,7 @@ function label(ci: Interval | null, lowerIsBetter: boolean): Label {
 }
 
 // Mulberry32: use the same draws for both inputs, and for every model.
-function randomFrom(seed: number) {
+export function randomFrom(seed: number) {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
