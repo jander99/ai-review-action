@@ -40,6 +40,12 @@
       "dependsOn": ["build-tests"],
       "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs compare" }
     },
+    "metrics-append": {
+      "_comment": "Add a run's trials to a ledger, no provider calls: nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>. Paths are relative to packages/benchmark.",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs metrics append" }
+    },
     "baseline-check": {
       "_comment": "Check the committed release baseline still matches the suite. No provider calls.",
       "executor": "nx:run-commands",

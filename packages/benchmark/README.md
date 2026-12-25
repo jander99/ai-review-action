@@ -486,3 +486,17 @@ Paths are relative to `packages/benchmark`. A profile is one model pair at one
 reasoning effort, so runs can be compared across profiles. Each result stamps
 the effort and a prompt hash; reasoning and cached tokens are recorded when the
 provider reports them. Gemini thinking tokens are not counted yet.
+
+## Trial ledger
+
+`trials.jsonl` on the `metrics` branch holds one line per trial (model, case,
+run): raw counts, tokens and time, with the profile that produced them. Derive
+ratios by summing first. CI adds rows after each Benchmark or Release run
+(`.github/workflows/metrics.yml`). To add an old result by hand, from a
+checkout with the same suite and grader:
+
+```bash
+yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
+```
+
+External (ReviewBench) cases and staged runs are not recorded.

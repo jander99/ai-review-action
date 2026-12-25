@@ -1,0 +1,60 @@
+name: Metrics
+
+# Adds each benchmark run's trial rows to trials.jsonl on the `metrics` branch.
+# Separate from the benchmark so that only this job can write to the repository.
+# It runs no code from the benchmarked ref: the artifact is read as data.
+on:
+  workflow_run:
+    workflows: [Benchmark, Release]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: metrics-ledger
+  cancel-in-progress: false
+
+jobs:
+  append:
+    name: Append trial rows
+    # A failed gate still produced trials worth keeping.
+    if: github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # A release that skipped the benchmark has no artifact.
+      - name: Download rows
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: benchmark-logs
+          path: ${{ runner.temp }}/logs
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Append to the metrics branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROWS: ${{ runner.temp }}/logs/trials.jsonl
+        run: |
+          if [ ! -s "$ROWS" ]; then echo "No trial rows in this run."; exit 0; fi
+          jq -e -c 'select(type == "object" and .v == 1)' "$ROWS" > "$RUNNER_TEMP/rows.jsonl"
+          gh auth setup-git
+          git init -q ledger && cd ledger
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code --heads origin metrics >/dev/null; then
+            git fetch -q --depth 1 origin metrics && git checkout -q -b metrics FETCH_HEAD
+          else
+            git checkout -q --orphan metrics
+          fi
+          touch trials.jsonl
+          # Rows are deterministic, so appending a run twice changes nothing.
+          awk '!seen[$0]++' trials.jsonl "$RUNNER_TEMP/rows.jsonl" > "$RUNNER_TEMP/merged.jsonl"
+          cp "$RUNNER_TEMP/merged.jsonl" trials.jsonl
+          git add trials.jsonl
+          if git diff --cached --quiet; then echo "Already recorded."; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Trials from run ${{ github.event.workflow_run.id }}"
+          git push -q origin metrics

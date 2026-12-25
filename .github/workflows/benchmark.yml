@@ -225,6 +225,12 @@ jobs:
           fi
           exit "$code"
 
+      # Rows are built here, against the cases that ran; metrics.yml stores them.
+      - name: Trial ledger rows
+        if: always() && inputs.stages == '1' && hashFiles('packages/benchmark/logs/ci/results.json') != ''
+        working-directory: packages/benchmark
+        run: node dist-test/cli.cjs metrics append logs/ci/results.json --ledger logs/ci/trials.jsonl
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
