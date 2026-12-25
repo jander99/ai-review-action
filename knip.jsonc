@@ -8,8 +8,9 @@
     ".": {
       // post-check-run, post-comment and run-reviews have no package.json, so
       // knip analyses them as part of the root workspace.
-      "entry": ["packages/{post-check-run,post-comment,run-reviews}/{src/{index,main,action}.ts,test/**/*.test.cjs}"],
-      "project": ["packages/{post-check-run,post-comment,run-reviews}/{src,test}/**/*.{ts,cjs}"],
+      // tools/nx holds local generators, loaded by path from `nx g`.
+      "entry": ["packages/{post-check-run,post-comment,run-reviews}/{src/{index,main,action}.ts,test/**/*.test.cjs}", "tools/nx/generators/*/generator.cjs"],
+      "project": ["packages/{post-check-run,post-comment,run-reviews}/{src,test}/**/*.{ts,cjs}", "tools/**/*.cjs"],
       // @nx/js is required by @nx/esbuild, not imported from source. The
       // grammars hold wasm files that packages/benchmark/test/snapshot.test.cjs
       // loads by path to syntax-check Java, C# and Kotlin cases.
