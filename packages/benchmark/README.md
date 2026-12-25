@@ -482,6 +482,9 @@ yarn nx g ./tools/nx/generators.json:profile savant-high --effort high
 yarn nx run benchmark:benchmark -- --models profiles/savant-high.json
 ```
 
+In CI, pass the profile's name to the Benchmark workflow:
+`gh workflow run benchmark.yml -f profile=savant-high -f tier=release`.
+
 Paths are relative to `packages/benchmark`. A profile is one model pair at one
 reasoning effort, so runs can be compared across profiles. Each result stamps
 the effort and a prompt hash; reasoning and cached tokens are recorded when the
