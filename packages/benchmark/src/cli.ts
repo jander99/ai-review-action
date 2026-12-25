@@ -33,6 +33,7 @@
  * Adds one line per trial to a ledger, skipping trials already in it. No calls.
  *
  *   yarn nx run benchmark:metrics-pareto -- [--x costPerBug] [--y keptRecall] [--ledger <file>] [--prices <file>] [--out <report.md>] [--chart <page.html>]
+ *   yarn nx run benchmark:metrics-history -- [--y keptRecall] [--ledger <file>] [--prices <file>] [--out <report.md>]
  *
  * Ranks the ledger's profiles on two axes and marks the Pareto frontier. No calls.
  *
@@ -47,7 +48,7 @@ import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
 import { externalReports, loadExternalCases, readExternalManifest } from './external';
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
-import { AXES, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
+import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
 import { assertBaselineCurrent, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
@@ -81,6 +82,7 @@ interface Args {
   report?: string;
   gate: boolean;
   title: string;
+  label?: string;
   logDir?: string;
   /** Judge repeats per finding; undefined picks the default for the tier. */
   stabilityRuns?: number;
@@ -132,6 +134,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--stability-max-retries': args.stabilityMaxRetries = int(); break;
       case '--no-stability': args.stability = false; break;
       case '--confirm': args.confirm = true; break;
+      case '--label': args.label = value(); break;
       case '--fix': {
         const v = value();
         if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
@@ -251,9 +254,10 @@ function baselineMain(argv: ReadonlyArray<string>): number {
   return 0;
 }
 
-function paretoMain(argv: ReadonlyArray<string>): number {
+function paretoMain(argv: ReadonlyArray<string>, history = false): number {
   const root = join(__dirname, '..');
   const flags = new Map([['--x', 'costPerBug'], ['--y', 'keptRecall'], ['--ledger', join(root, 'logs', 'trials.jsonl')], ['--prices', join(root, 'prices.json')], ['--out', ''], ['--chart', '']]);
+  if (history) for (const unused of ['--x', '--chart']) flags.delete(unused);
   for (let i = 0; i < argv.length; i += 2) {
     if (!flags.has(argv[i])) throw new Error(`unknown option ${argv[i]}`);
     if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(`${argv[i]} needs a value`);
@@ -265,30 +269,31 @@ function paretoMain(argv: ReadonlyArray<string>): number {
     if (!Object.prototype.hasOwnProperty.call(AXES, value)) throw new Error(`${name} must be one of ${Object.keys(AXES).join(', ')}`);
     return value as AxisName;
   };
-  const x = axis('--x');
+  const x = history ? 'costPerBug' : axis('--x');
   const y = axis('--y');
   for (const out of ['--out', '--chart']) {
     for (const input of ['--ledger', '--prices']) {
-      if (flag(out) && sameFile(flag(out), flag(input))) throw new Error(`${out} would overwrite ${input}; choose another file`);
+      if (flags.get(out) && sameFile(flag(out), flag(input))) throw new Error(`${out} would overwrite ${input}; choose another file`);
     }
   }
   const rows = readFileSync(flag('--ledger'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as LedgerRow);
   const prices = (JSON.parse(readFileSync(flag('--prices'), 'utf8')) as { models: Prices }).models;
   const unpriced = [...new Set(rows.flatMap((r) => [r.llmModel, r.decisionModel]))].filter((m) => !prices[m]);
   if (unpriced.length) console.error(`warning: no price for ${unpriced.join(', ')}; cost axes show —`);
-  const profiles = paretoProfiles(rows, x, y, prices);
-  const report = paretoReport(profiles, x, y);
+  const profiles = history ? [] : paretoProfiles(rows, x, y, prices);
+  const report = history ? historyReport(historyRuns(rows, y, prices), y) : paretoReport(profiles, x, y);
   if (flag('--out')) writeFileSync(flag('--out'), `${report}\n`); else console.log(report);
-  if (flag('--chart')) writeFileSync(flag('--chart'), paretoChart(profiles, x, y));
+  if (flags.get('--chart')) writeFileSync(flag('--chart'), paretoChart(profiles, x, y));
   return 0;
 }
 
 /** `metrics append <results> --ledger <file>`: no calls; safe to repeat. */
 function metricsMain(argv: ReadonlyArray<string>): number {
   if (argv[0] === 'pareto') return paretoMain(argv.slice(1));
+  if (argv[0] === 'history') return paretoMain(argv.slice(1), true);
   const [sub, input, flag, ledger, ...extra] = argv;
   if (sub !== 'append' || !input || flag !== '--ledger' || !ledger || extra.length) {
-    throw new Error('usage: metrics append <results.json> --ledger <trials.jsonl> | metrics pareto [options]');
+    throw new Error('usage: metrics append <results.json> --ledger <trials.jsonl> | metrics pareto|history [options]');
   }
   if (sameFile(input, ledger)) throw new Error('--ledger would overwrite the input; choose another file');
   const casesDir = join(__dirname, '..', 'cases');
@@ -481,7 +486,7 @@ async function main(): Promise<number> {
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
   const selection = selectionStamp(args, internalCases.map((c) => c.id));
-  const configInput = { models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
+  const configInput = { label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
   const meta = (config: ConfigStamp) => ({
     externalManifests,
     schemaVersion: SCHEMA_VERSION,

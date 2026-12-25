@@ -55,7 +55,24 @@ export interface ConfigInput {
   readonly maxFindings?: number;
   /** Judge-stability repeats per finding; unset when stability was off. */
   readonly stabilityRuns?: number;
+  /** Names an experiment the other stamps would not show. Outside the hash. */
+  readonly label?: string;
 }
+
+/**
+ * How the review was produced, beyond model settings. A change that adds a
+ * mode, a tool or a skill must say so here, so its runs are not pooled with
+ * the ones before it.
+ */
+export interface Variant {
+  readonly mode: string;
+  readonly tools: ReadonlyArray<string>;
+  readonly skills: ReadonlyArray<string>;
+  readonly label: string | null;
+}
+
+/** Every run so far: one model call per review, no tools. */
+export const ONE_SHOT: Variant = { mode: 'one-shot', tools: [], skills: [], label: null };
 
 export interface ModelStamp {
   readonly name: string;
@@ -78,6 +95,8 @@ export interface ConfigStamp {
   readonly stabilityRuns: number | null;
   /** The proposer's system and task prompts. Absent in older results. */
   readonly promptHash?: string;
+  /** Absent in older results, which were all one-shot. */
+  readonly variant?: Variant;
 }
 
 /** Resolved model ids per matrix entry name, from providers that report one. */
@@ -124,6 +143,7 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
       reasoningEffort: (m.llm.options?.reasoningEffort as string | undefined) ?? null,
     })),
     promptHash: promptHash(),
+    variant: { ...ONE_SHOT, label: cfg.label ?? null },
     runs: cfg.runs,
     stages: cfg.stages,
     fix: cfg.fix,

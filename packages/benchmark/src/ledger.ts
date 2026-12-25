@@ -4,6 +4,7 @@
  */
 
 import { matchesBug } from './score';
+import { ONE_SHOT } from './stamp';
 import type { SavedResults } from './regrade';
 import type { EvalCase, Loc, RunObservation } from './types';
 
@@ -31,6 +32,11 @@ export interface LedgerRow {
   readonly maxOutputTokens: number | null;
   readonly decisionProvider: string;
   readonly decisionModel: string;
+  /** How the review was produced; absent in rows written before these fields. */
+  readonly mode?: string;
+  readonly tools?: ReadonlyArray<string>;
+  readonly skills?: ReadonlyArray<string>;
+  readonly label?: string | null;
   readonly thresholds: { readonly keep: number; readonly drop: number; readonly severity: number };
   readonly caseId: string;
   readonly kind: string;
@@ -108,6 +114,7 @@ export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, 
         decisionProvider: stamp.decision.provider,
         decisionModel: stamp.decision.model,
         thresholds: stamp.thresholds,
+        ...(config.variant ?? ONE_SHOT),
         caseId: o.caseId,
         kind: c.kind,
         run: o.run,

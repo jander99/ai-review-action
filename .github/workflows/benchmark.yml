@@ -12,6 +12,9 @@ on:
       profile:
         description: Model profile in packages/benchmark/profiles, e.g. savant-high (blank = models.json)
         type: string
+      label:
+        description: Name for an experiment, kept apart in the trial ledger
+        type: string
       kind:
         description: Case kind
         type: choice
@@ -73,6 +76,9 @@ on:
         type: string
         default: '3'
       profile:
+        type: string
+        default: ''
+      label:
         type: string
         default: ''
       kind:
@@ -169,6 +175,7 @@ jobs:
           DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
           RUNS: ${{ inputs.runs }}
           PROFILE: ${{ inputs.profile }}
+          LABEL: ${{ inputs.label }}
           KIND: ${{ inputs.kind }}
           TIER: ${{ inputs.tier }}
           CASES: ${{ inputs.cases }}
@@ -201,6 +208,7 @@ jobs:
             fi
             args+=(--models "profiles/$PROFILE.json")
           fi
+          if [ -n "$LABEL" ]; then args+=(--label "$LABEL"); fi
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
           if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi

@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { paretoProfiles, paretoReport, paretoChart, trialCost } = require('../dist-test/index.cjs');
+const { historyRuns, historyReport, paretoProfiles, paretoReport, paretoChart, trialCost } = require('../dist-test/index.cjs');
 
 const prices = { m: { input: 1, cachedInput: 0.1, output: 10 }, j: { input: 2 } };
 const row = (over = {}) => ({
@@ -35,4 +35,21 @@ test('ratios are of sums, and suites are never compared with each other', () => 
   assert.equal(profiles[0].values.keptRecall.value, 0.25);
   assert.match(paretoReport(profiles, 'costPerTrial', 'keptRecall'), /★/);
   assert.match(paretoChart(profiles, 'costPerTrial', 'keptRecall'), /<svg/);
+});
+
+test('variants are kept apart, and rows without one are one-shot', () => {
+  const rows = [row(), row({ mode: 'one-shot', tools: [], skills: [], label: null }), row({ mode: 'agent', tools: ['search'] })];
+  const names = paretoProfiles(rows, 'costPerTrial', 'keptRecall', prices).map((p) => `${p.trials} ${p.name}`);
+  assert.equal(names.length, 2);
+  assert.ok(names.some((n) => n.startsWith('2 ') && n.includes('one-shot')));
+  assert.ok(names.some((n) => n.includes('agent +search')));
+});
+
+test('history orders runs and pairs cases to judge each change', () => {
+  const run = (runId, generatedAt, keptHits, extra = {}) => ['a', 'b', 'c'].map((caseId) => row({ runId, generatedAt, gitCommit: runId, caseId, keptHits, ...extra }));
+  const runs = historyRuns([...run('three', '2026-03', 1, { label: 'x' }), ...run('one', '2026-01', 1), ...run('two', '2026-02', 2)], 'keptRecall', prices);
+  assert.deepEqual(runs.map((r) => r.commit), ['one', 'two', 'three']);
+  assert.deepEqual(runs.map((r) => r.change && r.change.verdict), [null, 'better', 'worse']);
+  assert.equal(runs[1].change.value, 0.5);
+  assert.match(historyReport(runs, 'keptRecall'), /\+0\.5 \[0\.5, 0\.5\] better/);
 });
