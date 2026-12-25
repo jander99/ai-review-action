@@ -1,6 +1,6 @@
 {
   "version": 7,
-  "hash": "sha256:8ca10b426003a8ef6226b86f4652c71010bdd49f8ea570821513975459b65429",
+  "hash": "sha256:b2cb0d38cddbf3a0eb0eaf11c47c9e0431af92a754bddf0049c7bde1f9bfd1ce",
   "tiers": {
     "smoke": [
       "clean-knip-config",
@@ -53,9 +53,14 @@
       "clean-p-queue-queue-type-parameter-rename",
       "clean-requests-iteration-variable-rename",
       "clean-serilog-casing-switch-order",
+      "clean-xfile-click-helper-split-opt-completion-guard",
+      "clean-xfile-date-fns-helper-week-calendar-weeks-options",
+      "clean-xfile-httparty-helper-default-port",
       "clean-xfile-requests-auth-from-url",
+      "clean-xfile-requests-helper-default-ports-redirect",
       "clean-xfile-semver-is-empty-head",
       "clean-xfile-sinatra-origin-precedence",
+      "clean-xfile-uuid-helper-nullunmarshaltext-clean",
       "seeded-anchor-status-inverted",
       "seeded-clikt-map-value-source-key",
       "seeded-commons-lang-duration-format-minutes-not-subtracted",
@@ -80,12 +85,20 @@
       "seeded-serilog-level-override-order",
       "seeded-sinatra-nested-array-value-conversion",
       "seeded-sinatra-values-at-indifferent-keys",
+      "seeded-xfile-click-helper-posixify-command-name",
       "seeded-xfile-click-split-opt",
       "seeded-xfile-date-fns-days-in-year",
+      "seeded-xfile-date-fns-helper-iso-week-calendar-weeks",
+      "seeded-xfile-date-fns-helper-week-calendar-weeks-no-options",
       "seeded-xfile-date-fns-rounding-default",
+      "seeded-xfile-httparty-helper-text-encoder-relabel",
+      "seeded-xfile-requests-helper-redirect-location-decode",
+      "seeded-xfile-requests-helper-unicode-response-text",
       "seeded-xfile-requests-requote",
       "seeded-xfile-sinatra-nested-indifferent",
-      "seeded-xfile-sinatra-origin-fallback"
+      "seeded-xfile-sinatra-origin-fallback",
+      "seeded-xfile-uuid-helper-newhash-frombytes",
+      "seeded-xfile-uuid-helper-randompool-randombits"
     ]
   }
 }

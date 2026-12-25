@@ -1,0 +1,45 @@
+{
+  "id": "seeded-xfile-httparty-helper-text-encoder-relabel",
+  "kind": "seeded",
+  "source": "jnunemaker/httparty@179731c + mutation",
+  "origin": {
+    "repo": "jnunemaker/httparty",
+    "sha": "179731c798c1d86e9f658f81bb7cd19539ef3ab5",
+    "license": "MIT",
+    "licenseFile": "MIT-LICENSE",
+    "notice": "Copyright (c) 2008 John Nunemaker"
+  },
+  "title": "Change to lib/httparty/logger/curl_formatter.rb",
+  "diff": "diff --git a/lib/httparty/logger/curl_formatter.rb b/lib/httparty/logger/curl_formatter.rb\n--- a/lib/httparty/logger/curl_formatter.rb\n+++ b/lib/httparty/logger/curl_formatter.rb\n@@ -105,8 +105,7 @@ module HTTParty\n       end\n \n       def relabel_utf8(text)\n-        utf8 = text.dup.force_encoding(Encoding::UTF_8)\n-        utf8.valid_encoding? ? utf8 : utf8.scrub\n+        HTTParty::TextEncoder.new(text, content_type: 'text/plain; charset=UTF-8').call\n       end\n \n       def current_time\n",
+  "files": {
+    "lib/httparty/logger/curl_formatter.rb": "# frozen_string_literal: true\n\nmodule HTTParty\n  module Logger\n    class CurlFormatter #:nodoc:\n      TAG_NAME = HTTParty.name\n      OUT      = '>'\n      IN       = '<'\n\n      attr_accessor :level, :logger\n\n      def initialize(logger, level)\n        @logger   = logger\n        @level    = level.to_sym\n        @messages = []\n      end\n\n      def format(request, response)\n        @request  = request\n        @response = response\n\n        log_request\n        log_response\n\n        logger.public_send level, messages.join(\"\\n\")\n      end\n\n      private\n\n      attr_reader :request, :response\n      attr_accessor :messages\n\n      def log_request\n        log_url\n        log_headers\n        log_query\n        log OUT, request.raw_body if request.raw_body\n        log OUT\n      end\n\n      def log_response\n        log IN, \"HTTP/#{response.http_version} #{response.code}\"\n        log_response_headers\n        log IN, \"\\n\", response.body\n        log IN\n      end\n\n      def log_url\n        http_method = request.http_method.name.split('::').last.upcase\n        uri = if request.options[:base_uri]\n                request.options[:base_uri] + request.path.path\n              else\n                request.path.to_s\n              end\n\n        log OUT, http_method, ' ', uri\n      end\n\n      def log_headers\n        return unless request.options[:headers] && request.options[:headers].size > 0\n\n        log OUT, 'Headers: '\n        log_hash request.options[:headers]\n      end\n\n      def log_query\n        query = request.options[:query]\n        return unless query\n\n        log OUT, 'Query: '\n        query.respond_to?(:to_hash) ? log_hash(query.to_hash) : log(OUT, query)\n      end\n\n      def log_response_headers\n        headers = response.respond_to?(:headers) ? response.headers : response\n        response.each_header do |response_header|\n          log IN, response_header.capitalize, ': ', headers[response_header]\n        end\n      end\n\n      def log_hash(hash)\n        hash.each { |k, v| log(OUT, k, ': ', v) }\n      end\n\n      # Each part is converted before it is joined, so values in mixed\n      # encodings can't raise and fail the request just to write a log line.\n      def log(direction, *parts)\n        line = parts.map { |part| encode_log(part) }.join\n        messages << \"[#{TAG_NAME}] [#{current_time}] #{direction} #{line}\"\n      end\n\n      # Binary and broken UTF-8 are relabeled and scrubbed so readable text\n      # survives; other charsets are converted.\n      def encode_log(part)\n        text = part.to_s\n        return text if text.encoding == Encoding::UTF_8 && text.valid_encoding?\n\n        if text.encoding == Encoding::BINARY || text.encoding == Encoding::UTF_8\n          relabel_utf8(text)\n        else\n          text.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)\n        end\n      rescue Encoding::ConverterNotFoundError\n        relabel_utf8(text)\n      end\n\n      def relabel_utf8(text)\n        HTTParty::TextEncoder.new(text, content_type: 'text/plain; charset=UTF-8').call\n      end\n\n      def current_time\n        Time.now.strftime(\"%Y-%m-%d %H:%M:%S %z\")\n      end\n    end\n  end\nend\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-httparty-helper-text-encoder-relabel",
+      "file": "lib/httparty/logger/curl_formatter.rb",
+      "description": "TextEncoder with a UTF-8 charset only force_encodes the bytes and never scrubs them, so a binary or invalid UTF-8 part reaches the log line unchanged. The inline version scrubs invalid bytes to U+FFFD. The spec 'does not raise when a non-ASCII header has a binary value' expects 'X-Café: �' and fails. TextEncoder also force_encodes the caller's own string, since it does not dup unfrozen input.",
+      "ranges": [
+        {
+          "startLine": 108,
+          "endLine": 108
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-httparty-helper-text-encoder-relabel": [
+      {
+        "file": "lib/httparty/logger/curl_formatter.rb",
+        "line": 108,
+        "before": [
+          "        HTTParty::TextEncoder.new(text, content_type: 'text/plain; charset=UTF-8').call"
+        ],
+        "after": [
+          "        utf8 = text.dup.force_encoding(Encoding::UTF_8)",
+          "        utf8.valid_encoding? ? utf8 : utf8.scrub"
+        ]
+      }
+    ]
+  }
+}

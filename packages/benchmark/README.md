@@ -284,7 +284,8 @@ Rules, enforced by the generator and `validateCase`:
   `licenseFile` must exist at the pinned commit, in the case file's directory or
   a parent of it. A `notice`, if given, must appear in that file or a
   `NOTICE` file. Add the license text to `THIRD_PARTY_NOTICES.md`.
-- `find` matches exactly once. The file is at most 200 KB and the diff at most
+- `find` matches exactly once. An optional `anchor` (text on the wrong line)
+  narrows a seeded bug's range when the block also carries context. The file is at most 200 KB and the diff at most
   50 KB.
 - A person must confirm that a seeded edit is a real bug a reviewer should catch.
   Prefer edits that break an existing upstream test, and say which in the PR.
