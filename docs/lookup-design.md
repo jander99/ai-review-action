@@ -27,6 +27,7 @@ SubQ `savant` (low effort) and `snap`, 5 runs each. Throwaway script with its ow
 |---|---|---|
 | Runs that found it | 5/5 | 5/5 |
 | Names the broken callers | no | in some runs |
+| Findings kept | 5 of 5 | 6 of 6 |
 | Input tokens, mean | 1.5k | 43k |
 | Seconds, mean | 10 | 16 |
 
@@ -38,11 +39,11 @@ The judge dropped 5 of 6 lookup-based findings when it saw only the diff, and ke
 |---|---|---|
 | Findings proposed | 3 | 4 |
 | Findings kept | 1 | 3 |
-| "Removed exports break callers" claims | 2 | 0 |
+| Claims that the removed exports break something | 2 | 1 |
 | Input tokens, mean | 4.9k | 62k |
 | Seconds, mean | 118 | 137 |
 
-Lookups stopped the "broken callers" guess. They also produced new findings, and the judge accepted at least one false one ("breaks the prompt contract test", P=0.98; no test references the removed functions). The other kept findings were not checked.
+Lookups did not clearly help here. They produced new findings, and the judge accepted at least one false one ("breaks the prompt contract test", P=0.98; no test references the removed functions). The other kept findings were not checked.
 
 ## What this means
 
