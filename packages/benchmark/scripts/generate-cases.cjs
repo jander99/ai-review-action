@@ -438,13 +438,13 @@ function external(d) {
   if (d.kind === 'clean') return c;
   const m = { id: d.id, find, replace, ...locateMutation(mutated, d.file, { id: d.id, find, replace }, changedAt) };
   c.bugs = [{ id: d.id, file: d.file, description: d.description, ranges: [m.range] }];
+  c.fixes = { [d.id]: [m.edit] };
   // A block that spans an added import and a changed call is mostly context;
   // `anchor` narrows the range to the line that is wrong. The fix then reverts each hunk on its own: a fix edit cannot span two.
   if (d.anchor) {
     c.bugs[0].ranges = anchorRanges(mutated, [d.anchor], [m.range], where);
     c.fixes = { [d.id]: parseHunks(textDiff(d.file, mutated, original, 0), d.file) };
   }
-  c.fixes = { [d.id]: [m.edit] };
   checkAllFixed(c, { [d.file]: original });
   return c;
 }
