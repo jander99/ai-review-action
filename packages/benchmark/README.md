@@ -225,7 +225,9 @@ exist. Cases fetched at run time feed the manifest and the same hash.
 
 `--tier <name>` runs only the cases in a tier: `smoke` is a small
 representative set, `release` is 33 verified cases (99 trials at 3 runs: 16 mined,
-12 seeded that are not caught every time, 5 clean), and `extended` holds the rest. It combines with
+12 seeded that are not caught every time, 5 clean), `cross-file` is 16 cases whose
+findings can only be confirmed from another file (10 seeded, 6 clean; built to
+measure code lookup), and `extended` holds the rest. It combines with
 `--cases` and `--kind`.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
@@ -284,7 +286,8 @@ Rules, enforced by the generator and `validateCase`:
   `licenseFile` must exist at the pinned commit, in the case file's directory or
   a parent of it. A `notice`, if given, must appear in that file or a
   `NOTICE` file. Add the license text to `THIRD_PARTY_NOTICES.md`.
-- `find` matches exactly once. The file is at most 200 KB and the diff at most
+- `find` matches exactly once. An optional `anchor` (text on the wrong line)
+  narrows a seeded bug's range when the block also carries context. The file is at most 200 KB and the diff at most
   50 KB.
 - A person must confirm that a seeded edit is a real bug a reviewer should catch.
   Prefer edits that break an existing upstream test, and say which in the PR.

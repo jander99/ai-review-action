@@ -38,8 +38,8 @@ let failed = 0;
 const byRepo = new Map();
 for (const d of definitions) {
   if ((onlyRepo && d.repo !== onlyRepo) || (onlyCase && d.id !== onlyCase)) continue;
-  // A mined case has its own commit, so its own checkout.
-  const group = d.kind === 'mined' ? `${d.repo}@${d.sha}` : d.repo;
+  // Each pinned commit needs its own checkout; setup comes from its first case.
+  const group = `${d.repo}@${d.sha}`;
   if (!byRepo.has(group)) byRepo.set(group, []);
   byRepo.get(group).push(d);
 }

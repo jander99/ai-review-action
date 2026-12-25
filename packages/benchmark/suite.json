@@ -1,6 +1,6 @@
 {
-  "version": 6,
-  "hash": "sha256:8febd89761e1995274dd23065c36c3f56128a879056bc61f458f0c10a601df0c",
+  "version": 7,
+  "hash": "sha256:c8ad759f879b8225b037322b2884177eb6455990d695d298be04418759d91afa",
   "tiers": {
     "smoke": [
       "clean-knip-config",
@@ -77,6 +77,24 @@
       "seeded-serilog-level-override-order",
       "seeded-sinatra-nested-array-value-conversion",
       "seeded-sinatra-values-at-indifferent-keys"
+    ],
+    "cross-file": [
+      "clean-xfile-click-helper-split-opt-completion-guard",
+      "clean-xfile-date-fns-helper-week-calendar-weeks-options",
+      "clean-xfile-httparty-helper-default-port",
+      "clean-xfile-requests-helper-default-ports-redirect",
+      "clean-xfile-sinatra-origin-precedence",
+      "clean-xfile-uuid-helper-nullunmarshaltext-clean",
+      "seeded-xfile-click-helper-posixify-command-name",
+      "seeded-xfile-date-fns-days-in-year",
+      "seeded-xfile-date-fns-helper-iso-week-calendar-weeks",
+      "seeded-xfile-date-fns-helper-week-calendar-weeks-no-options",
+      "seeded-xfile-httparty-helper-text-encoder-relabel",
+      "seeded-xfile-requests-helper-redirect-location-decode",
+      "seeded-xfile-requests-helper-unicode-response-text",
+      "seeded-xfile-sinatra-nested-indifferent",
+      "seeded-xfile-uuid-helper-newhash-frombytes",
+      "seeded-xfile-uuid-helper-randompool-randombits"
     ]
   }
 }

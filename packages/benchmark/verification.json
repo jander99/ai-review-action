@@ -334,5 +334,117 @@
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
+  },
+  "xfile-click-helper-posixify-command-name": {
+    "kind": "seeded",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_command_decorators.py",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-click-helper-split-opt-completion-guard": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_shell_completion.py tests/test_options.py tests/test_basic.py",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "xfile-date-fns-days-in-year": {
+    "kind": "seeded",
+    "command": "TZ=UTC npx vitest run src/milliseconds/test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-date-fns-helper-iso-week-calendar-weeks": {
+    "kind": "seeded",
+    "command": "TZ=UTC npx vitest run src/getISOWeek/test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-date-fns-helper-week-calendar-weeks-no-options": {
+    "kind": "seeded",
+    "command": "TZ=UTC npx vitest run src/getWeek/test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-date-fns-helper-week-calendar-weeks-options": {
+    "kind": "clean",
+    "command": "TZ=UTC npx vitest run src/getWeek/test.ts",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "xfile-httparty-helper-default-port": {
+    "kind": "clean",
+    "command": "bundle exec rspec spec/httparty/connection_adapter_spec.rb",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "xfile-httparty-helper-text-encoder-relabel": {
+    "kind": "seeded",
+    "command": "bundle exec rspec spec/httparty/logger/curl_formatter_spec.rb",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-requests-helper-default-ports-redirect": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_requests.py -k should_strip_auth",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "xfile-requests-helper-redirect-location-decode": {
+    "kind": "seeded",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_lowlevel.py::test_redirect_rfc1808_to_non_ascii_location",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-requests-helper-unicode-response-text": {
+    "kind": "seeded",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_testserver.py::TestTestServer::test_text_response",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-sinatra-nested-indifferent": {
+    "kind": "seeded",
+    "command": "cd sinatra-contrib && bundle config set --local path ../vendor/contrib && bundle install --quiet && bundle exec rspec spec/config_file_spec.rb",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-sinatra-origin-precedence": {
+    "kind": "clean",
+    "command": "cd rack-protection && bundle config set --local path ../vendor/protection && bundle install --quiet && bundle exec rspec spec/lib/rack/protection/json_csrf_spec.rb spec/lib/rack/protection/remote_referrer_spec.rb spec/lib/rack/protection/remote_token_spec.rb",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "xfile-uuid-helper-newhash-frombytes": {
+    "kind": "seeded",
+    "command": "go test -count=1 ./...",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-uuid-helper-nullunmarshaltext-clean": {
+    "kind": "clean",
+    "command": "go test -count=1 ./...",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "xfile-uuid-helper-randompool-randombits": {
+    "kind": "seeded",
+    "command": "go test -count=1 ./...",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
   }
 }
