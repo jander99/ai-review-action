@@ -23,7 +23,7 @@ on:
       tier:
         description: Suite tier
         type: choice
-        options: [all, smoke, release]
+        options: [all, smoke, release, cross-file]
         default: all
       cases:
         description: Only case ids containing this text
@@ -189,7 +189,7 @@ jobs:
           GATE: ${{ inputs.gate }}
         run: |
           case "$KIND" in all|mined|seeded|clean|external) ;; *) echo "kind must be all, mined, seeded, clean or external" >&2; exit 2 ;; esac
-          case "$TIER" in all|smoke|release) ;; *) echo "tier must be all, smoke or release" >&2; exit 2 ;; esac
+          case "$TIER" in all|smoke|release|cross-file) ;; *) echo "tier must be all, smoke, release or cross-file" >&2; exit 2 ;; esac
           case "$STAGES" in 1|2|3) ;; *) echo "stages must be 1, 2 or 3" >&2; exit 2 ;; esac
           case "$FIX" in reported|none) ;; *) echo "fix must be reported or none" >&2; exit 2 ;; esac
           if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then

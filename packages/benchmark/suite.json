@@ -1,6 +1,6 @@
 {
   "version": 7,
-  "hash": "sha256:27daa64d05f4dc8778d6ba4f3567f2a70ccd4e4aa093fc85f47f6bb83cc7f226",
+  "hash": "sha256:c8ad759f879b8225b037322b2884177eb6455990d695d298be04418759d91afa",
   "tiers": {
     "smoke": [
       "clean-knip-config",
@@ -53,14 +53,6 @@
       "clean-p-queue-queue-type-parameter-rename",
       "clean-requests-iteration-variable-rename",
       "clean-serilog-casing-switch-order",
-      "clean-xfile-click-helper-split-opt-completion-guard",
-      "clean-xfile-date-fns-helper-week-calendar-weeks-options",
-      "clean-xfile-httparty-helper-default-port",
-      "clean-xfile-requests-auth-from-url",
-      "clean-xfile-requests-helper-default-ports-redirect",
-      "clean-xfile-semver-is-empty-head",
-      "clean-xfile-sinatra-origin-precedence",
-      "clean-xfile-uuid-helper-nullunmarshaltext-clean",
       "seeded-anchor-status-inverted",
       "seeded-clikt-map-value-source-key",
       "seeded-commons-lang-duration-format-minutes-not-subtracted",
@@ -84,19 +76,23 @@
       "seeded-serilog-dictionary-render-delimiter",
       "seeded-serilog-level-override-order",
       "seeded-sinatra-nested-array-value-conversion",
-      "seeded-sinatra-values-at-indifferent-keys",
+      "seeded-sinatra-values-at-indifferent-keys"
+    ],
+    "cross-file": [
+      "clean-xfile-click-helper-split-opt-completion-guard",
+      "clean-xfile-date-fns-helper-week-calendar-weeks-options",
+      "clean-xfile-httparty-helper-default-port",
+      "clean-xfile-requests-helper-default-ports-redirect",
+      "clean-xfile-sinatra-origin-precedence",
+      "clean-xfile-uuid-helper-nullunmarshaltext-clean",
       "seeded-xfile-click-helper-posixify-command-name",
-      "seeded-xfile-click-split-opt",
       "seeded-xfile-date-fns-days-in-year",
       "seeded-xfile-date-fns-helper-iso-week-calendar-weeks",
       "seeded-xfile-date-fns-helper-week-calendar-weeks-no-options",
-      "seeded-xfile-date-fns-rounding-default",
       "seeded-xfile-httparty-helper-text-encoder-relabel",
       "seeded-xfile-requests-helper-redirect-location-decode",
       "seeded-xfile-requests-helper-unicode-response-text",
-      "seeded-xfile-requests-requote",
       "seeded-xfile-sinatra-nested-indifferent",
-      "seeded-xfile-sinatra-origin-fallback",
       "seeded-xfile-uuid-helper-newhash-frombytes",
       "seeded-xfile-uuid-helper-randompool-randombits"
     ]
