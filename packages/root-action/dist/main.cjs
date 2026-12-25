@@ -146626,7 +146626,9 @@ function createOpenAiClient(config) {
           value,
           usage: {
             inputTokens: response.usage?.input_tokens ?? 0,
-            outputTokens: response.usage?.output_tokens ?? 0
+            outputTokens: response.usage?.output_tokens ?? 0,
+            ...response.usage?.output_tokens_details?.reasoning_tokens !== void 0 ? { reasoningTokens: response.usage.output_tokens_details.reasoning_tokens } : {},
+            ...response.usage?.input_tokens_details?.cached_tokens !== void 0 ? { cachedInputTokens: response.usage.input_tokens_details.cached_tokens } : {}
           },
           ...response.model ? { model: response.model } : {}
         };
@@ -146757,7 +146759,8 @@ function createAnthropicClient(config) {
           value: response.parsed_output,
           usage: {
             inputTokens: response.usage.input_tokens,
-            outputTokens: response.usage.output_tokens
+            outputTokens: response.usage.output_tokens,
+            ...response.usage.output_tokens_details ? { reasoningTokens: response.usage.output_tokens_details.thinking_tokens } : {}
           },
           ...response.model ? { model: response.model } : {}
         };

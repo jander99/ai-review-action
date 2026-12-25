@@ -1,0 +1,20 @@
+{
+  "models": [
+    {
+      "name": <%- json(model + ' @ ' + effort + ' + ' + decisionModel) %>,
+      "llm": {
+        "provider": <%- json(provider) %>,
+        "model": <%- json(model) %>,
+        "baseUrl": <%- json(baseUrl) %>,
+        "apiKeyEnv": "LLM_API_KEY",
+        "options": { "reasoningEffort": <%- json(effort) %> }
+      },
+      "decision": {
+        "provider": <%- json(decisionProvider) %>,
+        "model": <%- json(decisionModel) %>,
+        "baseUrl": <%- json(decisionBaseUrl) %>,
+        "apiKeyEnv": "DECISION_API_KEY"
+      }
+    }
+  ]
+}

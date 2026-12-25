@@ -175,7 +175,15 @@ export interface RunObservation {
   readonly llmCalls: number;
   /** Concrete model ids the providers reported, when they report any. */
   readonly resolvedModels?: { readonly llm: ReadonlyArray<string>; readonly decision: ReadonlyArray<string> };
-  readonly tokens: { readonly llmIn: number; readonly llmOut: number; readonly decisionIn: number };
+  readonly tokens: {
+    readonly llmIn: number;
+    readonly llmOut: number;
+    readonly decisionIn: number;
+    /** Part of llmOut; absent when the provider does not report it. */
+    readonly llmReasoning?: number;
+    /** Part of llmIn; absent when the provider does not report it. */
+    readonly llmCachedIn?: number;
+  };
 }
 
 /** One provider call, kept verbatim so a run can be studied afterwards. */

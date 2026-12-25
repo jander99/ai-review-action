@@ -139,3 +139,12 @@ test('openai: JSON cut off at the cap is output_budget, not invalid output', asy
   assert.equal(err.kind, 'output_budget');
   assert.match(err.message, /mid-answer/);
 });
+
+test('openai: reasoning and cached tokens are reported when the provider sends them', async () => {
+  const f = installFakeFetch([{ status: 200, body: fixtures.okDetailed }]);
+  try {
+    const res = await createLlmClient('openai', { apiKey: 'k', model: 'm' }).complete({ system: 's', prompt: 'p', jsonSchema: { type: 'object', properties: { answer: { type: 'string' } } } });
+    assert.equal(res.usage.reasoningTokens, 4);
+    assert.equal(res.usage.cachedInputTokens, 3);
+  } finally { f.restore(); }
+});

@@ -1,0 +1,8 @@
+{
+  "name": "ai-review-nx-tools",
+  "private": true,
+  "generators": "./generators.json",
+  "devDependencies": {
+    "@nx/devkit": "24.1.1"
+  }
+}

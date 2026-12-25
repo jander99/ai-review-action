@@ -79,6 +79,10 @@ function sse(final, { deltas = true, emptyFinal = false } = {}) {
 
 // SubQ-style: the final response carries no output; the text only arrived as deltas.
 const okDeltasOnly = sse(ok, { emptyFinal: true });
+const okDetailed = sse({
+  ...ok,
+  usage: { ...ok.usage, input_tokens_details: { cached_tokens: 3 }, output_tokens_details: { reasoning_tokens: 4 } },
+});
 
 const failed = sse({ ...ok, id: 'resp_failed', status: 'failed', error: { code: 'server_error', message: 'model crashed' }, output: [], output_text: '' });
 
@@ -102,6 +106,6 @@ module.exports = {
   budgetExhausted: sse(budgetExhausted),
   incompleteMaxTokens: sse(incompleteMaxTokens),
   incompleteContentFilter: sse(incompleteContentFilter),
-  okDeltasOnly,
+  okDeltasOnly, okDetailed,
   failed,
 };
