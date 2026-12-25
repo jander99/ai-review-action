@@ -14,7 +14,8 @@
         "model": <%- json(decisionModel) %>,
         "baseUrl": <%- json(decisionBaseUrl) %>,
         "apiKeyEnv": "DECISION_API_KEY"
-      }
+      }<% if (maxOutputTokens) { %>,
+      "maxOutputTokens": <%- json(maxOutputTokens) %><% } %>
     }
   ]
 }

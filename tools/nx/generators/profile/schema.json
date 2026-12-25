@@ -17,6 +17,11 @@
       "description": "Reviewer reasoning effort",
       "default": "low"
     },
+    "maxOutputTokens": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Output budget per review call, reasoning included (omit for the adapter default)"
+    },
     "provider": {
       "type": "string",
       "enum": [
