@@ -165,12 +165,15 @@ export function paretoProfiles(rows: ReadonlyArray<LedgerRow>, x: AxisName, y: A
 const format = (n: number) => (!Number.isFinite(n) ? '—' : n === 0 ? '0' : Math.abs(n) >= 100 ? n.toFixed(0) : String(Number(n.toPrecision(3))));
 const cell = (v: Value) => `${format(v.value)} [${format(v.low)}, ${format(v.high)}]`;
 
+/** Text for one Markdown table cell; labels are free text. */
+const tableText = (s: string) => s.replace(/[\\|]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+
 export function paretoReport(profiles: ReadonlyArray<Profile>, x: AxisName, y: AxisName): string {
   const lines = [`# ${AXES[y].label} against ${AXES[x].label}`, '', '★ marks the Pareto frontier. Brackets are 95% intervals from resampling cases.'];
   for (const group of new Set(profiles.map((p) => p.group))) {
     lines.push('', `## ${group}`, '', `| | Profile | Trials (runs) | ${AXES[x].label} | ${AXES[y].label} |`, '| --- | --- | --- | --- | --- |');
     for (const p of profiles.filter((q) => q.group === group)) {
-      lines.push(`| ${p.onFrontier ? '★' : ''} | ${p.name} | ${p.trials} (${p.runs}) | ${cell(p.values[x])} | ${cell(p.values[y])} |`);
+      lines.push(`| ${p.onFrontier ? '★' : ''} | ${tableText(p.name)} | ${p.trials} (${p.runs}) | ${cell(p.values[x])} | ${cell(p.values[y])} |`);
     }
   }
   return lines.join('\n');
@@ -290,7 +293,7 @@ export function historyReport(runs: ReadonlyArray<HistoryRun>, axis: AxisName): 
     lines.push('', `## ${group}`, '', `| Run | Commit | Profile | Trials (failed) | ${AXES[axis].label} | Change |`, '| --- | --- | --- | --- | --- | --- |');
     for (const r of runs.filter((q) => q.group === group)) {
       const delta = r.change ? `${r.change.value > 0 ? '+' : ''}${cell(r.change)} ${r.change.verdict}` : '—';
-      lines.push(`| ${r.at.slice(0, 16).replace('T', ' ')} | ${r.commit} | ${r.profile.replace(/\|/g, '\\|')} | ${r.trials} (${r.failed}) | ${cell(r.value)} | ${delta} |`);
+      lines.push(`| ${r.at.slice(0, 16).replace('T', ' ')} | ${r.commit} | ${tableText(r.profile)} | ${r.trials} (${r.failed}) | ${cell(r.value)} | ${delta} |`);
     }
   }
   return lines.join('\n');

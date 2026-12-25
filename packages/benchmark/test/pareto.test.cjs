@@ -53,3 +53,8 @@ test('history orders runs and pairs cases to judge each change', () => {
   assert.equal(runs[1].change.value, 0.5);
   assert.match(historyReport(runs, 'keptRecall'), /\+0\.5 \[0\.5, 0\.5\] better/);
 });
+
+test('a label cannot break the report table', () => {
+  const report = paretoReport(paretoProfiles([row({ label: 'a|b\\c\nd' })], 'costPerTrial', 'keptRecall', prices), 'costPerTrial', 'keptRecall');
+  assert.ok(report.includes('"a\\|b\\\\c d"'));
+});
