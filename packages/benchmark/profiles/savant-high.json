@@ -14,7 +14,8 @@
         "model": "subq-snap-latest",
         "baseUrl": "https://api.subq.ai",
         "apiKeyEnv": "DECISION_API_KEY"
-      }
+      },
+      "maxOutputTokens": 128000
     }
   ]
 }

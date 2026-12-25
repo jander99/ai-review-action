@@ -12,6 +12,7 @@ module.exports = async function profile(tree, options) {
   if (tree.exists(target)) throw new Error(`${target} already exists`);
   generateFiles(tree, join(__dirname, 'files'), 'packages/benchmark/profiles', {
     ...options,
+    maxOutputTokens: options.maxOutputTokens ?? null,
     json: (value) => JSON.stringify(value),
     template: '',
   });

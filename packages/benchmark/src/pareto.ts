@@ -117,7 +117,7 @@ export function paretoProfiles(rows: ReadonlyArray<LedgerRow>, x: AxisName, y: A
   const profiles: Profile[] = [...grouped.values()].map((list) => {
     const r = list[0];
     return {
-      name: `${r.llmModel} ${r.effort ?? 'default'} · prompt ${short(r.promptHash)} · ${r.decisionModel} ${r.thresholds.keep}/${r.thresholds.drop}`,
+      name: `${r.llmModel} ${r.effort ?? 'default'} · prompt ${short(r.promptHash)} · ${r.decisionModel} ${r.thresholds.keep}/${r.thresholds.drop}${r.maxOutputTokens ? ` · ${r.maxOutputTokens} max out` : ''}`,
       group: `suite ${short(r.suite)}, grader v${r.grader}`,
       trials: list.length,
       runs: new Set(list.map((row) => row.runId)).size,
