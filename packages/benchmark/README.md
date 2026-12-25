@@ -226,7 +226,7 @@ exist. Cases fetched at run time feed the manifest and the same hash.
 `--tier <name>` runs only the cases in a tier: `smoke` is a small
 representative set, `release` is 33 verified cases (99 trials at 3 runs: 16 mined,
 12 seeded that are not caught every time, 5 clean), `cross-file` is 16 cases whose
-findings can only be confirmed from another file (11 seeded, 5 clean; built to
+findings can only be confirmed from another file (10 seeded, 6 clean; built to
 measure code lookup), and `extended` holds the rest. It combines with
 `--cases` and `--kind`.
 
