@@ -3,12 +3,17 @@
  * counts only. Ratios are derived by whoever reads it, by summing first.
  */
 
+import { createHash } from 'node:crypto';
 import { matchesBug } from './score';
-import { ONE_SHOT } from './stamp';
+import { ONE_SHOT, canonicalJson } from './stamp';
 import type { SavedResults } from './regrade';
 import type { EvalCase, Loc, RunObservation } from './types';
 
 export const LEDGER_VERSION = 1;
+
+/** What a case asks and how it is scored; a title or description edit leaves it alone. */
+export const caseHash = (c: EvalCase): string =>
+  `sha256:${createHash('sha256').update(canonicalJson({ kind: c.kind, diff: c.diff, files: c.files, bugs: c.bugs.map((b) => ({ file: b.file, ranges: b.ranges })) })).digest('hex')}`;
 
 /** A trial's identity within the ledger. */
 export const ledgerKey = (row: LedgerRow): string => JSON.stringify([row.runId, row.model, row.caseId, row.run]);
@@ -39,6 +44,8 @@ export interface LedgerRow {
   readonly label?: string | null;
   readonly thresholds: { readonly keep: number; readonly drop: number; readonly severity: number };
   readonly caseId: string;
+  /** Absent in rows written before it, which fall back to the suite hash. */
+  readonly caseHash?: string;
   readonly kind: string;
   readonly run: number;
   readonly status: string;
@@ -116,6 +123,7 @@ export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, 
         thresholds: stamp.thresholds,
         ...(config.variant ?? ONE_SHOT),
         caseId: o.caseId,
+        caseHash: caseHash(c),
         kind: c.kind,
         run: o.run,
         status: o.status,

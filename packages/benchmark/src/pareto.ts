@@ -3,6 +3,7 @@
  * of sums over a profile's trials; intervals resample whole cases.
  */
 
+import { createHash } from 'node:crypto';
 import { randomFrom } from './compare';
 import type { LedgerRow } from './ledger';
 
@@ -49,7 +50,7 @@ export interface Value {
 
 export interface Profile {
   readonly name: string;
-  /** Profiles are only comparable within one suite and grader. */
+  /** Profiles are only comparable over the same cases under one grader. */
   readonly group: string;
   readonly trials: number;
   readonly runs: number;
@@ -65,14 +66,36 @@ function variantName(r: LedgerRow): string {
   return [mode, ...tools.map((t) => `+${t}`), ...skills.map((s) => `+skill:${s}`), ...(label ? [`"${label}"`] : [])].join(' ');
 }
 
-const profileKey = (row: LedgerRow) => JSON.stringify([row.suite, row.grader, row.llmModel, row.effort, row.promptHash, row.decisionModel, row.thresholds, row.maxOutputTokens, variantOf(row)]);
-
 const profileName = (r: LedgerRow) =>
   `${r.llmModel} ${r.effort ?? 'default'} · ${variantName(r)} · prompt ${short(r.promptHash)} · ${r.decisionModel} ${r.thresholds.keep}/${r.thresholds.drop}${r.maxOutputTokens ? ` · ${r.maxOutputTokens} max out` : ''}`;
 
-const groupName = (r: LedgerRow) => `suite ${short(r.suite)}, grader v${r.grader}`;
-
 const short = (hash: string | null) => (hash ? hash.replace('sha256:', '').slice(0, 6) : 'unknown');
+
+const runKey = (row: LedgerRow) => JSON.stringify([row.runId, row.model, row.suite, row.grader]);
+
+/**
+ * Names the cases each run covered, by their content, so adding a case to
+ * another tier leaves a tier's history in one piece. A run with rows that do
+ * not record it is named by its suite instead.
+ */
+function groupNames(rows: ReadonlyArray<LedgerRow>): (row: LedgerRow) => string {
+  const runs = new Map<string, LedgerRow[]>();
+  for (const row of rows) {
+    const list = runs.get(runKey(row));
+    if (list) list.push(row); else runs.set(runKey(row), [row]);
+  }
+  const names = new Map([...runs].map(([key, list]) => {
+    const r = list[0];
+    const cases = [...new Set(list.map((row) => (row.caseHash ? `${row.caseId}:${row.caseHash}` : '')))].sort();
+    const set = cases[0] === ''
+      ? `suite ${short(r.suite)}`
+      : `${cases.length} cases ${createHash('sha256').update(cases.join('\n')).digest('hex').slice(0, 6)}`;
+    return [key, `${r.tier ?? 'untiered'}: ${set}, grader v${r.grader}`];
+  }));
+  return (row) => names.get(runKey(row)) as string;
+}
+
+const profileKey = (row: LedgerRow, group: string) => JSON.stringify([group, row.llmModel, row.effort, row.promptHash, row.decisionModel, row.thresholds, row.maxOutputTokens, variantOf(row)]);
 
 function add(into: Sums, row: LedgerRow, usd: number): void {
   into.trials += 1;
@@ -136,9 +159,10 @@ function values(rows: ReadonlyArray<LedgerRow>, prices: Prices): Record<AxisName
  * and better on one; a profile missing either value is never on it.
  */
 export function paretoProfiles(rows: ReadonlyArray<LedgerRow>, x: AxisName, y: AxisName, prices: Prices): Profile[] {
+  const groupOf = groupNames(rows);
   const grouped = new Map<string, LedgerRow[]>();
   for (const row of rows) {
-    const key = profileKey(row);
+    const key = profileKey(row, groupOf(row));
     const list = grouped.get(key);
     if (list) list.push(row); else grouped.set(key, [row]);
   }
@@ -146,7 +170,7 @@ export function paretoProfiles(rows: ReadonlyArray<LedgerRow>, x: AxisName, y: A
     const r = list[0];
     return {
       name: profileName(r),
-      group: groupName(r),
+      group: groupOf(r),
       trials: list.length,
       runs: new Set(list.map((row) => row.runId)).size,
       values: values(list, prices),
@@ -261,21 +285,22 @@ function change(before: Map<string, Sums>, after: Map<string, Sums>, axis: AxisN
 
 /** Every run in time order, one entry per profile it ran. */
 export function historyRuns(rows: ReadonlyArray<LedgerRow>, axis: AxisName, prices: Prices): HistoryRun[] {
+  const groupOf = groupNames(rows);
   const runs = new Map<string, LedgerRow[]>();
   for (const row of rows) {
-    const key = JSON.stringify([row.runId, profileKey(row)]);
+    const key = JSON.stringify([row.runId, profileKey(row, groupOf(row))]);
     const list = runs.get(key);
     if (list) list.push(row); else runs.set(key, [row]);
   }
   const previous = new Map<string, Map<string, Sums>>();
   return [...runs.values()].sort((a, b) => a[0].generatedAt.localeCompare(b[0].generatedAt)).map((list) => {
     const r = list[0];
-    const series = JSON.stringify([r.suite, r.grader, r.llmModel, r.effort, r.decisionModel]);
+    const series = JSON.stringify([groupOf(r), r.llmModel, r.effort, r.decisionModel]);
     const sums = caseSums(list, prices);
     const before = previous.get(series);
     previous.set(series, sums);
     return {
-      group: groupName(r),
+      group: groupOf(r),
       at: r.generatedAt,
       commit: r.gitCommit?.slice(0, 7) ?? 'unknown',
       profile: profileName(r),
