@@ -9,6 +9,9 @@ on:
         required: true
         type: string
         default: '3'
+      profile:
+        description: Model profile in packages/benchmark/profiles, e.g. savant-high (blank = models.json)
+        type: string
       kind:
         description: Case kind
         type: choice
@@ -69,6 +72,9 @@ on:
       runs:
         type: string
         default: '3'
+      profile:
+        type: string
+        default: ''
       kind:
         type: string
         default: all
@@ -162,6 +168,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
           RUNS: ${{ inputs.runs }}
+          PROFILE: ${{ inputs.profile }}
           KIND: ${{ inputs.kind }}
           TIER: ${{ inputs.tier }}
           CASES: ${{ inputs.cases }}
@@ -187,6 +194,13 @@ jobs:
             exit 2
           fi
           args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY" --stability-pool "$STABILITY_POOL")
+          if [ -n "$PROFILE" ]; then
+            if ! [[ "$PROFILE" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || [ ! -f "profiles/$PROFILE.json" ]; then
+              echo "profile must name a file in packages/benchmark/profiles" >&2
+              exit 2
+            fi
+            args+=(--models "profiles/$PROFILE.json")
+          fi
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
           if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
