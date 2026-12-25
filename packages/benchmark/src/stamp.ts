@@ -5,8 +5,9 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { DEFAULT_THRESHOLDS, PROPOSER_SYSTEM_PROMPT, type PolicyThresholds } from '@jander99/ai-review-review-contract';
 import type { ModelEntry } from './config';
+import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
 /** Version of the results.json shape (`schemaVersion`). */
@@ -63,6 +64,8 @@ export interface ModelStamp {
   /** The thresholds in effect: the entry's, else the policy defaults. */
   readonly thresholds: PolicyThresholds;
   readonly maxOutputTokens: number | null;
+  /** The reviewer's reasoning effort; null when unset. Absent in older results. */
+  readonly reasoningEffort?: string | null;
 }
 
 export interface ConfigStamp {
@@ -73,6 +76,8 @@ export interface ConfigStamp {
   readonly fix: string;
   readonly maxFindings: number | null;
   readonly stabilityRuns: number | null;
+  /** The proposer's system and task prompts. Absent in older results. */
+  readonly promptHash?: string;
 }
 
 /** Resolved model ids per matrix entry name, from providers that report one. */
@@ -104,6 +109,9 @@ export function configHash(cfg: ConfigInput): string {
   return `sha256:${createHash('sha256').update(canonicalJson(hashedConfig(cfg))).digest('hex')}`;
 }
 
+export const promptHash = (): string =>
+  `sha256:${createHash('sha256').update(`${PROPOSER_SYSTEM_PROMPT}\n${TASK_PROMPT}`).digest('hex')}`;
+
 export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): ConfigStamp {
   return {
     hash: configHash(cfg),
@@ -113,7 +121,9 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
       decision: { provider: m.decision.provider, model: m.decision.model, resolved: resolved[m.name]?.decision ?? [] },
       thresholds: m.thresholds ?? DEFAULT_THRESHOLDS,
       maxOutputTokens: m.maxOutputTokens ?? null,
+      reasoningEffort: (m.llm.options?.reasoningEffort as string | undefined) ?? null,
     })),
+    promptHash: promptHash(),
     runs: cfg.runs,
     stages: cfg.stages,
     fix: cfg.fix,

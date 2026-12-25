@@ -1,0 +1,9 @@
+{
+  "generators": {
+    "profile": {
+      "factory": "./generators/profile/generator.cjs",
+      "schema": "./generators/profile/schema.json",
+      "description": "Create a benchmark model profile (one model pair at one reasoning effort)."
+    }
+  }
+}

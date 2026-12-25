@@ -33,6 +33,18 @@
         "cwd": "packages/benchmark",
         "command": "node dist-test/cli.cjs"
       }
+    },
+    "compare": {
+      "_comment": "Compare two result files, no provider calls: nx run benchmark:compare -- <baseline.json> <candidate.json>. Paths are relative to packages/benchmark.",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs compare" }
+    },
+    "baseline-check": {
+      "_comment": "Check the committed release baseline still matches the suite. No provider calls.",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs baseline check baseline.json --runs 3" }
     }
   }
 }

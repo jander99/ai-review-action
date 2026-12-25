@@ -102,3 +102,10 @@ test('the CLI gets past stamping when started outside a git checkout', () => {
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /A is not set/);
 });
+
+test('config stamp records the reasoning effort and a prompt hash outside the config hash', () => {
+  const stamp = configStamp(cfg({ llm: { ...entry().llm, options: { reasoningEffort: 'high' } } }));
+  assert.equal(stamp.models[0].reasoningEffort, 'high');
+  assert.match(stamp.promptHash, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(configStamp(cfg()).promptHash, stamp.promptHash);
+});

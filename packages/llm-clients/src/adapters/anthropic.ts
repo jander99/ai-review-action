@@ -118,6 +118,9 @@ export function createAnthropicClient(config: ProviderConfig): LlmClient {
           usage: {
             inputTokens: response.usage.input_tokens,
             outputTokens: response.usage.output_tokens,
+            ...(response.usage.output_tokens_details
+              ? { reasoningTokens: response.usage.output_tokens_details.thinking_tokens }
+              : {}),
           },
           ...(response.model ? { model: response.model } : {}),
         };

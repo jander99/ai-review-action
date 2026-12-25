@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "File name under packages/benchmark/profiles",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      }
+    },
+    "effort": {
+      "type": "string",
+      "description": "Reviewer reasoning effort",
+      "default": "low"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "openai",
+        "anthropic",
+        "gemini"
+      ],
+      "default": "openai"
+    },
+    "model": {
+      "type": "string",
+      "default": "subq-savant-latest"
+    },
+    "baseUrl": {
+      "type": "string",
+      "default": "https://api.subq.ai/v1"
+    },
+    "decisionProvider": {
+      "type": "string",
+      "enum": [
+        "systemone",
+        "google"
+      ],
+      "default": "systemone"
+    },
+    "decisionModel": {
+      "type": "string",
+      "default": "subq-snap-latest"
+    },
+    "decisionBaseUrl": {
+      "type": "string",
+      "default": "https://api.subq.ai"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

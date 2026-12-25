@@ -472,3 +472,17 @@ Release runs leave them out (`external: false` in `release.yml`). A manual run o
 warns) and passes `--external`, so one report holds the suite and a section for
 each dataset. Turn it off with the `external` input. `kind: external` runs the
 ReviewBench cases alone.
+
+## Nx commands
+
+```bash
+yarn nx run benchmark:compare -- <baseline.json> <candidate.json>   # no provider calls
+yarn nx run benchmark:baseline-check                                # no provider calls
+yarn nx g ./tools/nx/generators.json:profile savant-high --effort high
+yarn nx run benchmark:benchmark -- --models profiles/savant-high.json
+```
+
+Paths are relative to `packages/benchmark`. A profile is one model pair at one
+reasoning effort, so runs can be compared across profiles. Each result stamps
+the effort and a prompt hash; reasoning and cached tokens are recorded when the
+provider reports them. Gemini thinking tokens are not counted yet.

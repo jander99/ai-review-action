@@ -75,12 +75,15 @@ export async function runCase(
       throw err;
     }
   };
+  const breakdown: { llmReasoning?: number; llmCachedIn?: number } = {};
   const llm: LlmClient = {
     provider: base.provider,
     capabilities: base.capabilities,
     async complete<T>(req: Parameters<LlmClient['complete']>[0]) {
       llmCalls += 1;
       const res = await record('llm', req, () => base.complete<T>(req));
+      if (res.usage.reasoningTokens !== undefined) breakdown.llmReasoning = (breakdown.llmReasoning ?? 0) + res.usage.reasoningTokens;
+      if (res.usage.cachedInputTokens !== undefined) breakdown.llmCachedIn = (breakdown.llmCachedIn ?? 0) + res.usage.cachedInputTokens;
       if (res.model) llmModels.add(res.model);
       const list = (res.value as { findings?: unknown })?.findings;
       if (Array.isArray(list)) {
@@ -123,7 +126,7 @@ export async function runCase(
       uncertain: result.uncertain.map(toRuled),
       ms: Date.now() - started,
       llmCalls,
-      tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens },
+      tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens, ...breakdown },
       ...resolved(),
     };
   } catch (err) {

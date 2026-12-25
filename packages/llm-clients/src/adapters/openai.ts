@@ -183,6 +183,12 @@ export function createOpenAiClient(config: ProviderConfig): LlmClient {
           usage: {
             inputTokens: response.usage?.input_tokens ?? 0,
             outputTokens: response.usage?.output_tokens ?? 0,
+            ...(response.usage?.output_tokens_details?.reasoning_tokens !== undefined
+              ? { reasoningTokens: response.usage.output_tokens_details.reasoning_tokens }
+              : {}),
+            ...(response.usage?.input_tokens_details?.cached_tokens !== undefined
+              ? { cachedInputTokens: response.usage.input_tokens_details.cached_tokens }
+              : {}),
           },
           ...(response.model ? { model: response.model } : {}),
         };

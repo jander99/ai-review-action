@@ -29,6 +29,10 @@ export interface LlmRequest {
 export interface LlmUsage {
   readonly inputTokens: number;
   readonly outputTokens: number;
+  /** Part of outputTokens spent reasoning, when the provider reports it. */
+  readonly reasoningTokens?: number;
+  /** Part of inputTokens served from the provider's cache, when it reports it. */
+  readonly cachedInputTokens?: number;
 }
 
 export interface LlmResult<T = unknown> {
