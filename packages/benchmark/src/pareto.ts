@@ -57,6 +57,21 @@ export interface Profile {
   onFrontier: boolean;
 }
 
+/** Mode, tools, skills and label, with the defaults older rows imply. */
+const variantOf = (r: LedgerRow) => [r.mode ?? 'one-shot', [...(r.tools ?? [])].sort(), [...(r.skills ?? [])].sort(), r.label ?? null] as const;
+
+function variantName(r: LedgerRow): string {
+  const [mode, tools, skills, label] = variantOf(r);
+  return [mode, ...tools.map((t) => `+${t}`), ...skills.map((s) => `+skill:${s}`), ...(label ? [`"${label}"`] : [])].join(' ');
+}
+
+const profileKey = (row: LedgerRow) => JSON.stringify([row.suite, row.grader, row.llmModel, row.effort, row.promptHash, row.decisionModel, row.thresholds, row.maxOutputTokens, variantOf(row)]);
+
+const profileName = (r: LedgerRow) =>
+  `${r.llmModel} ${r.effort ?? 'default'} · ${variantName(r)} · prompt ${short(r.promptHash)} · ${r.decisionModel} ${r.thresholds.keep}/${r.thresholds.drop}${r.maxOutputTokens ? ` · ${r.maxOutputTokens} max out` : ''}`;
+
+const groupName = (r: LedgerRow) => `suite ${short(r.suite)}, grader v${r.grader}`;
+
 const short = (hash: string | null) => (hash ? hash.replace('sha256:', '').slice(0, 6) : 'unknown');
 
 function add(into: Sums, row: LedgerRow, usd: number): void {
@@ -79,27 +94,40 @@ const zero = (): Sums => ({ trials: 0, bugs: 0, proposedHits: 0, keptHits: 0, ke
 
 const RESAMPLES = 2000;
 
-function values(rows: ReadonlyArray<LedgerRow>, prices: Prices): Record<AxisName, Value> {
+/** Totals per case. */
+function caseSums(rows: ReadonlyArray<LedgerRow>, prices: Prices): Map<string, Sums> {
   const byCase = new Map<string, Sums>();
   for (const row of rows) {
     const sums = byCase.get(row.caseId) ?? zero();
     add(sums, row, trialCost(row, prices));
     byCase.set(row.caseId, sums);
   }
-  const cases = [...byCase.values()];
-  const total = (list: ReadonlyArray<Sums>) => {
-    const out = zero();
-    for (const s of list) for (const k of Object.keys(out) as Array<keyof Sums>) out[k] += s[k];
-    return out;
-  };
+  return byCase;
+}
+
+function total(list: ReadonlyArray<Sums>): Sums {
+  const out = zero();
+  for (const s of list) for (const k of Object.keys(out) as Array<keyof Sums>) out[k] += s[k];
+  return out;
+}
+
+/** Seeded resamples of case positions, so two lists in the same order are paired. */
+function resample(size: number): number[][] {
   const random = randomFrom(1);
-  const draws = Array.from({ length: RESAMPLES }, () => total(cases.map(() => cases[Math.floor(random() * cases.length)])));
+  return Array.from({ length: RESAMPLES }, () => Array.from({ length: size }, () => Math.floor(random() * size)));
+}
+
+function interval(samples: ReadonlyArray<number>): { low: number; high: number } {
+  const seen = samples.filter(Number.isFinite).sort((a, b) => a - b);
+  const at = (q: number) => (seen.length ? seen[Math.floor(q * (seen.length - 1))] : NaN);
+  return { low: at(0.025), high: at(0.975) };
+}
+
+function values(rows: ReadonlyArray<LedgerRow>, prices: Prices): Record<AxisName, Value> {
+  const cases = [...caseSums(rows, prices).values()];
+  const draws = resample(cases.length).map((picks) => total(picks.map((i) => cases[i])));
   const all = total(cases);
-  return Object.fromEntries(Object.entries(AXES).map(([name, axis]) => {
-    const seen = draws.map(axis.of).filter(Number.isFinite).sort((a, b) => a - b);
-    const at = (q: number) => (seen.length ? seen[Math.floor(q * (seen.length - 1))] : NaN);
-    return [name, { value: axis.of(all), low: at(0.025), high: at(0.975) }];
-  })) as Record<AxisName, Value>;
+  return Object.fromEntries(Object.entries(AXES).map(([name, axis]) => [name, { value: axis.of(all), ...interval(draws.map(axis.of)) }])) as Record<AxisName, Value>;
 }
 
 /**
@@ -110,15 +138,15 @@ function values(rows: ReadonlyArray<LedgerRow>, prices: Prices): Record<AxisName
 export function paretoProfiles(rows: ReadonlyArray<LedgerRow>, x: AxisName, y: AxisName, prices: Prices): Profile[] {
   const grouped = new Map<string, LedgerRow[]>();
   for (const row of rows) {
-    const key = JSON.stringify([row.suite, row.grader, row.llmModel, row.effort, row.promptHash, row.decisionModel, row.thresholds, row.maxOutputTokens]);
+    const key = profileKey(row);
     const list = grouped.get(key);
     if (list) list.push(row); else grouped.set(key, [row]);
   }
   const profiles: Profile[] = [...grouped.values()].map((list) => {
     const r = list[0];
     return {
-      name: `${r.llmModel} ${r.effort ?? 'default'} · prompt ${short(r.promptHash)} · ${r.decisionModel} ${r.thresholds.keep}/${r.thresholds.drop}${r.maxOutputTokens ? ` · ${r.maxOutputTokens} max out` : ''}`,
-      group: `suite ${short(r.suite)}, grader v${r.grader}`,
+      name: profileName(r),
+      group: groupName(r),
       trials: list.length,
       runs: new Set(list.map((row) => row.runId)).size,
       values: values(list, prices),
@@ -137,12 +165,15 @@ export function paretoProfiles(rows: ReadonlyArray<LedgerRow>, x: AxisName, y: A
 const format = (n: number) => (!Number.isFinite(n) ? '—' : n === 0 ? '0' : Math.abs(n) >= 100 ? n.toFixed(0) : String(Number(n.toPrecision(3))));
 const cell = (v: Value) => `${format(v.value)} [${format(v.low)}, ${format(v.high)}]`;
 
+/** Text for one Markdown table cell; labels are free text. */
+const tableText = (s: string) => s.replace(/[\\|]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+
 export function paretoReport(profiles: ReadonlyArray<Profile>, x: AxisName, y: AxisName): string {
   const lines = [`# ${AXES[y].label} against ${AXES[x].label}`, '', '★ marks the Pareto frontier. Brackets are 95% intervals from resampling cases.'];
   for (const group of new Set(profiles.map((p) => p.group))) {
     lines.push('', `## ${group}`, '', `| | Profile | Trials (runs) | ${AXES[x].label} | ${AXES[y].label} |`, '| --- | --- | --- | --- | --- |');
     for (const p of profiles.filter((q) => q.group === group)) {
-      lines.push(`| ${p.onFrontier ? '★' : ''} | ${p.name} | ${p.trials} (${p.runs}) | ${cell(p.values[x])} | ${cell(p.values[y])} |`);
+      lines.push(`| ${p.onFrontier ? '★' : ''} | ${tableText(p.name)} | ${p.trials} (${p.runs}) | ${cell(p.values[x])} | ${cell(p.values[y])} |`);
     }
   }
   return lines.join('\n');
@@ -201,4 +232,69 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--gr
 <p>Blue points and line are the Pareto frontier (★). Whiskers are 95% intervals from resampling cases.</p>
 ${sections.join('\n')}
 `;
+}
+
+export interface HistoryRun {
+  readonly group: string;
+  readonly at: string;
+  readonly commit: string;
+  readonly profile: string;
+  readonly trials: number;
+  readonly failed: number;
+  readonly value: Value;
+  /** Against the previous run of the same models and effort on this suite. */
+  readonly change: (Value & { readonly verdict: 'better' | 'worse' | 'noise' }) | null;
+}
+
+/** The difference between two runs, resampling the cases they share together. */
+function change(before: Map<string, Sums>, after: Map<string, Sums>, axis: AxisName): HistoryRun['change'] {
+  const ids = [...after.keys()].filter((id) => before.has(id)).sort();
+  const { of, better } = AXES[axis];
+  const delta = (picks: ReadonlyArray<number>) => of(total(picks.map((i) => after.get(ids[i]) as Sums))) - of(total(picks.map((i) => before.get(ids[i]) as Sums)));
+  const value = delta(ids.map((_, i) => i));
+  if (!Number.isFinite(value)) return null;
+  const { low, high } = interval(resample(ids.length).map(delta));
+  const sign = better === 'higher' ? 1 : -1;
+  const verdict = low > 0 ? (sign > 0 ? 'better' : 'worse') : high < 0 ? (sign > 0 ? 'worse' : 'better') : 'noise';
+  return { value, low, high, verdict };
+}
+
+/** Every run in time order, one entry per profile it ran. */
+export function historyRuns(rows: ReadonlyArray<LedgerRow>, axis: AxisName, prices: Prices): HistoryRun[] {
+  const runs = new Map<string, LedgerRow[]>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.runId, profileKey(row)]);
+    const list = runs.get(key);
+    if (list) list.push(row); else runs.set(key, [row]);
+  }
+  const previous = new Map<string, Map<string, Sums>>();
+  return [...runs.values()].sort((a, b) => a[0].generatedAt.localeCompare(b[0].generatedAt)).map((list) => {
+    const r = list[0];
+    const series = JSON.stringify([r.suite, r.grader, r.llmModel, r.effort, r.decisionModel]);
+    const sums = caseSums(list, prices);
+    const before = previous.get(series);
+    previous.set(series, sums);
+    return {
+      group: groupName(r),
+      at: r.generatedAt,
+      commit: r.gitCommit?.slice(0, 7) ?? 'unknown',
+      profile: profileName(r),
+      trials: list.length,
+      failed: list.filter((row) => row.status !== 'ok').length,
+      value: values(list, prices)[axis],
+      change: before ? change(before, sums, axis) : null,
+    };
+  });
+}
+
+export function historyReport(runs: ReadonlyArray<HistoryRun>, axis: AxisName): string {
+  const lines = [`# ${AXES[axis].label} over time`, '', `${AXES[axis].better === 'higher' ? 'Higher' : 'Lower'} is better. Change is against the previous run of the same models and effort; "noise" means its 95% interval includes zero.`];
+  for (const group of new Set(runs.map((r) => r.group))) {
+    lines.push('', `## ${group}`, '', `| Run | Commit | Profile | Trials (failed) | ${AXES[axis].label} | Change |`, '| --- | --- | --- | --- | --- | --- |');
+    for (const r of runs.filter((q) => q.group === group)) {
+      const delta = r.change ? `${r.change.value > 0 ? '+' : ''}${cell(r.change)} ${r.change.verdict}` : '—';
+      lines.push(`| ${r.at.slice(0, 16).replace('T', ' ')} | ${r.commit} | ${tableText(r.profile)} | ${r.trials} (${r.failed}) | ${cell(r.value)} | ${delta} |`);
+    }
+  }
+  return lines.join('\n');
 }

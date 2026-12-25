@@ -57,6 +57,12 @@
       "dependsOn": ["build-tests"],
       "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs metrics pareto" }
     },
+    "metrics-history": {
+      "_comment": "Each run in time order with its change from the previous one, no provider calls: nx run benchmark:metrics-history -- --y keptRecall. Paths are relative to packages/benchmark.",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs metrics history" }
+    },
     "baseline-check": {
       "_comment": "Check the committed release baseline still matches the suite. No provider calls.",
       "executor": "nx:run-commands",

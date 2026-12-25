@@ -516,3 +516,16 @@ Axes: `keptRecall`, `proposedRecall`, `precision`, `cleanPassRate`,
 `secondsPerBug`. Cost comes from `prices.json` (list prices). Profiles are only
 compared within one suite and grader. A failed trial counts as a miss, and its
 tokens are not recorded, so costs are a lower bound.
+
+### Benchmarking a change
+
+Every trial records the review mode, tools, skills and an optional label, so
+runs of different variants are never pooled. A change that adds a mode, tool or
+skill must set it in `src/stamp.ts` (`Variant`); for anything else, label the
+run:
+
+```bash
+gh workflow run benchmark.yml --ref <branch> -f tier=release -f profile=savant-low -f label=wider-context
+yarn nx run benchmark:metrics-pull
+yarn nx run benchmark:metrics-history -- --y keptRecall
+```
