@@ -1,6 +1,6 @@
 {
-  "version": 6,
-  "hash": "sha256:8febd89761e1995274dd23065c36c3f56128a879056bc61f458f0c10a601df0c",
+  "version": 7,
+  "hash": "sha256:8ca10b426003a8ef6226b86f4652c71010bdd49f8ea570821513975459b65429",
   "tiers": {
     "smoke": [
       "clean-knip-config",
@@ -53,6 +53,9 @@
       "clean-p-queue-queue-type-parameter-rename",
       "clean-requests-iteration-variable-rename",
       "clean-serilog-casing-switch-order",
+      "clean-xfile-requests-auth-from-url",
+      "clean-xfile-semver-is-empty-head",
+      "clean-xfile-sinatra-origin-precedence",
       "seeded-anchor-status-inverted",
       "seeded-clikt-map-value-source-key",
       "seeded-commons-lang-duration-format-minutes-not-subtracted",
@@ -76,7 +79,13 @@
       "seeded-serilog-dictionary-render-delimiter",
       "seeded-serilog-level-override-order",
       "seeded-sinatra-nested-array-value-conversion",
-      "seeded-sinatra-values-at-indifferent-keys"
+      "seeded-sinatra-values-at-indifferent-keys",
+      "seeded-xfile-click-split-opt",
+      "seeded-xfile-date-fns-days-in-year",
+      "seeded-xfile-date-fns-rounding-default",
+      "seeded-xfile-requests-requote",
+      "seeded-xfile-sinatra-nested-indifferent",
+      "seeded-xfile-sinatra-origin-fallback"
     ]
   }
 }

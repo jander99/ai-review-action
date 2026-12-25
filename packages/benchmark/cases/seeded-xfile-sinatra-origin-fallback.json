@@ -1,0 +1,47 @@
+{
+  "id": "seeded-xfile-sinatra-origin-fallback",
+  "kind": "seeded",
+  "source": "sinatra/sinatra@025e8c5 + mutation",
+  "origin": {
+    "repo": "sinatra/sinatra",
+    "sha": "025e8c5eada804b192199bf94c2361ef1c8691fe",
+    "license": "MIT",
+    "licenseFile": "rack-protection/License",
+    "notice": "Copyright (c) 2011-2017 Konstantin Haase"
+  },
+  "title": "Change to rack-protection/lib/rack/protection/base.rb",
+  "diff": "diff --git a/rack-protection/lib/rack/protection/base.rb b/rack-protection/lib/rack/protection/base.rb\n--- a/rack-protection/lib/rack/protection/base.rb\n+++ b/rack-protection/lib/rack/protection/base.rb\n@@ -117,8 +117,9 @@ module Rack\n       rescue URI::InvalidURIError\n       end\n \n+      # The request's Origin header, or nil when the browser sent none.\n       def origin(env)\n-        env['HTTP_ORIGIN'] || env['HTTP_X_ORIGIN']\n+        env['HTTP_ORIGIN']\n       end\n \n       def random_string(secure = defined? SecureRandom)\n",
+  "files": {
+    "rack-protection/lib/rack/protection/base.rb": "# frozen_string_literal: true\n\nrequire 'rack/protection'\nrequire 'rack/utils'\nrequire 'digest'\nrequire 'logger'\nrequire 'uri'\n\nmodule Rack\n  module Protection\n    class Base\n      DEFAULT_OPTIONS = {\n        reaction: :default_reaction, logging: true,\n        message: 'Forbidden', encryptor: Digest::SHA1,\n        session_key: 'rack.session', status: 403,\n        allow_empty_referrer: true,\n        report_key: 'protection.failed',\n        html_types: %w[text/html application/xhtml text/xml application/xml]\n      }\n\n      attr_reader :app, :options\n\n      def self.default_options(options)\n        define_method(:default_options) { super().merge(options) }\n      end\n\n      def self.default_reaction(reaction)\n        alias_method(:default_reaction, reaction)\n      end\n\n      def default_options\n        DEFAULT_OPTIONS\n      end\n\n      def initialize(app, options = {})\n        @app = app\n        @options = default_options.merge(options)\n      end\n\n      def safe?(env)\n        %w[GET HEAD OPTIONS TRACE].include? env['REQUEST_METHOD']\n      end\n\n      def accepts?(env)\n        raise NotImplementedError, \"#{self.class} implementation pending\"\n      end\n\n      def call(env)\n        unless accepts? env\n          instrument env\n          result = react env\n        end\n        result or app.call(env)\n      end\n\n      def react(env)\n        result = send(options[:reaction], env)\n        result if (Array === result) && (result.size == 3)\n      end\n\n      def debug(env, message)\n        return unless options[:logging]\n\n        l = options[:logger] || env['rack.logger'] || ::Logger.new(env['rack.errors'])\n        l.debug(message)\n      end\n\n      def warn(env, message)\n        return unless options[:logging]\n\n        l = options[:logger] || env['rack.logger'] || ::Logger.new(env['rack.errors'])\n        l.warn(message)\n      end\n\n      def instrument(env)\n        return unless (i = options[:instrumenter])\n\n        env['rack.protection.attack'] = self.class.name.split('::').last.downcase\n        i.instrument('rack.protection', env)\n      end\n\n      def deny(env)\n        warn env, \"attack prevented by #{self.class}\"\n        [options[:status], { 'content-type' => 'text/plain' }, [options[:message]]]\n      end\n\n      def report(env)\n        warn env, \"attack reported by #{self.class}\"\n        env[options[:report_key]] = true\n      end\n\n      def session?(env)\n        env.include? options[:session_key]\n      end\n\n      def session(env)\n        return env[options[:session_key]] if session? env\n\n        raise \"you need to set up a session middleware *before* #{self.class}\"\n      end\n\n      def drop_session(env)\n        return unless session? env\n\n        session(env).clear\n\n        return if [\"1\", \"true\"].include?(ENV[\"RACK_PROTECTION_SILENCE_DROP_SESSION_WARNING\"])\n\n        warn env, \"session dropped by #{self.class}\"\n      end\n\n      def referrer(env)\n        ref = env['HTTP_REFERER'].to_s\n        return if !options[:allow_empty_referrer] && ref.empty?\n\n        URI.parse(ref).host || Request.new(env).host\n      rescue URI::InvalidURIError\n      end\n\n      # The request's Origin header, or nil when the browser sent none.\n      def origin(env)\n        env['HTTP_ORIGIN']\n      end\n\n      def random_string(secure = defined? SecureRandom)\n        secure ? SecureRandom.hex(16) : '%032x' % rand((2**128) - 1)\n      rescue NotImplementedError\n        random_string false\n      end\n\n      def encrypt(value)\n        options[:encryptor].hexdigest value.to_s\n      end\n\n      def secure_compare(a, b)\n        Rack::Utils.secure_compare(a.to_s, b.to_s)\n      end\n\n      alias default_reaction deny\n\n      def html?(headers)\n        return false unless (header = headers.detect { |k, _v| k.downcase == 'content-type' })\n\n        options[:html_types].include? header.last[%r{^\\w+/\\w+}]\n      end\n    end\n  end\nend\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-sinatra-origin-fallback",
+      "file": "rack-protection/lib/rack/protection/base.rb",
+      "description": "origin() drops the X-Origin header, so JsonCsrf rejects cross-site JSON requests that identify themselves only with X-Origin.",
+      "ranges": [
+        {
+          "startLine": 120,
+          "endLine": 122
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-sinatra-origin-fallback": [
+      {
+        "file": "rack-protection/lib/rack/protection/base.rb",
+        "line": 120,
+        "before": [
+          "      # The request's Origin header, or nil when the browser sent none.",
+          "      def origin(env)",
+          "        env['HTTP_ORIGIN']"
+        ],
+        "after": [
+          "      def origin(env)",
+          "        env['HTTP_ORIGIN'] || env['HTTP_X_ORIGIN']"
+        ]
+      }
+    ]
+  }
+}

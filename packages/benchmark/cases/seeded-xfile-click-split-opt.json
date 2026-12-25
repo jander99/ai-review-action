@@ -1,0 +1,52 @@
+{
+  "id": "seeded-xfile-click-split-opt",
+  "kind": "seeded",
+  "source": "pallets/click@656c391 + mutation",
+  "origin": {
+    "repo": "pallets/click",
+    "sha": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+    "license": "BSD-3-Clause",
+    "licenseFile": "LICENSE.txt",
+    "notice": "Copyright 2014 Pallets"
+  },
+  "title": "Change to src/click/_base_utils.py",
+  "diff": "diff --git a/src/click/_base_utils.py b/src/click/_base_utils.py\n--- a/src/click/_base_utils.py\n+++ b/src/click/_base_utils.py\n@@ -5,10 +5,8 @@ from __future__ import annotations\n \n \n def _split_opt(opt: str) -> tuple[str, str]:\n-    \"\"\"Splits an option into a prefix and a value.\"\"\"\n+    \"\"\"Splits an option into its prefix character and its value.\"\"\"\n     first = opt[:1]\n     if first.isalnum():\n         return \"\", opt\n-    if opt[1:2] == first:\n-        return opt[:2], opt[2:]\n     return first, opt[1:]\n",
+  "files": {
+    "src/click/_base_utils.py": "# Private utilities that must not import anything else from the package. Keeping\n# them dependency-free lets any module use them without creating circular imports.\n# This module will also be used to help unwind circular imports in core.py.\nfrom __future__ import annotations\n\n\ndef _split_opt(opt: str) -> tuple[str, str]:\n    \"\"\"Splits an option into its prefix character and its value.\"\"\"\n    first = opt[:1]\n    if first.isalnum():\n        return \"\", opt\n    return first, opt[1:]\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-click-split-opt",
+      "file": "src/click/_base_utils.py",
+      "description": "_split_opt returns a one-character prefix for '--' options, so option parsing and prefix ranking in core.py and parser.py break for long options.",
+      "ranges": [
+        {
+          "startLine": 8,
+          "endLine": 11
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-click-split-opt": [
+      {
+        "file": "src/click/_base_utils.py",
+        "line": 8,
+        "before": [
+          "    \"\"\"Splits an option into its prefix character and its value.\"\"\"",
+          "    first = opt[:1]",
+          "    if first.isalnum():",
+          "        return \"\", opt"
+        ],
+        "after": [
+          "    \"\"\"Splits an option into a prefix and a value.\"\"\"",
+          "    first = opt[:1]",
+          "    if first.isalnum():",
+          "        return \"\", opt",
+          "    if opt[1:2] == first:",
+          "        return opt[:2], opt[2:]"
+        ]
+      }
+    ]
+  }
+}
