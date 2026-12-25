@@ -28,16 +28,21 @@
  *   yarn nx run benchmark:benchmark -- baseline write <results.json> --out <file>
  *   yarn nx run benchmark:benchmark -- baseline check <baseline.json> --runs <n>
  *
+ *   yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
+ *
+ * Adds one line per trial to a ledger, skipping trials already in it. No calls.
+ *
  * This entry reads env (API keys by the names models.json gives); the
  * clients themselves never do.
  */
 
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
 import { externalReports, loadExternalCases, readExternalManifest } from './external';
+import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
 import { assertBaselineCurrent, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
@@ -241,6 +246,26 @@ function baselineMain(argv: ReadonlyArray<string>): number {
   return 0;
 }
 
+/** `metrics append <results> --ledger <file>`: no calls; safe to repeat. */
+function metricsMain(argv: ReadonlyArray<string>): number {
+  const [sub, input, flag, ledger, ...extra] = argv;
+  if (sub !== 'append' || !input || flag !== '--ledger' || !ledger || extra.length) {
+    throw new Error('usage: metrics append <results.json> --ledger <trials.jsonl>');
+  }
+  if (sameFile(input, ledger)) throw new Error('--ledger would overwrite the input; choose another file');
+  const casesDir = join(__dirname, '..', 'cases');
+  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
+  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
+  const rows = ledgerRows(JSON.parse(readFileSync(input, 'utf8')) as SavedResults, loadCases(casesDir), suite.hash, GRADER_VERSION);
+  const before = existsSync(ledger) ? readFileSync(ledger, 'utf8') : '';
+  const known = new Set(before.split('\n').filter(Boolean).map((line) => ledgerKey(JSON.parse(line) as LedgerRow)));
+  const fresh = rows.filter((row) => !known.has(ledgerKey(row)));
+  const gap = before && !before.endsWith('\n') ? '\n' : '';
+  appendFileSync(ledger, gap + fresh.map((row) => `${JSON.stringify(row)}\n`).join(''));
+  console.log(`added ${fresh.length} of ${rows.length} trials to ${ledger}`);
+  return 0;
+}
+
 async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   const inputs: string[] = [];
   let seed: number | undefined;
@@ -381,6 +406,7 @@ async function main(): Promise<number> {
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
   if (argv[0] === 'baseline') return baselineMain(argv.slice(1));
+  if (argv[0] === 'metrics') return metricsMain(argv.slice(1));
   if (argv[0] === 'agreement') return agreementMain(argv.slice(1));
   const args = parseArgs(argv);
   const staged = args.stages > 1;
