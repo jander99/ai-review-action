@@ -15,4 +15,5 @@ export * from './confirm';
 export { compareRuns, renderComparison } from './compare';
 export * from './baseline';
 export * from './ledger';
+export * from './pareto';
 export * from './stability';

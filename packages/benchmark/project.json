@@ -46,6 +46,17 @@
       "dependsOn": ["build-tests"],
       "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs metrics append" }
     },
+    "metrics-pull": {
+      "_comment": "Copy the ledger from the metrics branch to packages/benchmark/logs/trials.jsonl.",
+      "executor": "nx:run-commands",
+      "options": { "cwd": "packages/benchmark", "command": "mkdir -p logs && git fetch --quiet origin metrics && git show FETCH_HEAD:trials.jsonl > logs/trials.jsonl" }
+    },
+    "metrics-pareto": {
+      "_comment": "Pareto frontier over the ledger, no provider calls: nx run benchmark:metrics-pareto -- --x costPerBug --y keptRecall --chart logs/pareto.html. Paths are relative to packages/benchmark.",
+      "executor": "nx:run-commands",
+      "dependsOn": ["build-tests"],
+      "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs metrics pareto" }
+    },
     "baseline-check": {
       "_comment": "Check the committed release baseline still matches the suite. No provider calls.",
       "executor": "nx:run-commands",
