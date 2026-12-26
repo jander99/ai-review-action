@@ -26,9 +26,9 @@ on:
         options: [all, smoke, release, cross-file]
         default: all
       mode:
-        description: How reviews are produced; lookup lets the reviewer search and read the repository
+        description: How reviews are produced; the lookup modes let the reviewer search and read the repository (Strands or pi)
         type: choice
-        options: [one-shot, lookup]
+        options: [one-shot, lookup, lookup-pi]
         default: one-shot
       cases:
         description: Only case ids containing this text
@@ -147,7 +147,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Lookup mode reads this repo at the commits its own cases name.
-          fetch-depth: ${{ inputs.mode == 'lookup' && '0' || '1' }}
+          fetch-depth: ${{ startsWith(inputs.mode, 'lookup') && '0' || '1' }}
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -202,7 +202,7 @@ jobs:
         run: |
           case "$KIND" in all|mined|seeded|clean|external) ;; *) echo "kind must be all, mined, seeded, clean or external" >&2; exit 2 ;; esac
           case "$TIER" in all|smoke|release|cross-file) ;; *) echo "tier must be all, smoke, release or cross-file" >&2; exit 2 ;; esac
-          case "$MODE" in one-shot|lookup) ;; *) echo "mode must be one-shot or lookup" >&2; exit 2 ;; esac
+          case "$MODE" in one-shot|lookup|lookup-pi) ;; *) echo "mode must be one-shot, lookup or lookup-pi" >&2; exit 2 ;; esac
           case "$STAGES" in 1|2|3) ;; *) echo "stages must be 1, 2 or 3" >&2; exit 2 ;; esac
           case "$FIX" in reported|none) ;; *) echo "fix must be reported or none" >&2; exit 2 ;; esac
           if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then

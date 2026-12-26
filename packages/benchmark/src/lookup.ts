@@ -3,20 +3,23 @@
  * repository before it answers, and cites the lines each finding rests on.
  * Code reads those lines and hands them to the judge. Triage, policy and
  * thresholds are the one-shot ones. Benchmark only; the action does not do this.
+ *
+ * Two engines run the agent loop, so they can be measured against each other:
+ * Strands (`lookup`) and pi (`lookup-pi`).
  */
 
-import { BeforeToolCallEvent, Agent, NullConversationManager, tool } from '@strands-agents/sdk';
-import { OpenAIModel } from '@strands-agents/sdk/models/openai';
-import type { LlmClient, LlmRequest, LlmResult } from '@jander99/ai-review-llm-clients';
+import type { LlmClient, LlmRequest, LlmResult, LlmUsage } from '@jander99/ai-review-llm-clients';
 import type { DecideRequest } from '@jander99/ai-review-decisions';
 import { FINDING_CATEGORIES, redactSecret } from '@jander99/ai-review-review-contract';
 import { z } from 'zod';
+import { piAgent } from './lookup-pi';
+import { strandsAgent } from './lookup-strands';
 import type { RepoView } from './repo-view';
 
 export const LOOKUP_TOOLS: ReadonlyArray<string> = ['read_file', 'search'];
 export const MAX_LOOKUPS = 8;
 export const MAX_TURNS = 14;
-const MAX_LINES = 150;
+export const MAX_LINES = 150;
 const MAX_CHARS = 8000;
 const MAX_CITES = 6;
 const MAX_CITE_LINES = 60;
@@ -115,66 +118,43 @@ export function withCitedCode(req: DecideRequest, cited: ReadonlyMap<string, Rea
   return { ...req, state: JSON.stringify(state, null, 2) };
 }
 
+export type LookupEngine = 'lookup' | 'lookup-pi';
+
+export interface AgentRun {
+  readonly system: string;
+  readonly prompt: string;
+  readonly maxTokens?: number;
+  readonly config: LookupConfig;
+  readonly repo: RepoView;
+}
+
+export interface AgentOutput {
+  /** Unvalidated: whatever the agent reported. */
+  readonly findings: unknown;
+  readonly usage: LlmUsage;
+  readonly lookups: ReadonlyArray<string>;
+}
+
+const ENGINES: Readonly<Record<LookupEngine, (run: AgentRun) => Promise<AgentOutput>>> = { lookup: strandsAgent, 'lookup-pi': piAgent };
+
 /** Clients for one review of one repository. `base` supplies provider and limits. */
-export function lookupClients(base: LlmClient, cfg: LookupConfig, repo: RepoView): LookupClients {
+export function lookupClients(base: LlmClient, cfg: LookupConfig, repo: RepoView, engine: LookupEngine = 'lookup'): LookupClients {
   const cited = new Map<string, Array<{ file: string; lines: string }>>();
   const llm: LlmClient = {
     provider: base.provider,
     capabilities: base.capabilities,
     async complete<T>(req: LlmRequest): Promise<LlmResult<T>> {
-      const lookups: string[] = [];
-      const tools = [
-        tool({
-          name: 'search',
-          description: 'Search every file in the repository for a fixed string. Returns path:line:text.',
-          inputSchema: z.object({ text: z.string().min(1) }),
-          callback: ({ text }) => searchTool(repo, text),
-        }),
-        tool({
-          name: 'read_file',
-          description: `Read up to ${MAX_LINES} lines of a file by repository-relative path, from startLine.`,
-          inputSchema: z.object({ path: z.string(), startLine: z.number().int().optional() }),
-          callback: ({ path, startLine }) => readTool(repo, path, startLine),
-        }),
-      ];
       try {
-        const agent = new Agent({
-          model: new OpenAIModel({
-            api: 'responses',
-            modelId: cfg.model,
-            apiKey: cfg.apiKey,
-            clientConfig: { ...(cfg.baseUrl ? { baseURL: cfg.baseUrl } : {}), timeout: cfg.timeoutMs },
-            ...(req.maxTokens ? { maxTokens: req.maxTokens } : {}),
-            ...(cfg.reasoningEffort ? { params: { reasoning: { effort: cfg.reasoningEffort } } } : {}),
-          }),
-          tools,
-          systemPrompt: lookupSystemPrompt(req.system),
-          printer: false,
-          // The OpenAI SDK already retries, and the default manager may trim the diff.
-          retryStrategy: null,
-          conversationManager: new NullConversationManager(),
-        });
-        agent.addHook(BeforeToolCallEvent, (e) => {
-          if (!LOOKUP_TOOLS.includes(e.toolUse.name)) return;
-          if (lookups.length >= MAX_LOOKUPS) e.cancel = 'Lookup limit reached. Report your findings now.';
-          else lookups.push(`${e.toolUse.name} ${JSON.stringify(e.toolUse.input)}`);
-        });
-        const res = await agent.invoke(req.prompt, { structuredOutputSchema: LookupFindings, limits: { turns: MAX_TURNS } });
-        const out = LookupFindings.safeParse(res.structuredOutput);
-        if (!out.success) throw new Error(`the agent stopped (${res.stopReason}) without findings`);
+        const ran = await ENGINES[engine]({ system: lookupSystemPrompt(req.system), prompt: req.prompt, maxTokens: req.maxTokens, config: cfg, repo });
+        const out = LookupFindings.safeParse(ran.findings);
+        if (!out.success) throw new Error('the agent reported no valid findings');
         for (const f of out.data.findings) cited.set(citeKey(f.file, f.title), citedCode(repo, f.cites));
-        const usage = res.metrics?.accumulatedUsage;
-        const value = { findings: out.data.findings.map(({ cites: _cites, ...finding }) => finding) };
         return {
-          value: value as T,
-          usage: {
-            inputTokens: usage?.inputTokens ?? 0,
-            outputTokens: usage?.outputTokens ?? 0,
-            ...(usage?.cacheReadInputTokens === undefined ? {} : { cachedInputTokens: usage.cacheReadInputTokens }),
-          },
+          value: { findings: out.data.findings.map(({ cites: _cites, ...finding }) => finding) } as T,
+          usage: ran.usage,
           model: cfg.model,
           // Extra to the interface: kept in the call log for later study.
-          ...{ lookups, cites: out.data.findings.map((f) => f.cites) },
+          ...{ lookups: ran.lookups, cites: out.data.findings.map((f) => f.cites) },
         };
       } catch (err) {
         const message = redactSecret(err instanceof Error ? err.message : String(err), cfg.apiKey);
