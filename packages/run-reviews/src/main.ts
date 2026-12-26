@@ -25,7 +25,8 @@ import {
   type ReviewVerdict,
 } from '@jander99/ai-review-review-contract';
 import { createDecisionClient, type DecisionClient } from '@jander99/ai-review-decisions';
-import { createLlmClient, type LlmClient } from '@jander99/ai-review-llm-clients';
+import { createLlmClient, DEFAULT_TIMEOUT_MS, type LlmClient } from '@jander99/ai-review-llm-clients';
+import { agenticClients, agenticSystemPrompt, repoView, rewriting } from '@jander99/ai-review-agentic-review';
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
   runReviewPipeline,
@@ -66,6 +67,16 @@ export const REVIEW_DIFF_EXCLUDE_PATHSPECS: ReadonlyArray<string> = [
 ];
 
 export const REVIEW_DIFF_MAX_BYTES = 200_000;
+
+export const REVIEW_MODES = ['one-shot', 'agentic'] as const;
+export type ReviewMode = typeof REVIEW_MODES[number];
+
+export function parseReviewMode(raw: string): ReviewMode {
+  const value = raw.trim().toLowerCase() || 'one-shot';
+  const mode = REVIEW_MODES.find((m) => m === value);
+  if (!mode) throw new Error(`review-mode must be one of ${REVIEW_MODES.join(', ')} (received '${raw}')`);
+  return mode;
+}
 
 /** Instruction files read from the base commit, most specific first. */
 export const REPO_INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md', '.github/copilot-instructions.md'] as const;
@@ -179,8 +190,18 @@ function readHeadFiles(workingDir: string, head: string, diff: string): ContextF
   return files;
 }
 
+/**
+ * What an agentic review may not look up: the generated files left out of the
+ * diff, and instruction files, which count only as the base commit has them.
+ */
+function hiddenFromLookups(file: string): boolean {
+  return /^(?:dist\/|packages\/[^/]+\/dist[^/]*\/)/.test(file) || REPO_INSTRUCTION_FILES.includes(file as (typeof REPO_INSTRUCTION_FILES)[number]);
+}
+
 export interface RunReviewsOptions {
   prompts: string;
+  /** `agentic` lets the proposer search and read the repository; `one-shot` when unset. */
+  reviewMode?: ReviewMode;
   llm: { provider: string; config: ProviderConfig };
   decision: { provider: string; config: ProviderConfig };
   thresholds: PolicyThresholds;
@@ -247,6 +268,11 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     return { ...empty, failureReason: err instanceof Error ? err.message : String(err) };
   }
 
+  const reviewMode = options.reviewMode ?? 'one-shot';
+  if (reviewMode === 'agentic' && options.llm.provider !== 'openai') {
+    return { ...empty, failureReason: `review-mode agentic supports llm-provider openai only (received '${options.llm.provider}')` };
+  }
+
   let llm: LlmClient;
   let decisions: DecisionClient;
   try {
@@ -289,6 +315,18 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     maxChars: options.contextMaxChars,
   });
 
+  let clients = { llm, decisions };
+  if (reviewMode === 'agentic') {
+    const { apiKey, model, baseUrl, timeoutMs, options: llmOptions } = options.llm.config;
+    const agentic = agenticClients(
+      llm,
+      { apiKey, model, baseUrl, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: llmOptions?.reasoningEffort as string | undefined },
+      repoView(workingDir, headSha || 'HEAD', { hidden: hiddenFromLookups }),
+      decisions.capabilities.maxInputTokens,
+    );
+    clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence) };
+  }
+
   const result = await runReviewPipeline(
     {
       title: titleOrRefForHeading(ctx),
@@ -303,7 +341,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       artifacts: artifacts.files,
       artifactNotes: artifacts.notes,
     },
-    { llm, decisions, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
+    { ...clients, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
   );
 
   if (reviewOutputPath && result.document) {
@@ -328,7 +366,8 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
             prompts: promptEntries.map((entry) => entry.type === 'file'
               ? `file:${path.relative(workingDir, entry.source) || entry.source}`
               : `text:${sha256(entry.content).slice(0, 12)}`),
-            promptHash: sha256(`${PROPOSER_SYSTEM_PROMPT}\n${taskPrompt}`),
+            promptHash: sha256(`${reviewMode === 'agentic' ? agenticSystemPrompt(PROPOSER_SYSTEM_PROMPT) : PROPOSER_SYSTEM_PROMPT}\n${taskPrompt}`),
+            reviewMode,
             contextHashes: artifacts.files
               .map((file) => ({ path: file.path, sha256: sha256(file.text) }))
               .sort((left, right) => left.path.localeCompare(right.path)),

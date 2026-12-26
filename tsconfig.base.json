@@ -28,7 +28,9 @@
       "@jander99/ai-review-run-reviews": ["packages/run-reviews/src/index.ts"],
       "@jander99/ai-review-post-comment": ["packages/post-comment/src/index.ts"],
       "@jander99/ai-review-post-check-run": ["packages/post-check-run/src/index.ts"],
-      "@jander99/ai-review-post-error-comment": ["packages/post-error-comment/src/index.ts"]
+      "@jander99/ai-review-post-error-comment": ["packages/post-error-comment/src/index.ts"],
+      "@jander99/ai-review-agentic-review": ["packages/agentic-review/src/index.ts"],
+      "@earendil-works/pi-ai/api/openai-responses": ["node_modules/@earendil-works/pi-ai/dist/api/openai-responses.d.ts"]
     },
     "noUncheckedSideEffectImports": false,
     "types": [

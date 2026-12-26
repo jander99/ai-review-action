@@ -6,7 +6,9 @@
 
 AI Review Action makes AI reviews more repeatable. An LLM only **proposes** findings as schema-validated JSON. A **decision API** judges every judgment: is the finding supported, how severe, is it a duplicate of a prior finding (advisory only). Code thresholds the typed probabilities into keep, uncertain or drop. The result is posted as a batched inline PR review, or as a check run on non-PR events.
 
-There is no agent loop, no tool calling and no CLI harness. The reviewer sees the filtered diff, the changed files' text and the base-branch repository instructions, and nothing else.
+By default there is no agent loop and no tool calling: the reviewer sees the filtered diff, the changed files' text and the base-branch repository instructions, and nothing else.
+
+`review-mode: agentic` is the opt-in exception. The reviewer runs a capped loop with two read-only tools (search, read a file) over the head commit, and cites the lines its findings rest on. It runs no code and no shell, and the judge and policy are unchanged. See `lookup-design.md` for the measurements.
 
 ## Pipeline
 
@@ -23,6 +25,7 @@ There is no agent loop, no tool calling and no CLI harness. The reviewer sees th
 - `review-contract`: review format, parser/validator, merge, policy, diff parsing, finding comments, proposer schema. The single source of truth for the format.
 - `decisions`, `llm-clients`: provider adapters on official SDKs behind `DecisionClient` and `LlmClient`, each with a registry and a shared conformance suite.
 - `review-pipeline`: `runReviewPipeline(input, deps)`, pure orchestration over injected clients.
+- `agentic-review`: the agentic proposer (on pi), its read-only repository view, and the cited-lines hand-off to the judge. The benchmark measures this same package.
 - `run-reviews`: IO (event context, diff, instructions) and the call into the pipeline.
 - `previous-reviews`, `post-comment`, `post-check-run`, `post-error-comment`: GitHub IO.
 - `root-action`: shared orchestration and the action entry points.

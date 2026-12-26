@@ -236,7 +236,7 @@ test('prior state cannot change the verdict', async () => {
     const r = await runReviewPipeline(input({ priorFindings }), { llm: proposer, decisions, thresholds: THRESHOLDS, log: () => {} });
     return buildVerdict({
       kept: r.kept, uncertain: r.uncertain, repeated: r.repeated, dropped: r.counts.dropped, incomplete: r.incomplete,
-      provenance: { llmProvider: 'p', llmModel: 'm', decisionProvider: 'd', decisionModel: 'j', prompts: [], promptHash: 'h', contextHashes: [], prTitleHash: '', prBodyHash: '', actionVersion: '', actionCommit: '', bundleHash: '', baseSha: '', headSha: '', thresholds: THRESHOLDS, blockCategories: [], reasoningEffort: '', maxOutputTokens: null, contextPerFileChars: null, contextMaxChars: null },
+      provenance: { llmProvider: 'p', llmModel: 'm', decisionProvider: 'd', decisionModel: 'j', prompts: [], promptHash: 'h', contextHashes: [], prTitleHash: '', prBodyHash: '', actionVersion: '', actionCommit: '', bundleHash: '', baseSha: '', headSha: '', thresholds: THRESHOLDS, blockCategories: [], reasoningEffort: '', reviewMode: 'one-shot', maxOutputTokens: null, contextPerFileChars: null, contextMaxChars: null },
     });
   };
   const withPrior = await verdictFor([{ id: 'F1', file: 'a.ts', line: 2, title: 'old' }]);

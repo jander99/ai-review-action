@@ -264,7 +264,7 @@ function renderProvenanceFooter(p) {
     `PR title ${shortHash(p.prTitleHash)} \xB7 PR body ${shortHash(p.prBodyHash)}`,
     `action ${p.actionVersion || "unknown"}${p.actionCommit ? `@${shortHash(p.actionCommit)}` : ""} \xB7 bundle ${shortHash(p.bundleHash)}`,
     `base ${shortHash(p.baseSha)} \u2192 head ${shortHash(p.headSha)}`,
-    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} \xB7 block ${p.blockCategories.join(", ") || "none"} \xB7 reasoning ${p.reasoningEffort || "default"} \xB7 max output ${p.maxOutputTokens ?? "default"} \xB7 context ${p.contextPerFileChars ?? "default"}/${p.contextMaxChars ?? "default"} chars per file/total`,
+    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} \xB7 block ${p.blockCategories.join(", ") || "none"} \xB7 mode ${p.reviewMode ?? "one-shot"} \xB7 reasoning ${p.reasoningEffort || "default"} \xB7 max output ${p.maxOutputTokens ?? "default"} \xB7 context ${p.contextPerFileChars ?? "default"}/${p.contextMaxChars ?? "default"} chars per file/total`,
     "</sub>"
   ].join("\n");
 }
@@ -321,6 +321,7 @@ function validateVerdict(value) {
     "headSha",
     "reasoningEffort"
   ]) string(provenance[key], `provenance.${key}`);
+  if (provenance.reviewMode !== void 0) string(provenance.reviewMode, "provenance.reviewMode");
   if (!Array.isArray(provenance.prompts)) errors.push("provenance.prompts must be an array");
   else for (const [i, entry] of provenance.prompts.entries()) string(entry, `provenance.prompts[${i}]`);
   if (!Array.isArray(provenance.contextHashes)) errors.push("provenance.contextHashes must be an array");

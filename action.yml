@@ -20,6 +20,15 @@ inputs:
   prompts:
     description: 'Comma-separated prompt sources using file: or text: prefixes.'
     required: true
+  review-mode:
+    description: >-
+      one-shot (default): the proposer sees the diff and changed files in one
+      request. agentic: it may also search and read the repository at the head
+      commit before reporting, and the judge sees the lines it cites. Sends
+      more repository text to the LLM provider and takes several requests.
+      llm-provider openai only.
+    required: false
+    default: 'one-shot'
   llm-provider:
     description: 'LLM provider (see the README for the supported providers).'
     required: true

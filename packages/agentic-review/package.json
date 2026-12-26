@@ -1,0 +1,14 @@
+{
+  "name": "@jander99/ai-review-agentic-review",
+  "version": "1.0.0",
+  "main": "dist/index.cjs",
+  "private": true,
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0",
+    "@jander99/ai-review-decisions": "1.0.0",
+    "@jander99/ai-review-llm-clients": "1.0.0",
+    "@jander99/ai-review-review-contract": "1.0.0",
+    "@jander99/ai-review-review-pipeline": "1.0.0"
+  }
+}

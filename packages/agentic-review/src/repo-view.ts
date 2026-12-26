@@ -1,0 +1,59 @@
+/**
+ * A repository at one commit, read from git objects only, so a lookup cannot
+ * reach an untracked file, a symlink target or the working tree.
+ */
+
+import { execFileSync } from 'node:child_process';
+
+export interface RepoView {
+  /** `path:line:text` for every line holding `text`. */
+  search(text: string): string[];
+  /** The file's lines, or null when there is no such file to read. */
+  read(path: string): string[] | null;
+}
+
+export interface RepoViewOptions {
+  /** Paths a lookup never sees. */
+  readonly hidden?: (path: string) => boolean;
+  /** Files that replace the commit's own (the benchmark's head files). */
+  readonly overlay?: ReadonlyMap<string, string>;
+  /** Files the change removes from the commit. */
+  readonly deleted?: ReadonlySet<string>;
+}
+
+const GIT_TIMEOUT_MS = 15_000;
+
+export const git = (dir: string, args: ReadonlyArray<string>): string =>
+  execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: GIT_TIMEOUT_MS });
+
+export function repoView(dir: string, commit: string, opts: RepoViewOptions = {}): RepoView {
+  const overlay = opts.overlay ?? new Map<string, string>();
+  const replaced = (path: string) => overlay.has(path) || opts.deleted?.has(path) === true || opts.hidden?.(path) === true;
+  return {
+    search(text) {
+      let out = '';
+      try {
+        out = git(dir, ['grep', '-nIF', '-e', text, commit]);
+      } catch (err) {
+        // Exit 1 is "no match"; anything else is a real failure.
+        if ((err as { status?: number }).status !== 1) throw err;
+      }
+      const committed = out.split('\n').map((l) => l.slice(commit.length + 1)).filter((l) => l !== '' && !replaced(l.slice(0, l.indexOf(':'))));
+      const changed = [...overlay].flatMap(([path, body]) => body.split('\n').flatMap((l, i) => (l.includes(text) ? [`${path}:${i + 1}:${l}`] : [])));
+      return [...changed, ...committed];
+    },
+    read(path) {
+      const body = overlay.get(path);
+      if (body !== undefined) return body.split('\n');
+      if (replaced(path)) return null;
+      try {
+        // A symlink's blob is its target path, which is all a reader gets.
+        return git(dir, ['cat-file', 'blob', `${commit}:${path}`]).split('\n');
+      } catch (err) {
+        // Exit 128 is "no such blob"; a timeout or an oversized file is not.
+        if ((err as { status?: number }).status !== 128) throw err;
+        return null;
+      }
+    },
+  };
+}
