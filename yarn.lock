@@ -2889,7 +2889,7 @@ __metadata:
     tree-sitter-java: "npm:0.23.5"
     typescript: "npm:6.0.3"
     typescript-eslint: "npm:8.76.0"
-    web-tree-sitter: "npm:0.25.10"
+    web-tree-sitter: "npm:0.27.3"
   languageName: unknown
   linkType: soft
 
@@ -5687,15 +5687,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"web-tree-sitter@npm:0.25.10":
-  version: 0.25.10
-  resolution: "web-tree-sitter@npm:0.25.10"
-  peerDependencies:
-    "@types/emscripten": ^1.40.0
-  peerDependenciesMeta:
-    "@types/emscripten":
-      optional: true
-  checksum: 10c0/8056263c75f59c8f992584386f85675fdce94f67eec506970f49d203a7d25effa96a4736eee5b06f06dc4d8f01339f68d9d4e97d713a6517d19db1f1c0954e06
+"web-tree-sitter@npm:0.27.3":
+  version: 0.27.3
+  resolution: "web-tree-sitter@npm:0.27.3"
+  checksum: 10c0/3021d5acd5d627f36c5efddd51f567d678e9ae787d2a20d5b88644403c394848f50e1a2db6a6cb64ecaf14a9b331ec765836404a1011e81d7388d03fe308ad64
   languageName: node
   linkType: hard
 
