@@ -7,6 +7,11 @@
     "@jander99/ai-review-decisions": "1.0.0",
     "@jander99/ai-review-llm-clients": "1.0.0",
     "@jander99/ai-review-review-contract": "1.0.0",
-    "@jander99/ai-review-review-pipeline": "1.0.0"
+    "@jander99/ai-review-review-pipeline": "1.0.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@opentelemetry/api": "1.10.0",
+    "@strands-agents/sdk": "1.30.0",
+    "openai": "7.79.0",
+    "zod": "4.6.7"
   }
 }

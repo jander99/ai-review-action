@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DEFAULT_THRESHOLDS, PROPOSER_SYSTEM_PROMPT, type PolicyThresholds } from '@jander99/ai-review-review-contract';
 import type { ModelEntry } from './config';
+import { LOOKUP_TOOLS, lookupSystemPrompt } from './lookup';
 import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
@@ -55,6 +56,8 @@ export interface ConfigInput {
   readonly maxFindings?: number;
   /** Judge-stability repeats per finding; unset when stability was off. */
   readonly stabilityRuns?: number;
+  /** How reviews are produced; one-shot when unset. */
+  readonly mode?: ReviewMode;
   /** Names an experiment the other stamps would not show. Outside the hash. */
   readonly label?: string;
 }
@@ -73,6 +76,10 @@ export interface Variant {
 
 /** Every run so far: one model call per review, no tools. */
 export const ONE_SHOT: Variant = { mode: 'one-shot', tools: [], skills: [], label: null };
+
+export type ReviewMode = 'one-shot' | 'lookup';
+
+const variantFor = (mode: ReviewMode = 'one-shot'): Variant => (mode === 'lookup' ? { ...ONE_SHOT, mode, tools: LOOKUP_TOOLS } : ONE_SHOT);
 
 export interface ModelStamp {
   readonly name: string;
@@ -128,8 +135,10 @@ export function configHash(cfg: ConfigInput): string {
   return `sha256:${createHash('sha256').update(canonicalJson(hashedConfig(cfg))).digest('hex')}`;
 }
 
-export const promptHash = (): string =>
-  `sha256:${createHash('sha256').update(`${PROPOSER_SYSTEM_PROMPT}\n${TASK_PROMPT}`).digest('hex')}`;
+export const promptHash = (mode: ReviewMode = 'one-shot'): string => {
+  const system = mode === 'lookup' ? lookupSystemPrompt(PROPOSER_SYSTEM_PROMPT) : PROPOSER_SYSTEM_PROMPT;
+  return `sha256:${createHash('sha256').update(`${system}\n${TASK_PROMPT}`).digest('hex')}`;
+};
 
 export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): ConfigStamp {
   return {
@@ -142,8 +151,8 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
       maxOutputTokens: m.maxOutputTokens ?? null,
       reasoningEffort: (m.llm.options?.reasoningEffort as string | undefined) ?? null,
     })),
-    promptHash: promptHash(),
-    variant: { ...ONE_SHOT, label: cfg.label ?? null },
+    promptHash: promptHash(cfg.mode),
+    variant: { ...variantFor(cfg.mode), label: cfg.label ?? null },
     runs: cfg.runs,
     stages: cfg.stages,
     fix: cfg.fix,
