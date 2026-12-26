@@ -51,6 +51,7 @@ const REQUIRED_INPUTS = [
   'llm-max-output-tokens',
   'llm-timeout-seconds',
   'llm-reasoning-effort',
+  'review-mode',
   'decision-provider',
   'decision-base-url',
   'decision-model',
@@ -252,7 +253,9 @@ test('neither bundle carries the removed harness runtimes', () => {
   // v2 removed the OpenCode and Claude Code runtimes, the validator, and
   // the plain-comment poster. Their identifiers must not survive in
   // either shipped bundle.
-  const forbidden = ['opencode', '--allowedTools'];
+  // Pi, which agentic review runs on, names the OpenCode gateway in its
+  // provider handling, so only the runtime's own package and command are banned.
+  const forbidden = ['opencode-ai', '@opencode-ai/', 'opencode run', '--allowedTools'];
   const forbiddenIdentifiers = ['validateReview'];
   const bundles = {
     'root-action/dist/main.cjs': BUNDLE,

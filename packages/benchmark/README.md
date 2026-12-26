@@ -311,20 +311,15 @@ ground-truth range, with 3 lines of slack either side.
 
 ## Lookup mode
 
-`--mode lookup` (workflow input `mode`) replaces the single proposer call with a
-small agent on [Strands Agents](https://github.com/strands-agents/harness-sdk).
-It may search and read the repository as the change leaves it (8 lookups, 14
-turns), and each finding cites the lines it rests on. Code reads those lines and
-adds them to that finding's judge request. Triage, the judge's questions, policy
-and thresholds are unchanged, so results compare directly with one-shot runs.
-`--mode lookup-pi` runs the same tools, limits and prompt on
-[pi](https://github.com/earendil-works/pi)'s agent loop instead, ending with a
-`report_findings` tool because pi has no structured output.
-The action itself does not do this.
+`--mode lookup-pi` (workflow input `mode`) measures the action's agentic review
+(`review-mode: agentic`), from the same package, `packages/agentic-review`.
+Results compare directly with one-shot runs: triage, the judge's questions,
+policy and thresholds are unchanged. Older ledger rows with mode `lookup` ran
+the same tools on Strands Agents.
 
 It needs an `openai` provider model and cannot run staged or external cases.
 Case repositories are fetched into `.cache/case-repos`; this repo's own cases
-need their commits in the clone. More repository text reaches the model provider.
+need their commits in the clone.
 
 ## Staged runs
 

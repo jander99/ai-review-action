@@ -1,6 +1,6 @@
 # Design proposal: let the reviewer look around
 
-Status: proposal, not approved. It would reverse `design-vision.md` ("no agent loop, no tool calling").
+Status: implemented as the opt-in `review-mode: agentic`, on pi (see the fourth round below). The rest is the record of how it was chosen.
 
 ## Problem
 

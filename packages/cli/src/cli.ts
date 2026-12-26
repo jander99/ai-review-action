@@ -11,7 +11,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
+import { parseReviewMode, runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
 import { takeSnapshot } from './snapshot';
 
 const USAGE = `Usage: ai-review [options]
@@ -28,6 +28,7 @@ Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review
   --prompts <list>            file:/text: prompts (default: code and security review)
   --context-paths <list>      Extra files or directories to show the models
   --out <file>                Also write the review markdown here
+  --review-mode <mode>        one-shot (default) or agentic: may search and read the repo
   --llm-provider <name>       Default: openai
   --llm-base-url <url>
   --llm-model <name>
@@ -87,6 +88,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       prompts: { type: 'string' },
       'context-paths': { type: 'string' },
       out: { type: 'string' },
+      'review-mode': { type: 'string', default: 'one-shot' },
       'llm-provider': { type: 'string', default: 'openai' },
       'llm-base-url': { type: 'string' },
       'llm-model': { type: 'string' },
@@ -143,6 +145,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       ?? ['code-review', 'security-review'].map((name) => `file:${join(ACTION_ROOT, 'examples', 'prompts', `${name}.md`)}`).join(',');
     const result = await runReviews({
       prompts,
+      reviewMode: parseReviewMode(values['review-mode']),
       llm: {
         provider: values['llm-provider'],
         config: {

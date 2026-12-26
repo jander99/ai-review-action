@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { runReviews } = require('../dist-test/index.cjs');
+const { runReviews, parseReviewMode } = require('../dist-test/index.cjs');
 
 function git(dir, ...args) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
@@ -208,4 +208,22 @@ test('inverted thresholds fail before any client call', async () => {
   } finally {
     restore();
   }
+});
+
+test('agentic review needs the openai provider, and unknown modes are refused', async () => {
+  let calls = 0;
+  const result = await runReviews({
+    prompts: 'text:review',
+    reviewMode: 'agentic',
+    llm: { provider: 'anthropic', config: { apiKey: 'k', model: 'm' } },
+    decision: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
+    thresholds: THRESHOLDS,
+    clientFactories: { llm: () => { calls++; }, decision: () => { calls++; } },
+  });
+  assert.equal(result.status, 'failed');
+  assert.match(result.failureReason, /agentic supports llm-provider openai only/);
+  assert.equal(calls, 0);
+  assert.equal(parseReviewMode(''), 'one-shot');
+  assert.equal(parseReviewMode(' Agentic '), 'agentic');
+  assert.throws(() => parseReviewMode('deep'), /review-mode must be one of one-shot, agentic/);
 });

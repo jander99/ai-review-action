@@ -245,6 +245,7 @@ pass; the action fails that case, or reports it as neutral with
 and `--out` are resolved against the current directory, and context files must
 be inside the repository. Untracked files that are not ignored are part of the
 review, so their contents are sent to the providers.
+`--review-mode agentic` runs [agentic review](#agentic-review).
 `ai-review --help` lists the options.
 
 ### Running the benchmark locally
@@ -262,7 +263,38 @@ See `packages/benchmark/README.md`.
 
 ## What gets sent where
 
-Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider. Each proposed finding, with its surrounding context, goes to the decision provider for judging. Both providers see review material; neither sees your other provider's credential.
+With `review-mode: agentic`, see also [Agentic review](#agentic-review). Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider. Each proposed finding, with its surrounding context, goes to the decision provider for judging. Both providers see review material; neither sees your other provider's credential.
+
+## Agentic review
+
+By default one request shows the proposer the diff and the changed files. With
+`review-mode: agentic` it can also search and read the repository at the head
+commit before it reports (at most 8 lookups and 14 turns), and each finding
+cites the lines it rests on. Code reads those lines and adds them to that
+finding's judge request. Triage, the judge's questions, thresholds and blocking
+rules are the same in both modes.
+
+```yaml
+      - uses: jander99/ai-review-action@v2
+        with:
+          review-mode: agentic
+          # ...the other inputs as usual
+```
+
+In the repository's benchmark (SubQ, low effort) it kept 0.75 of known bugs
+against 0.54 one-shot, and 0.93 against 0.23 on bugs that can only be confirmed
+from another file, at a similar or lower cost per bug. That is one model and one
+run of each set.
+
+Before turning it on:
+
+- `llm-provider: openai` only (including compatible gateways that support the
+  Responses API with tools).
+- **More of your repository reaches the LLM provider**: any tracked file the
+  model asks for, not only changed ones. Do not enable it on a repository with
+  committed secrets. Lines the model cites also reach the decision provider.
+- It takes several LLM requests per review and many more input tokens (mostly
+  cached on providers that cache).
 
 ## Inputs
 
@@ -274,6 +306,7 @@ Your diff, file contents the pipeline reads for context, any `context-paths` fil
 | `llm-base-url` | No | — | Override the LLM provider base URL. |
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
 | `llm-api-key` | **Yes** | — | API key for the proposing LLM. |
+| `review-mode` | No | `one-shot` | `one-shot` or `agentic`. See [Agentic review](#agentic-review). |
 | `llm-max-output-tokens` | No | `64000` | Output token budget for the proposing LLM. Hidden reasoning counts toward it, so the visible answer gets whatever reasoning leaves; too low and replies come back empty. It must not exceed the model's own output limit, or the provider rejects the request: lower it for models with smaller limits. |
 | `llm-timeout-seconds` | No | `2400` | Seconds one proposing-LLM request may take, start to finish. Replies are streamed, so a long silent reasoning phase is fine up to this limit. Reasoning models can take 30 minutes or more on a large diff. |
 | `llm-reasoning-effort` | No | `low` | Reasoning effort for the proposing LLM. `low`, `medium` and `high` are portable across providers (OpenAI and SubQ `reasoning.effort`, Anthropic `output_config.effort`, Gemini `thinkingConfig.thinkingLevel`). Other values such as `minimal`, `xhigh`, `max` or `none` are passed through and depend on the provider and model; a value the provider rejects is reported with this input's name. Higher effort is slower and can use the whole output budget. `default` sends no setting, which non-reasoning models need. |
@@ -318,7 +351,7 @@ Your diff, file contents the pipeline reads for context, any `context-paths` fil
 ## How it works
 
 1. `run-reviews` resolves the event context, computes the filtered diff, and reads repository instructions from the **base** commit — a pull request cannot change the rules it is reviewed under.
-2. The proposer asks the LLM for findings as a schema-validated JSON document.
+2. The proposer asks the LLM for findings as a schema-validated JSON document. In [agentic mode](#agentic-review) it may first look things up.
 3. Each finding is judged by the decision API in a small worker pool. Support probability above `keep-threshold` keeps it, below `drop-threshold` drops it, and anything between is uncertain.
 4. Kept findings are rendered into the canonical review document with inline comments anchored to the diff. Findings that cannot be anchored inline (deleted files, off-diff lines, cross-hunk ranges) go in the review body instead.
 5. After a successful post, earlier reviews and inline comments carrying this action's markers are hidden as outdated (and gating `APPROVE`/`REQUEST_CHANGES` reviews are dismissed), so repeated pushes do not stack overlapping reviews. Cleanup is best effort: a failure warns and never changes the verdict.

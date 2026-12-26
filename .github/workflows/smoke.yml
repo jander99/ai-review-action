@@ -75,7 +75,7 @@ jobs:
               process.exit(1);
             }
             const inputs = [
-              'github-token', 'prompts', 'llm-provider', 'llm-base-url',
+              'github-token', 'prompts', 'review-mode', 'llm-provider', 'llm-base-url',
               'llm-model', 'llm-api-key', 'llm-max-output-tokens',
               'llm-timeout-seconds', 'llm-reasoning-effort',
               'decision-provider', 'decision-base-url', 'decision-model',

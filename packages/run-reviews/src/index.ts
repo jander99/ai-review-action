@@ -8,6 +8,8 @@
 
 export {
   runReviews,
+  parseReviewMode,
+  REVIEW_MODES,
   computeReviewDiff,
   readBaseInstructions,
   REVIEW_DIFF_EXCLUDE_PATHSPECS,
@@ -17,7 +19,7 @@ export {
   CONTEXT_FILE_MAX_BYTES,
   DEFAULT_THRESHOLDS,
 } from './main';
-export type { RunReviewsOptions, RunReviewsResult } from './main';
+export type { ReviewMode, RunReviewsOptions, RunReviewsResult } from './main';
 
 export { getEventContext, titleOrRefForHeading } from './event-context';
 export type { EventContext } from './types';

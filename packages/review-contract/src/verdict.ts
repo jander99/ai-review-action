@@ -48,6 +48,8 @@ export interface VerdictProvenance {
   readonly thresholds: PolicyThresholds;
   readonly blockCategories: ReadonlyArray<FindingCategory>;
   readonly reasoningEffort: string;
+  /** `one-shot` or `agentic`; absent in verdicts written before agentic review. */
+  readonly reviewMode?: string;
   readonly maxOutputTokens: number | null;
   readonly contextPerFileChars: number | null;
   readonly contextMaxChars: number | null;
@@ -126,7 +128,7 @@ export function renderProvenanceFooter(p: VerdictProvenance): string {
     `PR title ${shortHash(p.prTitleHash)} · PR body ${shortHash(p.prBodyHash)}`,
     `action ${p.actionVersion || 'unknown'}${p.actionCommit ? `@${shortHash(p.actionCommit)}` : ''} · bundle ${shortHash(p.bundleHash)}`,
     `base ${shortHash(p.baseSha)} → head ${shortHash(p.headSha)}`,
-    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} · block ${p.blockCategories.join(', ') || 'none'} · reasoning ${p.reasoningEffort || 'default'} · max output ${p.maxOutputTokens ?? 'default'} · context ${p.contextPerFileChars ?? 'default'}/${p.contextMaxChars ?? 'default'} chars per file/total`,
+    `thresholds keep=${p.thresholds.keep} drop=${p.thresholds.drop} severity=${p.thresholds.severity} · block ${p.blockCategories.join(', ') || 'none'} · mode ${p.reviewMode ?? 'one-shot'} · reasoning ${p.reasoningEffort || 'default'} · max output ${p.maxOutputTokens ?? 'default'} · context ${p.contextPerFileChars ?? 'default'}/${p.contextMaxChars ?? 'default'} chars per file/total`,
     '</sub>',
   ].join('\n');
 }
@@ -182,6 +184,7 @@ export function validateVerdict(value: unknown): string[] {
     'prTitleHash', 'prBodyHash', 'actionVersion', 'actionCommit', 'bundleHash',
     'baseSha', 'headSha', 'reasoningEffort',
   ]) string(provenance[key], `provenance.${key}`);
+  if (provenance.reviewMode !== undefined) string(provenance.reviewMode, 'provenance.reviewMode');
   if (!Array.isArray(provenance.prompts)) errors.push('provenance.prompts must be an array');
   else for (const [i, entry] of provenance.prompts.entries()) string(entry, `provenance.prompts[${i}]`);
   if (!Array.isArray(provenance.contextHashes)) errors.push('provenance.contextHashes must be an array');

@@ -1,6 +1,6 @@
 import * as core from '@actions/core';
 import { parseBlockCategories } from '@jander99/ai-review-review-contract';
-import { DEFAULT_THRESHOLDS, runReviews, type RunReviewsOptions, type RunReviewsResult } from './main';
+import { DEFAULT_THRESHOLDS, parseReviewMode, runReviews, type RunReviewsOptions, type RunReviewsResult } from './main';
 
 function optional(input: string, fallback: number): number {
   const raw = core.getInput(input) || `${fallback}`;
@@ -28,6 +28,7 @@ function buildOptionsFromCore(): RunReviewsOptions {
   const timeoutSeconds = positiveInteger('llm-timeout-seconds');
   return {
     prompts: core.getInput('prompts', { required: true }),
+    reviewMode: parseReviewMode(core.getInput('review-mode')),
     llm: {
       provider: core.getInput('llm-provider', { required: true }),
       config: {

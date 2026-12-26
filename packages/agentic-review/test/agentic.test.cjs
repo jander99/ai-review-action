@@ -1,0 +1,131 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('node:http');
+const { execFileSync } = require('node:child_process');
+const { mkdtempSync, writeFileSync, rmSync, symlinkSync, mkdirSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const a = require('../dist-test/index.cjs');
+
+function repo(t, opts) {
+  const root = mkdtempSync(join(tmpdir(), 'agentic-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+  git('init', '-q');
+  mkdirSync(join(root, 'dist'));
+  writeFileSync(join(root, 'a.js'), 'old needle\n');
+  writeFileSync(join(root, 'b.js'), 'one\nneedle two\nthree\n');
+  writeFileSync(join(root, 'dist', 'main.js'), 'needle\n');
+  symlinkSync('/etc/passwd', join(root, 'link'));
+  git('add', '-A');
+  git('-c', 'user.name=t', '-c', 'user.email=t@localhost', 'commit', '-qm', 'base');
+  writeFileSync(join(root, 'untracked.js'), 'needle\n');
+  writeFileSync(join(root, 'b.js'), 'edited after the commit\n');
+  return a.repoView(root, git('rev-parse', 'HEAD'), { hidden: (p) => p.startsWith('dist/'), ...opts });
+}
+
+test('a repo view reads the commit, not the working tree', (t) => {
+  const view = repo(t);
+  assert.deepStrictEqual(view.search('needle'), ['a.js:1:old needle', 'b.js:2:needle two']);
+  assert.deepStrictEqual(view.search('nothing here'), []);
+  assert.deepStrictEqual(view.search('--help'), []);
+  assert.strictEqual(view.read('dist/main.js'), null);
+  assert.strictEqual(view.read('untracked.js'), null);
+  assert.strictEqual(view.read('../outside'), null);
+  assert.deepStrictEqual(view.read('link'), ['/etc/passwd']);
+  assert.strictEqual(a.readTool(view, 'b.js', 2), '2: needle two\n3: three\n4: ');
+});
+
+test('overlay and deleted files replace the commit', (t) => {
+  const view = repo(t, { overlay: new Map([['a.js', 'new needle\n']]), deleted: new Set(['b.js']) });
+  assert.deepStrictEqual(view.search('needle'), ['a.js:1:new needle']);
+  assert.strictEqual(view.read('b.js'), null);
+});
+
+test('cited lines are read from the repo and reach only their own finding', (t) => {
+  const view = repo(t);
+  const cited = a.citedCode(view, [{ file: 'b.js', startLine: 2, endLine: 2 }, { file: 'nope.js', startLine: 1, endLine: 1 }]);
+  assert.deepStrictEqual(cited, [{ file: 'b.js', lines: '2: needle two' }]);
+  const map = new Map([[a.citeKey('a.js', 'T'), cited]]);
+  const req = (title) => ({ state: JSON.stringify({ untrusted: { finding: { file: 'a.js', title } } }), questions: {} });
+  assert.deepStrictEqual(JSON.parse(a.withCitedCode(req('T'), map).state).untrusted.citedCode, cited);
+  assert.strictEqual(a.withCitedCode(req('other'), map).state, req('other').state);
+  assert.strictEqual(a.withCitedCode(req('T'), map, 1).state, req('T').state);
+  assert.strictEqual(a.withCitedCode({ state: 'triage text', questions: {} }, map).state, 'triage text');
+});
+
+/** An OpenAI Responses server that answers each request with the next tool call. */
+async function server(t, replies) {
+  const seen = [];
+  const srv = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', () => {
+      seen.push({ auth: req.headers.authorization, body: JSON.parse(body) });
+      const reply = replies(seen.length);
+      if (reply.status) {
+        res.writeHead(reply.status, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: { message: reply.message } }));
+      }
+      const item = { type: 'function_call', id: `fc_${seen.length}`, call_id: `call_${seen.length}`, name: reply.name, arguments: JSON.stringify(reply.args), status: 'completed' };
+      const usage = { input_tokens: 100, output_tokens: 10, total_tokens: 110, input_tokens_details: { cached_tokens: 40 }, output_tokens_details: { reasoning_tokens: 2 } };
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      for (const event of [
+        { type: 'response.created', response: { id: `r_${seen.length}` } },
+        { type: 'response.output_item.added', output_index: 0, item: { ...item, arguments: '' } },
+        { type: 'response.function_call_arguments.done', output_index: 0, item_id: item.id, arguments: item.arguments },
+        { type: 'response.output_item.done', output_index: 0, item },
+        { type: 'response.completed', response: { id: `r_${seen.length}`, status: 'completed', output: [item], usage } },
+      ]) res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+      res.end();
+    });
+  });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  t.after(() => srv.close());
+  return { seen, baseUrl: `http://127.0.0.1:${srv.address().port}/v1` };
+}
+
+const finding = { file: 'a.js', relatedFiles: [], startLine: 1, endLine: 1, title: 'T', claim: 'c', evidence: 'e', suggestedFix: null, category: 'correctness', cites: [{ file: 'b.js', startLine: 2, endLine: 2 }] };
+const base = { provider: 'openai', capabilities: { maxInputTokens: 100000 } };
+const config = (baseUrl) => ({ apiKey: 'sk-secret-key', model: 'm', baseUrl, timeoutMs: 10000 });
+
+test('the agent looks up, reports, and the judge request gets the cited lines', async (t) => {
+  const { seen, baseUrl } = await server(t, (n) => (n === 1 ? { name: 'search', args: { text: 'needle' } } : { name: 'report_findings', args: { findings: [finding] } }));
+  const { llm, evidence } = a.agenticClients(base, config(baseUrl), repo(t));
+  const res = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
+  const { cites, ...reported } = finding;
+  assert.deepStrictEqual(res.value, { findings: [reported] });
+  assert.deepStrictEqual(res.lookups, ['search {"text":"needle"}']);
+  assert.deepStrictEqual(res.usage, { inputTokens: 200, outputTokens: 20, cachedInputTokens: 80, reasoningTokens: 4 });
+  assert.strictEqual(seen[0].auth, 'Bearer sk-secret-key');
+  assert.strictEqual(seen[0].body.reasoning, undefined);
+  assert.match(JSON.stringify(seen[1].body.input), /b\.js:2:needle two/);
+  const judged = evidence({ state: JSON.stringify({ untrusted: { finding: { file: 'a.js', title: 'T' } } }), questions: {} });
+  assert.deepStrictEqual(JSON.parse(judged.state).untrusted.citedCode, [{ file: 'b.js', lines: '2: needle two' }]);
+  assert.deepStrictEqual(cites, finding.cites);
+});
+
+test('lookups and turns are capped, and an agent that never reports fails', async (t) => {
+  const { seen, baseUrl } = await server(t, () => ({ name: 'search', args: { text: 'needle' } }));
+  const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
+  await assert.rejects(llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }), /without findings/);
+  assert.strictEqual(seen.length, a.MAX_TURNS);
+  assert.match(JSON.stringify(seen.at(-1).body.input), /Lookup limit reached/);
+});
+
+test('a provider error is raised with the key redacted', async (t) => {
+  const { baseUrl } = await server(t, () => ({ status: 401, message: 'bad key sk-secret-key' }));
+  const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
+  const err = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }).then(() => null, (e) => e);
+  assert.ok(err);
+  assert.ok(!`${err.message} ${err.cause}`.includes('sk-secret-key'), err.message);
+});
+
+test('the prompt drops the line that says nothing can be looked up', () => {
+  const prompt = a.agenticSystemPrompt(a.PROPOSER_SYSTEM_PROMPT);
+  assert.ok(!prompt.includes('You cannot look anything up'));
+  assert.ok(prompt.includes('search and read_file'));
+  assert.deepStrictEqual(Object.keys(a.AGENT_FINDINGS_SCHEMA.properties.findings.items.properties).at(-1), 'cites');
+});

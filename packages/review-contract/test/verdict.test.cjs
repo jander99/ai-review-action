@@ -7,7 +7,7 @@ const provenance = {
   prompts: ['file:review.md'], promptHash: 'h', contextHashes: [{ path: 'CHANGELOG.md', sha256: 'c' }],
   prTitleHash: 't', prBodyHash: 'b', actionVersion: 'v2', actionCommit: '', bundleHash: 'x',
   baseSha: 'base', headSha: 'head', thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 },
-  blockCategories: ['security'], reasoningEffort: 'low', maxOutputTokens: 64000,
+  blockCategories: ['security'], reasoningEffort: 'low', reviewMode: 'one-shot', maxOutputTokens: 64000,
   contextPerFileChars: 40000, contextMaxChars: 120000,
 };
 const finding = (over = {}) => ({
