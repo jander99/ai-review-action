@@ -33231,6 +33231,7 @@ var require_jwa = __commonJS({
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
     var supportsKeyObjects = typeof crypto4.createPublicKey === "function";
+    var supportsOneShotSign = typeof crypto4.sign === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -33362,16 +33363,23 @@ var require_jwa = __commonJS({
         return verifier.verify(publicKey, signature, "base64");
       };
     }
+    function isKeyOptions(key) {
+      return typeof key === "object" && key !== null && "key" in key;
+    }
     function createPSSKeySigner(bits) {
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto4.createSign("RSA-SHA" + bits);
-        var sig = (signer.update(thing), signer.sign({
-          key: privateKey,
-          padding: crypto4.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto4.constants.RSA_PSS_SALTLEN_DIGEST
-        }, "base64"));
+        var options = isKeyOptions(privateKey) ? Object.assign({}, privateKey) : { key: privateKey };
+        options.padding = crypto4.constants.RSA_PKCS1_PSS_PADDING;
+        options.saltLength = crypto4.constants.RSA_PSS_SALTLEN_DIGEST;
+        var sig;
+        if (supportsOneShotSign) {
+          sig = crypto4.sign("sha" + bits, Buffer4.from(thing), options).toString("base64");
+        } else {
+          var signer = crypto4.createSign("RSA-SHA" + bits);
+          sig = (signer.update(thing), signer.sign(options, "base64"));
+        }
         return fromBase643(sig);
       };
     }
