@@ -42,7 +42,9 @@ test('findings without text are graded by location, with a warning, only for pre
     for (const k of ['proposed', 'kept', 'uncertain']) o[k] = o[k].map(bare);
   }
   const { results, report, warnings } = run(input);
-  assert.deepEqual(results.results[0].score, input.results[0].score);
+  // Those results held no severities either; every other score is the same.
+  const located = ({ metrics: { severities: _severities, ...metrics }, ...score }) => ({ ...score, metrics });
+  assert.deepEqual(located(results.results[0].score), located(input.results[0].score));
   assert.match(warnings.join(), /location only/);
   assert.match(report, /\*\*Warning:\*\*.*location only/);
   input.schemaVersion = 2;

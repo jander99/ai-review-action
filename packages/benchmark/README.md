@@ -158,10 +158,9 @@ Checking more models increases the chance of at least one false alarm.
 CLI exit codes: `0` comparison gate passed, `1` gate failed, `2` incompatible
 inputs or another error. The gate fails if `keptRecall` or `cleanPassRate` is
 likely worse, or if the baseline measured either metric but the candidate
-could not (for example, if every clean-case run failed). For these two metrics,
-comparison counts failed runs as misses, so a candidate cannot improve its
-score by completing only the easier cases. This differs from the standalone
-benchmark report, which scores quality among completed runs.
+could not (for example, if every clean-case run failed). Failed runs are
+misses here as in the report, so a candidate cannot improve its score by
+completing only the easier cases.
 Nx reports both failures as `1`. To distinguish them in CI, run
 `yarn nx run benchmark:build-tests`, then invoke
 `node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.
@@ -370,20 +369,26 @@ single-stage metrics.
 | Metric | Meaning |
 |---|---|
 | `keptRecall` | Known bugs posted as findings. The headline number. |
-| `strictRecall` | Like `keptRecall`, but a hit needs real line overlap: no 3-line slack. Free and deterministic, so it shows how much recall comes from nearby lines. |
+| `strictRecall` | Like `keptRecall`, but a hit needs real line overlap: no 3-line slack. In `results.json` only. |
 | `proposedRecall` | Known bugs the proposer named, before judging. |
 | `surfacedRecall` | Known bugs kept, or shown as uncertain. |
-| `precision` | Kept findings that hit a known bug. Strict: a real but unlisted issue counts as false, so this is a lower bound. |
+| `precision` | Known bugs kept, over those plus kept findings that hit none. Repeats of one bug count once. Strict: a real but unlisted issue counts as false, so this is a lower bound. |
 | `f1` | Harmonic mean of `keptRecall` and `precision`. |
 | `judgeRetention` | Of bugs the proposer found, the share the judge kept. |
-| `judgeRejection` | Of proposed findings that hit no bug, the share the judge did not keep. |
+| `judgeRejection` | Of proposed findings that hit no bug, the share the judge did not keep. In `results.json` only: there are too few of them to read much into. |
 | `cleanPassRate` | Clean-case runs with no kept findings. |
 | `falsePositivesPerRun` | Kept findings that hit no bug, per completed run. |
-| `failureRate` | Runs that failed or produced no valid findings. These are left out of every other metric. |
+| `duplicatesPerRun` | Kept findings that repeat a bug another kept finding hit, per completed run. |
+| `recallByKind` | Proposed, surfaced and kept bugs for mined and seeded cases apart. |
+| `severities` | Kept findings by the judge's severity. Not graded: cases carry no expected severity. |
+| `failureRate` | Runs that failed or produced no valid findings. They are misses in recall and in the clean pass rate, and are left out of precision, latency and tokens. |
 
 Use recall and the judge metrics together to see which stage regressed. Low
-`proposedRecall` points at the proposer; low `judgeRetention` or
-`judgeRejection` points at the judge or the thresholds.
+`proposedRecall` points at the proposer; a gap between `proposedRecall` and
+`keptRecall` (low `judgeRetention`) points at the judge or the thresholds.
+
+Grader v2 made failed runs misses everywhere and stopped counting repeats of
+one bug as extra precision. Regrade a v1 result to compare it with a v2 one.
 
 ## Hit confirmation
 

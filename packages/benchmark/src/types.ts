@@ -200,11 +200,21 @@ export interface CaseScore {
   readonly kind: CaseKind;
   readonly runs: number;
   readonly failed: number;
-  /** Per bug id: share of completed runs in which the bug was kept. */
+  /** Per bug id: share of all runs in which the bug was kept. */
   readonly bugKeptRate: Readonly<Record<string, number>>;
   readonly meanKeptFalse: number;
 }
 
+/** Known bugs reached at each step, as counts so groups can be summed. */
+export interface RecallCounts {
+  readonly bugs: number;
+  readonly proposed: number;
+  /** Kept, or shown as uncertain. */
+  readonly surfaced: number;
+  readonly kept: number;
+}
+
+/** Recall and the clean pass rate count a failed run as a miss (grader v2). */
 export interface Metrics {
   readonly runs: number;
   readonly failureRate: number;
@@ -220,8 +230,9 @@ export interface Metrics {
   /** Share of known bugs kept or shown as uncertain. */
   readonly surfacedRecall: number | null;
   /**
-   * Kept findings that match a known bug over all kept findings. Strict: an
-   * unlisted but real issue counts as false, so this is a lower bound.
+   * Known bugs kept over those plus kept findings that match none. Repeats of
+   * one bug count once. Strict: an unlisted but real issue counts as false, so
+   * this is a lower bound.
    */
   readonly precision: number | null;
   readonly f1: number | null;
@@ -232,6 +243,11 @@ export interface Metrics {
   /** Share of clean-case runs with no kept findings. */
   readonly cleanPassRate: number | null;
   readonly falsePositivesPerRun: number;
+  /** Kept findings that repeat a bug another kept finding already hit. */
+  readonly duplicatesPerRun: number;
+  readonly recallByKind: Partial<Readonly<Record<CaseKind, RecallCounts>>>;
+  /** Kept findings by the judge's severity, on a known bug or not. Never gated: cases carry no expected severity. */
+  readonly severities: { readonly onBug: Readonly<Record<string, number>>; readonly other: Readonly<Record<string, number>> };
   readonly latency: { readonly p50Ms: number; readonly p95Ms: number };
   readonly meanTokens: { readonly llmIn: number; readonly llmOut: number; readonly decisionIn: number };
 }
