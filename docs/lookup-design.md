@@ -125,3 +125,20 @@ Read with care:
 - Mined cases are read at the fix commit, which can hold the fix's own tests.
   Recall rose by about as much on seeded cases, which have no such commit.
 - One model, one provider.
+
+## Fourth round: pi against Strands
+
+`--mode lookup-pi` (pi 1.11.0 on our OpenAI SDK version) with the same tools,
+limits, prompt and model settings. One run of each tier, 3 runs per case.
+
+| | cross-file Strands | cross-file pi | release Strands | release pi |
+|---|---|---|---|---|
+| Bugs kept | 0.97 | 0.93 | 0.77 | 0.75 |
+| Precision | 0.90 | 0.93 | 1.00 | 1.00 |
+| Clean cases passed | 0.78 | 0.83 | 1.00 | 1.00 |
+| Cost per bug kept | $0.0051 | $0.0050 | $0.0055 | $0.0065 |
+| Median seconds | 20 | 17 | 17 | 17 |
+
+Every difference in kept recall and clean pass rate is within noise. Decision:
+build the action's agentic mode on pi, which adds far less to the bundle
+(about 0.6 to 1.2 MB against 4.1 MB).
