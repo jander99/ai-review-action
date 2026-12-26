@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The benchmark tests read this repo's own cases at old commits.
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -49,7 +52,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git fetch --depth=1 origin "$BASE_SHA"
+          # No --depth: it would make the clone shallow for the tests below.
+          git fetch origin "$BASE_SHA"
           node packages/benchmark/scripts/check-suite-version.cjs "$BASE_SHA"
 
       - name: Lint
