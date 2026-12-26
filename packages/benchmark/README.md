@@ -319,7 +319,9 @@ the same tools on Strands Agents.
 
 It needs an `openai` provider model and cannot run staged or external cases.
 Case repositories are fetched into `.cache/case-repos`; this repo's own cases
-need their commits in the clone.
+need their commits in the clone. A mined case is read at its fix's parent
+commit, so a lookup cannot find the fix's tests or changelog. Agentic results
+on mined cases from before suite v8 could, and are not comparable.
 
 ## Staged runs
 
