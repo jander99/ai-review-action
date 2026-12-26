@@ -9,6 +9,9 @@ import type { CallRecord, RunObservation } from './types';
 
 const slug = (s: string) => s.replace(/[^A-Za-z0-9.-]+/g, '_');
 
+/** Where one run's calls are saved, relative to the log directory; `run` counts from 0. */
+export const runLogFile = (model: string, caseId: string, run: number): string => join('runs', slug(model), `${caseId}__${run + 1}.json`);
+
 export interface RunLog {
   readonly dir: string;
   line(message: string): void;
@@ -30,9 +33,7 @@ export function createRunLog(dir: string, meta: unknown): RunLog {
       appendFileSync(join(dir, 'progress.log'), `${new Date().toISOString()} ${message}\n`);
     },
     run(model, observation, calls) {
-      const runs = join(dir, 'runs', slug(model));
-      mkdirSync(runs, { recursive: true });
-      writeFileSync(join(runs, `${observation.caseId}__${observation.run + 1}.json`), JSON.stringify({ observation, calls }, null, 2) + '\n');
+      file(runLogFile(model, observation.caseId, observation.run), JSON.stringify({ observation, calls }, null, 2) + '\n');
     },
   };
 }
