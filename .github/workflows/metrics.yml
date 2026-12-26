@@ -13,6 +13,9 @@ permissions: {}
 concurrency:
   group: metrics-ledger
   cancel-in-progress: false
+  # Several runs can finish together; without this only one may wait and the
+  # others are cancelled, losing their trials.
+  queue: max
 
 jobs:
   append:
@@ -50,8 +53,14 @@ jobs:
             git checkout -q --orphan metrics
           fi
           touch trials.jsonl
-          # Rows are deterministic, so appending a run twice changes nothing.
-          awk '!seen[$0]++' trials.jsonl "$RUNNER_TEMP/rows.jsonl" > "$RUNNER_TEMP/merged.jsonl"
+          # One line per trial, keyed as `ledgerKey` in src/ledger.ts, so appending
+          # a run twice changes nothing. The first line wins: a stored row may
+          # have been backfilled since. Lines are kept byte for byte.
+          jq -nRr 'foreach inputs as $line ({seen: {}};
+              ($line | fromjson | [.runId, .model, .caseId, .run] | tojson) as $key
+              | .fresh = (.seen[$key] | not) | .seen[$key] = true;
+              if .fresh then $line else empty end)' \
+            trials.jsonl "$RUNNER_TEMP/rows.jsonl" > "$RUNNER_TEMP/merged.jsonl"
           cp "$RUNNER_TEMP/merged.jsonl" trials.jsonl
           git add trials.jsonl
           if git diff --cached --quiet; then echo "Already recorded."; exit 0; fi
