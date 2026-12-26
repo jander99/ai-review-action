@@ -224,10 +224,10 @@ updated, and CI fails a pull request that changes the hash without raising
 exist. Cases fetched at run time feed the manifest and the same hash.
 
 `--tier <name>` runs only the cases in a tier: `smoke` is a small
-representative set, `release` is 33 verified cases (99 trials at 3 runs: 16 mined,
-12 seeded that are not caught every time, 5 clean), `cross-file` is 16 cases whose
-findings can only be confirmed from another file (10 seeded, 6 clean; built to
-measure code lookup), and `extended` holds the rest. It combines with
+representative set, `release` is 38 verified cases (114 trials at 3 runs: 11
+mined, 16 seeded, 11 clean), `cross-file` is 14 cases whose findings can only be
+confirmed from another file (3 mined, 7 seeded, 4 clean that are also in
+`release`; built to measure code lookup), and `extended` holds the rest. It combines with
 `--cases` and `--kind`.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
