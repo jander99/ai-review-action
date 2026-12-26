@@ -6,7 +6,8 @@
  *
  * Options: --models <file>, --model <name,...>, --tier <name>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
- * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>.
+ * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>,
+ * --mode <one-shot|lookup> (lookup: the proposer may search and read the repo).
  *
  * Judge stability runs after each model's reviews: --stability-runs <n> (default 3),
  * --stability-pool <n> (3), --stability-max-retries <n> (10),
@@ -44,7 +45,7 @@
 import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
-import { createLlmClient } from '@jander99/ai-review-llm-clients';
+import { createLlmClient, DEFAULT_TIMEOUT_MS } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
 import { externalReports, loadExternalCases, readExternalManifest } from './external';
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
@@ -56,11 +57,13 @@ import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type Mo
 import { regrade, type SavedResults } from './regrade';
 import { renderReport } from './report';
 import { runCases } from './run';
+import { lookupClients } from './lookup';
+import { openRepo, type RepoView } from './repo-view';
 import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
 import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
 import { createRunLog } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
-import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
+import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
 import { DEFAULT_THRESHOLDS } from '@jander99/ai-review-review-contract';
 import type { EvalCase, Finding, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
@@ -83,6 +86,7 @@ interface Args {
   gate: boolean;
   title: string;
   label?: string;
+  mode: ReviewMode;
   logDir?: string;
   /** Judge repeats per finding; undefined picks the default for the tier. */
   stabilityRuns?: number;
@@ -101,7 +105,7 @@ export const stabilityRunsFor = (args: Pick<Args, 'stabilityRuns'>): number => a
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', stability: true, stabilityPool: 3, stabilityMaxRetries: 10, confirm: false };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', stability: true, stabilityPool: 3, stabilityMaxRetries: 10, confirm: false, mode: 'one-shot' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -135,6 +139,12 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--no-stability': args.stability = false; break;
       case '--confirm': args.confirm = true; break;
       case '--label': args.label = value(); break;
+      case '--mode': {
+        const v = value();
+        if (v !== 'one-shot' && v !== 'lookup') throw new Error('--mode must be one-shot or lookup');
+        args.mode = v;
+        break;
+      }
       case '--fix': {
         const v = value();
         if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
@@ -471,6 +481,15 @@ async function main(): Promise<number> {
   const cases = [...internalCases, ...externalCases];
   if (cases.length === 0) throw new Error('no cases selected');
   const externalIds = new Set(externalCases.map((c) => c.id));
+  if (args.mode === 'lookup') {
+    if (staged) throw new Error('--mode lookup does not run staged');
+    if (externalCases.length) throw new Error('--mode lookup cannot run external cases: they name no commit to read');
+    const other = models.find((m) => m.llm.provider !== 'openai');
+    if (other) throw new Error(`--mode lookup needs the openai provider; ${other.name} uses ${other.llm.provider}`);
+  }
+  // Opened up front, so a missing commit fails before any provider call.
+  const root = join(__dirname, '..', '..', '..');
+  const repos = args.mode === 'lookup' ? new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))])) : undefined;
   const externalManifests = args.external && externalCases.length ? readExternalManifest(args.external) : {};
   if (externalCases.length) console.error(`external: ${externalCases.length} cases, never gated; ${args.gate ? 'the gate sees only the internal cases' : ''}`.trim());
 
@@ -486,7 +505,7 @@ async function main(): Promise<number> {
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
   const selection = selectionStamp(args, internalCases.map((c) => c.id));
-  const configInput = { label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
+  const configInput = { mode: args.mode, label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
   const meta = (config: ConfigStamp) => ({
     externalManifests,
     schemaVersion: SCHEMA_VERSION,
@@ -534,7 +553,10 @@ async function main(): Promise<number> {
       results.push({ model: entry.name, score: scoreModel(entry.name, internalCases, stage0), observations: stage0, staged: score, trajectories });
       continue;
     }
+    const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
+    const lookup = { apiKey, baseUrl, model: entry.llm.model, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: entry.llm.options?.reasoningEffort as string | undefined };
     const observations = await runCases(cases, { llm, decisions }, {
+      ...(repos ? { clientsFor: (c: EvalCase) => ({ ...lookupClients(llm, lookup, repos.get(c.id) as RepoView), decisions }) } : {}),
       runs: args.runs,
       concurrency: args.concurrency,
       thresholds: entry.thresholds,

@@ -99,3 +99,29 @@ Read with care:
 2. Add harder cross-file cases, plus clean cases of other shapes.
 3. Build the opt-in lookup mode.
 4. Compare both modes on those cases and the release tier. Adopt only if kept recall rises without clean pass rate falling.
+
+## Third round: lookup mode in the benchmark
+
+`--mode lookup`, SubQ savant at low effort, 3 runs per case, one run of each
+tier. Same triage, judge questions and thresholds as one-shot.
+
+| | cross-file one-shot | cross-file lookup | release one-shot | release lookup |
+|---|---|---|---|---|
+| Bugs proposed | 0.80 | 1.00 | 0.84 | 0.88 |
+| Bugs kept | 0.23 | 0.97 | 0.54 | 0.77 |
+| Precision | 0.73 | 0.90 | 0.95 | 1.00 |
+| Clean cases passed | 0.83 | 0.78 | 0.93 | 1.00 |
+| Cost per bug kept | $0.0166 | $0.0051 | $0.0074 (2 runs) | $0.0055 |
+| Median seconds | 24 | 20 | 11 | 17 |
+| Input tokens, mean | 6.2k | 47k (39k cached) | 6.9k | 40k (31k cached) |
+
+Read with care:
+
+- Two things changed together: the reviewer can look things up, and the judge
+  sees the cited lines. This run does not say how much each is worth.
+- The cross-file cases were built so that the proof is in another file.
+- Seeded cases leave the upstream tests asserting the old behaviour, and the
+  reviewer read test files in some lookups. Those bugs would also fail CI.
+- Mined cases are read at the fix commit, which can hold the fix's own tests.
+  Recall rose by about as much on seeded cases, which have no such commit.
+- One model, one provider.

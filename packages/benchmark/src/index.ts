@@ -17,3 +17,6 @@ export * from './baseline';
 export * from './ledger';
 export * from './pareto';
 export * from './stability';
+export * from './lookup';
+export * from './repo-view';
+export { FINDINGS_JSON_SCHEMA, PROPOSER_SYSTEM_PROMPT } from '@jander99/ai-review-review-contract';
