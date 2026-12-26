@@ -11,6 +11,7 @@ export * from './log';
 export * from './suite';
 export * from './stamp';
 export * from './regrade';
+export * from './replay';
 export * from './confirm';
 export { compareRuns, renderComparison } from './compare';
 export * from './baseline';

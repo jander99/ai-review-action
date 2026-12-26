@@ -110,6 +110,7 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
 | `--out <file>` | none | New results file; it may not be the input. |
 | `--title <text>` | `AI review benchmark (regraded)` | Report heading. |
 | `--allow-unhashed` | off | Accept results with no suite hash. Nothing then proves the known bugs are the ones the run used. |
+| `--thresholds <list>` | the run's | New policy thresholds, such as `keep=0.6,drop=0.2`. One left out stays as it was. |
 
 - Known bugs come from `cases/`. The run is refused when its suite hash differs
   from `suite.json`.
@@ -117,13 +118,45 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
   reviews, so a new grader could have led to different reviews.
 - Results saved without finding text (before schema v2) are graded by location
   only, with a warning.
-- Saved keep and drop verdicts are used as they are, so changed thresholds have
-  no effect. Gate results are not carried over. Saved judge-stability results are
+- Saved keep and drop verdicts are used as they are, unless `--thresholds` is
+  given. Then they are decided again from the judge scores saved since schema
+  v3. The thresholds also decide how deep a review goes (triage), and that stays
+  as it was, so confirm a promising setting with a fresh run.
+- A result with new thresholds cannot be added to the ledger or become a
+  baseline. Gate results are not carried over. Saved judge-stability results are
   carried over as they are.
 
 `GRADER_VERSION` in `src/score.ts` is stamped into every result. Bump it when a
 change can score the same findings differently, and regenerate
 `test/fixtures/regrade/results.json`.
+
+## Replaying
+
+`replay` takes the log directory of a run and puts its saved proposals through
+this checkout's pipeline: judge request, policy and grading. Use it to measure a
+judge or policy change on the same proposals, at the cost of the judge calls or
+none at all. It works for one-shot and agentic runs.
+
+```bash
+yarn nx run benchmark:benchmark -- replay logs/<run> --out replayed.json
+yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--judge` | off | Call the judge. It needs the decision key. Off, the saved answers are used, and the replay stops if the judge would be asked something new. |
+| `--judge-model <id>` | the run's | Call another judge model from the same provider. Implies `--judge`. |
+| `--concurrency <n>` | `3` | Reviews at once. |
+| `--report`, `--out`, `--title` | | As for `regrade`. |
+
+- The proposer is never called. If this checkout words its prompt differently,
+  the saved replies are used anyway and the report says so.
+- Triage is the saved one. Agentic runs keep the code lines saved with each
+  finding.
+- The suite must be the one the run used. Staged and incomplete runs are
+  refused, and external cases are left out.
+- A replay is stamped `replayedFrom`. It cannot be added to the ledger or become
+  a baseline; `compare` accepts it.
 
 ## Comparing runs
 

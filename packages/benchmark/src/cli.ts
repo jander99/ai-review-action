@@ -15,7 +15,13 @@
  *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
  *
- * Rescores a saved run without any provider call. Also --title, --allow-unhashed.
+ * Rescores a saved run without any provider call. Also --title, --allow-unhashed,
+ * --thresholds keep=0.6,drop=0.3,severity=0.5 (any of them).
+ *
+ *   yarn nx run benchmark:benchmark -- replay <log-dir> [--judge] [--judge-model <id>] [--concurrency <n>] [--report <file>] [--out <file>]
+ *
+ * Runs a logged run's proposals through this checkout's pipeline. Offline
+ * unless --judge or --judge-model, which call only the judge.
  *
  *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
  *
@@ -55,17 +61,19 @@ import { assertBaselineCurrent, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
+import { replayRun, type SavedRun } from './replay';
 import { renderReport } from './report';
 import { runCases } from './run';
 import { agenticClients, type RepoView } from '@jander99/ai-review-agentic-review';
 import { openRepo } from './repo-view';
 import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
 import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
-import { createRunLog } from './log';
+import { createRunLog, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
-import { SCHEMA_VERSION, configStamp, gitState, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
+import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
-import { DEFAULT_THRESHOLDS } from '@jander99/ai-review-review-contract';
+import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { runPool } from '@jander99/ai-review-review-pipeline';
 import type { EvalCase, Finding, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
@@ -168,6 +176,18 @@ interface RegradeArgs {
   out?: string;
   title: string;
   allowUnhashed: boolean;
+  thresholds?: Partial<PolicyThresholds>;
+}
+
+/** `keep=0.6,drop=0.3,severity=0.5`, any subset. */
+export function parseThresholds(value: string): Partial<PolicyThresholds> {
+  const out: Partial<Record<keyof PolicyThresholds, number>> = {};
+  for (const part of value.split(',')) {
+    const match = /^(keep|drop|severity)=(0|1|0?\.\d+|1\.0+)$/.exec(part.trim());
+    if (!match) throw new Error(`--thresholds takes keep=, drop= and severity= with values from 0 to 1 (received '${part}')`);
+    out[match[1] as keyof PolicyThresholds] = Number(match[2]);
+  }
+  return out;
 }
 
 export function parseRegradeArgs(argv: ReadonlyArray<string>): RegradeArgs {
@@ -184,6 +204,7 @@ export function parseRegradeArgs(argv: ReadonlyArray<string>): RegradeArgs {
       case '--out': args.out = value(); break;
       case '--title': args.title = value(); break;
       case '--allow-unhashed': args.allowUnhashed = true; break;
+      case '--thresholds': args.thresholds = parseThresholds(value()); break;
       default:
         if (flag.startsWith('--')) throw new Error(`unknown option ${flag}`);
         if (args.input) throw new Error('regrade takes one results file');
@@ -215,6 +236,7 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   const { results, report, warnings } = regrade(JSON.parse(readFileSync(args.input, 'utf8')) as SavedResults, loadCases(casesDir), suite, {
     title: args.title,
     allowUnhashed: args.allowUnhashed,
+    thresholds: args.thresholds,
     git: gitState(join(__dirname, '..')),
   });
   for (const w of warnings) console.error(`warning: ${w}`);
@@ -454,9 +476,137 @@ function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   };
 }
 
+interface ReplayArgs {
+  dir: string;
+  judge: boolean;
+  judgeModel?: string;
+  concurrency: number;
+  title: string;
+  report?: string;
+  out?: string;
+}
+
+export function parseReplayArgs(argv: ReadonlyArray<string>): ReplayArgs {
+  const args: ReplayArgs = { dir: '', judge: false, concurrency: 3, title: 'AI review benchmark (replayed)' };
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (!v || v.startsWith('--')) throw new Error(`${flag} needs a value`);
+      return v;
+    };
+    switch (flag) {
+      case '--judge': args.judge = true; break;
+      case '--judge-model': args.judgeModel = value(); args.judge = true; break;
+      case '--concurrency':
+        args.concurrency = Number(value());
+        if (!Number.isInteger(args.concurrency) || args.concurrency < 1) throw new Error('--concurrency must be a positive integer');
+        break;
+      case '--title': args.title = value(); break;
+      case '--report': args.report = value(); break;
+      case '--out': args.out = value(); break;
+      default:
+        if (flag.startsWith('--')) throw new Error(`unknown option ${flag}`);
+        if (args.dir) throw new Error('replay takes one log directory');
+        args.dir = flag;
+    }
+  }
+  if (!args.dir) throw new Error('replay needs the log directory of a run');
+  return args;
+}
+
+/** What `replay` reads from a run's meta.json. */
+interface RunMeta {
+  readonly startedAt?: string;
+  readonly gitCommit?: string;
+  readonly args: Pick<Args, 'runs' | 'stages' | 'maxFindings' | 'mode'>;
+  readonly suite: { readonly version: number; readonly hash: string };
+  readonly selection: ReturnType<typeof selectionStamp>;
+  readonly config: ConfigStamp;
+  readonly cases: ReadonlyArray<string>;
+  readonly models: ReadonlyArray<ModelEntry>;
+}
+
+async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
+  const args = parseReplayArgs(argv);
+  if (args.out && args.report && sameFile(args.out, args.report)) throw new Error('--out and --report name the same file');
+  for (const [flag, path] of [['--out', args.out], ['--report', args.report]] as const) {
+    if (path && ['meta.json', 'results.json', 'report.md'].some((name) => sameFile(path, join(args.dir, name)))) throw new Error(`${flag} would overwrite the saved run; choose another file`);
+  }
+  const root = join(__dirname, '..');
+  const meta = JSON.parse(readFileSync(join(args.dir, 'meta.json'), 'utf8')) as RunMeta;
+  const suite = loadSuite(join(root, 'suite.json'));
+  assertSuite(suite, readCaseEntries(join(root, 'cases')), readStabilityEntries(stabilityFixturesDir(root)));
+  if (meta.suite.hash !== suite.hash) throw new Error(`suite hash mismatch: the run used ${meta.suite.hash}, this checkout has ${suite.hash}; replay from a checkout with that suite`);
+  if (meta.args.stages > 1) throw new Error('staged runs cannot be replayed: each review depends on the fixes made after the one before');
+  const byId = new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c]));
+  const cases = meta.cases.map((id) => {
+    const c = byId.get(id);
+    if (!c) throw new Error(`the run names a case this checkout does not have: ${id}`);
+    return c;
+  });
+  // Every file is read before any call, so an incomplete log costs nothing.
+  const jobs = meta.models.flatMap((entry) => cases.flatMap((c) => Array.from({ length: meta.args.runs }, (_, run) => {
+    const file = join(args.dir, runLogFile(entry.name, c.id, run));
+    if (!existsSync(file)) throw new Error(`incomplete run: ${file} is missing`);
+    return { entry, c, saved: JSON.parse(readFileSync(file, 'utf8')) as SavedRun };
+  })));
+  const clients = new Map(meta.models.map((entry) => {
+    const stamp = meta.config.models.find((m) => m.name === entry.name);
+    if (!stamp) throw new Error(`no config stamp for model ${entry.name}`);
+    const judge = args.judgeModel ? { ...entry.decision, model: args.judgeModel } : entry.decision;
+    // Built only to read their limits: a placeholder key, and no call is made.
+    const placeholder = (side: ProviderEntry) => ({ ...config(side, { [side.apiKeyEnv]: 'replay' }) });
+    return [entry.name, {
+      thresholds: stamp.thresholds,
+      maxOutputTokens: stamp.maxOutputTokens ?? undefined,
+      maxFindings: meta.args.maxFindings,
+      capabilities: {
+        llm: createLlmClient(entry.llm.provider, placeholder(entry.llm)).capabilities,
+        decision: createDecisionClient(judge.provider, placeholder(judge)).capabilities,
+      },
+      ...(args.judge ? { judge: createDecisionClient(judge.provider, config(judge, process.env)) } : {}),
+    }];
+  }));
+  const settled = await runPool(jobs, args.concurrency, async ({ entry, c, saved }) => {
+    const r = await replayRun(c, saved, clients.get(entry.name) as NonNullable<ReturnType<typeof clients.get>>);
+    if (args.judge) console.error(`  ${c.id} run ${saved.observation.run + 1}: ${r.observation.status}, kept ${r.observation.kept.length} (was ${saved.observation.kept.length})`);
+    return r;
+  });
+  const failed = settled.find((s) => !s.ok);
+  if (failed && !failed.ok) throw failed.error;
+  const replayed = settled.map((s) => (s as { ok: true; value: Awaited<ReturnType<typeof replayRun>> }).value);
+  const changedRequests = replayed.reduce((n, r) => n + r.changedRequests, 0);
+  const results = meta.models.map((entry) => {
+    const observations = replayed.filter((_, i) => jobs[i].entry === entry).map((r) => r.observation);
+    return { model: entry.name, score: scoreModel(entry.name, cases, observations), observations };
+  });
+  const configValue: ConfigStamp = {
+    ...meta.config,
+    ...(args.judge ? { promptHash: promptHash(meta.args.mode) } : {}),
+    ...(args.judgeModel ? { hash: derivedHash(meta.config.hash, { judgeModel: args.judgeModel }) } : {}),
+    models: meta.config.models.map((m) => {
+      const observations = results.find((r) => r.model === m.name)?.observations ?? [];
+      return { ...m, decision: { ...m.decision, model: args.judgeModel ?? m.decision.model, resolved: resolvedFrom(observations).decision } };
+    }),
+  };
+  const replayedFrom = { startedAt: meta.startedAt ?? null, gitCommit: meta.gitCommit ?? null, promptHash: meta.config.promptHash ?? null, judge: args.judge ? 'live' as const : 'recorded' as const, changedRequests };
+  const git = gitState(root);
+  const stamp = { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: meta.suite, selection: meta.selection, config: configValue, ...git };
+  const notes = [
+    `Replayed from the run started ${meta.startedAt ?? 'at an unknown time'} at commit ${meta.gitCommit ?? 'unknown'}. Proposals and triage are the saved ones; the judge ${args.judge ? 'was called again' : 'answers are too, and no provider was called'}. Times are the saved run's.`,
+    ...(changedRequests ? [`**Warning:** this checkout words ${changedRequests} triage or proposer requests differently. Their saved replies were used, so this does not measure that change.`] : []),
+  ];
+  const report = renderReport({ title: args.title, runs: meta.args.runs, cases, scores: results.map((r) => r.score), violations: [], gated: false, notes, stamp });
+  if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
+  if (args.out) writeFileSync(args.out, JSON.stringify({ ...stamp, generatedAt: new Date().toISOString(), replayedFrom, runs: meta.args.runs, cases: meta.cases, results, violations: [] }, null, 2) + '\n');
+  return 0;
+}
+
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
+  if (argv[0] === 'replay') return replayMain(argv.slice(1));
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
   if (argv[0] === 'baseline') return baselineMain(argv.slice(1));
   if (argv[0] === 'metrics') return metricsMain(argv.slice(1));

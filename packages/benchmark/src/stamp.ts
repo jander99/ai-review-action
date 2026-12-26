@@ -12,7 +12,7 @@ import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
 /** Version of the results.json shape (`schemaVersion`). */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface SelectionFilter {
   readonly tier?: string;
@@ -47,6 +47,10 @@ export function canonicalJson(value: unknown): string {
   }
   return JSON.stringify(value) ?? 'null';
 }
+
+/** The hash of a config made from a saved one by changing what `change` names. */
+export const derivedHash = (from: string, change: unknown): string =>
+  `sha256:${createHash('sha256').update(canonicalJson({ from, change })).digest('hex')}`;
 
 export interface ConfigInput {
   readonly models: ReadonlyArray<ModelEntry>;
