@@ -507,6 +507,9 @@ yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
 
 External (ReviewBench) cases and staged runs are not recorded.
 
+Reports group runs by the cases they covered and the content of each, not by
+the suite hash, so adding cases to one tier does not split another's history.
+
 To rank profiles (model, effort, prompt, thresholds) on any two axes:
 
 ```bash

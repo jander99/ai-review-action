@@ -58,3 +58,13 @@ test('a label cannot break the report table', () => {
   const report = paretoReport(paretoProfiles([row({ label: 'a|b\\c\nd' })], 'costPerTrial', 'keptRecall', prices), 'costPerTrial', 'keptRecall');
   assert.ok(report.includes('"a\\|b\\\\c d"'));
 });
+
+test('runs over the same cases share history across suite versions', () => {
+  const run = (runId, suite, hash, tier = 'release') => ['a', 'b'].map((caseId) => row({ runId, generatedAt: runId, suite, caseId, caseHash: hash + caseId, tier }));
+  const same = historyRuns([...run('1', 'sha256:aaaaaa', 'h'), ...run('2', 'sha256:bbbbbb', 'h')], 'keptRecall', prices);
+  assert.equal(same[0].group, same[1].group);
+  assert.ok(same[1].change);
+  const edited = historyRuns([...run('1', 'sha256:aaaaaa', 'h'), ...run('2', 'sha256:aaaaaa', 'other')], 'keptRecall', prices);
+  assert.notEqual(edited[0].group, edited[1].group);
+  assert.equal(edited[1].change, null);
+});
