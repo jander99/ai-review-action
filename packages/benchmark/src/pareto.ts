@@ -31,7 +31,7 @@ const div = (a: number, b: number) => (b > 0 ? a / b : NaN);
 export const AXES = {
   keptRecall: { label: 'Kept recall', better: 'higher', of: (s: Sums) => div(s.keptHits, s.bugs) },
   proposedRecall: { label: 'Proposed recall', better: 'higher', of: (s: Sums) => div(s.proposedHits, s.bugs) },
-  precision: { label: 'Precision', better: 'higher', of: (s: Sums) => div(s.kept - s.keptFalse, s.kept) },
+  precision: { label: 'Precision', better: 'higher', of: (s: Sums) => div(s.keptHits, s.keptHits + s.keptFalse) },
   cleanPassRate: { label: 'Clean pass rate', better: 'higher', of: (s: Sums) => div(s.cleanPasses, s.clean) },
   costPerTrial: { label: 'USD per trial', better: 'lower', of: (s: Sums) => div(s.usd, s.trials) },
   costPerBug: { label: 'USD per bug caught', better: 'lower', of: (s: Sums) => div(s.usd, s.keptHits) },

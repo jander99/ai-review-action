@@ -45,16 +45,44 @@ test('scoreModel: recall, precision, F1 and judge split', () => {
   assert.deepEqual(s.cases.find((c) => c.caseId === 'bug').bugKeptRate, { b1: 0.5 });
 });
 
-test('scoreModel: failed and no-findings runs count only as failures', () => {
+test('scoreModel: failed and no-findings runs are misses', () => {
   const s = scoreModel('m', [bugCase, cleanCase], [
     obs('bug', { status: 'failed', error: 'boom' }),
     obs('clean', { status: 'no_findings_produced' }),
     obs('bug', { run: 1, proposed: [loc(10)], kept: [loc(10)] }),
   ]);
   assert.equal(s.metrics.failureRate, 2 / 3);
-  assert.equal(s.metrics.keptRecall, 1);
-  assert.equal(s.metrics.cleanPassRate, null, 'a clean case that never completed is not a pass');
+  assert.equal(s.metrics.keptRecall, 0.5);
+  assert.equal(s.metrics.proposedRecall, 0.5);
+  assert.equal(s.metrics.precision, 1, 'precision describes the reviews that were produced');
+  assert.ok(Math.abs(s.metrics.f1 - 2 / 3) < 1e-9, 'f1 uses the same recall');
+  assert.equal(s.metrics.cleanPassRate, 0, 'a clean case that never completed is not a pass');
+  assert.deepEqual(s.cases.find((c) => c.caseId === 'bug').bugKeptRate, { b1: 0.5 });
   assert.equal(s.cases.find((c) => c.caseId === 'clean').failed, 1);
+});
+
+test('scoreModel: repeats of one bug count once and are reported apart', () => {
+  const s = scoreModel('m', [bugCase], [obs('bug', { proposed: [loc(10), loc(11), loc(12), loc(40)], kept: [loc(10), loc(11), loc(12), loc(40)] })]);
+  assert.equal(s.metrics.precision, 0.5, 'one bug, one false finding');
+  assert.equal(s.metrics.duplicatesPerRun, 2);
+  assert.equal(s.metrics.falsePositivesPerRun, 1);
+});
+
+test('scoreModel: recall by kind and severity of kept findings', () => {
+  const seeded = { ...bugCase, id: 'seeded', kind: 'seeded' };
+  const s = scoreModel('m', [bugCase, seeded, cleanCase], [
+    obs('bug', { proposed: [loc(10)], uncertain: [loc(10)] }),
+    obs('seeded', { proposed: [loc(10)], kept: [{ ...loc(10), severity: 'Critical' }, { ...loc(40), severity: 'Warning' }] }),
+    obs('clean'),
+  ]);
+  assert.deepEqual(s.metrics.recallByKind, {
+    mined: { bugs: 1, proposed: 1, surfaced: 1, kept: 0 },
+    seeded: { bugs: 1, proposed: 1, surfaced: 1, kept: 1 },
+  });
+  assert.deepEqual(s.metrics.severities, { onBug: { Critical: 1 }, other: { Warning: 1 } });
+  const md = renderReport({ title: 't', runs: 1, cases: [bugCase, seeded, cleanCase], scores: [s], violations: [], gated: false });
+  assert.match(md, /\| m \| mined \| 1 \| 100% \| 100% \| 0% \|/);
+  assert.match(md, /on a known bug: Critical 1; other: Warning 1/);
 });
 
 test('scoreModel: nothing kept gives null precision, not zero', () => {
@@ -100,7 +128,7 @@ test('renderReport: summary row, gate result and per-case details', () => {
   const md = renderReport({ title: 'Eval v1.2.3', runs: 1, cases: [bugCase, cleanCase], scores: [s], violations: [], gated: true });
   assert.match(md, /^## Eval v1\.2\.3/);
   assert.match(md, /2 cases \(1 mined, 0 seeded, 1 clean\), 1 known bugs, 1 run per case/);
-  assert.match(md, /\| model-a \| 100% \| 100% \| 100% \| 100% \|/);
+  assert.match(md, /\| model-a \| 100% \| 100% \| 100% \| 100% \| 100% \| 100% \|/);
   assert.match(md, /\*\*Gate: passed\.\*\*/);
   assert.match(md, /<details><summary>model-a: per case<\/summary>/);
   const failed = renderReport({ title: 't', runs: 1, cases: [bugCase], scores: [s], gated: true,
