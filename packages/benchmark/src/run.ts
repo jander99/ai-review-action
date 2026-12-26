@@ -84,6 +84,7 @@ export async function runCase(
       throw err;
     }
   };
+  const agent: { lookups?: number; turns?: number } = {};
   const breakdown: { llmReasoning?: number; llmCachedIn?: number } = {};
   const llm: LlmClient = {
     provider: base.provider,
@@ -94,6 +95,10 @@ export async function runCase(
       if (res.usage.reasoningTokens !== undefined) breakdown.llmReasoning = (breakdown.llmReasoning ?? 0) + res.usage.reasoningTokens;
       if (res.usage.cachedInputTokens !== undefined) breakdown.llmCachedIn = (breakdown.llmCachedIn ?? 0) + res.usage.cachedInputTokens;
       if (res.model) llmModels.add(res.model);
+      // Extra to the interface; only the agentic client reports them.
+      const { lookups, turns } = res as { lookups?: unknown; turns?: unknown };
+      if (Array.isArray(lookups)) agent.lookups = (agent.lookups ?? 0) + lookups.length;
+      if (typeof turns === 'number') agent.turns = (agent.turns ?? 0) + turns;
       const list = (res.value as { findings?: unknown })?.findings;
       if (Array.isArray(list)) {
         proposed = list.filter((f): f is Finding => typeof f?.file === 'string' && Number.isFinite(f.startLine) && Number.isFinite(f.endLine)).map(toFinding);
@@ -136,11 +141,12 @@ export async function runCase(
       uncertain: result.uncertain.map(toRuled),
       ms: Date.now() - started,
       llmCalls,
+      ...agent,
       tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens, ...breakdown },
       ...resolved(),
     };
   } catch (err) {
-    return { caseId: c.id, run, status: 'failed', error: err instanceof Error ? err.message : String(err), ...empty, llmCalls, ms: Date.now() - started, ...resolved() };
+    return { caseId: c.id, run, status: 'failed', error: err instanceof Error ? err.message : String(err), ...empty, llmCalls, ...agent, ms: Date.now() - started, ...resolved() };
   }
 }
 

@@ -37,6 +37,8 @@ export interface LedgerRow {
   readonly maxOutputTokens: number | null;
   readonly decisionProvider: string;
   readonly decisionModel: string;
+  /** Absent in rows written before it. */
+  readonly decisionResolved?: ReadonlyArray<string>;
   /** How the review was produced; absent in rows written before these fields. */
   readonly mode?: string;
   readonly tools?: ReadonlyArray<string>;
@@ -51,6 +53,9 @@ export interface LedgerRow {
   readonly status: string;
   readonly ms: number;
   readonly llmCalls: number;
+  /** Agentic reviews only; null otherwise and absent in older rows. */
+  readonly lookups?: number | null;
+  readonly turns?: number | null;
   readonly llmIn: number;
   readonly llmOut: number;
   readonly llmReasoning: number | null;
@@ -120,6 +125,7 @@ export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, 
         maxOutputTokens: stamp.maxOutputTokens,
         decisionProvider: stamp.decision.provider,
         decisionModel: stamp.decision.model,
+        decisionResolved: stamp.decision.resolved,
         thresholds: stamp.thresholds,
         ...(config.variant ?? ONE_SHOT),
         caseId: o.caseId,
@@ -129,6 +135,8 @@ export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, 
         status: o.status,
         ms: o.ms,
         llmCalls: o.llmCalls,
+        lookups: o.lookups ?? null,
+        turns: o.turns ?? null,
         llmIn: o.tokens.llmIn,
         llmOut: o.tokens.llmOut,
         llmReasoning: o.tokens.llmReasoning ?? null,

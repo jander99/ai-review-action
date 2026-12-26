@@ -5,9 +5,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { DEFAULT_THRESHOLDS, PROPOSER_SYSTEM_PROMPT, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { DEFAULT_THRESHOLDS, FINDINGS_JSON_SCHEMA, PROPOSER_SYSTEM_PROMPT, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { CONTEXT_SLICE_RADIUS, buildJudgeRequest, buildProposerPrompt, buildReviewContext, buildTriageRequest, type ReviewDepth } from '@jander99/ai-review-review-pipeline';
 import type { ModelEntry } from './config';
-import { LOOKUP_TOOLS, agenticSystemPrompt } from '@jander99/ai-review-agentic-review';
+import { AGENT_FINDINGS_SCHEMA, LOOKUP_TOOLS, agenticSystemPrompt, citeKey, withCitedCode } from '@jander99/ai-review-agentic-review';
 import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
@@ -101,7 +102,7 @@ export interface ConfigStamp {
   readonly fix: string;
   readonly maxFindings: number | null;
   readonly stabilityRuns: number | null;
-  /** The proposer's system and task prompts. Absent in older results. */
+  /** Everything the proposer and judge are asked (see `promptHash`). Absent in older results. */
   readonly promptHash?: string;
   /** Absent in older results, which were all one-shot. */
   readonly variant?: Variant;
@@ -130,16 +131,44 @@ const hashedConfig = (cfg: ConfigInput) => ({
   fix: cfg.fix,
   maxFindings: cfg.maxFindings ?? null,
   stabilityRuns: cfg.stabilityRuns ?? null,
+  // Left out for one-shot, so its hash matches runs from before other modes.
+  ...((cfg.mode ?? 'one-shot') === 'one-shot' ? {} : { variant: variantFor(cfg.mode) }),
 });
 
 export function configHash(cfg: ConfigInput): string {
   return `sha256:${createHash('sha256').update(canonicalJson(hashedConfig(cfg))).digest('hex')}`;
 }
 
-export const promptHash = (mode: ReviewMode = 'one-shot'): string => {
-  const system = mode === 'one-shot' ? PROPOSER_SYSTEM_PROMPT : agenticSystemPrompt(PROPOSER_SYSTEM_PROMPT);
-  return `sha256:${createHash('sha256').update(`${system}\n${TASK_PROMPT}`).digest('hex')}`;
+/** A tiny fixed change, so the requests built from it differ only when their wording does. */
+const PROBE = {
+  finding: { id: 'id', suggestedFix: null, file: 'a.ts', relatedFiles: [], startLine: 1, endLine: 1, title: 'title', claim: 'claim', evidence: 'evidence', category: 'correctness' as const },
+  diff: 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n',
+  text: 'new\n',
+  budget: 1_000_000,
 };
+
+/**
+ * What every model call of a review is asked, for one fixed change: the triage
+ * and judge questions, the proposer's prompts at both depths, and the answer
+ * schema. A wording change anywhere in the pipeline gives a new hash.
+ */
+export function reviewRequests(mode: ReviewMode = 'one-shot'): unknown {
+  const { finding, diff, text, budget } = PROBE;
+  const agentic = mode !== 'one-shot';
+  const ctx = buildReviewContext({ diff, diffTruncated: false, files: [{ path: finding.file, text }] }, budget);
+  const prompt = (depth: ReviewDepth) => buildProposerPrompt(ctx, { taskPrompt: TASK_PROMPT, repoInstructions: [], triage: { depth, line: '', reasons: [] } });
+  const judge = buildJudgeRequest({ finding, hunks: diff, context: text, priorFindings: [] });
+  return {
+    triage: buildTriageRequest({ diff }, budget),
+    system: agentic ? agenticSystemPrompt(PROPOSER_SYSTEM_PROMPT) : PROPOSER_SYSTEM_PROMPT,
+    prompts: [prompt('light'), prompt('detailed')],
+    schema: agentic ? AGENT_FINDINGS_SCHEMA : FINDINGS_JSON_SCHEMA,
+    judge: agentic ? withCitedCode(judge, new Map([[citeKey(finding.file, finding.title), [{ file: 'b.ts', lines: '1: cited' }]]])) : judge,
+    judgeContextLines: CONTEXT_SLICE_RADIUS,
+  };
+}
+
+export const promptHash = (mode: ReviewMode = 'one-shot'): string => `sha256:${createHash('sha256').update(canonicalJson(reviewRequests(mode))).digest('hex')}`;
 
 export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): ConfigStamp {
   return {

@@ -54,11 +54,13 @@ export function slimResults(saved: SavedResults & { readonly violations?: Readon
  * Cheap checks that run before any provider call: would `compare` accept this
  * baseline for a release run in this checkout? Throws with the reason.
  */
-export function assertBaselineCurrent(saved: SavedResults, suite: Suite, runs: number): void {
+export function assertBaselineCurrent(saved: SavedResults, suite: Suite, runs: number, models: ReadonlyArray<string>): void {
   const base = assertComparableInput(saved, 'baseline');
   if (base.suite.hash !== suite.hash) throw new Error(`baseline was measured on suite ${base.suite.hash}, this checkout has ${suite.hash}`);
   if (base.graderVersion !== GRADER_VERSION) throw new Error(`baseline used grader v${base.graderVersion}, this checkout has v${GRADER_VERSION}`);
   if (base.runs !== runs) throw new Error(`baseline has ${base.runs} runs per case, the release run uses ${runs}`);
+  const named = base.results.map((r) => r.model);
+  if (named.length !== models.length || models.some((m) => !named.includes(m))) throw new Error(`baseline has model entries ${named.join(', ')}, the release run uses ${models.join(', ')}`);
   const { tier, filters } = base.selection;
   const expected = suite.tiers[BASELINE_TIER] ?? [];
   if (tier !== BASELINE_TIER || filters.cases !== null || filters.kind !== null) throw new Error(`baseline must cover the whole '${BASELINE_TIER}' tier with no filters`);

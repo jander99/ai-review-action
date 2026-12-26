@@ -239,3 +239,15 @@ test('CLI writes JSON and uses 0/1/2 for pass, regression and refusal without ke
   assert.equal(mismatch.status, 2);
   assert.match(mismatch.stderr, /run count mismatch/);
 });
+
+test('a different mode, prompt or tool set is named, not only a new hash', () => {
+  const baseline = make();
+  const candidate = make();
+  delete baseline.config.variant;
+  candidate.config = { ...candidate.config, promptHash: 'sha256:other', variant: { mode: 'lookup-pi', tools: ['search'], skills: [], label: null } };
+  const report = renderComparison(compare(baseline, candidate));
+  assert.match(report, /config\.mode: "one-shot" → "lookup-pi"/);
+  assert.match(report, /config\.tools: \[\] → \["search"\]/);
+  assert.match(report, /config\.promptHash: .*other/);
+  assert.doesNotMatch(report, /config\.label/);
+});

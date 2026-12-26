@@ -260,7 +260,8 @@ function baselineMain(argv: ReadonlyArray<string>): number {
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
   assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
-  assertBaselineCurrent(saved, suite, Number(runs));
+  const { models } = parseMatrix(JSON.parse(readFileSync(join(__dirname, '..', 'models.json'), 'utf8')));
+  assertBaselineCurrent(saved, suite, Number(runs), models.map((m) => m.name));
   return 0;
 }
 

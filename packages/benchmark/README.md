@@ -204,8 +204,10 @@ needs a new baseline.
    hide a regression, so say why any "likely worse" row is acceptable.
 4. Check it: `yarn nx run benchmark:benchmark -- baseline check <abs-path>/packages/benchmark/baseline.json --runs 3`.
 
-Models use `-latest` aliases, so a provider can change the result without any
-change here. If a release is blocked and nothing changed, re-run the benchmark
+`models.json` and the profiles pin model versions, so a provider moving an
+alias cannot change a result. The action's examples use `-latest`; to check for
+drift, run a copy of `models.json` with the aliases and a label. A provider
+retires old versions, so a pin needs a new baseline now and then. If a release is blocked and nothing changed, re-run the benchmark
 on the baseline's commit (`gitCommit` in `baseline.json`) to tell a provider
 change from a regression. Failed runs are saved with 0 tokens, so token totals
 are a lower bound.
@@ -502,7 +504,9 @@ In CI, pass the profile's name to the Benchmark workflow:
 
 Paths are relative to `packages/benchmark`. A profile is one model pair at one
 reasoning effort, so runs can be compared across profiles. Each result stamps
-the effort and a prompt hash; reasoning and cached tokens are recorded when the
+the effort and a prompt hash, which covers every request a review makes: triage,
+proposer and judge. Runs from before it covered only the proposer's system and
+task prompts, so they never share a hash with later ones. Reasoning and cached tokens are recorded when the
 provider reports them. Gemini thinking tokens are not counted yet.
 
 ## Trial ledger
