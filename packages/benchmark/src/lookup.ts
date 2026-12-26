@@ -179,7 +179,7 @@ export function lookupClients(base: LlmClient, cfg: LookupConfig, repo: RepoView
       } catch (err) {
         const message = redactSecret(err instanceof Error ? err.message : String(err), cfg.apiKey);
         // The original error can hold the key, so only the redacted text goes on.
-        throw new Error(message, { cause: message });
+        throw Object.assign(new Error(message), { cause: message });
       }
     },
   };
