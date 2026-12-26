@@ -72,6 +72,7 @@ export interface AgentOutput {
   readonly findings: unknown;
   readonly usage: LlmUsage;
   readonly lookups: ReadonlyArray<string>;
+  readonly turns: number;
 }
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }], details: {} });
@@ -157,6 +158,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
   return {
     findings,
     lookups,
+    turns,
     usage: {
       // Pi counts cached input apart; here it is part of the input, as elsewhere.
       inputTokens: sum((m) => m.usage.input + m.usage.cacheRead + m.usage.cacheWrite),

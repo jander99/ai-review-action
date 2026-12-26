@@ -91,3 +91,10 @@ test('each run is logged with every provider call, errors included', async () =>
   assert.equal(saved.calls[1].error.kind, 'output_budget');
   assert.ok(saved.calls[1].request.prompt.length > 0);
 });
+
+test('lookups and turns an agentic client reports are counted on the run', async () => {
+  const base = { provider: 'fake', capabilities: { maxInputTokens: 100000, supportsSeed: false }, async complete() { return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 }, lookups: ['search {}', 'read_file {}'], turns: 3 }; } };
+  const [o] = await runCases([evalCase], { llm: base, decisions }, { runs: 1, concurrency: 1 });
+  assert.equal(o.lookups, 2);
+  assert.equal(o.turns, 3);
+});

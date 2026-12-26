@@ -6,7 +6,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { spawnSync } = require('node:child_process');
 const {
-  parseMatrix, selectionStamp, configHash, configStamp, gitState, resolvedFrom, canonicalJson, renderReport,
+  parseMatrix, selectionStamp, configHash, configStamp, gitState, resolvedFrom, canonicalJson, renderReport, reviewRequests,
 } = require('../dist-test/index.cjs');
 
 const entry = (over = {}) => ({
@@ -108,4 +108,21 @@ test('config stamp records the reasoning effort and a prompt hash outside the co
   assert.equal(stamp.models[0].reasoningEffort, 'high');
   assert.match(stamp.promptHash, /^sha256:[0-9a-f]{64}$/);
   assert.equal(configStamp(cfg()).promptHash, stamp.promptHash);
+});
+
+test('mode changes the config hash and the prompt hash; one-shot keeps its old config hash', () => {
+  const agentic = { ...cfg(), mode: 'lookup-pi' };
+  assert.equal(configHash({ ...cfg(), mode: 'one-shot' }), configHash(cfg()));
+  assert.notEqual(configHash(agentic), configHash(cfg()));
+  assert.notEqual(configStamp(agentic).promptHash, configStamp(cfg()).promptHash);
+  // The committed baseline was stamped before modes were hashed.
+  const { config } = require('../baseline.json');
+  assert.equal(config.variant?.mode ?? 'one-shot', 'one-shot');
+});
+
+test('the prompt hash covers the triage, proposer and judge requests', () => {
+  const one = JSON.stringify(reviewRequests());
+  for (const text of [/How risky is this change/, /support the claim, with evidence visible/, /Report only blocker or major issues/, /Report every issue you can support/, /Review this change for correctness bugs/, /How severe is this finding/]) assert.match(one, text);
+  assert.doesNotMatch(one, /citedCode/);
+  assert.match(JSON.stringify(reviewRequests('lookup-pi')), /citedCode/);
 });

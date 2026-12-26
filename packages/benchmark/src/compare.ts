@@ -1,6 +1,6 @@
 import type { SavedResults } from './regrade';
 import { GRADER_VERSION, scoreMetrics } from './score';
-import { canonicalJson, SCHEMA_VERSION, type ModelStamp } from './stamp';
+import { canonicalJson, ONE_SHOT, SCHEMA_VERSION, type ModelStamp } from './stamp';
 import type { Suite } from './suite';
 import type { CaseKind, EvalCase, Metrics, RunObservation } from './types';
 
@@ -194,6 +194,9 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
   }
   const configChanges = [
     ...(['hash', 'fix', 'maxFindings', 'stabilityRuns'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
+    ...changed('config.promptHash', base.config.promptHash ?? null, next.config.promptHash ?? null),
+    // Results from before variants were all one-shot.
+    ...(['mode', 'tools', 'skills', 'label'] as const).flatMap((key) => changed(`config.${key}`, (base.config.variant ?? ONE_SHOT)[key], (next.config.variant ?? ONE_SHOT)[key])),
     ...changed('gitCommit', base.gitCommit, next.gitCommit),
     ...changed('gitDirty', base.gitDirty, next.gitDirty),
   ];
@@ -204,7 +207,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     if (!a || !b || !other) throw new Error(`missing comparison data for ${r.model}`);
     return {
       model: r.model,
-      configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens'] as const).flatMap((key) => changed(key, a[key], b[key])),
+      configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens', 'reasoningEffort'] as const).flatMap((key) => changed(key, a[key] ?? null, b[key] ?? null)),
       metrics: compareModel(byId, [...strata.values()], r.observations, other.observations, seed),
     };
   });
