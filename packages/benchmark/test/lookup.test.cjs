@@ -67,3 +67,8 @@ test('a lookup run is stamped as its own variant and prompt', () => {
   assert.strictEqual(one.variant.mode, 'one-shot');
   assert.notStrictEqual(one.promptHash, look.promptHash);
 });
+
+test('the pi engine is its own variant with the same tools', () => {
+  const cfg = { models: [], runs: 1, stages: 1, fix: 'reported' };
+  assert.deepStrictEqual(b.configStamp({ ...cfg, mode: 'lookup-pi' }).variant, { mode: 'lookup-pi', tools: ['read_file', 'search'], skills: [], label: null });
+});

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DEFAULT_THRESHOLDS, PROPOSER_SYSTEM_PROMPT, type PolicyThresholds } from '@jander99/ai-review-review-contract';
 import type { ModelEntry } from './config';
-import { LOOKUP_TOOLS, lookupSystemPrompt } from './lookup';
+import { LOOKUP_TOOLS, lookupSystemPrompt, type LookupEngine } from './lookup';
 import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
@@ -77,9 +77,9 @@ export interface Variant {
 /** Every run so far: one model call per review, no tools. */
 export const ONE_SHOT: Variant = { mode: 'one-shot', tools: [], skills: [], label: null };
 
-export type ReviewMode = 'one-shot' | 'lookup';
+export type ReviewMode = 'one-shot' | LookupEngine;
 
-const variantFor = (mode: ReviewMode = 'one-shot'): Variant => (mode === 'lookup' ? { ...ONE_SHOT, mode, tools: LOOKUP_TOOLS } : ONE_SHOT);
+const variantFor = (mode: ReviewMode = 'one-shot'): Variant => (mode === 'one-shot' ? ONE_SHOT : { ...ONE_SHOT, mode, tools: LOOKUP_TOOLS });
 
 export interface ModelStamp {
   readonly name: string;
@@ -136,7 +136,7 @@ export function configHash(cfg: ConfigInput): string {
 }
 
 export const promptHash = (mode: ReviewMode = 'one-shot'): string => {
-  const system = mode === 'lookup' ? lookupSystemPrompt(PROPOSER_SYSTEM_PROMPT) : PROPOSER_SYSTEM_PROMPT;
+  const system = mode === 'one-shot' ? PROPOSER_SYSTEM_PROMPT : lookupSystemPrompt(PROPOSER_SYSTEM_PROMPT);
   return `sha256:${createHash('sha256').update(`${system}\n${TASK_PROMPT}`).digest('hex')}`;
 };
 

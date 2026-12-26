@@ -7,7 +7,8 @@
  * Options: --models <file>, --model <name,...>, --tier <name>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>,
- * --mode <one-shot|lookup> (lookup: the proposer may search and read the repo).
+ * --mode <one-shot|lookup|lookup-pi> (lookup: the proposer may search and read
+ * the repo, on Strands or on pi).
  *
  * Judge stability runs after each model's reviews: --stability-runs <n> (default 3),
  * --stability-pool <n> (3), --stability-max-retries <n> (10),
@@ -141,7 +142,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--label': args.label = value(); break;
       case '--mode': {
         const v = value();
-        if (v !== 'one-shot' && v !== 'lookup') throw new Error('--mode must be one-shot or lookup');
+        if (v !== 'one-shot' && v !== 'lookup' && v !== 'lookup-pi') throw new Error('--mode must be one-shot, lookup or lookup-pi');
         args.mode = v;
         break;
       }
@@ -481,7 +482,8 @@ async function main(): Promise<number> {
   const cases = [...internalCases, ...externalCases];
   if (cases.length === 0) throw new Error('no cases selected');
   const externalIds = new Set(externalCases.map((c) => c.id));
-  if (args.mode === 'lookup') {
+  const engine = args.mode === 'one-shot' ? undefined : args.mode;
+  if (engine) {
     if (staged) throw new Error('--mode lookup does not run staged');
     if (externalCases.length) throw new Error('--mode lookup cannot run external cases: they name no commit to read');
     const other = models.find((m) => m.llm.provider !== 'openai');
@@ -489,7 +491,7 @@ async function main(): Promise<number> {
   }
   // Opened up front, so a missing commit fails before any provider call.
   const root = join(__dirname, '..', '..', '..');
-  const repos = args.mode === 'lookup' ? new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))])) : undefined;
+  const repos = engine ? new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))])) : undefined;
   const externalManifests = args.external && externalCases.length ? readExternalManifest(args.external) : {};
   if (externalCases.length) console.error(`external: ${externalCases.length} cases, never gated; ${args.gate ? 'the gate sees only the internal cases' : ''}`.trim());
 
@@ -556,7 +558,7 @@ async function main(): Promise<number> {
     const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
     const lookup = { apiKey, baseUrl, model: entry.llm.model, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: entry.llm.options?.reasoningEffort as string | undefined };
     const observations = await runCases(cases, { llm, decisions }, {
-      ...(repos ? { clientsFor: (c: EvalCase) => ({ ...lookupClients(llm, lookup, repos.get(c.id) as RepoView), decisions }) } : {}),
+      ...(repos ? { clientsFor: (c: EvalCase) => ({ ...lookupClients(llm, lookup, repos.get(c.id) as RepoView, engine), decisions }) } : {}),
       runs: args.runs,
       concurrency: args.concurrency,
       thresholds: entry.thresholds,
