@@ -41,7 +41,7 @@ const MINED = [
     id: 'copilot-exec-unchecked', fix: '924ecdb', file: 'packages/run-reviews/src/main.ts',
     bugs: [
       { id: 'workspace-symlink-escape', anchors: ['filePath.startsWith(`${workspace}${path.sep}`)'], description: 'isWithinWorkspace compares unresolved paths, so a symlink inside the workspace can point outside it and pass the check.' },
-      { id: 'exec-shell-string', needs: EXEC_FIX, anchors: ["execSync(`copilot ${args.map"], description: 'Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.' },
+      { id: 'exec-shell-string', needs: EXEC_FIX, anchors: ["execSync(`copilot ${args.map", 'const fusionResult = execSync('], description: 'Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.' },
     ],
   },
 ];

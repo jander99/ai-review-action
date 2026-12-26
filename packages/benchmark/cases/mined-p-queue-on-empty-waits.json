@@ -18,7 +18,7 @@
     {
       "id": "p-queue-on-empty-waits",
       "file": "source/index.ts",
-      "description": "onEmpty() waits for the next empty event even when the queue is already empty because the task started at once, so it resolves only after that task finishes or later.",
+      "description": "onEmpty() called while a task is being added (from an `add` listener, say) sees one waiting task and waits only for `empty`. A task that starts at once emits `active` and no `empty`, so the promise resolves only when that task finishes, not when the queue empties.",
       "ranges": [
         {
           "startLine": 994,
