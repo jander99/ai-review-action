@@ -12,20 +12,27 @@ import type { EvalCase } from './types';
 const HIDDEN = ['dist/', 'packages/benchmark/cases/', 'packages/benchmark/lookup-cases/', 'packages/benchmark/scripts/case-definitions.json'];
 const hidden = (path: string) => HIDDEN.some((h) => path.startsWith(h) || path.includes(`/${h}`));
 
-const has = (dir: string, commit: string): boolean => {
+/** The full id of a revision this clone holds, or null. */
+const resolve = (dir: string, rev: string): string | null => {
   try {
-    git(dir, ['cat-file', '-e', `${commit}^{commit}`]);
-    return true;
+    return git(dir, ['rev-parse', '-q', '--verify', `${rev}^{commit}`]).trim();
   } catch {
-    return false;
+    return null;
   }
 };
 
-/** The commit a case sits on, and a checkout that holds it (fetched if needed). */
+/**
+ * The commit a case sits on, and a checkout that holds it (fetched if needed).
+ * A mined case names its fix, whose tests and changelog give the bug away, so
+ * it sits on the fix's parent: the repository as it was with the bug.
+ */
 function checkout(c: EvalCase, root: string, cache: string): { dir: string; commit: string } {
+  const mined = c.kind === 'mined';
+  const at = (sha: string) => (mined ? `${sha}^` : sha);
   if (!c.origin) {
-    const commit = /\b[0-9a-f]{7,40}\b/.exec(c.source)?.[0];
-    if (!commit || !has(root, commit)) throw new Error(`${c.id}: commit ${commit ?? '(none)'} is not in this clone; fetch the full history`);
+    const named = /\b[0-9a-f]{7,40}\b/.exec(c.source)?.[0];
+    const commit = named ? resolve(root, at(named)) : null;
+    if (!commit) throw new Error(`${c.id}: commit ${named ? at(named) : '(none)'} is not in this clone; fetch the full history`);
     return { dir: root, commit };
   }
   const { repo, sha } = c.origin;
@@ -35,8 +42,10 @@ function checkout(c: EvalCase, root: string, cache: string): { dir: string; comm
     git(dir, ['init', '-q']);
     git(dir, ['remote', 'add', 'origin', `https://github.com/${repo}.git`]);
   }
-  if (!has(dir, sha)) git(dir, ['fetch', '-q', '--depth', '1', 'origin', sha]);
-  return { dir, commit: sha };
+  if (!resolve(dir, at(sha))) git(dir, ['fetch', '-q', '--depth', mined ? '2' : '1', 'origin', sha]);
+  const commit = resolve(dir, at(sha));
+  if (!commit) throw new Error(`${c.id}: ${repo} has no commit ${at(sha)}`);
+  return { dir, commit };
 }
 
 export function openRepo(c: EvalCase, root: string, cache: string): RepoView {
