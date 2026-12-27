@@ -40,7 +40,8 @@ missing key).
 
 To run on GitHub Actions, start the **Benchmark** workflow
 (`gh workflow run benchmark.yml -f runs=1 -f kind=clean`). The report goes to the
-job summary and the full logs to the `benchmark-logs` artifact.
+job summary and the full logs to the `benchmark-logs` artifact. A bare dispatch
+runs the `release` tier 3 times per case, without ReviewBench or judge stability.
 
 ## Logs
 
@@ -207,8 +208,8 @@ needs a new baseline.
 Models use `-latest` aliases, so a provider can change the result without any
 change here. If a release is blocked and nothing changed, re-run the benchmark
 on the baseline's commit (`gitCommit` in `baseline.json`) to tell a provider
-change from a regression. Failed runs are saved with 0 tokens, so token totals
-are a lower bound.
+change from a regression. A run that threw is saved with 0 tokens, so token
+totals are a lower bound; one that ran out of output budget keeps its count.
 
 **Override** (release workflow inputs): `skip-benchmark` with an
 `override-reason`. Without a reason the run fails. The reason appears in the
@@ -482,11 +483,10 @@ release baseline use the internal cases only. Saved results keep external observ
 report, not into `suite.json`, so adding a dataset does not invalidate the
 baseline.
 
-Release runs leave them out (`external: false` in `release.yml`). A manual run of the Benchmark workflow runs both by default: it generates the ReviewBench cases
+Release runs leave them out, and so does a manual run of the Benchmark workflow unless its `external` input is on. It then generates the ReviewBench cases
 (not fatal if upstream has moved; the run then covers the suite alone and
 warns) and passes `--external`, so one report holds the suite and a section for
-each dataset. Turn it off with the `external` input. `kind: external` runs the
-ReviewBench cases alone.
+each dataset. `kind: external` runs the ReviewBench cases alone. Agentic runs skip them.
 
 ## Nx commands
 
@@ -532,8 +532,8 @@ yarn nx run benchmark:metrics-pareto -- --x costPerBug --y keptRecall --chart lo
 Axes: `keptRecall`, `proposedRecall`, `precision`, `cleanPassRate`,
 `costPerTrial`, `costPerBug`, `tokensPerBug`, `secondsPerTrial`,
 `secondsPerBug`. Cost comes from `prices.json` (list prices). Profiles are only
-compared within one suite and grader. A failed trial counts as a miss, and its
-tokens are not recorded, so costs are a lower bound.
+compared within one suite and grader. A failed trial counts as a miss. One that
+threw has no tokens recorded, so costs are a lower bound.
 
 ### Benchmarking a change
 

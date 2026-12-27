@@ -24,7 +24,7 @@ on:
         description: Suite tier
         type: choice
         options: [all, smoke, release, cross-file]
-        default: all
+        default: release
       mode:
         description: How reviews are produced; lookup-pi is the action's agentic review
         type: choice
@@ -34,9 +34,9 @@ on:
         description: Only case ids containing this text
         type: string
       external:
-        description: Also run the ReviewBench cases (reported apart, never gated; skipped when stages is above 1)
+        description: Also run the ReviewBench cases (reported apart, never gated; slow and costly; one-shot, single stage only)
         type: boolean
-        default: true
+        default: false
       stages:
         description: Reviews per trajectory (2 or 3 = staged loop)
         type: choice
@@ -56,9 +56,9 @@ on:
         type: string
         default: '5'
       stability:
-        description: Also measure judge stability (about 90 judge calls per model at 3 repeats)
+        description: Also measure judge stability (about 90 judge calls per model at 3 repeats); useful when the judge changed
         type: boolean
-        default: true
+        default: false
       stability-runs:
         description: Judge repeats per finding (blank = 3)
         type: string
@@ -167,7 +167,7 @@ jobs:
       # with the suite alone and says so.
       - name: Generate external cases
         id: external
-        if: ${{ inputs.external && inputs.stages == '1' && inputs.kind != 'mined' && inputs.kind != 'seeded' && inputs.kind != 'clean' }}
+        if: ${{ (inputs.external || inputs.kind == 'external') && inputs.mode == 'one-shot' && inputs.stages == '1' && inputs.kind != 'mined' && inputs.kind != 'seeded' && inputs.kind != 'clean' }}
         continue-on-error: true
         working-directory: packages/benchmark
         env:
@@ -177,6 +177,10 @@ jobs:
       - name: Warn when external cases are missing
         if: ${{ steps.external.outcome == 'failure' }}
         run: echo "::warning::The ReviewBench cases could not be generated; this run covers the suite only."
+
+      - name: Note skipped external cases
+        if: ${{ (inputs.external || inputs.kind == 'external') && inputs.mode != 'one-shot' }}
+        run: echo "::notice::ReviewBench cases were skipped; they name no commit for a lookup to read."
 
       # Run node directly, not through Nx, so progress shows up live.
       - name: Run benchmark
@@ -240,9 +244,9 @@ jobs:
             cat packages/benchmark/logs/ci/report.md >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f packages/benchmark/logs/ci/results.json ]; then
-            # Runs that failed with an error are saved with 0 tokens, so this is a lower bound.
+            # A run that threw is saved with 0 tokens, so this is a lower bound. One that ran out of output budget keeps its count.
             jq -r '[.results[] | (.observations + (.externalObservations // []))[].tokens | .llmIn + .llmOut + .decisionIn] | add // 0 |
-              "\n**Total tokens (lower bound, failed runs count as 0):** \(.)"' \
+              "\n**Total tokens (lower bound: a run that threw counts as 0):** \(.)"' \
               packages/benchmark/logs/ci/results.json >> "$GITHUB_STEP_SUMMARY"
           fi
 
