@@ -9,8 +9,11 @@ import type { CallRecord, RunObservation } from './types';
 
 const slug = (s: string) => s.replace(/[^A-Za-z0-9.-]+/g, '_');
 
+/** Where one model's calls are saved, relative to the log directory. */
+export const runLogDir = (model: string): string => join('runs', slug(model));
+
 /** Where one run's calls are saved, relative to the log directory; `run` counts from 0. */
-export const runLogFile = (model: string, caseId: string, run: number): string => join('runs', slug(model), `${caseId}__${run + 1}.json`);
+export const runLogFile = (model: string, caseId: string, run: number): string => join(runLogDir(model), `${caseId}__${run + 1}.json`);
 
 export interface RunLog {
   readonly dir: string;

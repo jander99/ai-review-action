@@ -4,6 +4,7 @@
  * wrapping the LLM client, since the pipeline only reports what survived.
  */
 
+import { transcriptOf, type Transcript } from '@jander99/ai-review-agentic-review';
 import type { DecideRequest, DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
@@ -87,10 +88,12 @@ export async function runCase(
     const at = Date.now();
     try {
       const response = await call();
-      calls.push({ type, ms: Date.now() - at, request, response });
+      const { transcript, ...reply } = response as { transcript?: Transcript };
+      calls.push({ type, ms: Date.now() - at, request, response: reply, ...(transcript ? { transcript } : {}) });
       return response;
     } catch (err) {
-      calls.push({ type, ms: Date.now() - at, request, error: errorRecord(err) });
+      const transcript = transcriptOf(err);
+      calls.push({ type, ms: Date.now() - at, request, error: errorRecord(err), ...(transcript ? { transcript } : {}) });
       throw err;
     }
   };

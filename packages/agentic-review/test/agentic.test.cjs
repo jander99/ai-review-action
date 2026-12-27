@@ -108,10 +108,30 @@ test('the agent looks up, reports, and the judge request gets the cited lines', 
   assert.deepStrictEqual(cites, finding.cites);
 });
 
+test('the transcript holds every turn, lookup result and token count', async (t) => {
+  const { seen, baseUrl } = await server(t, (n) => (n === 1 ? { name: 'search', args: { text: 'needle' } } : { name: 'report_findings', args: { findings: [finding] } }));
+  const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
+  const { transcript } = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
+  assert.deepStrictEqual(transcript.tools.map((x) => x.name).sort(), seen[0].body.tools.map((x) => x.name).sort());
+  assert.deepStrictEqual(transcript.messages.map((m) => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool']);
+  const [system, user, first, result, last] = transcript.messages;
+  assert.strictEqual(system.text, a.agenticSystemPrompt('S'));
+  assert.strictEqual(user.text, 'P');
+  assert.deepStrictEqual(first.usage, { inputTokens: 100, outputTokens: 10, cachedInputTokens: 40, reasoningTokens: 2 });
+  assert.deepStrictEqual([first.toolCalls[0].name, first.toolCalls[0].arguments], ['search', { text: 'needle' }]);
+  assert.strictEqual(result.id, first.toolCalls[0].id);
+  assert.match(result.text, /b\.js:2:needle two/);
+  assert.deepStrictEqual(last.toolCalls[0].arguments, { findings: [finding] });
+});
+
 test('lookups and turns are capped, and an agent that never reports fails', async (t) => {
   const { seen, baseUrl } = await server(t, () => ({ name: 'search', args: { text: 'needle' } }));
   const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
-  await assert.rejects(llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }), /without findings/);
+  const err = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }).then(() => null, (e) => e);
+  assert.match(err.message, /without findings/);
+  assert.strictEqual(err.transcript.messages.filter((m) => m.role === 'assistant').length, a.MAX_TURNS);
+  // An error printed in a workflow log must not print repository code.
+  assert.ok(!require('node:util').inspect(err).includes('needle two'));
   assert.strictEqual(seen.length, a.MAX_TURNS);
   assert.match(JSON.stringify(seen.at(-1).body.input), /Lookup limit reached/);
 });
@@ -122,6 +142,9 @@ test('a provider error is raised with the key redacted', async (t) => {
   const err = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }).then(() => null, (e) => e);
   assert.ok(err);
   assert.ok(!`${err.message} ${err.cause}`.includes('sk-secret-key'), err.message);
+  const saved = JSON.stringify(err.transcript);
+  assert.match(saved, /REDACTED/);
+  assert.ok(!saved.includes('sk-secret-key'));
 });
 
 test('the prompt drops the line that says nothing can be looked up', () => {

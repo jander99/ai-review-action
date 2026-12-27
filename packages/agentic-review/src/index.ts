@@ -10,11 +10,13 @@ import type { LlmClient, LlmRequest, LlmResult } from '@jander99/ai-review-llm-c
 import { redactSecret } from '@jander99/ai-review-review-contract';
 import { agenticSystemPrompt, runAgent, type AgentConfig } from './agent';
 import type { RepoView } from './repo-view';
+import { transcriptOf, withTranscript } from './transcript';
 import { citeKey, citedCode, withCitedCode, type Cite, type CitedCode } from './tools';
 
 export * from './agent';
 export * from './repo-view';
 export * from './tools';
+export * from './transcript';
 
 export interface AgenticClients {
   readonly llm: LlmClient;
@@ -32,7 +34,7 @@ export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoV
       try {
         const ran = await runAgent({ system: agenticSystemPrompt(req.system), prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
         const reported = (ran.findings as { findings?: unknown }).findings;
-        if (!Array.isArray(reported)) throw new Error('the agent reported no findings list');
+        if (!Array.isArray(reported)) throw withTranscript(new Error('the agent reported no findings list'), ran.transcript);
         const findings = reported as Array<{ file: string; title: string; cites?: Cite[] }>;
         // The pipeline keeps the first of two findings with one file and title.
         for (const f of findings) {
@@ -44,12 +46,12 @@ export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoV
           usage: ran.usage,
           model: config.model,
           // Extra to the interface: the benchmark keeps it in its call log.
-          ...{ lookups: ran.lookups, turns: ran.turns, cites: findings.map((f) => f.cites ?? []) },
+          ...{ lookups: ran.lookups, turns: ran.turns, cites: findings.map((f) => f.cites ?? []), transcript: ran.transcript },
         };
       } catch (err) {
         const message = redactSecret(err instanceof Error ? err.message : String(err), config.apiKey);
         // The original error can hold the key, so only the redacted text goes on.
-        throw Object.assign(new Error(message), { cause: message });
+        throw withTranscript(Object.assign(new Error(message), { cause: message }), transcriptOf(err));
       }
     },
   };
