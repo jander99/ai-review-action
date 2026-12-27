@@ -61,7 +61,7 @@ Lookups did not clearly help here. They produced new findings, and the judge acc
 
 ## Second round: cross-file cases and new prompts
 
-7 cases (`packages/benchmark/lookup-cases/`: 4 bugs that reach into unchanged files, 3 safe changes that look risky), 5 runs each, SubQ. "Current" is today's `PROPOSER_SYSTEM_PROMPT` (plus a short tool note for lookup); "new" is a researched draft. A decision model graded whether a finding matched the seeded bug.
+7 cases (`packages/benchmark/lookup-cases/` at `505e04c`, since removed: 4 bugs that reach into unchanged files, 3 safe changes that look risky), 5 runs each, SubQ. "Current" is today's `PROPOSER_SYSTEM_PROMPT` (plus a short tool note for lookup); "new" is a researched draft. A decision model graded whether a finding matched the seeded bug.
 
 | | current one-shot | current lookup | new one-shot | new lookup |
 |---|---|---|---|---|

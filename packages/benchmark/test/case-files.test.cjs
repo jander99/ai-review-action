@@ -1,16 +1,14 @@
-// Every partial-fix state of every case must be a sound review input.
+// Every case's files, diff and bug labels must agree with its stored fixes.
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const { extname, join } = require('node:path');
 const ts = require('typescript');
 const { Language, Parser } = require('web-tree-sitter');
-const { buildSnapshot, loadCases } = require('../dist-test/index.cjs');
+const { fixedFiles, loadCases } = require('../dist-test/index.cjs');
 const { parseUnifiedDiff } = require('../../review-contract/dist/index.cjs');
 
 const cases = loadCases(join(__dirname, '..', 'cases')).filter((c) => c.fixes);
-
-const subsets = (ids) => ids.reduce((all, id) => all.concat(all.map((s) => [...s, id])), [[]]);
 
 const libs = new Map();
 const OPTIONS = { noResolve: true, noEmit: true, strict: false, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, types: ['node'] };
@@ -145,36 +143,37 @@ for (const c of cases.filter((x) => x.origin)) {
   test(`case ${c.id}: the edit adds no syntax problems and the diff reverts to the original`, async () => {
     for (const [path, text] of Object.entries(c.files)) {
       // A mined diff leaves out the fix's lines, so only the fixes restore them.
-      const fixed = () => buildSnapshot(c, new Set(c.bugs.map((b) => b.id))).files[path];
-      const original = c.kind === 'mined' ? fixed() : revert(c, path);
+      const original = c.kind === 'mined' ? fixedFiles(c)[path] : revert(c, path);
       assert.notEqual(original, text, 'the diff changes the file');
-      if (c.fixes) assert.equal(original, buildSnapshot(c, new Set(c.bugs.map((b) => b.id))).files[path], 'reverting the diff gives the fully fixed file');
+      if (c.fixes) assert.equal(original, fixedFiles(c)[path], 'reverting the diff gives the fully fixed file');
       assert.deepEqual(added(await check(path, original), await check(path, text)), [], path);
     }
   });
 }
 
 for (const c of cases) {
-  test(`case ${c.id}: every partial fix is a sound review input`, async () => {
-    const all = buildSnapshot(c, new Set(c.bugs.map((b) => b.id)));
-    const baseline = new Map();
-    for (const [path, text] of Object.entries(c.files)) {
-      if (CHECKERS[extname(path)] && all.files[path] !== text) baseline.set(path, new Set([...await check(path, text), ...await check(path, all.files[path])]));
+  test(`case ${c.id}: the fixes cover every bug, and each bug is in the diff`, async () => {
+    assert.deepEqual(Object.keys(c.fixes).sort(), c.bugs.map((b) => b.id).sort());
+    const fixed = fixedFiles(c);
+    const parsed = parseUnifiedDiff(c.diff);
+    for (const bug of c.bugs) {
+      assert.notEqual(fixed[bug.file], c.files[bug.file], `${bug.id}: its file changes`);
+      const lines = c.files[bug.file].split('\n').length;
+      for (const r of bug.ranges) assert.ok(r.startLine <= r.endLine && r.endLine <= lines, `${bug.id}: range is inside the file`);
+      assert.ok(parsed.some((f) => f.path === bug.file), `${bug.id}: its file is in the diff`);
     }
-    for (const fixed of subsets(c.bugs.map((b) => b.id))) {
-      const snap = buildSnapshot(c, new Set(fixed));
-      const parsed = parseUnifiedDiff(snap.diff);
-      assert.ok(snap.bugs.length === 0 || parsed.length > 0, `${fixed}: remaining bugs need a diff`);
-      for (const bug of snap.bugs) {
-        const lines = snap.files[bug.file].split('\n');
-        for (const r of bug.ranges) assert.ok(r.endLine <= lines.length, `${fixed}: ${bug.id} range is inside the file`);
-        const hunks = parsed.find((f) => f.path === bug.file);
-        assert.ok(hunks, `${fixed}: ${bug.id} is still in the diff`);
-      }
-      if (c.kind === 'mined') assert.doesNotMatch(snap.diff, /^-(?!-- )/m, `${fixed}: the fix side is not leaked`);
-      for (const [path, allowed] of baseline) {
-        assert.deepEqual((await check(path, snap.files[path])).filter((p) => !allowed.has(p)), [], `${fixed}: ${path}`);
-      }
+    if (c.kind === 'mined') assert.doesNotMatch(c.diff, /^-(?!-- )/m, 'the fix side is not leaked');
+    for (const [path, text] of Object.entries(c.files)) {
+      if (fixed[path] !== text) assert.deepEqual(added(await check(path, fixed[path]), await check(path, text)), [], path);
     }
   });
 }
+
+test('fixedFiles applies a shared edit once, and refuses overlapping or stale ones', () => {
+  const edit = (line, before, after) => ({ file: 'a', line, before, after });
+  const make = (fixes) => ({ id: 'c', files: { a: '1\n2\n3\n4' }, fixes });
+  const shared = edit(3, ['3'], ['x', 'y']);
+  assert.equal(fixedFiles(make({ b1: [edit(1, ['1'], []), shared], b2: [shared] })).a, '2\nx\ny\n4');
+  assert.throws(() => fixedFiles(make({ b1: [edit(2, ['2', '3'], [])], b2: [shared] })), /overlap/);
+  assert.throws(() => fixedFiles(make({ b1: [edit(1, ['nope'], [])] })), /does not match/);
+});

@@ -103,7 +103,7 @@ test('thresholds are applied again from saved scores', async () => {
 });
 
 const entry = { name: 'm', llm: { provider: 'openai', model: 'x', apiKeyEnv: 'LLM_API_KEY' }, decision: { provider: 'systemone', model: 'y', baseUrl: 'https://judge.invalid', apiKeyEnv: 'DECISION_API_KEY' } };
-const configInput = { models: [entry], runs: 1, stages: 1, fix: 'reported' };
+const configInput = { models: [entry], runs: 1 };
 const resultFor = (observation, cases, suite) => ({
   schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: '2026-01-01T00:00:00.000Z', suite: { version: suite.version, hash: suite.hash }, runs: 1,
   cases: cases.map((c) => c.id), selection: selectionStamp({}, cases.map((c) => c.id)), config: configStamp(configInput),
@@ -172,7 +172,7 @@ test('the replay command reads a log directory and needs no keys unless it calls
   const { observation, calls } = await record({ llm }, c);
   const dir = mkdtempSync(join(tmpdir(), 'replay-'));
   try {
-    const log = createRunLog(join(dir, 'run'), { startedAt: 's', args: { runs: 1, stages: 1, mode: 'one-shot' }, suite: { version: suite.version, hash: suite.hash }, selection: selectionStamp({}, [c.id]), config: configStamp(configInput), cases: [c.id], models: [entry] });
+    const log = createRunLog(join(dir, 'run'), { startedAt: 's', args: { runs: 1, mode: 'one-shot' }, suite: { version: suite.version, hash: suite.hash }, selection: selectionStamp({}, [c.id]), config: configStamp(configInput), cases: [c.id], models: [entry] });
     log.run('m', observation, calls);
     const out = join(dir, 'out.json');
     const cli = (...args) => spawnSync(process.execPath, [join(root, 'dist-test', 'cli.cjs'), 'replay', join(dir, 'run'), ...args], { encoding: 'utf8', env: { PATH: process.env.PATH } });
@@ -185,7 +185,7 @@ test('the replay command reads a log directory and needs no keys unless it calls
     assert.equal(result.config.hash, configStamp(configInput).hash);
     assert.match(cli('--judge').stderr, /DECISION_API_KEY is not set/);
     assert.match(cli('--out', join(dir, 'run', 'meta.json')).stderr, /overwrite the saved run/);
-    writeFileSync(join(dir, 'run', 'meta.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(dir, 'run', 'meta.json'), 'utf8')), args: { runs: 2, stages: 1 } }));
+    writeFileSync(join(dir, 'run', 'meta.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(dir, 'run', 'meta.json'), 'utf8')), args: { runs: 2 } }));
     assert.match(cli().stderr, /incomplete run/);
     assert.ok(existsSync(out));
   } finally {

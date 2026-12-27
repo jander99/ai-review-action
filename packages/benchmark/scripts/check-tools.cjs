@@ -1,4 +1,4 @@
-// Lists the native tools snapshot.test.cjs uses to syntax-check external cases
+// Lists the native tools case-files.test.cjs uses to syntax-check external cases
 // and exits 1 if any is missing. CI runs it before the tests so a missing tool
 // fails with a clear message instead of deep inside a test. Run it locally to
 // see which languages your machine would skip.

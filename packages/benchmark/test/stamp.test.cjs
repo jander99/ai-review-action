@@ -17,7 +17,7 @@ const entry = (over = {}) => ({
   ...over,
 });
 const matrix = (m) => parseMatrix({ models: [m] }).models;
-const cfg = (over = {}) => ({ models: matrix(entry(over)), runs: 3, stages: 1, fix: 'reported', maxFindings: undefined });
+const cfg = (over = {}) => ({ models: matrix(entry(over)), runs: 3, maxFindings: undefined });
 
 test('canonical JSON sorts keys so equal configs hash equally', () => {
   assert.equal(canonicalJson({ b: 1, a: { d: 2, c: [3, { f: 4, e: 5 }] } }), canonicalJson({ a: { c: [3, { e: 5, f: 4 }], d: 2 }, b: 1 }));
@@ -36,15 +36,13 @@ test('config hash leaves out gate limits but sees everything that changes result
   const gated = (min) => cfg({ gate: { min: { keptRecall: min } } });
   assert.equal(configHash(gated(0.1)), configHash(gated(0.9)));
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), runs: 2 }));
-  assert.notEqual(configHash(cfg()), configHash({ ...cfg(), stages: 2 }));
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), maxFindings: 5 }));
-  assert.notEqual(configHash(cfg()), configHash({ ...cfg(), fix: 'none' }));
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), models: matrix(entry({ thresholds: { keep: 0.9 } })) }));
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), models: matrix(entry({ maxOutputTokens: 1234 })) }));
 });
 
-test('the config hash still matches runs made with judge stability off', () => {
-  const old = { models: [{ ...entry(), thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 } }], runs: cfg().runs, stages: cfg().stages, fix: cfg().fix, maxFindings: null, stabilityRuns: null };
+test('the config hash still matches single-stage runs from before staged runs and judge stability were removed', () => {
+  const old = { models: [{ ...entry(), thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 } }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null };
   assert.equal(configHash(cfg()), `sha256:${createHash('sha256').update(canonicalJson(old)).digest('hex')}`);
 });
 
