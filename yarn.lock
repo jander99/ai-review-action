@@ -2182,7 +2182,7 @@ __metadata:
     "@anthropic-ai/sdk": "npm:1.25.0"
     "@google/genai": "npm:3.12.0"
     ajv: "npm:8.20.0"
-    openai: "npm:7.81.0"
+    openai: "npm:7.82.1"
   languageName: unknown
   linkType: soft
 
@@ -5224,9 +5224,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"openai@npm:7.81.0":
-  version: 7.81.0
-  resolution: "openai@npm:7.81.0"
+"openai@npm:7.82.1":
+  version: 7.82.1
+  resolution: "openai@npm:7.82.1"
   peerDependencies:
     "@aws-sdk/credential-provider-node": ">=3.972.0 <4"
     "@smithy/hash-node": ">=4.3.0 <5"
@@ -5250,7 +5250,7 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/65c4544149d2d8c5855cdc4913494f8db37b7ceea80738e77d986066606aa21ec9d718ba3cd12514a9c0263eb49f12992cfa308077c370b7c506e694f8925b81
+  checksum: 10c0/c5379ce31e3763904210d9135eb960a9612c16e4d6f86ff923cb2e249d6471d1308515ba682fff8896cc751d88ae884fcd65285783217c64edd9a8b332e97e63
   languageName: node
   linkType: hard
 
