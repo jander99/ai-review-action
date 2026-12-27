@@ -40,7 +40,7 @@ missing key).
 
 To run on GitHub Actions, start the **Benchmark** workflow
 (`gh workflow run benchmark.yml -f runs=1 -f kind=clean`). The report goes to the
-job summary and the full logs to the `benchmark-logs` artifact. A bare dispatch
+job summary and the full logs to the `benchmark-logs-<mode>-<tier>` artifact. A bare dispatch
 runs the `release` tier 3 times per case, without ReviewBench or judge stability.
 
 ## Logs
@@ -183,7 +183,7 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
 ## Comparing runs
 
 ```bash
-yarn nx run benchmark:benchmark -- compare baseline.json candidate.json --seed 133 --out comparison.json
+yarn nx run benchmark:benchmark -- compare baselines/one-shot-release.json candidate.json --seed 133 --out comparison.json
 ```
 
 `compare` reads two single-stage results and makes no provider calls. It
@@ -246,46 +246,62 @@ still checks absolute limits, including `failureRate`.
 
 ## Release baseline
 
-`release.yml` runs the `release` tier before it tags, by calling `benchmark.yml`
-with `--gate` and `compare-baseline`. The release is blocked if either gate
-fails: the absolute limits in `models.json`, or the [`compare` gate](#the-gate)
-against `baseline.json`. The release
-job runs only after the benchmark passes, or after a deliberate override.
+Before it tags, `release.yml` calls `benchmark.yml` with `--gate` and
+`compare-baseline` once for each of these, at the same time:
+
+| Mode | Tier | Baseline |
+|---|---|---|
+| `one-shot` | `release` | `baselines/one-shot-release.json` |
+| `lookup-pi` (agentic) | `release` | `baselines/lookup-pi-release.json` |
+| `lookup-pi` (agentic) | `cross-file` | `baselines/lookup-pi-cross-file.json` |
+
+The release is blocked if any of them fails either gate: the absolute limits in
+`models.json`, or the [`compare` gate](#the-gate) against its own baseline. The
+release job runs only after all three pass, or after a deliberate override. The
+list is `RELEASE_SUITES` in `src/baseline.ts`; a test keeps the workflow and the
+committed files in step with it.
+
+Together the three cost about $4 at list prices. Each has its own false alarms,
+so an unchanged release is blocked about 1 time in 9. If only one suite fails
+and nothing explains it, use **Re-run failed jobs** once: that repeats that suite
+alone. Do not re-run until it passes, because a real regression gets through
+that way too. The absolute limits are a backstop for a broken provider or
+prompt. They sit below anything an unchanged setup scored in 20,000 resamples of
+the nine runs behind each baseline.
 
 Order: version format, branch is `main`, override check, tag does not exist and
-a baseline check (no provider calls), then the benchmark, then the release.
+a check of all three baselines (no provider calls), then the benchmark, then the release.
 The benchmark job has `contents: read` and gets only `LLM_API_KEY` and
 `DECISION_API_KEY`, passed by name. The release job has the write token and no
 provider keys. Both use the commit the workflow was started on. The report, a
 token total and the comparison go to the job summary, and `logs/ci/` (results,
 report, comparison, call logs) is uploaded as an artifact.
 
-`baseline.json` is a results file trimmed for `compare`: stamps plus every
+A baseline is a results file trimmed for `compare`: stamps plus every
 case's observations per run, with no finding text, scores, stability or error
-text. A missing baseline, or one whose suite hash, grader version, run count
-(fewer than 3) or case set (the whole `release` tier) differs from the checkout, blocks
-the release before any benchmark call. Adding or changing a case therefore
-needs a new baseline.
+text. A missing baseline, or one whose suite hash, grader version, mode, model
+entries, run count (fewer than 3) or case set (the whole tier) differs from the
+checkout, blocks the release before any benchmark call. Adding or changing a case
+therefore needs all three again.
 
-**Update the baseline** through a PR:
+**Update a baseline** through a PR:
 
-1. On the branch, run the benchmark workflow (Actions → Benchmark) with tier
-   `release`, runs `3`, stages `1` and gate on. Download the `benchmark-logs`
-   artifact. It is a new reference, so it needs no comparison with itself.
-2. Trim it: `yarn nx run benchmark:benchmark -- baseline write <results.json> --out <abs-path>/packages/benchmark/baseline.json`.
+1. On the branch, run the benchmark workflow (Actions → Benchmark) with its mode and
+   tier, runs `3`, stages `1` and gate on. Download the logs artifact. It is a new reference, so it needs no comparison with itself.
+2. Trim it: `yarn nx run benchmark:benchmark -- baseline write <results.json> --out <abs-path>/packages/benchmark/baselines/<mode>-<tier>.json`.
    A run with gate violations is refused.
 3. To replace an existing baseline, also run
    `compare <old baseline> <new results.json>` (regrade both first if the grader
    version changed) and paste the report into the PR. A new baseline must not
    hide a regression, so say why any failed gate or "likely worse" row is
    acceptable.
-4. Check it: `yarn nx run benchmark:benchmark -- baseline check <abs-path>/packages/benchmark/baseline.json --runs 3`.
+4. Check them all: `yarn nx run benchmark:baseline-check`.
 
 `models.json` and the profiles pin model versions, so a provider moving an
 alias cannot change a result. The action's examples use `-latest`; to check for
 drift, run a copy of `models.json` with the aliases and a label. A provider
 retires old versions, so a pin needs a new baseline now and then. If a release is blocked and nothing changed, re-run the benchmark
-on the baseline's commit (`gitCommit` in `baseline.json`) to tell a provider
+on the baseline's commit (`gitCommit` in its file) to tell a provider
 change from a regression. A run that threw is saved with 0 tokens, so token
 totals are a lower bound; one that ran out of output budget keeps its count.
 
@@ -296,7 +312,7 @@ the broken-clean-case rule needs them. Run the workflow several times on the sam
 commit (three runs of 3 give 9), then pool the results in place of step 2:
 
 ```bash
-yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baseline.json
+yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baselines/<mode>-<tier>.json
 ```
 
 The pool is one baseline with all the runs of each case, so `compare` and
@@ -396,8 +412,8 @@ Rules, enforced by the generator and `validateCase`:
   them (`node packages/benchmark/scripts/check-tools.cjs` lists what is missing
   locally); a local run without one skips that language.
 - Adding or changing a case changes the suite hash: bump `suite.json`
-  `version`, update the hash, add the case to a tier, and refresh
-  `baseline.json` (see Release baseline).
+  `version`, update the hash, add the case to a tier, and refresh the
+  baselines (see Release baseline).
 
 This repo's own cases are still defined in `generate-cases.cjs`. The generator
 builds every case before it replaces `cases/`, so a failure keeps the old files.

@@ -71,7 +71,7 @@ on:
         type: boolean
         default: false
       compare-baseline:
-        description: Also compare with packages/benchmark/baseline.json and fail if its gate does (single stage only)
+        description: Also compare with the committed baseline for this mode and tier, and fail if its gate does (single stage only)
         type: boolean
         default: false
   workflow_call:
@@ -203,12 +203,18 @@ jobs:
           STABILITY_RUNS: ${{ inputs.stability-runs }}
           STABILITY_POOL: ${{ inputs.stability-pool }}
           GATE: ${{ inputs.gate }}
+          COMPARE: ${{ inputs.compare-baseline }}
         run: |
           case "$KIND" in all|mined|seeded|clean|external) ;; *) echo "kind must be all, mined, seeded, clean or external" >&2; exit 2 ;; esac
           case "$TIER" in all|smoke|release|cross-file) ;; *) echo "tier must be all, smoke, release or cross-file" >&2; exit 2 ;; esac
           case "$MODE" in one-shot|lookup-pi) ;; *) echo "mode must be one-shot or lookup-pi" >&2; exit 2 ;; esac
           case "$STAGES" in 1|2|3) ;; *) echo "stages must be 1, 2 or 3" >&2; exit 2 ;; esac
           case "$FIX" in reported|none) ;; *) echo "fix must be reported or none" >&2; exit 2 ;; esac
+          # Before any paid call: there is nothing to compare other suites with.
+          if [ "$COMPARE" = true ] && [ ! -f "baselines/$MODE-$TIER.json" ]; then
+            echo "compare-baseline needs packages/benchmark/baselines/$MODE-$TIER.json" >&2
+            exit 2
+          fi
           if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then
             echo "stability-runs must be a positive integer" >&2
             exit 2
@@ -254,14 +260,16 @@ jobs:
       - name: Compare with baseline
         if: always() && inputs.compare-baseline && hashFiles('packages/benchmark/logs/ci/results.json') != ''
         working-directory: packages/benchmark
+        env:
+          BASELINE: baselines/${{ inputs.mode }}-${{ inputs.tier }}.json
         run: |
           code=0
-          node dist-test/cli.cjs compare baseline.json logs/ci/results.json --out logs/ci/comparison.json > logs/ci/comparison.md || code=$?
+          node dist-test/cli.cjs compare "$BASELINE" logs/ci/results.json --out logs/ci/comparison.json > logs/ci/comparison.md || code=$?
           cat logs/ci/comparison.md >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" = 1 ]; then
             echo "::error::Comparison gate failed: see the gate lines of the comparison."
           elif [ "$code" != 0 ]; then
-            echo "::error::Baseline could not be compared. Update packages/benchmark/baseline.json through a PR (see packages/benchmark/README.md, 'Release baseline')."
+            echo "::error::Baseline could not be compared. Update packages/benchmark/$BASELINE through a PR (see packages/benchmark/README.md, 'Release baseline')."
           fi
           exit "$code"
 
@@ -275,6 +283,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: benchmark-logs
+          # A release runs several suites, and artifact names must differ within a run.
+          name: benchmark-logs-${{ inputs.mode }}-${{ inputs.tier }}
           path: packages/benchmark/logs/ci/
           if-no-files-found: ignore

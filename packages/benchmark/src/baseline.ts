@@ -8,12 +8,27 @@
 import { assertComparableInput } from './compare';
 import { assertFresh, type SavedResults } from './regrade';
 import { GRADER_VERSION } from './score';
-import { canonicalJson } from './stamp';
+import { canonicalJson, ONE_SHOT, type ReviewMode } from './stamp';
 import type { Suite } from './suite';
 import type { Finding, RunObservation } from './types';
 
-/** The tier a release runs, and so the tier its baseline must cover. */
-export const BASELINE_TIER = 'release';
+export interface ReleaseSuite {
+  readonly mode: ReviewMode;
+  readonly tier: string;
+}
+
+/** What a release runs, each against its own baseline. `release.yml` lists the same ones. */
+export const RELEASE_SUITES: ReadonlyArray<ReleaseSuite> = [
+  { mode: 'one-shot', tier: 'release' },
+  { mode: 'lookup-pi', tier: 'release' },
+  { mode: 'lookup-pi', tier: 'cross-file' },
+];
+
+/** Where a suite's baseline is committed, relative to the package. `benchmark.yml` builds the same name. */
+export const baselineFile = ({ mode, tier }: ReleaseSuite): string => `baselines/${mode}-${tier}.json`;
+
+/** The suite a results file measured, by its own stamps. */
+export const suiteOf = (saved: SavedResults) => ({ mode: (saved.config?.variant ?? ONE_SHOT).mode, tier: saved.selection?.tier ?? null });
 
 const slimFinding = (f: Finding): Finding => ({
   file: f.file,
@@ -110,16 +125,18 @@ export function poolResults(inputs: ReadonlyArray<SavedResults>): SavedResults {
  * Cheap checks that run before any provider call: would `compare` accept this
  * baseline for a release run in this checkout? Throws with the reason.
  */
-export function assertBaselineCurrent(saved: SavedResults, suite: Suite, runs: number, models: ReadonlyArray<string>): void {
+export function assertBaselineCurrent(saved: SavedResults, suite: Suite, runs: number, models: ReadonlyArray<string>, { mode, tier: wanted }: ReleaseSuite): void {
   const base = assertComparableInput(saved, 'baseline');
+  // `compare` only reports a mode difference, so the wrong file would gate one mode on the other.
+  if (suiteOf(saved).mode !== mode) throw new Error(`baseline was measured in mode ${suiteOf(saved).mode}, expected ${mode}`);
   if (base.suite.hash !== suite.hash) throw new Error(`baseline was measured on suite ${base.suite.hash}, this checkout has ${suite.hash}`);
   if (base.graderVersion !== GRADER_VERSION) throw new Error(`baseline used grader v${base.graderVersion}, this checkout has v${GRADER_VERSION}`);
   if (base.runs < runs) throw new Error(`baseline has ${base.runs} runs per case, the release run uses ${runs}`);
   const named = base.results.map((r) => r.model);
   if (named.length !== models.length || models.some((m) => !named.includes(m))) throw new Error(`baseline has model entries ${named.join(', ')}, the release run uses ${models.join(', ')}`);
   const { tier, filters } = base.selection;
-  const expected = suite.tiers[BASELINE_TIER] ?? [];
-  if (tier !== BASELINE_TIER || filters.cases !== null || filters.kind !== null) throw new Error(`baseline must cover the whole '${BASELINE_TIER}' tier with no filters`);
+  const expected = suite.tiers[wanted] ?? [];
+  if (tier !== wanted || filters.cases !== null || filters.kind !== null) throw new Error(`baseline must cover the whole '${wanted}' tier with no filters`);
   const have = new Set(base.cases);
-  if (have.size !== expected.length || expected.some((id) => !have.has(id))) throw new Error(`baseline cases differ from the '${BASELINE_TIER}' tier in suite.json`);
+  if (have.size !== expected.length || expected.some((id) => !have.has(id))) throw new Error(`baseline cases differ from the '${wanted}' tier in suite.json`);
 }

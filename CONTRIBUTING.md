@@ -67,7 +67,7 @@ OpenAI-shaped or Anthropic-shaped gateways need no new adapter: use `llm-provide
 
 ## Release gate
 
-The release workflow runs the `release` tier and blocks the tag if the absolute gate fails or the comparison gate against `packages/benchmark/baseline.json` does; see `packages/benchmark/README.md` (Release baseline) for the baseline update and the override. One run reports review quality and judge stability; keep/drop flips must be rare outside the uncertain band.
+The release workflow benchmarks one-shot and agentic reviews on the `release` tier, and agentic reviews on `cross-file`. It blocks the tag if any of them fails the absolute gate or the comparison gate against its file in `packages/benchmark/baselines/`; see `packages/benchmark/README.md` (Release baseline) for the baseline update and the override. The one-shot run also reports judge stability; keep/drop flips must be rare outside the uncertain band.
 
 ## Pull requests
 

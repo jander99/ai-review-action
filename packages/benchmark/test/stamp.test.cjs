@@ -115,9 +115,6 @@ test('mode changes the config hash and the prompt hash; one-shot keeps its old c
   assert.equal(configHash({ ...cfg(), mode: 'one-shot' }), configHash(cfg()));
   assert.notEqual(configHash(agentic), configHash(cfg()));
   assert.notEqual(configStamp(agentic).promptHash, configStamp(cfg()).promptHash);
-  // The committed baseline was stamped before modes were hashed.
-  const { config } = require('../baseline.json');
-  assert.equal(config.variant?.mode ?? 'one-shot', 'one-shot');
 });
 
 test('the prompt hash covers the triage, proposer and judge requests', () => {
