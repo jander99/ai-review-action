@@ -74,6 +74,7 @@ export async function runCase(
   maxOutputTokens?: number,
   calls: CallRecord[] = [],
   maxFindings?: number,
+  contextRadius?: number,
 ): Promise<RunObservation> {
   let proposed: Finding[] = [];
   let llmCalls = 0;
@@ -148,7 +149,7 @@ export async function runCase(
         taskPrompt: TASK_PROMPT,
         priorFindings: [],
       },
-      { llm, decisions, thresholds, maxOutputTokens, maxFindings, log: () => {} },
+      { llm, decisions, thresholds, maxOutputTokens, maxFindings, contextRadius, log: () => {} },
     );
     return {
       caseId: c.id,

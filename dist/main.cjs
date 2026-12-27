@@ -156633,10 +156633,10 @@ async function runPool(items, limit3, worker) {
 // packages/review-pipeline/src/judge-all.ts
 var JUDGE_CONCURRENCY = 3;
 var CONTEXT_SLICE_RADIUS = 40;
-function numberedSlice(text2, startLine, endLine) {
+function numberedSlice(text2, startLine, endLine, radius) {
   const lines = text2.split("\n");
-  const from = Math.max(1, startLine - CONTEXT_SLICE_RADIUS);
-  const to = Math.min(lines.length, endLine + CONTEXT_SLICE_RADIUS);
+  const from = Math.max(1, startLine - radius);
+  const to = Math.min(lines.length, endLine + radius);
   const out = [];
   for (let n = from; n <= to; n++) {
     out.push(`${n}: ${lines[n - 1] ?? ""}`);
@@ -156653,7 +156653,7 @@ async function judgeAll(client, findings, ctx) {
     const hunkPaths = [finding.file, ...finding.relatedFiles];
     const hunks = hunkPaths.map((path9) => texts.get(path9) ?? "").filter((text2) => text2 !== "").join("\n\n");
     const fileText = ctx.fileTexts.get(finding.file) ?? texts.get(finding.file) ?? "";
-    const context4 = numberedSlice(fileText, finding.startLine, finding.endLine);
+    const context4 = numberedSlice(fileText, finding.startLine, finding.endLine, ctx.contextRadius ?? CONTEXT_SLICE_RADIUS);
     let input = { finding, hunks, context: context4, priorFindings, artifacts: ctx.artifacts };
     if (estimateTokens(buildJudgeRequest(input).state) > maxInputTokens) {
       input = { ...input, context: "" };
@@ -156829,7 +156829,7 @@ async function runReviewPipeline(input, deps) {
     };
   }
   const fileTexts = new Map(input.files.map((file) => [file.path, file.text]));
-  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts });
+  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts, contextRadius: deps.contextRadius });
   const usage = {
     llmInputTokens: proposed.usage.inputTokens,
     llmOutputTokens: proposed.usage.outputTokens,

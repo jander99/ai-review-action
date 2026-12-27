@@ -21,10 +21,10 @@ export interface JudgedFinding {
   readonly judgement: FindingJudgement | null;
 }
 
-function numberedSlice(text: string, startLine: number, endLine: number): string {
+function numberedSlice(text: string, startLine: number, endLine: number, radius: number): string {
   const lines = text.split('\n');
-  const from = Math.max(1, startLine - CONTEXT_SLICE_RADIUS);
-  const to = Math.min(lines.length, endLine + CONTEXT_SLICE_RADIUS);
+  const from = Math.max(1, startLine - radius);
+  const to = Math.min(lines.length, endLine + radius);
   const out: string[] = [];
   for (let n = from; n <= to; n++) {
     out.push(`${n}: ${lines[n - 1] ?? ''}`);
@@ -40,6 +40,8 @@ export async function judgeAll(
     fileTexts: ReadonlyMap<string, string>;
     priorFindings: ReadonlyArray<PriorFinding>;
     artifacts?: ReadonlyArray<{ path: string; text: string }>;
+    /** Lines shown either side of a finding. Defaults to CONTEXT_SLICE_RADIUS. */
+    contextRadius?: number;
   },
 ): Promise<{ judged: JudgedFinding[]; failures: unknown[]; inputTokens: number }> {
   const texts = new Map(ctx.diffFiles.map((f) => [f.path, f.text]));
@@ -56,7 +58,7 @@ export async function judgeAll(
       .filter((text) => text !== '')
       .join('\n\n');
     const fileText = ctx.fileTexts.get(finding.file) ?? texts.get(finding.file) ?? '';
-    const context = numberedSlice(fileText, finding.startLine, finding.endLine);
+    const context = numberedSlice(fileText, finding.startLine, finding.endLine, ctx.contextRadius ?? CONTEXT_SLICE_RADIUS);
 
     let input = { finding, hunks, context, priorFindings, artifacts: ctx.artifacts };
     if (estimateTokens(buildJudgeRequest(input).state) > maxInputTokens) {

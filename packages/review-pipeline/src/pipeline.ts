@@ -55,6 +55,8 @@ export interface ReviewPipelineDeps {
   readonly maxOutputTokens?: number;
   /** Lowers the proposer's findings cap; the depth's own cap when unset. */
   readonly maxFindings?: number;
+  /** Lines of code the judge sees either side of a finding. Only the benchmark sets it. */
+  readonly contextRadius?: number;
 }
 
 export type PipelineStatus = 'ok' | 'no_findings_produced' | 'failed';
@@ -187,7 +189,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   }
 
   const fileTexts = new Map(input.files.map((file) => [file.path, file.text]));
-  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts });
+  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts, contextRadius: deps.contextRadius });
 
   const usage = {
     llmInputTokens: proposed.usage.inputTokens,
