@@ -252,7 +252,7 @@ review, so their contents are sent to the providers.
 
 `packages/benchmark` runs the full review cycle over cases with known bugs (and clean
 cases with none) for each model in `packages/benchmark/models.json`, and reports
-recall, precision, false positives and judge stability:
+recall, precision and false positives:
 
 ```bash
 LLM_API_KEY=... DECISION_API_KEY=... \

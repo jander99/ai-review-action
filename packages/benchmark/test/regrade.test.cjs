@@ -82,7 +82,7 @@ test('the regrade command needs no API keys', () => {
   const input = join(dir, 'in.json');
   const out = join(dir, 'out.json');
   const report = join(dir, 'report.md');
-  writeFileSync(input, JSON.stringify({ suite: { version: real.version, hash: real.hash }, runs: 1, cases: [real.tiers.release[0]], results: [{ model: 'm', observations: [] }] }));
+  writeFileSync(input, JSON.stringify({ suite: { version: real.version, hash: real.hash }, runs: 1, cases: [loadCases(join(__dirname, '..', 'cases'))[0].id], results: [{ model: 'm', observations: [] }] }));
   const cli = (...args) => spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), 'regrade', ...args], { encoding: 'utf8', env: {} });
   const ok = cli(input, '--out', out, '--report', report);
   assert.equal(ok.status, 0, ok.stderr);

@@ -26,6 +26,7 @@ export interface LedgerRow {
   readonly gitDirty: boolean | null;
   readonly suite: string;
   readonly grader: number;
+  /** Suite tier; null since suite v9, which has none. */
   readonly tier: string | null;
   readonly promptHash: string | null;
   readonly configHash: string;
@@ -91,7 +92,6 @@ function counts(c: EvalCase, o: RunObservation) {
 /**
  * Rows for every suite trial in a single-stage result. Refuses a result from
  * another suite, whose known bugs this checkout might score differently.
- * External cases are not included: they are reported apart and never gated.
  */
 export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, suiteHash: string, graderVersion: number): LedgerRow[] {
   const { config, suite, generatedAt } = saved;

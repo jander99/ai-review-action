@@ -112,7 +112,7 @@ const resultFor = (observation, cases, suite) => ({
 
 test('a threshold regrade restamps the config and is never taken for a fresh run', async () => {
   const { observation } = await record();
-  const suite = { version: 1, hash: 'sha256:x', tiers: {} };
+  const suite = { version: 1, hash: 'sha256:x' };
   const saved = resultFor(observation, [evalCase], suite);
   const go = (input, thresholds) => regrade(input, [evalCase], suite, { title: 't', thresholds });
   const { results, warnings } = go(saved, { keep: 0.4 });

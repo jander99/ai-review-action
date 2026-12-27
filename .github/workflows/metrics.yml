@@ -5,7 +5,7 @@ name: Metrics
 # It runs no code from the benchmarked ref: the artifact is read as data.
 on:
   workflow_run:
-    workflows: [Benchmark, Release]
+    workflows: [Benchmark]
     types: [completed]
 
 permissions: {}
@@ -27,12 +27,12 @@ jobs:
       actions: read
       contents: write
     steps:
-      # A release that skipped the benchmark has no artifact.
+      # A run that failed before its first trial may have no artifact.
       - name: Download rows
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          # One artifact for a benchmark run, one per suite for a release.
+          # One artifact per review mode.
           pattern: benchmark-logs*
           path: ${{ runner.temp }}/logs
           run-id: ${{ github.event.workflow_run.id }}

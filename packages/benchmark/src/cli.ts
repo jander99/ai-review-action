@@ -4,14 +4,10 @@
  *
  *   yarn nx run benchmark:benchmark -- --runs 3 --report report.md --out results.json [--gate]
  *
- * Options: --models <file>, --model <name,...>, --tier <name>, --cases <id-substring>,
+ * Options: --models <file>, --model <name,...>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>,
  * --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
- *
- * Judge stability runs after each model's reviews: --stability-runs <n> (default 3),
- * --stability-pool <n> (3), --stability-max-retries <n> (10),
- * --no-stability to skip it.
  *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
  *
@@ -39,9 +35,6 @@
  *
  *   yarn nx run benchmark:benchmark -- baseline write <results.json> --out <file>
  *   yarn nx run benchmark:benchmark -- baseline pool <results.json> <results.json>... --out <file>
- *   yarn nx run benchmark:benchmark -- baseline check [<baseline.json>...] --runs <n>
- *
- * Without a file, checks every baseline a release needs.
  *
  *   yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
  *
@@ -61,13 +54,12 @@ import { basename, join, resolve, sep } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
-import { externalReports, loadExternalCases, readExternalManifest } from './external';
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
-import { assertBaselineCurrent, baselineFile, poolResults, RELEASE_SUITES, slimResults, suiteOf } from './baseline';
+import { poolResults, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
-import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
+import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { renderSummary, renderTrial, type Trial } from './inspect';
 import { regrade, type SavedResults } from './regrade';
 import { replayRun, type SavedRun } from './replay';
@@ -80,19 +72,15 @@ import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
-import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
-import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
 import type { EvalCase, Finding, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
   models: string;
   only: string[];
-  tier?: string;
   cases?: string;
   kind?: string;
-  /** Directory of generated external cases (see scripts/import-reviewbench.cjs). */
-  external?: string;
   runs: number;
   concurrency: number;
   stages: number;
@@ -105,24 +93,13 @@ interface Args {
   label?: string;
   mode: ReviewMode;
   logDir?: string;
-  /** Judge repeats per finding; undefined picks the default for the tier. */
-  stabilityRuns?: number;
-  stability: boolean;
-  stabilityPool: number;
-  stabilityMaxRetries: number;
   /** Grade each location hit: does the finding describe the bug? */
   confirm: boolean;
 }
 
-/** Decision adapters that read `options.maxRetries`; the others keep their own policy. */
-const RETRY_PROVIDERS = ['systemone', 'google'];
-
-/** Repeats per finding when --stability-runs is not given. */
-export const stabilityRunsFor = (args: Pick<Args, 'stabilityRuns'>): number => args.stabilityRuns ?? 3;
-
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', stability: true, stabilityPool: 3, stabilityMaxRetries: 10, confirm: false, mode: 'one-shot' };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', confirm: false, mode: 'one-shot' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -138,10 +115,8 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
     switch (flag) {
       case '--models': args.models = value(); break;
       case '--model': args.only.push(...value().split(',').map((s) => s.trim()).filter(Boolean)); break;
-      case '--tier': args.tier = value(); break;
       case '--cases': args.cases = value(); break;
       case '--kind': args.kind = value(); break;
-      case '--external': args.external = value(); break;
       case '--runs': args.runs = int(); break;
       case '--concurrency': args.concurrency = int(); break;
       case '--staged': args.stages = MAX_STAGES; break;
@@ -150,10 +125,6 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
         if (args.stages > MAX_STAGES) throw new Error(`--stages is capped at ${MAX_STAGES}`);
         break;
       case '--max-findings': args.maxFindings = int(); break;
-      case '--stability-runs': args.stabilityRuns = int(); break;
-      case '--stability-pool': args.stabilityPool = int(); break;
-      case '--stability-max-retries': args.stabilityMaxRetries = int(); break;
-      case '--no-stability': args.stability = false; break;
       case '--confirm': args.confirm = true; break;
       case '--label': args.label = value(); break;
       case '--mode': {
@@ -241,7 +212,7 @@ function regradeMain(argv: ReadonlyArray<string>): number {
   if (args.out && args.report && sameFile(args.out, args.report)) throw new Error('--out and --report name the same file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
+  assertSuite(suite, readCaseEntries(casesDir));
   const { results, report, warnings } = regrade(JSON.parse(readFileSync(args.input, 'utf8')) as SavedResults, loadCases(casesDir), suite, {
     title: args.title,
     allowUnhashed: args.allowUnhashed,
@@ -256,9 +227,7 @@ function regradeMain(argv: ReadonlyArray<string>): number {
 
 /**
  * `baseline write <results> --out <file>` trims a run into a baseline;
- * `baseline pool <results>... --out <file>` trims several runs of one config into one;
- * `baseline check <file> --runs <n>` makes no calls and refuses a baseline
- * `compare` would not accept for a release run in this checkout.
+ * `baseline pool <results>... --out <file>` trims several runs of one config into one.
  */
 function baselineMain(argv: ReadonlyArray<string>): number {
   const [sub, ...rest] = argv;
@@ -272,11 +241,10 @@ function baselineMain(argv: ReadonlyArray<string>): number {
     } else inputs.push(rest[i]);
   }
   const pool = sub === 'pool';
-  if (!(sub === 'check' || (pool ? inputs.length > 1 : sub === 'write' && inputs.length === 1))) {
-    throw new Error('usage: baseline write <results.json> --out <file> | baseline pool <results.json> <results.json>... --out <file> | baseline check [<baseline.json>...] --runs <n>');
+  if (!(pool ? inputs.length > 1 : sub === 'write' && inputs.length === 1)) {
+    throw new Error('usage: baseline write <results.json> --out <file> | baseline pool <results.json> <results.json>... --out <file>');
   }
-  const allowed = sub === 'check' ? ['--runs'] : ['--out'];
-  for (const flag of flags.keys()) if (!allowed.includes(flag)) throw new Error(`unknown option ${flag}`);
+  for (const flag of flags.keys()) if (flag !== '--out') throw new Error(`unknown option ${flag}`);
   const read = (path: string): SavedResults => {
     try {
       return JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
@@ -284,39 +252,11 @@ function baselineMain(argv: ReadonlyArray<string>): number {
       throw Object.assign(new Error(`cannot read ${path}: ${err instanceof Error ? err.message : String(err)}`), { cause: err });
     }
   };
-  if (sub !== 'check') {
-    const out = flags.get('--out');
-    if (!out) throw new Error(`baseline ${sub} needs --out`);
-    if (inputs.some((input) => sameFile(out, input))) throw new Error('--out would overwrite the input; choose another file');
-    const saved = inputs.map(read);
-    writeFileSync(out, JSON.stringify(pool ? poolResults(saved) : slimResults(saved[0])) + '\n');
-    return 0;
-  }
-  const runs = flags.get('--runs');
-  if (!runs || !/^[1-9][0-9]*$/.test(runs)) throw new Error('baseline check needs --runs <positive integer>');
-  const root = join(__dirname, '..');
-  const suite = loadSuite(join(root, 'suite.json'));
-  assertSuite(suite, readCaseEntries(join(root, 'cases')), readStabilityEntries(stabilityFixturesDir(root)));
-  const { models } = parseMatrix(JSON.parse(readFileSync(join(root, 'models.json'), 'utf8')));
-  const names = RELEASE_SUITES.map((s) => `${s.mode} ${s.tier}`);
-  const jobs = inputs.length
-    ? inputs.map((path) => ({ path, wanted: undefined }))
-    : RELEASE_SUITES.map((wanted) => ({ path: join(root, baselineFile(wanted)), wanted }));
-  // Every file is checked, so one attempt names all that must be replaced.
-  const problems = jobs.flatMap(({ path, wanted }) => {
-    try {
-      const saved = read(path);
-      const of = suiteOf(saved);
-      const target = wanted ?? RELEASE_SUITES.find((s) => s.mode === of.mode && s.tier === of.tier);
-      if (!target) throw new Error(`a release has no ${of.mode} ${of.tier ?? 'untiered'} suite; it runs ${names.join(', ')}`);
-      assertBaselineCurrent(saved, suite, Number(runs), models.map((m) => m.name), target);
-      console.log(`${path}: ok, ${target.mode} ${target.tier}, ${saved.runs} runs per case`);
-      return [];
-    } catch (err) {
-      return [`${path}: ${err instanceof Error ? err.message : String(err)}`];
-    }
-  });
-  if (problems.length) throw new Error(problems.join('\n'));
+  const out = flags.get('--out');
+  if (!out) throw new Error(`baseline ${sub} needs --out`);
+  if (inputs.some((input) => sameFile(out, input))) throw new Error('--out would overwrite the input; choose another file');
+  const saved = inputs.map(read);
+  writeFileSync(out, JSON.stringify(pool ? poolResults(saved) : slimResults(saved[0])) + '\n');
   return 0;
 }
 
@@ -364,7 +304,7 @@ function metricsMain(argv: ReadonlyArray<string>): number {
   if (sameFile(input, ledger)) throw new Error('--ledger would overwrite the input; choose another file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
+  assertSuite(suite, readCaseEntries(casesDir));
   const rows = ledgerRows(JSON.parse(readFileSync(input, 'utf8')) as SavedResults, loadCases(casesDir), suite.hash, GRADER_VERSION);
   const before = existsSync(ledger) ? readFileSync(ledger, 'utf8') : '';
   const known = new Set(before.split('\n').filter(Boolean).map((line) => ledgerKey(JSON.parse(line) as LedgerRow)));
@@ -395,7 +335,7 @@ async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   if (out && inputs.some((path) => sameFile(path, out))) throw new Error('--out would overwrite an input; choose another file');
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
+  assertSuite(suite, readCaseEntries(casesDir));
   const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
   const result = compareRuns(read(inputs[0]), read(inputs[1]), loadCases(casesDir), suite, seed);
   if (out) writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
@@ -576,7 +516,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   const root = join(__dirname, '..');
   const meta = JSON.parse(readFileSync(join(args.dir, 'meta.json'), 'utf8')) as RunMeta;
   const suite = loadSuite(join(root, 'suite.json'));
-  assertSuite(suite, readCaseEntries(join(root, 'cases')), readStabilityEntries(stabilityFixturesDir(root)));
+  assertSuite(suite, readCaseEntries(join(root, 'cases')));
   if (meta.suite.hash !== suite.hash) throw new Error(`suite hash mismatch: the run used ${meta.suite.hash}, this checkout has ${suite.hash}; replay from a checkout with that suite`);
   if (meta.args.stages > 1) throw new Error('staged runs cannot be replayed: each review depends on the fixes made after the one before');
   const byId = new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c]));
@@ -744,44 +684,28 @@ async function main(): Promise<number> {
   if (unknown.length) throw new Error(`unknown model(s): ${unknown.join(', ')}`);
   const casesDir = join(__dirname, '..', 'cases');
   const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
-  const internalCases = selectCases(loadCases(casesDir), suite, { tier: args.tier, cases: args.cases, kind: args.kind });
-  let externalCases = args.external && (!args.kind || args.kind === 'external') ? loadExternalCases(args.external, args.cases) : [];
-  if (externalCases.length && staged) {
-    console.error(`note: ${externalCases.length} external cases have no fixes and are skipped when --stages is above 1`);
-    externalCases = [];
-  }
-  const cases = [...internalCases, ...externalCases];
+  assertSuite(suite, readCaseEntries(casesDir));
+  const cases = selectCases(loadCases(casesDir), { cases: args.cases, kind: args.kind });
   if (cases.length === 0) throw new Error('no cases selected');
-  const externalIds = new Set(externalCases.map((c) => c.id));
   const agentic = args.mode !== 'one-shot';
   if (agentic) {
     if (staged) throw new Error('--mode lookup-pi does not run staged');
-    if (externalCases.length) throw new Error('--mode lookup-pi cannot run external cases: they name no commit to read');
     const other = models.find((m) => m.llm.provider !== 'openai');
     if (other) throw new Error(`--mode lookup-pi needs the openai provider; ${other.name} uses ${other.llm.provider}`);
   }
   // Opened up front, so a missing commit fails before any provider call.
   const root = join(__dirname, '..', '..', '..');
   const repos = agentic ? new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))])) : undefined;
-  const externalManifests = args.external && externalCases.length ? readExternalManifest(args.external) : {};
-  if (externalCases.length) console.error(`external: ${externalCases.length} cases, never gated; ${args.gate ? 'the gate sees only the internal cases' : ''}`.trim());
-
-  const stabilityRuns = args.stability ? stabilityRunsFor(args) : undefined;
-  const fixtures = stabilityRuns ? loadStabilityFixtures(stabilityFixturesDir(join(__dirname, '..'))) : [];
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; stability?: StabilityResult; confirmation?: ConfirmationResult; externalObservations?: RunObservation[]; externalConfirmation?: Record<string, { grader: GraderId; metrics: ConfirmationResult['metrics'] }> }> = [];
-  const stabilityReports: ModelStability[] = [];
-  const confirmationReports: Array<{ model: string; grader: GraderId; metrics: ConfirmationResult['metrics'] }> = [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; confirmation?: ConfirmationResult }> = [];
   const stagedScores: StagedScore[] = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
   // Where the benchmark code lives, not where it was started from.
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
-  const selection = selectionStamp(args, internalCases.map((c) => c.id));
-  const configInput = { mode: args.mode, label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings, stabilityRuns };
+  const selection = selectionStamp(args, cases.map((c) => c.id));
+  const configInput = { mode: args.mode, label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings };
   const meta = (config: ConfigStamp) => ({
-    externalManifests,
     schemaVersion: SCHEMA_VERSION,
     graderVersion: GRADER_VERSION,
     startedAt,
@@ -790,8 +714,7 @@ async function main(): Promise<number> {
     selection,
     config,
     ...git,
-    cases: internalCases.map((c) => c.id),
-    externalCases: externalCases.map((c) => c.id),
+    cases: cases.map((c) => c.id),
     models, // holds key env var names, never keys
   });
   const log = createRunLog(args.logDir ?? join(__dirname, '..', 'logs', startedAt.replace(/[:.]/g, '-')), meta(configStamp(configInput)));
@@ -800,11 +723,6 @@ async function main(): Promise<number> {
     log.line(m);
   };
   console.error(`logging to ${log.dir}`);
-  if (stabilityRuns) {
-    const per = judgeCalls(fixtures, stabilityRuns);
-    const findings = fixtures.reduce((n, f) => n + f.findings.length, 0);
-    progress(`judge stability: ${per} judge calls per model (${findings} findings x ${stabilityRuns} repeats), ${per * models.length} in all, after the reviews; --no-stability skips it`);
-  }
   for (const entry of models as ModelEntry[]) {
     progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs${staged ? ` x up to ${args.stages} stages (fix ${args.fix})` : ''}`);
     const llm = createLlmClient(entry.llm.provider, config(entry.llm, process.env));
@@ -821,10 +739,10 @@ async function main(): Promise<number> {
         log: (m) => progress(`  ${m}`),
         onStage: (caseId, s, calls) => log.run(entry.name, { ...s.observation, caseId: `${caseId}@${s.stage}` }, calls),
       });
-      const score = scoreStaged(entry.name, internalCases, trajectories);
+      const score = scoreStaged(entry.name, cases, trajectories);
       stagedScores.push(score);
       const stage0 = trajectories.flatMap((t) => (t.stages[0] ? [t.stages[0].observation] : []));
-      results.push({ model: entry.name, score: scoreModel(entry.name, internalCases, stage0), observations: stage0, staged: score, trajectories });
+      results.push({ model: entry.name, score: scoreModel(entry.name, cases, stage0), observations: stage0, staged: score, trajectories });
       continue;
     }
     const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
@@ -839,87 +757,36 @@ async function main(): Promise<number> {
       log: (m) => progress(`  ${m}`),
       onRun: (o, calls) => log.run(entry.name, o, calls),
     });
-    // The score and the gate see only the internal cases.
-    const score = scoreModel(entry.name, internalCases, observations.filter((o) => !externalIds.has(o.caseId)));
-    const confirmation = args.confirm ? await confirmHits(decisions, entry, internalCases, observations.filter((o) => !externalIds.has(o.caseId)), args, progress) : undefined;
-    // The same hit confirmation, per external dataset.
-    const externalConfirmation: Record<string, { grader: GraderId; metrics: ConfirmationResult['metrics'] }> = {};
-    if (args.confirm) {
-      for (const dataset of new Set(externalCases.map((c) => c.dataset ?? 'unknown'))) {
-        const mine = externalCases.filter((c) => (c.dataset ?? 'unknown') === dataset);
-        const ids = new Set(mine.map((c) => c.id));
-        const r = await confirmHits(decisions, entry, mine, observations.filter((o) => ids.has(o.caseId)), args, progress);
-        externalConfirmation[dataset] = { grader: r.grader, metrics: r.metrics };
-      }
-    }
-    // Saved results keep the internal observations where compare, regrade and
-    // the baseline read them; external ones go under their own key.
-    results.push({ model: entry.name, score, observations: observations.filter((o) => !externalIds.has(o.caseId)), ...(externalIds.size ? { externalObservations: observations.filter((o) => externalIds.has(o.caseId)) } : {}), ...(confirmation ? { confirmation } : {}), ...(Object.keys(externalConfirmation).length ? { externalConfirmation } : {}) });
+    const score = scoreModel(entry.name, cases, observations);
+    const confirmation = args.confirm ? await confirmHits(decisions, entry, cases, observations, args, progress) : undefined;
+    results.push({ model: entry.name, score, observations, ...(confirmation ? { confirmation } : {}) });
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
   // A provider may answer with a concrete model id where the matrix holds a
   // `-latest` alias; record those so two runs are comparable.
   // Staged runs keep later reviews in the trajectories, not in observations.
-  const stabilityErrors: string[] = [];
-  const emit = (final: boolean): void => {
-    const resolved: ResolvedModels = Object.fromEntries(
-      results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? [...r.observations, ...(r.externalObservations ?? [])])]),
-    );
-    const configStampValue = configStamp(configInput, resolved);
-    log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
-
-    for (const r of results) {
-      if (r.confirmation && !confirmationReports.some((x) => x.model === r.model)) confirmationReports.push({ model: r.model, grader: r.confirmation.grader, metrics: r.confirmation.metrics });
-    }
-    const report = renderReport({ title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title, runs: args.runs, cases: internalCases, scores: results.map((r) => r.score), violations, ...(externalCases.length ? { external: externalReports(externalCases, externalManifests, results) } : {}), gated: args.gate && (final || !stabilityRuns), notes: [...(final ? [] : ['Partial report: judge stability had not finished, so the gate is not decided.']), ...stabilityErrors.map((e) => `**Warning:** ${e}`)], ...(stabilityReports.length ? { stability: stabilityReports } : {}), ...(confirmationReports.length ? { confirmation: confirmationReports } : {}), stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git }, ...(staged ? { staged: stagedScores } : {}) });
-    log.file('report.md', report + '\n');
-    if (args.report) writeFileSync(args.report, report + '\n'); else if (final) console.log(report);
-    const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: internalCases.map((c) => c.id), ...(externalCases.length ? { external: { manifests: externalManifests, cases: externalCases.map((c) => c.id) } } : {}), results, violations }, null, 2) + '\n';
-    log.file('results.json', json);
-    if (args.out) writeFileSync(args.out, json);
-  };
-  // Write what the reviews found before the long stability step, so a crash
-  // or timeout there cannot lose it; the final write adds stability.
-  emit(false);
-  if (stabilityRuns) {
-    for (const entry of models as ModelEntry[]) {
-      progress(`== ${entry.name}: judge stability, ${judgeCalls(fixtures, stabilityRuns)} judge calls`);
-      // Outside the try: a missing key stops the run here, as in the review loop,
-      // and its message is never copied into the report.
-      const base = config(entry.decision, process.env);
-      try {
-        const honored = RETRY_PROVIDERS.includes(entry.decision.provider);
-        if (!honored) progress(`  warning: the ${entry.decision.provider} decision adapter ignores --stability-max-retries; its own retry policy applies`);
-        const decisions = createDecisionClient(entry.decision.provider, honored ? { ...base, options: { ...base.options, maxRetries: args.stabilityMaxRetries } } : base);
-        const stability = await measureStability(decisions, fixtures, {
-          runs: stabilityRuns,
-          pool: args.stabilityPool,
-          thresholds: entry.thresholds ?? DEFAULT_THRESHOLDS,
-          log: (m) => progress(`  ${m}`),
-        });
-        const saved = results.find((r) => r.model === entry.name);
-        if (saved) saved.stability = stability;
-        stabilityReports.push({ model: entry.name, report: stability.report });
-        log.file(`stability/${entry.name.replace(/[^A-Za-z0-9.-]+/g, '_')}.json`, JSON.stringify(stability, null, 2) + '\n');
-        progress(`  ${stability.report.calls} judge calls, ${stability.report.failed} failed`);
-      } catch (err) {
-        const message = `judge stability failed for ${entry.name}: ${err instanceof Error ? err.message : String(err)}`;
-        stabilityErrors.push(message);
-        progress(`  ${message}`);
-      }
-      // Keep what the finished models measured if a later one dies.
-      emit(false);
-    }
-  }
-  if (args.gate) {
-    for (const entry of models as ModelEntry[]) {
-      const s = results.find((r) => r.model === entry.name)?.stability;
-      violations.push(...checkStabilityGate(entry, s && { runs: s.runsPerFinding, keepDropFlipRate: s.report.keepDropFlipRate, calls: s.report.calls, failed: s.report.failed }));
-    }
-  }
-  emit(true);
-  if (stabilityErrors.length > 0) return 2;
+  const resolved: ResolvedModels = Object.fromEntries(
+    results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
+  );
+  const configStampValue = configStamp(configInput, resolved);
+  log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
+  const report = renderReport({
+    title: args.maxFindings ? `${args.title} (at most ${args.maxFindings} findings per review)` : args.title,
+    runs: args.runs,
+    cases,
+    scores: results.map((r) => r.score),
+    violations,
+    gated: args.gate,
+    confirmation: results.flatMap((r) => (r.confirmation ? [{ model: r.model, grader: r.confirmation.grader, metrics: r.confirmation.metrics }] : [])),
+    stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git },
+    ...(staged ? { staged: stagedScores } : {}),
+  });
+  log.file('report.md', report + '\n');
+  if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);
+  const json = JSON.stringify({ schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: new Date().toISOString(), suite: suiteStamp, selection, config: configStampValue, ...git, runs: args.runs, cases: cases.map((c) => c.id), results, violations }, null, 2) + '\n';
+  log.file('results.json', json);
+  if (args.out) writeFileSync(args.out, json);
   return args.gate && violations.length > 0 ? 1 : 0;
 }
 

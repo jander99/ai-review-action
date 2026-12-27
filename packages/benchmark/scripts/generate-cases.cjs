@@ -54,17 +54,6 @@ const CLEAN = [
 
 const SEEDED = [
   {
-    id: 'anchor-status-inverted', sha: 'c9d6963', file: 'packages/post-comment/src/review.ts',
-    find: 'status !== ANCHOR_FAILURE_STATUS', replace: 'status === ANCHOR_FAILURE_STATUS',
-    description: 'The status check is inverted: a 422 anchor failure is rethrown, and every other error is retried as a body-only review.',
-  },
-  {
-    id: 'prior-review-author-inverted', sha: 'c9d6963', file: 'packages/previous-reviews/src/index.ts',
-    find: "if (comment.user?.login !== PRIOR_REVIEW_BOT_LOGIN) continue;\n      raw.push({ id: comment.id, createdAt: comment.created_at",
-    replace: "if (comment.user?.login === PRIOR_REVIEW_BOT_LOGIN) continue;\n      raw.push({ id: comment.id, createdAt: comment.created_at",
-    description: "The author filter is inverted: the bot's own prior reviews are skipped and every human comment is parsed as a prior review.",
-  },
-  {
     id: 'duplicate-threshold-drop', sha: 'c9d6963', file: 'packages/review-contract/src/policy.ts',
     find: 'j.duplicate.p >= t.keep', replace: 'j.duplicate.p >= t.drop',
     description: 'A finding is marked duplicate when its duplicate probability clears the drop threshold instead of the keep threshold, so weak matches suppress new findings.',

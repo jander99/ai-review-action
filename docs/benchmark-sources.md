@@ -2,9 +2,8 @@
 
 A bad label makes the benchmark reward the wrong behavior, and a badly licensed
 case cannot be committed. These rules apply to every case from outside this
-repo. The per-source facts are in
-[`packages/benchmark/sources.json`](../packages/benchmark/sources.json), which
-the importers read.
+repo. No outside
+review dataset is in use: every case is mined or seeded by us.
 
 ## Vetting rules
 
@@ -25,18 +24,12 @@ A case is used only if all of these hold.
 1. Pin a commit of the dataset and record a SHA-256 of its license file.
 2. Hand-check a random sample. Record the case ids, how they were drawn, who
    checked them and every label error.
-3. Add an adopted source to `sources.json`. Record a rejected one under
-   [Rejected sources](#rejected-sources) with the reason, and leave it out of
-   `sources.json`.
+3. Record a rejected source under [Rejected sources](#rejected-sources) with the
+   reason.
 
-`adopted` means cases may be taken from the source. It does not mean its labels
-are trusted: each imported case still has to meet the rules above.
-
-A `spotCheck` by a model is accepted. Nobody confirms a source's labels by
-hand, so cases from a source with model-written labels are reported apart from
-the suite and never gate a release.
-
-Re-run the spot check and re-check the license when you move `pinnedCommit`.
+Adopting a source does not mean its labels are trusted: each imported case still
+has to meet the rules above. Re-run the check and re-check the license when you
+move the pinned commit.
 
 ## Licensing
 
@@ -58,36 +51,21 @@ Outside review datasets have no stored fixes, so they cannot test the review,
 fix, review loop. For that, mine fix commits from permissively licensed repos:
 pick commits that name the bug and add a regression test. The fix and the test
 confirm the defect; drop the test from what the reviewer sees. These are chosen
-repo by repo, so they are not listed in `sources.json`.
-
-## Adopted sources
-
-Spot checks of 2026-12-15, done by Claude.
-
-| Source | Spot check | Why |
-|---|---|---|
-| ReviewBench | 8 checked: 5 hold, 1 partly wrong, 1 not a defect, 1 unconfirmed | SHAs, line ranges and `scope`; check each case before import |
-
-The sample is small: it shows that label errors exist, not how often.
-
-Imported by `packages/benchmark/scripts/import-reviewbench.cjs` (see the
-package README): 104 cases and 326 golden findings from the 144 PRs that have a
-non-low, introduced-by-the-PR correctness true positive. Skipped findings: too
-large 184, missing commit 51, not in the diff 23, pre-existing 34.
-
-After a first full run (84 of the 104 cases finished, 6 minutes a run against
-under 1 for ours) the manifest was cut to 47 cases and 201 golden findings:
-5 large diffs (148 to 181 KB), and cases where a run found some but not all of
-the bugs. Dropped: cases no run hit or every run hit, and 7 cases where the
-model used its whole 64,000-token output budget before answering.
-
-Notes for the importer: only 41 of ReviewBench's 2,591 true positives (1.6%)
-come from human review comments. Use `scope` to drop pre-existing issues.
-Mirrors of the source repos are in the `review-bench` GitHub organization.
+repo by repo.
 
 ## Rejected sources
 
 Do not import from these.
+
+### ReviewBench
+
+[review-bench/ReviewBench](https://github.com/review-bench/ReviewBench), MIT, used
+at `e8321ec0` from December 2026 as an optional set apart from the suite, then
+removed. **Its labels are mostly model-written and its cases rarely finished.**
+Only 41 of its 2,591 true positives (1.6%) come from human review comments. Of 8
+findings we checked, 5 held, 1 was partly wrong, 1 was not a defect and 1 was
+unconfirmed. About a third of trials failed, nearly all by using the whole
+64,000-token output budget. It never gated anything and informed no decision.
 
 ### AACR-Bench
 

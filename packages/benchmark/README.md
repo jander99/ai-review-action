@@ -16,9 +16,9 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 |---|---|---|
 | `--models <file>` | `models.json` | Model matrix. |
 | `--model <a,b>` | all | Run only these entries (by `name`). |
-| `--tier <name>` | all | Only cases in this `suite.json` tier (`smoke`, `release`). |
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
+| `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both. |
 | `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
 | `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 5 (its `concurrency` input). |
 | `--stages <n>` | 1 | Reviews per trajectory, at most 3. More than 1 turns on the staged loop; `--staged` means 3. |
@@ -29,19 +29,17 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--title <text>` | `AI review benchmark` | Report heading. |
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
-| `--stability-runs <n>` | 3 | Judge repeats per fixed finding. See [Judge stability](#judge-stability). |
-| `--stability-pool <n>` | 3 | Findings judged at once. The benchmark workflow defaults to 5 (its `stability-pool` input). |
-| `--stability-max-retries <n>` | 10 | SDK retries per judge call; this step sends far more requests than a review, so it rides out rate limits. Only the `systemone` and `google` decision adapters honor it; a warning is logged for others. |
-| `--no-stability` | off | Skip the judge-stability step. |
 | `--confirm` | off | Grade each location hit: does the finding describe the known bug? See [Hit confirmation](#hit-confirmation). Not with `--stages`. |
 
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
 
 To run on GitHub Actions, start the **Benchmark** workflow
-(`gh workflow run benchmark.yml -f runs=1 -f kind=clean`). The report goes to the
-job summary and the full logs to the `benchmark-logs-<mode>-<tier>` artifact. A bare dispatch
-runs the `release` tier 3 times per case, without ReviewBench or judge stability.
+(`gh workflow run benchmark.yml`). It reviews the same cases twice, as two jobs
+at once: one-shot and agentic. Each has its own report in the job summary and
+its own `benchmark-logs-<mode>` artifact. By default it runs all 48 cases 3 times.
+Compare the modes with each other or with an earlier run; nothing else runs the
+benchmark, and releases do not wait for it.
 
 ## Logs
 
@@ -55,7 +53,6 @@ Every invocation writes to its log directory (gitignored) as it goes:
   its tokens and reasoning summary (if the provider sends one), and every lookup
   with its result. A failed review keeps the turns it got through. Retries inside
   the provider's SDK are not recorded.
-- `stability/<model>.json`: every judge verdict and failure from the stability step.
 - `meta.json`, `report.md`, `results.json`.
 
 ### Reading them
@@ -73,46 +70,6 @@ yarn nx run benchmark:benchmark -- inspect logs/<run> --case <id> --run 2 # one 
 - `--full` prints long texts whole, `--model <name>` picks one model and
   `--out <file>` writes to a file.
 - The bug tables need runs of this checkout's suite, without stages.
-
-## Judge stability
-
-After each model's reviews, the benchmark judges the fixed findings in
-`src/stability/fixtures/` (10 squash commits, 3 findings each, with the diff and
-file text inline) `--stability-runs` times, using that model's decision API and
-thresholds. The report's **Judge stability** section gives, per model:
-
-- `keepDropFlipRate`: the share of findings that were kept at least once and
-  dropped at least once. Keep/drop flips should be rare.
-- `uncertainRate`: the share of verdicts in the uncertain band.
-- verdict counts against each finding's `expected` tag (`supported`,
-  `unsupported`, `borderline`).
-- failed judge calls. They are counted and listed, and are in no rate.
-
-`results.json` keeps the raw verdicts and failures under each model's
-`stability`, and the log directory has the same in `stability/<model>.json`.
-The number of judge calls is printed before they start (10 × 3 × runs per
-model: 90 at the default 3 repeats). `--no-stability` skips the step.
-
-`keepDropFlipRate` rises with the number of repeats, so a 3-repeat rate and a
-20-repeat rate are not comparable. A model's `gate` can limit it, but only
-together with the repeat count the limit was set for:
-
-```json
-"gate": { "max": { "keepDropFlipRate": 0.1 }, "stabilityRuns": 20 }
-```
-
-The gate fails when the run used another count, turned stability off, or lost more than 5% of its judge calls to errors (the verdicts left would say little about stability).
-`stabilityRuns` is part of the config hash. The benchmark workflow has `stability` and `stability-runs` inputs.
-
-Results and the report are written once the reviews finish, and again with
-stability added, and after each model's stability step, so a failure there keeps the review results and the stability of the models already done. The run then exits 2 with the error in the report.
-
-The fixtures are part of the suite hash, so editing one needs a suite version
-bump. `node packages/benchmark/src/stability/generate-fixtures.cjs` rebuilds
-them from commits in this repo's history; it writes every finding as
-`borderline`. The old end-to-end mode (`--e2e`) is gone: repeated benchmark runs
-already measure pipeline variance. The finding-overlap (Jaccard) metric went
-with it, and can be computed from saved observations if wanted.
 
 ## Regrading
 
@@ -144,8 +101,7 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
   v3. The thresholds also decide how deep a review goes (triage), and that stays
   as it was, so confirm a promising setting with a fresh run.
 - A result with new thresholds cannot be added to the ledger or become a
-  baseline. Gate results are not carried over. Saved judge-stability results are
-  carried over as they are.
+  baseline. Gate results are not carried over.
 
 `GRADER_VERSION` in `src/score.ts` is stamped into every result. Bump it when a
 change can score the same findings differently, and regenerate
@@ -176,14 +132,14 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
 - Triage is the saved one. Agentic runs keep the code lines saved with each
   finding.
 - The suite must be the one the run used. Staged and incomplete runs are
-  refused, and external cases are left out.
+  refused.
 - A replay is stamped `replayedFrom`. It cannot be added to the ledger or become
   a baseline; `compare` accepts it.
 
 ## Comparing runs
 
 ```bash
-yarn nx run benchmark:benchmark -- compare baselines/one-shot-release.json candidate.json --seed 133 --out comparison.json
+yarn nx run benchmark:benchmark -- compare baselines/one-shot.json candidate.json --seed 133 --out comparison.json
 ```
 
 `compare` reads two single-stage results and makes no provider calls. It
@@ -192,7 +148,7 @@ is `133`. Paths are relative to `packages/benchmark`.
 
 Both files must have the same suite hash, case selection (including filters),
 current grader version, and model entry names. Run counts may differ, so a
-[pooled baseline](#pooled-baseline) can be compared with one run. Model entries
+[pooled baseline](#baselines) can be compared with one run. Model entries
 are matched by name, not by position. Config stamps are required, but config and
 commit differences are shown, not refused. Use `regrade` on both files if their
 grader versions are old.
@@ -242,111 +198,74 @@ Nx reports both failures as `1`. To distinguish them in CI, run
 `yarn nx run benchmark:build-tests`, then invoke
 `node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.
 Other metrics are informational; the separate `--gate` on a benchmark run
-still checks absolute limits, including `failureRate`.
+still checks the absolute limits in `models.json`, including `failureRate`.
 
-## Release baseline
+## Baselines
 
-Before it tags, `release.yml` calls `benchmark.yml` with `--gate` and
-`compare-baseline` once for each of these, at the same time:
+A baseline is a results file kept to compare later runs with, one per mode:
+`baselines/one-shot.json` and `baselines/lookup-pi.json`. It is trimmed to what
+`compare` reads: stamps plus every case's observations per run, with no finding
+text, scores or error text. **None is committed for suite v9 yet.** The ones for
+suite v8 covered other case sets and are in the git history.
 
-| Mode | Tier | Baseline |
-|---|---|---|
-| `one-shot` | `release` | `baselines/one-shot-release.json` |
-| `lookup-pi` (agentic) | `release` | `baselines/lookup-pi-release.json` |
-| `lookup-pi` (agentic) | `cross-file` | `baselines/lookup-pi-cross-file.json` |
+With `compare-baseline` on, the Benchmark workflow compares each mode with its
+baseline and fails if the [gate](#the-gate) does. It stops before any paid call
+if the file is missing. A baseline only fits the suite and grader it was made
+with, so changing a case needs new ones.
 
-The release is blocked if any of them fails either gate: the absolute limits in
-`models.json`, or the [`compare` gate](#the-gate) against its own baseline. The
-release job runs only after all three pass, or after a deliberate override. The
-list is `RELEASE_SUITES` in `src/baseline.ts`; a test keeps the workflow and the
-committed files in step with it.
+More baseline runs make the gate far more sensitive, and the broken-clean-case
+rule needs them. To make both baselines, through a PR:
 
-Together the three cost about $4 at list prices. Each has its own false alarms,
-so an unchanged release is blocked about 1 time in 9. If only one suite fails
-and nothing explains it, use **Re-run failed jobs** once: that repeats that suite
-alone. Do not re-run until it passes, because a real regression gets through
-that way too. The absolute limits are a backstop for a broken provider or
-prompt. They sit below anything an unchanged setup scored in 20,000 resamples of
-the nine runs behind each baseline.
+1. Run the workflow several times on the same commit (three runs of 3 give 9) and
+   download the `benchmark-logs-<mode>` artifacts.
+2. For each mode, pool the results:
 
-Order: version format, branch is `main`, override check, tag does not exist and
-a check of all three baselines (no provider calls), then the benchmark, then the release.
-The benchmark job has `contents: read` and gets only `LLM_API_KEY` and
-`DECISION_API_KEY`, passed by name. The release job has the write token and no
-provider keys. Both use the commit the workflow was started on. The report, a
-token total and the comparison go to the job summary, and `logs/ci/` (results,
-report, comparison, call logs) is uploaded as an artifact.
+   ```bash
+   yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baselines/<mode>.json
+   ```
 
-A baseline is a results file trimmed for `compare`: stamps plus every
-case's observations per run, with no finding text, scores, stability or error
-text. A missing baseline, or one whose suite hash, grader version, mode, model
-entries, run count (fewer than 3) or case set (the whole tier) differs from the
-checkout, blocks the release before any benchmark call. Adding or changing a case
-therefore needs all three again.
-
-**Update a baseline** through a PR:
-
-1. On the branch, run the benchmark workflow (Actions → Benchmark) with its mode and
-   tier, runs `3`, stages `1` and gate on. Download the logs artifact. It is a new reference, so it needs no comparison with itself.
-2. Trim it: `yarn nx run benchmark:benchmark -- baseline write <results.json> --out <abs-path>/packages/benchmark/baselines/<mode>-<tier>.json`.
-   A run with gate violations is refused.
+   `baseline write <results.json> --out <file>` trims a single run instead.
 3. To replace an existing baseline, also run
    `compare <old baseline> <new results.json>` (regrade both first if the grader
    version changed) and paste the report into the PR. A new baseline must not
    hide a regression, so say why any failed gate or "likely worse" row is
    acceptable.
-4. Check them all: `yarn nx run benchmark:baseline-check`.
+
+The pool is one baseline with all the runs of each case. It refuses runs that
+differ in suite hash, grader version, case selection, config (including
+`--runs`, prompts, mode and label), resolved models or commit, a run given
+twice, and a run with gate violations. A pooled file cannot be added to the
+ledger; add its runs instead.
 
 `models.json` and the profiles pin model versions, so a provider moving an
 alias cannot change a result. The action's examples use `-latest`; to check for
 drift, run a copy of `models.json` with the aliases and a label. A provider
-retires old versions, so a pin needs a new baseline now and then. If a release is blocked and nothing changed, re-run the benchmark
-on the baseline's commit (`gitCommit` in its file) to tell a provider
-change from a regression. A run that threw is saved with 0 tokens, so token
-totals are a lower bound; one that ran out of output budget keeps its count.
+retires old versions, so a pin needs a new baseline now and then. If a comparison
+fails and nothing changed, run the benchmark again on the baseline's commit
+(`gitCommit` in its file) to tell a provider change from a regression. A run that
+threw is saved with 0 tokens, so token totals are a lower bound; one that ran
+out of output budget keeps its count.
 
-#### Pooled baseline
-
-More baseline runs make the gate far more sensitive at no cost per release, and
-the broken-clean-case rule needs them. Run the workflow several times on the same
-commit (three runs of 3 give 9), then pool the results in place of step 2:
-
-```bash
-yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baselines/<mode>-<tier>.json
-```
-
-The pool is one baseline with all the runs of each case, so `compare` and
-`baseline check` read it like any other. It refuses runs that differ in suite
-hash, grader version, case selection, config (including `--runs`, prompts, mode
-and label), resolved models or commit, a run given twice, and anything
-`baseline write` refuses. A pooled file cannot be added to the ledger; add its
-runs instead.
-
-**Override** (release workflow inputs): `skip-benchmark` with an
-`override-reason`. Without a reason the run fails. The reason appears in the
-job summary, a warning annotation and the release notes.
+The absolute limits in `models.json` (`--gate`, off by default) were set for the
+38 cases of suite v8's `release` tier. One-shot reviews miss most cross-file bugs,
+so set them again from the first suite v9 runs before relying on them.
 
 ## Suite and stamps
 
-`suite.json` pins the case corpus: `version`, `hash` and `tiers`. The hash
-covers every case file's id and bytes and every stability fixture's. After
-editing, adding or removing a case or fixture, `:test` fails with "cases changed; bump the suite version" until the hash is
-updated, and CI fails a pull request that changes the hash without raising
-`version`. Every case must be in at least one tier, and every tier id must
-exist. Cases fetched at run time feed the manifest and the same hash.
+`suite.json` pins the case corpus with a `version` and a `hash` over every case
+file's id and bytes. After editing, adding or removing a case, `:test` fails with
+"cases changed; bump the suite version" until the hash is updated, and CI fails a
+pull request that changes the hash without raising `version`.
 
-`--tier <name>` runs only the cases in a tier: `smoke` is a small
-representative set, `release` is 38 verified cases (114 trials at 3 runs: 11
-mined, 16 seeded, 11 clean), `cross-file` is 14 cases whose findings can only be
-confirmed from another file (3 mined, 7 seeded, 4 clean that are also in
-`release`; built to measure code lookup), and `extended` holds the rest. It combines with
-`--cases` and `--kind`.
+There is one set of 48 cases (14 mined, 23 seeded, 11 clean), and both modes run
+all of it. Ten of the bugs can only be confirmed from another file (3 mined, 7
+seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
 them: `schemaVersion` (the results format), `graderVersion`, the suite version and hash, the
 selection (filters and the case ids actually run), the models, the thresholds in
 effect, a config hash that leaves out gate limits, the run count, stages,
-findings cap, judge-stability repeats, and the benchmark checkout's commit and whether it had uncommitted
+findings cap, and the benchmark checkout's commit and whether it had uncommitted
 changes. Each model lists the concrete ids its providers reported; the `google`
 judge reports none.
 
@@ -412,8 +331,8 @@ Rules, enforced by the generator and `validateCase`:
   them (`node packages/benchmark/scripts/check-tools.cjs` lists what is missing
   locally); a local run without one skips that language.
 - Adding or changing a case changes the suite hash: bump `suite.json`
-  `version`, update the hash, add the case to a tier, and refresh the
-  baselines (see Release baseline).
+  `version`, update the hash, and refresh the baselines (see
+  [Baselines](#baselines)).
 
 This repo's own cases are still defined in `generate-cases.cjs`. The generator
 builds every case before it replaces `cases/`, so a failure keeps the old files.
@@ -423,13 +342,13 @@ ground-truth range, with 3 lines of slack either side.
 
 ## Lookup mode
 
-`--mode lookup-pi` (workflow input `mode`) measures the action's agentic review
+`--mode lookup-pi` measures the action's agentic review
 (`review-mode: agentic`), from the same package, `packages/agentic-review`.
 Results compare directly with one-shot runs: triage, the judge's questions,
 policy and thresholds are unchanged. Older ledger rows with mode `lookup` ran
 the same tools on Strands Agents.
 
-It needs an `openai` provider model and cannot run staged or external cases.
+It needs an `openai` provider model and cannot run staged.
 Case repositories are fetched into `.cache/case-repos`; this repo's own cases
 need their commits in the clone. A mined case is read at its fix's parent
 commit, so a lookup cannot find the fix's tests or changelog. Agentic results
@@ -567,57 +486,19 @@ its Dockerfile changes, and published to GHCR from main.
 
 ## Outside cases
 
-Rules for using cases from other repositories are in
-[`docs/benchmark-sources.md`](../../docs/benchmark-sources.md); the vetted
-sources are in `sources.json` and the rejected ones are explained there.
-
-### ReviewBench cases
-
-`external/reviewbench.json` is the committed manifest: the pinned dataset
-commit, one entry per case (repo, base and head SHAs, golden findings as bug
-ranges, a content hash) and a count of every skipped finding by reason
-(`too_large`, `missing_commit`, `no_location`, `not_in_diff`, `pre_existing`,
-`out_of_scope`). The cases themselves are not committed.
-
-```bash
-# Rebuild the manifest from a ReviewBench clone at the pinned commit.
-node scripts/import-reviewbench.cjs select --dataset <clone> --manifest external/reviewbench.json
-# Keep only the cases in a list (one id per line). The committed manifest is
-# the 47 that remain after the first run: 5 large ones and the ones whose
-# result varied, with none that ran out of output budget.
-node scripts/import-reviewbench.cjs prune --manifest external/reviewbench.json --keep <list>
-# Fetch the cases by SHA into a gitignored directory. A changed hash fails.
-node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external
-# Run them next to the suite, or alone with --kind external.
-yarn nx run benchmark:benchmark -- --external cases-external --tier smoke
-```
-
-Both commands need `GITHUB_TOKEN` or a logged-in `gh`. `select` keeps true
-positives that are correctness bugs introduced by the PR and not low severity,
-and skips diffs over the 200 KB review cap. Labels are mostly written by
-models and nobody checks them by hand; the report says so. External cases are
-scored with the same metrics and columns as the suite (clean pass is blank, since they have no clean cases; `--confirm` grades them too), reported apart per dataset, and the gate and the
-release baseline use the internal cases only. Saved results keep external observations under `externalObservations` and list their ids under `external`, so `compare`, `regrade` and the baseline see the suite alone. They have no fixes, so
-`--stages` above 1 skips them. The manifest hash goes into `meta.json` and the
-report, not into `suite.json`, so adding a dataset does not invalidate the
-baseline.
-
-Release runs leave them out, and so does a manual run of the Benchmark workflow unless its `external` input is on. It then generates the ReviewBench cases
-(not fatal if upstream has moved; the run then covers the suite alone and
-warns) and passes `--external`, so one report holds the suite and a section for
-each dataset. `kind: external` runs the ReviewBench cases alone. Agentic runs skip them.
+Rules for using cases from other repositories, and the review datasets we
+rejected, are in [`docs/benchmark-sources.md`](../../docs/benchmark-sources.md).
 
 ## Nx commands
 
 ```bash
 yarn nx run benchmark:compare -- <baseline.json> <candidate.json>   # no provider calls
-yarn nx run benchmark:baseline-check                                # no provider calls
 yarn nx g ./tools/nx/generators.json:profile savant-high --effort high
 yarn nx run benchmark:benchmark -- --models profiles/savant-high.json
 ```
 
 In CI, pass the profile's name to the Benchmark workflow:
-`gh workflow run benchmark.yml -f profile=savant-high -f tier=release`.
+`gh workflow run benchmark.yml -f profile=savant-high`.
 
 Paths are relative to `packages/benchmark`. A profile is one model pair at one
 reasoning effort, so runs can be compared across profiles. Each result stamps
@@ -630,7 +511,7 @@ provider reports them. Gemini thinking tokens are not counted yet.
 
 `trials.jsonl` on the `metrics` branch holds one line per trial (model, case,
 run): raw counts, tokens and time, with the profile that produced them. Derive
-ratios by summing first. CI adds rows after each Benchmark or Release run
+ratios by summing first. CI adds rows after each Benchmark run
 (`.github/workflows/metrics.yml`). To add an old result by hand, from a
 checkout with the same suite and grader:
 
@@ -638,10 +519,10 @@ checkout with the same suite and grader:
 yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
 ```
 
-External (ReviewBench) cases and staged runs are not recorded.
+Staged runs are not recorded.
 
 Reports group runs by the cases they covered and the content of each, not by
-the suite hash, so adding cases to one tier does not split another's history.
+the suite hash. Rows from before suite v9 also name the tier that ran.
 
 To rank profiles (model, effort, prompt, thresholds) on any two axes:
 
@@ -664,7 +545,7 @@ skill must set it in `src/stamp.ts` (`Variant`); for anything else, label the
 run:
 
 ```bash
-gh workflow run benchmark.yml --ref <branch> -f tier=release -f profile=savant-low -f label=wider-context
+gh workflow run benchmark.yml --ref <branch> -f profile=savant-low -f label=wider-context
 yarn nx run benchmark:metrics-pull
 yarn nx run benchmark:metrics-history -- --y keptRecall
 ```

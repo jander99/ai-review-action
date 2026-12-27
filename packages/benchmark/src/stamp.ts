@@ -16,13 +16,13 @@ import type { RunObservation } from './types';
 export const SCHEMA_VERSION = 3;
 
 export interface SelectionFilter {
-  readonly tier?: string;
   readonly cases?: string;
   readonly kind?: string;
 }
 
 export interface SelectionStamp {
-  readonly tier: string | null;
+  /** The suite tier an older run was limited to; suites have had no tiers since v9. */
+  readonly tier?: string | null;
   readonly filters: { readonly cases: string | null; readonly kind: string | null };
   /** Case ids actually run, in run order. */
   readonly caseIds: ReadonlyArray<string>;
@@ -30,7 +30,6 @@ export interface SelectionStamp {
 
 export function selectionStamp(filter: SelectionFilter, caseIds: ReadonlyArray<string>): SelectionStamp {
   return {
-    tier: filter.tier ?? null,
     filters: { cases: filter.cases ?? null, kind: filter.kind ?? null },
     caseIds,
   };
@@ -59,8 +58,6 @@ export interface ConfigInput {
   readonly stages: number;
   readonly fix: string;
   readonly maxFindings?: number;
-  /** Judge-stability repeats per finding; unset when stability was off. */
-  readonly stabilityRuns?: number;
   /** How reviews are produced; one-shot when unset. */
   readonly mode?: ReviewMode;
   /** Names an experiment the other stamps would not show. Outside the hash. */
@@ -105,7 +102,6 @@ export interface ConfigStamp {
   readonly stages: number;
   readonly fix: string;
   readonly maxFindings: number | null;
-  readonly stabilityRuns: number | null;
   /** Everything the proposer and judge are asked (see `promptHash`). Absent in older results. */
   readonly promptHash?: string;
   /** Absent in older results, which were all one-shot. */
@@ -134,7 +130,8 @@ const hashedConfig = (cfg: ConfigInput) => ({
   stages: cfg.stages,
   fix: cfg.fix,
   maxFindings: cfg.maxFindings ?? null,
-  stabilityRuns: cfg.stabilityRuns ?? null,
+  // Judge-stability repeats, a step since removed: kept so the hash matches runs made without it.
+  stabilityRuns: null,
   // Left out for one-shot, so its hash matches runs from before other modes.
   ...((cfg.mode ?? 'one-shot') === 'one-shot' ? {} : { variant: variantFor(cfg.mode) }),
 });
@@ -192,7 +189,6 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
     stages: cfg.stages,
     fix: cfg.fix,
     maxFindings: cfg.maxFindings ?? null,
-    stabilityRuns: cfg.stabilityRuns ?? null,
   };
 }
 

@@ -16,5 +16,3 @@ packages/benchmark/logs/
 
 .cache/
 
-# Generated external benchmark cases (scripts/import-reviewbench.cjs)
-packages/benchmark/cases-external/

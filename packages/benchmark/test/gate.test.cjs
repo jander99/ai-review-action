@@ -5,7 +5,7 @@ const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const {
-  assertBaselineCurrent, compareRuns, configStamp, ledgerRows, loadCases, loadSuite, poolResults, regrade, renderComparison, selectionStamp,
+  compareRuns, configStamp, ledgerRows, loadCases, loadSuite, poolResults, regrade, renderComparison, selectionStamp,
   GRADER_VERSION, SCHEMA_VERSION,
 } = require('../dist-test/index.cjs');
 
@@ -17,7 +17,7 @@ const cases = [
   ...Array.from({ length: 20 }, (_, i) => bugCase(`bug-${i}`)),
   ...Array.from({ length: 11 }, (_, i) => clean(`clean-${i}`)),
 ];
-const suite = { version: 1, hash: 'h', tiers: { release: cases.map((c) => c.id) } };
+const suite = { version: 1, hash: 'h' };
 const entry = { name: 'm', llm: { provider: 'openai', model: 'x' }, decision: { provider: 'systemone', model: 'y' } };
 
 const hits = (c) => c.bugs.map((b) => loc(b.file));
@@ -34,7 +34,7 @@ const make = ({ selected = cases, version = suite, runs = 3, keep = usual, resol
   made += 1;
   return {
     schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: `2026-01-01T00:00:00.${made}Z`, gitCommit: 'abc', gitDirty: false,
-    suite: { version: version.version, hash: version.hash }, runs, cases: ids, selection: selectionStamp({ tier: 'release' }, ids), config: stamp,
+    suite: { version: version.version, hash: version.hash }, runs, cases: ids, selection: selectionStamp({}, ids), config: stamp,
     results: [{
       model: 'm',
       observations: selected.flatMap((c) => Array.from({ length: runs }, (_, run) => {
@@ -127,8 +127,7 @@ test('a pool renumbers runs, and reads like any other baseline', () => {
   assert.equal(pooled.config.hash, inputs[0].config.hash);
   assert.deepEqual(pooled.pooledFrom, inputs.map((r) => r.generatedAt));
   assert.equal(pooled.results[0].observations.length, 9 * cases.length);
-  assert.doesNotThrow(() => assertBaselineCurrent(pooled, suite, 3, ['m'], { mode: 'one-shot', tier: 'release' }));
-  assert.throws(() => assertBaselineCurrent(make(), suite, 4, ['m'], { mode: 'one-shot', tier: 'release' }), /3 runs per case, the release run uses 4/);
+  assert.equal(compareRuns(pooled, make(), cases, suite).gateFailed, false);
   // A pool can grow, and survives a regrade.
   assert.equal(poolResults([pooled, make()]).runs, 12);
   const regraded = regrade(pooled, cases, suite, { title: 't' }).results;
@@ -142,8 +141,8 @@ test('pooling refuses runs that are not repeats of one config', () => {
   assert.throws(() => poolResults([base]), /at least two/);
   refuses(make({ version: { ...suite, hash: 'other' } }), /differs from input 1 in suite hash/);
   refuses(make({ graderVersion: GRADER_VERSION + 1 }), /grader version/);
-  refuses(make({ selected: cases.slice(1) }), /tier or case selection/);
-  refuses({ ...make(), selection: selectionStamp({ tier: 'smoke' }, base.cases) }, /tier or case selection/);
+  refuses(make({ selected: cases.slice(1) }), /case selection/);
+  refuses({ ...make(), selection: selectionStamp({ kind: 'mined' }, base.cases) }, /case selection/);
   refuses(make({ resolved: { m: { llm: ['x-2'], decision: [] } } }), /resolved models/);
   refuses(make({ runs: 2 }), /config/);
   refuses({ ...make(), config: { ...base.config, promptHash: 'sha256:other' } }, /in config/);

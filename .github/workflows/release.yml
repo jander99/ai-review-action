@@ -7,13 +7,6 @@ on:
         description: 'Version to release (e.g., 1.2.3 — no v prefix, no pre-release suffix)'
         required: true
         type: string
-      skip-benchmark:
-        description: 'Override: release without a passing benchmark (needs override-reason)'
-        type: boolean
-        default: false
-      override-reason:
-        description: 'Why the benchmark is skipped (required with skip-benchmark)'
-        type: string
 
 concurrency:
   group: release
@@ -23,7 +16,6 @@ permissions:
   contents: read
 
 jobs:
-  # Cheap checks first: nothing here calls a provider or needs a secret.
   checks:
     name: Checks
     runs-on: ubuntu-latest
@@ -40,33 +32,6 @@ jobs:
             exit 1
           fi
 
-      - name: Validate benchmark override
-        env:
-          SKIP: ${{ inputs.skip-benchmark }}
-          REASON: ${{ inputs.override-reason }}
-        run: |
-          if [ "$SKIP" != true ]; then
-            if [ -n "$REASON" ]; then
-              echo '::error::override-reason only applies with skip-benchmark.'
-              exit 1
-            fi
-            exit 0
-          fi
-          if [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then
-            echo '::error::skip-benchmark needs an override-reason.'
-            exit 1
-          fi
-          # One line, so it cannot inject workflow commands or break the annotation.
-          REASON_LINE="$(printf '%s' "$REASON" | tr '\r\n' '  ' | cut -c1-500)"
-          echo "::warning title=Benchmark skipped::Release benchmark overridden: $REASON_LINE"
-          {
-            echo '## Benchmark override'
-            echo
-            echo 'The release benchmark was **skipped** by a deliberate override.'
-            echo
-            printf 'Reason: %s\n' "$REASON_LINE"
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -82,64 +47,9 @@ jobs:
             exit 1
           fi
 
-      - name: Setup Node
-        if: ${{ !inputs.skip-benchmark }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '24'
-
-      # Refuse a missing or stale baseline now, before the long benchmark run.
-      - name: Check benchmark baselines
-        if: ${{ !inputs.skip-benchmark }}
-        run: |
-          corepack enable
-          yarn install --immutable
-          yarn nx run benchmark:build-tests
-          if ! node packages/benchmark/dist-test/cli.cjs baseline check --runs 3; then
-            echo '::error::A benchmark baseline is missing or does not match this checkout. Update it through a PR (see packages/benchmark/README.md, "Release baseline").'
-            exit 1
-          fi
-
-  # The same commit as the release job: both use this run's github.sha.
-  benchmark:
-    name: Benchmark (${{ matrix.mode }}, ${{ matrix.tier }})
-    needs: checks
-    if: ${{ !inputs.skip-benchmark }}
-    strategy:
-      # Let every suite finish: each verdict is paid for and useful.
-      fail-fast: false
-      matrix:
-        # The same suites as RELEASE_SUITES in packages/benchmark/src/baseline.ts.
-        # Judge stability uses fixed findings, so one measurement covers all.
-        include:
-          - { mode: one-shot, tier: release, stability: true }
-          - { mode: lookup-pi, tier: release, stability: false }
-          - { mode: lookup-pi, tier: cross-file, stability: false }
-    permissions:
-      contents: read
-    uses: ./.github/workflows/benchmark.yml
-    with:
-      runs: '3'
-      concurrency: '5'
-      stability: ${{ matrix.stability }}
-      stability-pool: '5'
-      mode: ${{ matrix.mode }}
-      tier: ${{ matrix.tier }}
-      external: false
-      stages: '1'
-      gate: true
-      compare-baseline: true
-    # By name, not `secrets: inherit`.
-    secrets:
-      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-      DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
-
   release:
     name: Release
-    needs: [checks, benchmark]
-    # A skipped benchmark skips this job unless told otherwise. Run after a
-    # deliberate skip, never after a failed or cancelled benchmark.
-    if: ${{ always() && needs.checks.result == 'success' && (needs.benchmark.result == 'success' || (inputs.skip-benchmark && needs.benchmark.result == 'skipped')) }}
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -150,7 +60,7 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.sha }}
 
-      - name: Verify the benchmarked commit is the one being tagged
+      - name: Verify the checked commit is the one being tagged
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
@@ -240,8 +150,6 @@ jobs:
         # Mark latest only if this is the highest vX.Y.Z tag (the new tag is already created).
         env:
           VERSION_NUM: ${{ inputs.version }}
-          SKIP: ${{ inputs.skip-benchmark }}
-          REASON: ${{ inputs.override-reason }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="v$VERSION_NUM"
@@ -251,14 +159,7 @@ jobs:
           else
             LATEST="--latest=false"
           fi
-          NOTES=()
-          if [ "$SKIP" = true ]; then
-            REASON_LINE="$(printf '%s' "$REASON" | tr '\r\n' '  ' | cut -c1-500)"
-            # --notes text is prepended to the generated notes.
-            NOTES=(--notes "> **Released without a passing benchmark** (deliberate override). Reason: $REASON_LINE")
-          fi
           gh release create "$VERSION" \
             --title "$VERSION" \
             --generate-notes \
-            "${NOTES[@]}" \
             "$LATEST"

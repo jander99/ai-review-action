@@ -75,7 +75,7 @@ const runKey = (row: LedgerRow) => JSON.stringify([row.runId, row.model, row.sui
 
 /**
  * Names the cases each run covered, by their content, so adding a case to
- * another tier leaves a tier's history in one piece. A run with rows that do
+ * an old suite's other tier leaves a tier's history in one piece. A run with rows that do
  * not record it is named by its suite instead.
  */
 function groupNames(rows: ReadonlyArray<LedgerRow>): (row: LedgerRow) => string {
@@ -90,7 +90,7 @@ function groupNames(rows: ReadonlyArray<LedgerRow>): (row: LedgerRow) => string 
     const set = cases[0] === ''
       ? `suite ${short(r.suite)}`
       : `${cases.length} cases ${createHash('sha256').update(cases.join('\n')).digest('hex').slice(0, 6)}`;
-    return [key, `${r.tier ?? 'untiered'}: ${set}, grader v${r.grader}`];
+    return [key, `${r.tier ? `${r.tier}: ` : ''}${set}, grader v${r.grader}`];
   }));
   return (row) => names.get(runKey(row)) as string;
 }
