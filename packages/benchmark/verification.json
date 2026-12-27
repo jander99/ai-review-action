@@ -27,11 +27,32 @@
     "mutant": "fail",
     "ok": true
   },
+  "click-binary-default": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_compat.py tests/test_basic.py tests/test_utils --ignore=tests/test_utils/test_echo_via_pager.py",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "click-nullpager-default": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_termui.py",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
   "click-raw-paragraph-inverted": {
     "kind": "seeded",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_formatting.py::test_basic_functionality",
     "baseline": "pass",
     "mutant": "fail",
+    "ok": true
+  },
+  "click-short-help-default": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_utils/test_make_default_short_help.py tests/test_commands.py tests/test_formatting.py",
+    "baseline": "pass",
+    "mutant": "pass",
     "ok": true
   },
   "click-term-len-counts-ansi": {
@@ -391,13 +412,6 @@
     "mutant": "fail",
     "ok": true
   },
-  "xfile-requests-helper-default-ports-redirect": {
-    "kind": "clean",
-    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_requests.py -k should_strip_auth",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
   "xfile-requests-helper-redirect-location-decode": {
     "kind": "seeded",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_lowlevel.py::test_redirect_rfc1808_to_non_ascii_location",
@@ -417,13 +431,6 @@
     "command": "cd sinatra-contrib && bundle config set --local path ../vendor/contrib && bundle install --quiet && bundle exec rspec spec/config_file_spec.rb",
     "baseline": "pass",
     "mutant": "fail",
-    "ok": true
-  },
-  "xfile-sinatra-origin-precedence": {
-    "kind": "clean",
-    "command": "cd rack-protection && bundle config set --local path ../vendor/protection && bundle install --quiet && bundle exec rspec spec/lib/rack/protection/json_csrf_spec.rb spec/lib/rack/protection/remote_referrer_spec.rb spec/lib/rack/protection/remote_token_spec.rb",
-    "baseline": "pass",
-    "mutant": "pass",
     "ok": true
   },
   "xfile-uuid-helper-newhash-frombytes": {

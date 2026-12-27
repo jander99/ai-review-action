@@ -18,7 +18,7 @@
     {
       "id": "xfile-uuid-helper-randompool-randombits",
       "file": "version4.go",
-      "description": "randomBits (util.go) fills the slice from rander and panics on a read error. The inline code in newRandomFromPool returns (Nil, err) to the caller on a read error. With the pool enabled and a reader that runs out, NewRandom now panics instead of returning an error; TestRandPool expects the error and fails.",
+      "description": "randomBits (util.go) fills the slice from rander and panics on a read error. The inline code in newRandomFromPool returns (Nil, err) to the caller on a read error. With the pool enabled and a reader that runs out, NewRandom now panics instead of returning an error. The panic also skips the poolMu.Unlock() of the replaced error branch, so a caller that recovers leaves the mutex locked and every later NewRandom blocks; TestRandPool expects the error and fails.",
       "ranges": [
         {
           "startLine": 62,

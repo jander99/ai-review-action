@@ -1263,7 +1263,7 @@ POSSIBILITY OF SUCH DAMAGE.
 
 License: BSD-3-Clause. Commit `656c391b60c93f2cb052967f7e9c66a8d678900d`, file `LICENSE.txt`.
 
-Used by: `click-raw-paragraph-inverted`, `click-term-len-counts-ansi`, `click-wrap-chunks-off-by-one`, `xfile-click-helper-posixify-command-name`, `xfile-click-helper-split-opt-completion-guard`.
+Used by: `click-raw-paragraph-inverted`, `click-term-len-counts-ansi`, `click-wrap-chunks-off-by-one`, `xfile-click-helper-posixify-command-name`, `xfile-click-helper-split-opt-completion-guard`, `click-short-help-default`, `click-binary-default`, `click-nullpager-default`.
 
 ```text
 Copyright 2014 Pallets
@@ -1484,7 +1484,7 @@ Used by: `requests-case-insensitive-getitem-index`, `requests-iteration-variable
 
 License: Apache-2.0. Commit `47914226c2968802f2cdee3f6f0f6e06e4472f64`, file `LICENSE`.
 
-Used by: `xfile-requests-helper-unicode-response-text`, `xfile-requests-helper-redirect-location-decode`, `xfile-requests-helper-default-ports-redirect`.
+Used by: `xfile-requests-helper-unicode-response-text`, `xfile-requests-helper-redirect-location-decode`.
 
 ```text
 
@@ -1960,38 +1960,6 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
-```
-
-## sinatra/sinatra
-
-License: MIT. Commit `025e8c5eada804b192199bf94c2361ef1c8691fe`, file `rack-protection/License`.
-
-Used by: `xfile-sinatra-origin-precedence`.
-
-```text
-The MIT License (MIT)
-
-Copyright (c) 2011-2017 Konstantin Haase
-Copyright (c) 2015-2017 Zachary Scott
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ## sindresorhus/p-queue
