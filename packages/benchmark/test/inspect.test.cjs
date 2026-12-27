@@ -76,6 +76,13 @@ test('a failed review still counts what it spent', async () => {
   assert.match(text, /\| c1 \/ b1 \| 1 \| 1 \| 0 \| – \|/);
 });
 
+test('a title cannot break its table row', async () => {
+  const stray = { ...finding, startLine: 90, endLine: 90, title: 'a \\| b | c' };
+  const saved = await record();
+  const text = renderSummary([{ model: 'm', saved: { ...saved, observation: { ...saved.observation, kept: [stray] } } }], cases);
+  assert.ok(text.includes('a \\\\\\| b \\| c |'), text);
+});
+
 test('one review reads as a conversation, cut short unless --full', async () => {
   const trial = { model: 'm', saved: await record() };
   const text = renderTrial(trial);

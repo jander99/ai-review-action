@@ -66,7 +66,7 @@ export function lookupsOf(call: CallRecord): Lookup[] {
 
 const n = (v: number) => Math.round(v).toLocaleString('en-US');
 const pct = (part: number, whole: number) => (whole ? `${Math.round((100 * part) / whole)}%` : '–');
-const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+const cell = (s: string) => s.replace(/[\\|]/g, '\\$&').replace(/\s+/g, ' ');
 const table = (head: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>): string =>
   [`| ${head.join(' | ')} |`, `|${head.map((_, i) => (i ? '---:' : '---')).join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
 
