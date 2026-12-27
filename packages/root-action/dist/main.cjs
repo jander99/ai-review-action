@@ -38361,6 +38361,7 @@ var require_jwa = __commonJS({
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
     var supportsKeyObjects = typeof crypto4.createPublicKey === "function";
+    var supportsOneShotSign = typeof crypto4.sign === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -38492,16 +38493,23 @@ var require_jwa = __commonJS({
         return verifier.verify(publicKey, signature, "base64");
       };
     }
+    function isKeyOptions(key) {
+      return typeof key === "object" && key !== null && "key" in key;
+    }
     function createPSSKeySigner(bits) {
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto4.createSign("RSA-SHA" + bits);
-        var sig = (signer.update(thing), signer.sign({
-          key: privateKey,
-          padding: crypto4.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto4.constants.RSA_PSS_SALTLEN_DIGEST
-        }, "base64"));
+        var options = isKeyOptions(privateKey) ? Object.assign({}, privateKey) : { key: privateKey };
+        options.padding = crypto4.constants.RSA_PKCS1_PSS_PADDING;
+        options.saltLength = crypto4.constants.RSA_PSS_SALTLEN_DIGEST;
+        var sig;
+        if (supportsOneShotSign) {
+          sig = crypto4.sign("sha" + bits, Buffer4.from(thing), options).toString("base64");
+        } else {
+          var signer = crypto4.createSign("RSA-SHA" + bits);
+          sig = (signer.update(thing), signer.sign(options, "base64"));
+        }
         return fromBase643(sig);
       };
     }
@@ -49388,6 +49396,8 @@ var require_subschema = __commonJS({
 var require_fast_deep_equal = __commonJS({
   "node_modules/fast-deep-equal/index.js"(exports2, module2) {
     "use strict";
+    var objectPrototype = Object.prototype;
+    var hasOwnProperty = objectPrototype.hasOwnProperty;
     module2.exports = function equal(a, b) {
       if (a === b) return true;
       if (a && b && typeof a == "object" && typeof b == "object") {
@@ -49401,13 +49411,13 @@ var require_fast_deep_equal = __commonJS({
           return true;
         }
         if (a.constructor === RegExp) return a.source === b.source && a.flags === b.flags;
-        if (a.valueOf !== Object.prototype.valueOf) return a.valueOf() === b.valueOf();
-        if (a.toString !== Object.prototype.toString) return a.toString() === b.toString();
+        if (a.valueOf !== objectPrototype.valueOf && typeof a.valueOf == "function" && typeof b.valueOf == "function") return a.valueOf() === b.valueOf();
+        if (a.toString !== objectPrototype.toString && typeof a.toString == "function" && typeof b.toString == "function") return a.toString() === b.toString();
         keys = Object.keys(a);
         length = keys.length;
         if (length !== Object.keys(b).length) return false;
         for (i2 = length; i2-- !== 0; )
-          if (!Object.prototype.hasOwnProperty.call(b, keys[i2])) return false;
+          if (!hasOwnProperty.call(b, keys[i2])) return false;
         for (i2 = length; i2-- !== 0; ) {
           var key = keys[i2];
           if (!equal(a[key], b[key])) return false;
