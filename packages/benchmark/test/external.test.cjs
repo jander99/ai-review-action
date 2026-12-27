@@ -102,7 +102,7 @@ test('report: external results are a separate section and the main counts leave 
   const text = renderReport({ title: 't', runs: 1, cases: [], scores: [], violations: [], gated: false, external: externalReports([c], { reviewbench: 'sha256:' + 'a'.repeat(64) }, [{ model: 'm', externalObservations: obs }]) });
   assert.match(text, /### External: reviewbench/);
   assert.match(text, /never gated/);
-  const header = '| Model | Kept recall | Strict recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |';
+  const header = '| Model | Proposed recall | Surfaced recall | Kept recall | Precision | F1 | Clean pass | Judge keeps bugs | FP/run | Repeats/run | Failed | p95 | Tokens in/out |';
   assert.equal(text.split(header).length - 1, 2, 'the external table has the same columns as the main one');
   assert.match(text, /precision here is a lower bound/);
   assert.match(text, /0 cases \(0 mined, 0 seeded, 0 clean\)/);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "graderVersion": 1,
+  "graderVersion": 2,
   "generatedAt": "2026-01-01T00:00:00.000Z",
   "suite": {
     "version": 1,
@@ -68,6 +68,23 @@
           "judgeRejection": 0.8,
           "cleanPassRate": 0,
           "falsePositivesPerRun": 0.5,
+          "duplicatesPerRun": 0,
+          "recallByKind": {
+            "seeded": {
+              "bugs": 2,
+              "proposed": 2,
+              "surfaced": 2,
+              "kept": 2
+            }
+          },
+          "severities": {
+            "onBug": {
+              "Warning": 2
+            },
+            "other": {
+              "Warning": 2
+            }
+          },
           "latency": {
             "p50Ms": 100,
             "p95Ms": 100

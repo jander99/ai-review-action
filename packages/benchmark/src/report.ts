@@ -55,13 +55,27 @@ export interface ExternalReport {
 }
 
 const SUMMARY_HEADER = [
-  '| Model | Kept recall | Strict recall | Precision | F1 | Clean pass | Judge keeps bugs | Judge drops noise | FP/run | Failed | p95 | Tokens in/out |',
-  '|---|---|---|---|---|---|---|---|---|---|---|---|',
+  '| Model | Proposed recall | Surfaced recall | Kept recall | Precision | F1 | Clean pass | Judge keeps bugs | FP/run | Repeats/run | Failed | p95 | Tokens in/out |',
+  '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
 ];
 
 function summaryRow(s: ModelScore): string {
   const m = s.metrics;
-  return `| ${s.model} | ${pct(m.keptRecall)} | ${pct(m.strictRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${pct(m.cleanPassRate)} | ${pct(m.judgeRetention)} | ${pct(m.judgeRejection)} | ${num(m.falsePositivesPerRun)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`;
+  return `| ${s.model} | ${pct(m.proposedRecall)} | ${pct(m.surfacedRecall)} | ${pct(m.keptRecall)} | ${pct(m.precision)} | ${pct(m.f1)} | ${pct(m.cleanPassRate)} | ${pct(m.judgeRetention)} | ${num(m.falsePositivesPerRun)} | ${num(m.duplicatesPerRun)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`;
+}
+
+/** Recall split by case kind: seeded bugs are nearly always proposed, so they mostly test the judge. */
+function renderKinds(scores: ReadonlyArray<ModelScore>): string[] {
+  const rows = scores.flatMap((s) => Object.entries(s.metrics.recallByKind).map(([kind, r]) =>
+    `| ${s.model} | ${kind} | ${r.bugs} | ${pct(r.proposed / r.bugs)} | ${pct(r.surfaced / r.bugs)} | ${pct(r.kept / r.bugs)} |`));
+  return rows.length ? ['| Model | Kind | Bugs x runs | Proposed | Surfaced | Kept |', '|---|---|---|---|---|---|', ...rows, ''] : [];
+}
+
+function renderSeverities(scores: ReadonlyArray<ModelScore>): string[] {
+  const list = (counts: Readonly<Record<string, number>>) => Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, n]) => `${k} ${n}`).join(', ') || 'none';
+  const lines = scores.filter((s) => Object.keys({ ...s.metrics.severities.onBug, ...s.metrics.severities.other }).length)
+    .map((s) => `- ${s.model}: on a known bug: ${list(s.metrics.severities.onBug)}; other: ${list(s.metrics.severities.other)}`);
+  return lines.length ? ['Severity of kept findings (not graded, never gated):', '', ...lines, ''] : [];
 }
 
 function renderExternal(x: ExternalReport): string[] {
@@ -122,7 +136,7 @@ export function renderReport(r: ReportInput): string {
   }
   out.push(...SUMMARY_HEADER);
   for (const s of r.scores) out.push(summaryRow(s));
-  out.push('');
+  out.push('', ...renderKinds(r.scores), ...renderSeverities(r.scores));
   for (const x of r.external ?? []) out.push(...renderExternal(x));
   if (r.confirmation?.length) {
     out.push(
@@ -187,8 +201,9 @@ export function renderReport(r: ReportInput): string {
     out.push('');
   }
   out.push(
-    'Kept recall: known bugs posted as findings. Precision is strict: any kept finding that is not a known bug counts as false, so it is a lower bound.',
-    'Judge columns split the blame: proposer misses show up in recall, judge mistakes in these two.',
+    'Recall is over every run: a failed run is a miss. Proposed: the proposer named the bug. Surfaced: it was kept or shown as uncertain. Kept: it was posted.',
+    'A fall in proposed recall points at the proposer; a gap between proposed and kept points at the judge or its thresholds.',
+    'Precision counts each bug once and is strict: any kept finding that is not a known bug counts as false, so it is a lower bound.',
     '',
   );
   for (const s of r.scores) {

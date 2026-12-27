@@ -29,7 +29,7 @@ export interface GateSpec {
   readonly stabilityRuns?: number;
 }
 
-export type GateMetric = Exclude<keyof Metrics, 'latency' | 'meanTokens' | 'runs'>;
+export type GateMetric = Exclude<keyof Metrics, 'latency' | 'meanTokens' | 'runs' | 'recallByKind' | 'severities'>;
 
 export interface ModelEntry {
   readonly name: string;
@@ -47,7 +47,7 @@ export interface ModelMatrix {
 
 const GATE_METRICS: ReadonlyArray<GateMetric> = [
   'failureRate', 'proposedRecall', 'keptRecall', 'surfacedRecall', 'precision', 'f1',
-  'judgeRetention', 'judgeRejection', 'cleanPassRate', 'falsePositivesPerRun',
+  'judgeRetention', 'judgeRejection', 'cleanPassRate', 'falsePositivesPerRun', 'duplicatesPerRun',
 ];
 
 function provider(value: unknown, where: string): ProviderEntry {

@@ -143,7 +143,7 @@ test('the report shows strict recall and the confirmation section beside locatio
     title: 't', runs: 1, cases: [c], scores: [scoreModel('m', [c], [o])], violations: [], gated: false,
     confirmation: [{ model: 'm', grader: graderId, metrics }],
   });
-  assert.match(md, /\| Model \| Kept recall \| Strict recall \|/);
+  assert.match(md, /\| Model \| Proposed recall \| Surfaced recall \| Kept recall \|/);
   assert.match(md, /### Hit confirmation/);
   assert.match(md, /not independent of the judge, and these numbers gate nothing/);
   assert.match(md, /\| m \| 100% \| 100% \(1\/1\) \| 0 \| 0 \| fake\/grader-1 \(prompt v1\) \|/);

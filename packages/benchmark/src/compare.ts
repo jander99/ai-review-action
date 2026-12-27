@@ -20,6 +20,7 @@ const METRICS = [
   metric('judgeRetention', (m) => m.judgeRetention),
   metric('judgeRejection', (m) => m.judgeRejection),
   metric('falsePositivesPerRun', completedMetric((m) => m.falsePositivesPerRun), true),
+  metric('duplicatesPerRun', completedMetric((m) => m.duplicatesPerRun), true),
   metric('failureRate', (m) => m.failureRate, true),
   metric('latency.p50Ms', completedMetric((m) => m.latency.p50Ms), true),
   metric('latency.p95Ms', completedMetric((m) => m.latency.p95Ms), true),
@@ -120,21 +121,27 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
   };
   const baseGroups = group(baseline);
   const candidateGroups = group(candidate);
-  const baseMetrics = scoreMetrics(cases, baseline, true);
-  const candidateMetrics = scoreMetrics(cases, candidate, true);
-  const measuredBase = scoreMetrics(cases, baseline);
-  const measuredCandidate = scoreMetrics(cases, candidate);
-  const point = METRICS.map(({ read, gated }) => ({
-    baseline: gated && read(measuredBase) === null ? null : read(baseMetrics),
-    candidate: gated && read(measuredCandidate) === null ? null : read(candidateMetrics),
+  const baseMetrics = scoreMetrics(cases, baseline);
+  const candidateMetrics = scoreMetrics(cases, candidate);
+  // A gate metric scores failed runs as misses, but it needs one completed run
+  // of its own kind to say anything: all clean cases failing is not a 0% pass rate.
+  const ran = (observations: ReadonlyArray<RunObservation>) => {
+    const done = observations.filter((o) => o.status === 'ok').map((o) => cases.get(o.caseId));
+    return { keptRecall: done.some((c) => c?.bugs.length), cleanPassRate: done.some((c) => c?.kind === 'clean') } as Record<string, boolean>;
+  };
+  const measuredBase = ran(baseline);
+  const measuredCandidate = ran(candidate);
+  const point = METRICS.map(({ name, read, gated }) => ({
+    baseline: gated && !measuredBase[name] ? null : read(baseMetrics),
+    candidate: gated && !measuredCandidate[name] ? null : read(candidateMetrics),
     draws: [] as number[],
   }));
   const random = randomFrom(seed);
   for (let sample = 0; sample < RESAMPLES; sample++) {
     const ids = strata.flatMap((ids) => ids.map(() => ids[Math.floor(random() * ids.length)]));
     // Duplicated cases contribute all their runs each time they are drawn.
-    const base = scoreMetrics(cases, ids.flatMap((id) => baseGroups.get(id) ?? []), true);
-    const next = scoreMetrics(cases, ids.flatMap((id) => candidateGroups.get(id) ?? []), true);
+    const base = scoreMetrics(cases, ids.flatMap((id) => baseGroups.get(id) ?? []));
+    const next = scoreMetrics(cases, ids.flatMap((id) => candidateGroups.get(id) ?? []));
     for (const [i, { read }] of METRICS.entries()) {
       const row = point[i];
       if (row.baseline === null || row.candidate === null) continue;
