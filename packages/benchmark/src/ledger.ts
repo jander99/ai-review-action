@@ -97,6 +97,7 @@ export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, 
   const { config, suite, generatedAt } = saved;
   if (!config || !suite || !generatedAt) throw new Error('not a stamped benchmark result (config, suite or generatedAt missing)');
   assertFresh(saved);
+  if (saved.pooledFrom) throw new Error('this result pools several runs; append each of those runs instead');
   if (config.stages !== 1) throw new Error('the ledger takes single-stage results only');
   if (suite.hash !== suiteHash) throw new Error(`result was run on suite ${suite.hash}, this checkout has ${suiteHash}; append it from a matching checkout`);
   if (saved.graderVersion !== graderVersion) throw new Error(`result was graded by grader v${saved.graderVersion}, this checkout has v${graderVersion}`);

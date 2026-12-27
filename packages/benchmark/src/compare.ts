@@ -1,3 +1,4 @@
+import { BROKEN_CLEAN_FAILS, GATE_ALPHA, brokenCleanMinRuns, gateModel } from './gate';
 import type { SavedResults } from './regrade';
 import { GRADER_VERSION, scoreMetrics } from './score';
 import { canonicalJson, ONE_SHOT, SCHEMA_VERSION, type ModelStamp } from './stamp';
@@ -8,11 +9,11 @@ export const DEFAULT_COMPARE_SEED = 133;
 const RESAMPLES = 10_000;
 const MIN_INTERVAL_COVERAGE = 0.9;
 
-const metric = (name: string, read: (m: Metrics) => number | null, lowerIsBetter = false, gated = false) => ({ name, read, lowerIsBetter, gated });
+const metric = (name: string, read: (m: Metrics) => number | null, lowerIsBetter = false) => ({ name, read, lowerIsBetter });
 const completedMetric = (read: (m: Metrics) => number) => (m: Metrics) => m.failureRate === 1 ? null : read(m);
 const METRICS = [
-  metric('keptRecall', (m) => m.keptRecall, false, true),
-  metric('cleanPassRate', (m) => m.cleanPassRate, false, true),
+  metric('keptRecall', (m) => m.keptRecall),
+  metric('cleanPassRate', (m) => m.cleanPassRate),
   metric('proposedRecall', (m) => m.proposedRecall),
   metric('surfacedRecall', (m) => m.surfacedRecall),
   metric('precision', (m) => m.precision),
@@ -123,17 +124,17 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
   const candidateGroups = group(candidate);
   const baseMetrics = scoreMetrics(cases, baseline);
   const candidateMetrics = scoreMetrics(cases, candidate);
-  // A gate metric scores failed runs as misses, but it needs one completed run
-  // of its own kind to say anything: all clean cases failing is not a 0% pass rate.
+  // Recall and the clean pass rate score failed runs as misses, but need one
+  // completed run of their own kind to say anything.
   const ran = (observations: ReadonlyArray<RunObservation>) => {
     const done = observations.filter((o) => o.status === 'ok').map((o) => cases.get(o.caseId));
     return { keptRecall: done.some((c) => c?.bugs.length), cleanPassRate: done.some((c) => c?.kind === 'clean') } as Record<string, boolean>;
   };
   const measuredBase = ran(baseline);
   const measuredCandidate = ran(candidate);
-  const point = METRICS.map(({ name, read, gated }) => ({
-    baseline: gated && !measuredBase[name] ? null : read(baseMetrics),
-    candidate: gated && !measuredCandidate[name] ? null : read(candidateMetrics),
+  const point = METRICS.map(({ name, read }) => ({
+    baseline: measuredBase[name] === false ? null : read(baseMetrics),
+    candidate: measuredCandidate[name] === false ? null : read(candidateMetrics),
     draws: [] as number[],
   }));
   const random = randomFrom(seed);
@@ -150,29 +151,21 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
       if (a !== null && b !== null) row.draws.push(b - a);
     }
   }
-  return METRICS.map(({ name: metric, gated, lowerIsBetter }, i) => {
+  const metrics = METRICS.map(({ name: metric, lowerIsBetter }, i) => {
     const { baseline, candidate, draws } = point[i];
     const delta = baseline === null || candidate === null ? null : candidate - baseline;
-    // Each stratum keeps its case count, and failed runs still fill slots in
-    // both gate metrics. A measurable gate metric must have complete draws.
-    if (gated && delta !== null && draws.length !== RESAMPLES) {
-      throw new Error(`${metric}: incomplete bootstrap coverage for a gated metric`);
-    }
     draws.sort((a, b) => a - b);
     // Central percentile interval. Missing denominators are not zero scores.
     const ci: Interval | null = delta === null || !draws.length ? null
       : [draws[Math.ceil(0.025 * draws.length) - 1], draws[Math.ceil(0.975 * draws.length) - 1]];
     const lowCoverage = ci !== null && draws.length < MIN_INTERVAL_COVERAGE * RESAMPLES;
-    const trend = label(ci, lowerIsBetter);
-    let gateFailure: 'likely worse' | 'candidate not measurable' | null = null;
-    if (gated && trend === 'likely worse') gateFailure = trend;
-    if (gated && baseline !== null && candidate === null) gateFailure = 'candidate not measurable';
     return {
-      metric, gated, baseline, candidate, delta, ci, width: ci ? ci[1] - ci[0] : null,
+      metric, baseline, candidate, delta, ci, width: ci ? ci[1] - ci[0] : null,
       samples: draws.length, lowCoverage,
-      label: trend, gateFailure,
+      label: label(ci, lowerIsBetter),
     };
   });
+  return { metrics, gate: gateModel(cases, baseGroups, candidateGroups) };
 }
 
 /** Compare observations offline. Do not trust the scores saved in either file. */
@@ -184,7 +177,6 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
   if (base.suite.hash !== suite.hash) throw new Error('suite hash mismatch with this checkout; use a checkout with the matching suite');
   if (canonicalJson(base.selection) !== canonicalJson(next.selection)) throw new Error('selection mismatch between baseline and candidate');
   if (base.graderVersion !== next.graderVersion || base.graderVersion !== GRADER_VERSION) throw new Error(`grader version mismatch; regrade both runs with the current grader (v${GRADER_VERSION})`);
-  if (base.runs !== next.runs) throw new Error('run count mismatch between baseline and candidate');
 
   const byModel = new Map(next.results.map((r) => [r.model, r]));
   const missing = base.results.filter((r) => !byModel.has(r.model)).map((r) => r.model);
@@ -215,7 +207,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     return {
       model: r.model,
       configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens', 'reasoningEffort'] as const).flatMap((key) => changed(key, a[key] ?? null, b[key] ?? null)),
-      metrics: compareModel(byId, [...strata.values()], r.observations, other.observations, seed),
+      ...compareModel(byId, [...strata.values()], r.observations, other.observations, seed),
     };
   });
   return {
@@ -224,7 +216,8 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     caseCounts: Object.fromEntries([...strata].map(([kind, ids]) => [kind, ids.length])),
     configChanges,
     models,
-    gateFailed: models.some((m) => m.metrics.some((row) => row.gateFailure !== null)),
+    runs: { baseline: base.runs, candidate: next.runs },
+    gateFailed: models.some(({ gate }) => gate.tests.some((t) => t.failure !== null) || !!gate.brokenCleanCases?.length),
   };
 }
 
@@ -236,26 +229,37 @@ export function renderComparison(result: ReturnType<typeof compareRuns>): string
   return [
     '# Benchmark comparison',
     '',
-    `Cases by kind: ${Object.entries(result.caseCounts).map(([kind, count]) => `${kind} ${count}`).join(', ')}.`,
-    `${result.resamples} paired case resamples stratified by kind (seed ${result.seed}). Deltas are candidate minus baseline.`,
+    `Cases by kind: ${Object.entries(result.caseCounts).map(([kind, count]) => `${kind} ${count}`).join(', ')}. Runs per case: baseline ${result.runs.baseline}, candidate ${result.runs.candidate}.`,
+    `Regression gate: ${result.gateFailed ? 'failed' : 'passed'}. It asks whether this suite got worse: a one-sided permutation test of runs within each case (fails at p <= ${GATE_ALPHA}) on keptRecall and cleanPassRate, and clean cases that always passed now failing ${BROKEN_CLEAN_FAILS}+ runs. Failed runs count as misses.`,
+    '',
+    `The tables estimate the change on new code and do not gate: ${result.resamples} paired case resamples stratified by kind (seed ${result.seed}). Deltas are candidate minus baseline.`,
     `Within noise does not mean no regression. Confidence intervals use only resamples where both scores are defined (low coverage: under ${MIN_INTERVAL_COVERAGE * 100}% usable).`,
-    `Regression gate: ${result.gateFailed ? 'failed' : 'passed'} (keptRecall and cleanPassRate only; failed runs count as misses).`,
     '',
     ...(result.configChanges.some(({ field }) => field === 'config.hash')
       ? ['The config hash also covers settings not shown individually, such as provider options, base URLs and timeouts.'] : []),
     ...differences(result.configChanges),
-    ...result.models.flatMap(({ model, configChanges, metrics }) => [
+    ...result.models.flatMap(({ model, configChanges, metrics, gate }) => [
       '',
       `## ${cell(model)}`,
       '',
       ...differences(configChanges),
       ...(configChanges.length ? [''] : []),
+      ...gate.tests.map((t) => `- Gate ${t.metric}: ${
+        t.failure === 'candidate not measurable' ? 'candidate missing; gate failed'
+          : t.pValue === null ? 'not measurable'
+            : `p = ${fmt(t.pValue)}, ${t.failure ? 'worse; gate failed' : 'passed'}`}`),
+      `- Gate broken clean cases: ${
+        gate.brokenCleanCases === null
+          ? brokenCleanMinRuns(result.runs.candidate) === null
+            ? `not measurable (needs ${BROKEN_CLEAN_FAILS}+ candidate runs)`
+            : `not measurable (needs ${brokenCleanMinRuns(result.runs.candidate)}+ baseline runs)`
+          : gate.brokenCleanCases.length ? `${gate.brokenCleanCases.join(', ')}; gate failed` : 'none'}`,
+      '',
       '| Metric | Baseline | Candidate | Delta | 95% CI | Width | Label |',
       '|---|---:|---:|---:|---|---:|---|',
       ...metrics.map((row) => {
         const ci = row.ci ? `[${row.ci.map(fmt).join(', ')}] (${row.samples}/${result.resamples})` : '—';
-        const note = row.gateFailure === 'candidate not measurable' ? ' (candidate missing; gate failed)' : '';
-        return `| ${row.metric} | ${fmt(row.baseline)} | ${fmt(row.candidate)} | ${fmt(row.delta)} | ${ci} | ${fmt(row.width)} | ${row.label}${row.lowCoverage ? ' (low coverage)' : ''}${note} |`;
+        return `| ${row.metric} | ${fmt(row.baseline)} | ${fmt(row.candidate)} | ${fmt(row.delta)} | ${ci} | ${fmt(row.width)} | ${row.label}${row.lowCoverage ? ' (low coverage)' : ''} |`;
       }),
     ]),
   ].join('\n');

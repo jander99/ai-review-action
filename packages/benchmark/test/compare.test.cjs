@@ -40,6 +40,7 @@ const make = ({ selected = cases, version = suite, runs = 2, names = ['m'], keep
 };
 const compare = (a, b, seed) => compareRuns(a, b, cases, suite, seed);
 const row = (comparison, metric, model = 'm') => comparison.models.find((m) => m.model === model).metrics.find((r) => r.metric === metric);
+const gate = (comparison, metric) => comparison.models[0].gate.tests.find((t) => t.metric === metric);
 
 const hits = (c) => c.bugs.map((b) => loc(b.file));
 
@@ -75,19 +76,21 @@ test('bootstrap holds strata and run clusters together and rescores pooled bug s
 });
 
 test('both gated metrics can fail; lower-is-better regressions are informational', () => {
-  const baseline = make({ keep: hits });
-  const missed = compare(baseline, make());
+  const baseline = make({ runs: 4, keep: hits });
+  const missed = compare(baseline, make({ runs: 4 }));
   assert.equal(row(missed, 'keptRecall').label, 'likely worse');
   assert.equal(missed.gateFailed, true);
-  const cleanRegression = compare(baseline, make({ keep: (c) => c.kind === 'clean' ? [loc('x.ts')] : hits(c) }));
+  assert.equal(gate(missed, 'keptRecall').failure, 'worse');
+  const cleanRegression = compare(baseline, make({ runs: 4, keep: (c) => c.kind === 'clean' ? [loc('x.ts')] : hits(c) }));
+  assert.equal(gate(cleanRegression, 'cleanPassRate').failure, 'worse');
   assert.equal(row(cleanRegression, 'cleanPassRate').label, 'likely worse');
   assert.equal(cleanRegression.gateFailed, true);
-  const slower = make({ keep: hits, over: () => ({ ms: 20 }) });
+  const slower = make({ runs: 4, keep: hits, over: () => ({ ms: 20 }) });
   const latency = compare(baseline, slower);
   assert.equal(row(latency, 'latency.p50Ms').label, 'likely worse');
   assert.equal(latency.gateFailed, false);
   assert.equal(row(compare(slower, baseline), 'latency.p50Ms').label, 'likely better');
-  assert.equal(row(compare(make(), baseline), 'keptRecall').label, 'likely better');
+  assert.equal(row(compare(make({ runs: 4 }), baseline), 'keptRecall').label, 'likely better');
 });
 
 test('losing a measurable gated metric fails the gate', () => {
@@ -97,7 +100,7 @@ test('losing a measurable gated metric fails the gate', () => {
     const result = compare(baseline, candidate);
     assert.equal(row(result, metric).candidate, null);
     assert.equal(row(result, metric).label, 'not measurable');
-    assert.equal(row(result, metric).gateFailure, 'candidate not measurable');
+    assert.equal(gate(result, metric).failure, 'candidate not measurable');
     assert.equal(result.gateFailed, true);
     assert.match(renderComparison(result), /candidate missing; gate failed/);
     assert.equal(compare(candidate, candidate).gateFailed, false);
@@ -111,10 +114,9 @@ test('failed runs count as misses even when the completed runs have unchanged qu
   for (const metric of ['keptRecall', 'cleanPassRate']) {
     assert.equal(row(result, metric).baseline, 1);
     assert.equal(row(result, metric).candidate, 0.2);
-    assert.equal(row(result, metric).gateFailure, 'likely worse');
+    assert.equal(gate(result, metric).failure, 'worse');
   }
   assert.equal(row(result, 'failureRate').candidate, 0.8);
-  assert.equal(row(result, 'failureRate').gated, false);
   assert.equal(result.gateFailed, true);
 });
 
@@ -179,7 +181,6 @@ test('incompatible and incomplete inputs are refused', () => {
   assert.throws(() => compare(base, { ...base, graderVersion: GRADER_VERSION + 1 }), /grader version mismatch/);
   const old = { ...base, graderVersion: GRADER_VERSION + 1 };
   assert.throws(() => compare(old, old), /regrade both runs/);
-  assert.throws(() => compare(base, make({ runs: 1 })), /run count mismatch/);
   assert.throws(() => compare(base, { ...base, config: { ...base.config, stages: 2 } }), /single-stage/);
   assert.throws(() => compare(base, make({ names: ['other'] })), /model names differ/);
   assert.throws(() => compare(base, { ...base, config: { ...base.config, hash: undefined } }), /missing or invalid config stamp/);
@@ -203,8 +204,8 @@ test('CLI writes JSON and uses 0/1/2 for pass, regression and refusal without ke
   const baseline = join(dir, 'baseline.json');
   const candidate = join(dir, 'candidate.json');
   const out = join(dir, 'comparison.json');
-  writeFileSync(baseline, JSON.stringify(make({ selected, version: real })));
-  writeFileSync(candidate, JSON.stringify(make({ selected, version: real, keep: () => [loc('x.ts')] })));
+  writeFileSync(baseline, JSON.stringify(make({ selected, version: real, runs: 4 })));
+  writeFileSync(candidate, JSON.stringify(make({ selected, version: real, runs: 4, keep: () => [loc('x.ts')] })));
   const cli = (...args) => spawnSync(process.execPath, [join(root, 'dist-test', 'cli.cjs'), 'compare', ...args], { encoding: 'utf8', env: {} });
   const pass = cli(baseline, baseline, '--seed', '0');
   assert.equal(pass.status, 0, pass.stderr);
@@ -213,7 +214,7 @@ test('CLI writes JSON and uses 0/1/2 for pass, regression and refusal without ke
   assert.equal(fail.status, 1, fail.stderr);
   assert.match(fail.stdout, /Regression gate: failed/);
   assert.equal(JSON.parse(readFileSync(out, 'utf8')).gateFailed, true);
-  writeFileSync(candidate, JSON.stringify(make({ selected, version: real, over: () => ({ status: 'failed' }) })));
+  writeFileSync(candidate, JSON.stringify(make({ selected, version: real, runs: 4, over: () => ({ status: 'failed' }) })));
   const failedRuns = cli(baseline, candidate, '--out', out);
   assert.equal(failedRuns.status, 1, failedRuns.stderr);
   assert.match(failedRuns.stdout, /candidate missing; gate failed/);
@@ -233,11 +234,11 @@ test('CLI writes JSON and uses 0/1/2 for pass, regression and refusal without ke
     assert.equal(alias.status, 2);
     assert.match(alias.stderr, /overwrite an input/);
   }
-  const incompatible = make({ selected, version: real, runs: 1 });
+  const incompatible = make({ selected, version: { ...real, hash: 'different' }, runs: 4 });
   writeFileSync(candidate, JSON.stringify(incompatible));
   const mismatch = cli(baseline, candidate);
   assert.equal(mismatch.status, 2);
-  assert.match(mismatch.stderr, /run count mismatch/);
+  assert.match(mismatch.stderr, /suite hash mismatch/);
 });
 
 test('a different mode, prompt or tool set is named, not only a new hash', () => {
