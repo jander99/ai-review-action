@@ -3361,7 +3361,7 @@ __metadata:
     globals: "npm:17.15.1"
     knip: "npm:6.57.0"
     nx: "npm:24.1.1"
-    tree-sitter-c-sharp: "npm:0.25.0"
+    tree-sitter-c-sharp: "npm:0.25.1"
     tree-sitter-java: "npm:0.23.5"
     typescript: "npm:6.0.3"
     typescript-eslint: "npm:8.77.0"
@@ -5968,9 +5968,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tree-sitter-c-sharp@npm:0.25.0":
-  version: 0.25.0
-  resolution: "tree-sitter-c-sharp@npm:0.25.0"
+"tree-sitter-c-sharp@npm:0.25.1":
+  version: 0.25.1
+  resolution: "tree-sitter-c-sharp@npm:0.25.1"
   dependencies:
     node-addon-api: "npm:^8.2.2"
     node-gyp: "npm:latest"
@@ -5980,7 +5980,7 @@ __metadata:
   peerDependenciesMeta:
     tree-sitter:
       optional: true
-  checksum: 10c0/87f18d91d62044584b902c324c61e9071fc8272dcf425c7a3de5ec63387ae6893b773c6601f14a960c0d580e0c2bc5dcf3e47b20fe673b8ac136ce82720a8a98
+  checksum: 10c0/c77f8f884f9d5ed8cbb0d923593cd050f252f9ad79b9a6e880ec14f94eac890a3644a387bdf9ac1c30891822c2aae6e6fd1269cf77763a13e07a0a69caada433
   languageName: node
   linkType: hard
 
