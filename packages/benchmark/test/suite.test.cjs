@@ -1,14 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { join } = require('node:path');
-const { loadCases, suiteHash, readCaseEntries, readStabilityEntries, stabilityFixturesDir, loadSuite, assertSuite, selectCases } = require('../dist-test/index.cjs');
+const { loadCases, suiteHash, readCaseEntries, loadSuite, assertSuite, selectCases } = require('../dist-test/index.cjs');
 const { parseArgs } = require('../dist-test/cli.cjs');
 
 const { checkVersionBump } = require('../scripts/check-suite-version.cjs');
 const ROOT = join(__dirname, '..');
 const CASES = join(ROOT, 'cases');
 const SUITE = join(ROOT, 'suite.json');
-const FIXTURES = stabilityFixturesDir(ROOT);
 const ids = (list) => list.map((c) => c.id);
 
 test('suite hash ignores file order and changes with an id or a byte', () => {
@@ -19,9 +18,9 @@ test('suite hash ignores file order and changes with an id or a byte', () => {
   assert.notEqual(suiteHash([a, b]), suiteHash([{ ...a, id: 'z' }, b]));
 });
 
-test('committed suite.json matches the case files and every case is in a tier', () => {
+test('committed suite.json matches the case files', () => {
   // Fails with "cases changed; bump the suite version" after a case edit.
-  assertSuite(loadSuite(SUITE), readCaseEntries(CASES), readStabilityEntries(FIXTURES));
+  assertSuite(loadSuite(SUITE), readCaseEntries(CASES));
 });
 
 test('a stale suite hash fails with the bump message', () => {
@@ -32,42 +31,18 @@ test('a stale suite hash fails with the bump message', () => {
   );
 });
 
-test('tiers must cover every case and name only existing cases', () => {
-  const entries = readCaseEntries(CASES);
-  const suite = loadSuite(SUITE);
-  const all = entries.map((e) => e.id);
-  assert.throws(
-    () => assertSuite({ ...suite, tiers: { release: all.slice(1) } }, entries, readStabilityEntries(FIXTURES)),
-    new RegExp(all[0]),
-  );
-  assert.throws(
-    () => assertSuite({ ...suite, tiers: { release: [...all, 'no-such-case'] } }, entries, readStabilityEntries(FIXTURES)),
-    /no-such-case/,
-  );
-});
-
-test('selectCases intersects a tier with the case and kind filters', () => {
+test('a run covers every case unless a filter narrows it', () => {
   const cases = loadCases(CASES);
-  const suite = loadSuite(SUITE);
-  const smoke = suite.tiers.smoke;
-  assert.deepEqual(ids(selectCases(cases, suite, { tier: 'smoke' })), smoke);
-
-  const text = smoke[0].slice(0, 8);
-  const filtered = selectCases(cases, suite, { tier: 'smoke', cases: text });
-  assert.ok(ids(filtered).includes(smoke[0]));
-  for (const c of filtered) assert.ok(smoke.includes(c.id) && c.id.includes(text));
-
-  const kind = cases.find((c) => c.id === smoke[0]).kind;
-  const byKind = selectCases(cases, suite, { tier: 'smoke', kind });
-  assert.ok(ids(byKind).includes(smoke[0]));
-  for (const c of byKind) assert.ok(c.kind === kind && smoke.includes(c.id));
-
-  assert.throws(() => selectCases(cases, suite, { tier: 'nope' }), /nope/);
+  assert.deepEqual(ids(selectCases(cases, {})), ids(cases));
+  const text = cases.find((c) => c.kind === 'clean').id.slice(0, 8);
+  const both = selectCases(cases, { cases: text, kind: 'clean' });
+  assert.ok(both.length > 0);
+  for (const c of both) assert.ok(c.kind === 'clean' && c.id.includes(text));
+  assert.deepEqual(selectCases(cases, { cases: 'no-such-case' }), []);
 });
 
-test('parseArgs accepts --tier', () => {
-  assert.equal(parseArgs(['--tier', 'smoke']).tier, 'smoke');
-  assert.equal(parseArgs([]).tier, undefined);
+test('options for removed parts are refused, not ignored', () => {
+  for (const flag of ['--tier', '--external', '--stability-runs', '--no-stability']) assert.throws(() => parseArgs([flag, '1']), new RegExp(`unknown option ${flag}`));
 });
 
 test('changed cases need a higher suite version', () => {

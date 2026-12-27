@@ -65,9 +65,9 @@ Each LLM or decision provider is one adapter behind `LlmClient` (`packages/llm-c
 
 OpenAI-shaped or Anthropic-shaped gateways need no new adapter: use `llm-provider: openai` or `anthropic` with `llm-base-url`.
 
-## Release gate
+## Releases and the benchmark
 
-The release workflow benchmarks one-shot and agentic reviews on the `release` tier, and agentic reviews on `cross-file`. It blocks the tag if any of them fails the absolute gate or the comparison gate against its file in `packages/benchmark/baselines/`; see `packages/benchmark/README.md` (Release baseline) for the baseline update and the override. The one-shot run also reports judge stability; keep/drop flips must be rare outside the uncertain band.
+The release workflow does not run the benchmark and does not depend on its results. Run the Benchmark workflow yourself when a change affects reviews: `gh workflow run benchmark.yml --ref <branch>` reviews the same cases one-shot and agentic. See `packages/benchmark/README.md`.
 
 ## Pull requests
 

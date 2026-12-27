@@ -1,6 +1,7 @@
 name: Benchmark
 
-# Manual, or called by release.yml. Calls real provider APIs and costs money.
+# Manual only: calls real provider APIs and costs money. Every run reviews the
+# same cases one-shot and agentic, as two jobs. Releases do not depend on it.
 on:
   workflow_dispatch:
     inputs:
@@ -18,35 +19,11 @@ on:
       kind:
         description: Case kind
         type: choice
-        options: [all, mined, seeded, clean, external]
+        options: [all, mined, seeded, clean]
         default: all
-      tier:
-        description: Suite tier
-        type: choice
-        options: [all, smoke, release, cross-file]
-        default: release
-      mode:
-        description: How reviews are produced; lookup-pi is the action's agentic review
-        type: choice
-        options: [one-shot, lookup-pi]
-        default: one-shot
       cases:
         description: Only case ids containing this text
         type: string
-      external:
-        description: Also run the ReviewBench cases (reported apart, never gated; slow and costly; one-shot, single stage only)
-        type: boolean
-        default: false
-      stages:
-        description: Reviews per trajectory (2 or 3 = staged loop)
-        type: choice
-        options: ['1', '2', '3']
-        default: '1'
-      fix:
-        description: Staged fix mode
-        type: choice
-        options: [reported, none]
-        default: reported
       max-findings:
         description: Max findings per review (blank = pipeline cap)
         type: string
@@ -55,99 +32,35 @@ on:
         required: true
         type: string
         default: '5'
-      stability:
-        description: Also measure judge stability (about 90 judge calls per model at 3 repeats); useful when the judge changed
-        type: boolean
-        default: false
-      stability-runs:
-        description: Judge repeats per finding (blank = 3)
-        type: string
-      stability-pool:
-        description: Judge calls in flight during the stability measurement
-        type: string
-        default: '5'
       gate:
-        description: Fail on gate violations (single stage only)
+        description: Fail on a violation of the absolute limits in the model matrix
         type: boolean
         default: false
       compare-baseline:
-        description: Also compare with the committed baseline for this mode and tier, and fail if its gate does (single stage only)
+        description: Also compare each mode with its committed baseline, and fail if the comparison gate does
         type: boolean
         default: false
-  workflow_call:
-    # `choice` is not available here; the run step validates these values.
-    inputs:
-      runs:
-        type: string
-        default: '3'
-      profile:
-        type: string
-        default: ''
-      label:
-        type: string
-        default: ''
-      kind:
-        type: string
-        default: all
-      tier:
-        type: string
-        default: all
-      mode:
-        type: string
-        default: one-shot
-      cases:
-        type: string
-        default: ''
-      external:
-        type: boolean
-        default: true
-      stages:
-        type: string
-        default: '1'
-      fix:
-        type: string
-        default: reported
-      max-findings:
-        type: string
-        default: ''
-      concurrency:
-        type: string
-        default: '5'
-      stability:
-        type: boolean
-        default: true
-      stability-runs:
-        type: string
-        default: ''
-      stability-pool:
-        type: string
-        default: '5'
-      gate:
-        type: boolean
-        default: false
-      compare-baseline:
-        type: boolean
-        default: false
-    secrets:
-      LLM_API_KEY:
-        required: false
-      DECISION_API_KEY:
-        required: false
 
 permissions:
   contents: read
 
 jobs:
   benchmark:
-    name: Benchmark
+    name: Benchmark (${{ matrix.mode }})
     runs-on: ubuntu-latest
+    strategy:
+      # Let both finish: each is paid for and useful alone.
+      fail-fast: false
+      matrix:
+        # lookup-pi is the action's agentic review.
+        mode: [one-shot, lookup-pi]
     timeout-minutes: 350
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Lookup mode reads this repo at the commits its own cases name.
-          fetch-depth: ${{ startsWith(inputs.mode, 'lookup') && '0' || '1' }}
+          fetch-depth: ${{ matrix.mode == 'lookup-pi' && '0' || '1' }}
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -163,25 +76,6 @@ jobs:
       - name: Build benchmark CLI
         run: yarn nx run benchmark:build-tests
 
-      # Not fatal: if an upstream repo or commit is gone, the run goes on
-      # with the suite alone and says so.
-      - name: Generate external cases
-        id: external
-        if: ${{ (inputs.external || inputs.kind == 'external') && inputs.mode == 'one-shot' && inputs.stages == '1' && inputs.kind != 'mined' && inputs.kind != 'seeded' && inputs.kind != 'clean' }}
-        continue-on-error: true
-        working-directory: packages/benchmark
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/import-reviewbench.cjs generate --manifest external/reviewbench.json --out cases-external
-
-      - name: Warn when external cases are missing
-        if: ${{ steps.external.outcome == 'failure' }}
-        run: echo "::warning::The ReviewBench cases could not be generated; this run covers the suite only."
-
-      - name: Note skipped external cases
-        if: ${{ (inputs.external || inputs.kind == 'external') && inputs.mode != 'one-shot' }}
-        run: echo "::notice::ReviewBench cases were skipped; they name no commit for a lookup to read."
-
       # Run node directly, not through Nx, so progress shows up live.
       - name: Run benchmark
         working-directory: packages/benchmark
@@ -192,38 +86,20 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           LABEL: ${{ inputs.label }}
           KIND: ${{ inputs.kind }}
-          TIER: ${{ inputs.tier }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ matrix.mode }}
           CASES: ${{ inputs.cases }}
-          STAGES: ${{ inputs.stages }}
-          FIX: ${{ inputs.fix }}
           MAX_FINDINGS: ${{ inputs.max-findings }}
           CONCURRENCY: ${{ inputs.concurrency }}
-          STABILITY: ${{ inputs.stability }}
-          STABILITY_RUNS: ${{ inputs.stability-runs }}
-          STABILITY_POOL: ${{ inputs.stability-pool }}
           GATE: ${{ inputs.gate }}
           COMPARE: ${{ inputs.compare-baseline }}
         run: |
-          case "$KIND" in all|mined|seeded|clean|external) ;; *) echo "kind must be all, mined, seeded, clean or external" >&2; exit 2 ;; esac
-          case "$TIER" in all|smoke|release|cross-file) ;; *) echo "tier must be all, smoke, release or cross-file" >&2; exit 2 ;; esac
-          case "$MODE" in one-shot|lookup-pi) ;; *) echo "mode must be one-shot or lookup-pi" >&2; exit 2 ;; esac
-          case "$STAGES" in 1|2|3) ;; *) echo "stages must be 1, 2 or 3" >&2; exit 2 ;; esac
-          case "$FIX" in reported|none) ;; *) echo "fix must be reported or none" >&2; exit 2 ;; esac
-          # Before any paid call: there is nothing to compare other suites with.
-          if [ "$COMPARE" = true ] && [ ! -f "baselines/$MODE-$TIER.json" ]; then
-            echo "compare-baseline needs packages/benchmark/baselines/$MODE-$TIER.json" >&2
+          case "$KIND" in all|mined|seeded|clean) ;; *) echo "kind must be all, mined, seeded or clean" >&2; exit 2 ;; esac
+          # Before any paid call.
+          if [ "$COMPARE" = true ] && [ ! -f "baselines/$MODE.json" ]; then
+            echo "compare-baseline needs packages/benchmark/baselines/$MODE.json" >&2
             exit 2
           fi
-          if [ -n "$STABILITY_RUNS" ] && ! [[ "$STABILITY_RUNS" =~ ^[1-9][0-9]*$ ]]; then
-            echo "stability-runs must be a positive integer" >&2
-            exit 2
-          fi
-          if ! [[ "$STABILITY_POOL" =~ ^[1-9][0-9]*$ ]]; then
-            echo "stability-pool must be a positive integer" >&2
-            exit 2
-          fi
-          args=(--log-dir logs/ci --runs "$RUNS" --stages "$STAGES" --fix "$FIX" --concurrency "$CONCURRENCY" --stability-pool "$STABILITY_POOL")
+          args=(--log-dir logs/ci --runs "$RUNS" --concurrency "$CONCURRENCY" --mode "$MODE")
           if [ -n "$PROFILE" ]; then
             if ! [[ "$PROFILE" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || [ ! -f "profiles/$PROFILE.json" ]; then
               echo "profile must name a file in packages/benchmark/profiles" >&2
@@ -233,14 +109,9 @@ jobs:
           fi
           if [ -n "$LABEL" ]; then args+=(--label "$LABEL"); fi
           if [ "$KIND" != all ]; then args+=(--kind "$KIND"); fi
-          if [ "$TIER" != all ]; then args+=(--tier "$TIER"); fi
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
           if [ -n "$MAX_FINDINGS" ]; then args+=(--max-findings "$MAX_FINDINGS"); fi
-          if [ "$STABILITY" != true ]; then args+=(--no-stability); fi
-          if [ -n "$STABILITY_RUNS" ]; then args+=(--stability-runs "$STABILITY_RUNS"); fi
           if [ "$GATE" = true ]; then args+=(--gate); fi
-          if [ "$MODE" != one-shot ]; then args+=(--mode "$MODE"); fi
-          if [ -f cases-external/MANIFEST ]; then args+=(--external cases-external); fi
           node dist-test/cli.cjs "${args[@]}"
 
       - name: Job summary
@@ -251,7 +122,7 @@ jobs:
           fi
           if [ -f packages/benchmark/logs/ci/results.json ]; then
             # A run that threw is saved with 0 tokens, so this is a lower bound. One that ran out of output budget keeps its count.
-            jq -r '[.results[] | (.observations + (.externalObservations // []))[].tokens | .llmIn + .llmOut + .decisionIn] | add // 0 |
+            jq -r '[.results[] | .observations[].tokens | .llmIn + .llmOut + .decisionIn] | add // 0 |
               "\n**Total tokens (lower bound: a run that threw counts as 0):** \(.)"' \
               packages/benchmark/logs/ci/results.json >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -261,7 +132,7 @@ jobs:
         if: always() && inputs.compare-baseline && hashFiles('packages/benchmark/logs/ci/results.json') != ''
         working-directory: packages/benchmark
         env:
-          BASELINE: baselines/${{ inputs.mode }}-${{ inputs.tier }}.json
+          BASELINE: baselines/${{ matrix.mode }}.json
         run: |
           code=0
           node dist-test/cli.cjs compare "$BASELINE" logs/ci/results.json --out logs/ci/comparison.json > logs/ci/comparison.md || code=$?
@@ -269,13 +140,13 @@ jobs:
           if [ "$code" = 1 ]; then
             echo "::error::Comparison gate failed: see the gate lines of the comparison."
           elif [ "$code" != 0 ]; then
-            echo "::error::Baseline could not be compared. Update packages/benchmark/$BASELINE through a PR (see packages/benchmark/README.md, 'Release baseline')."
+            echo "::error::Baseline could not be compared. Update packages/benchmark/$BASELINE through a PR (see packages/benchmark/README.md, 'Baselines')."
           fi
           exit "$code"
 
       # Rows are built here, against the cases that ran; metrics.yml stores them.
       - name: Trial ledger rows
-        if: always() && inputs.stages == '1' && hashFiles('packages/benchmark/logs/ci/results.json') != ''
+        if: always() && hashFiles('packages/benchmark/logs/ci/results.json') != ''
         working-directory: packages/benchmark
         run: node dist-test/cli.cjs metrics append logs/ci/results.json --ledger logs/ci/trials.jsonl
 
@@ -283,7 +154,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # A release runs several suites, and artifact names must differ within a run.
-          name: benchmark-logs-${{ inputs.mode }}-${{ inputs.tier }}
+          # Artifact names must differ within a run.
+          name: benchmark-logs-${{ matrix.mode }}
           path: packages/benchmark/logs/ci/
           if-no-files-found: ignore

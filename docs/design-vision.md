@@ -39,7 +39,7 @@ By default there is no agent loop and no tool calling: the reviewer sees the fil
 
 ## Release gate
 
-Before a release, run the benchmark (`packages/benchmark/README.md`): it reports recall and precision, and judge noise from repeated judgements. Keep/drop flips must be rare outside the uncertain band; tune default thresholds from the reports.
+Run the benchmark (`packages/benchmark/README.md`) when a change affects reviews: it reports recall and precision for one-shot and agentic reviews on the same cases. Releases do not depend on it. Tune default thresholds from the reports.
 
 ## Related documentation
 

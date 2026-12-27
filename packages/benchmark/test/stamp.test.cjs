@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { mkdtempSync, writeFileSync } = require('node:fs');
 const { execFileSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -28,8 +29,7 @@ test('selection stamps differ when only a filter differs', () => {
   const c = selectionStamp({}, ['x']);
   assert.notDeepEqual(a, b);
   assert.notDeepEqual(a, c);
-  assert.deepEqual(c, { tier: null, filters: { cases: null, kind: null }, caseIds: ['x'] });
-  assert.equal(selectionStamp({ tier: 'smoke' }, ['x']).tier, 'smoke');
+  assert.deepEqual(c, { filters: { cases: null, kind: null }, caseIds: ['x'] });
 });
 
 test('config hash leaves out gate limits but sees everything that changes results', () => {
@@ -41,6 +41,11 @@ test('config hash leaves out gate limits but sees everything that changes result
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), fix: 'none' }));
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), models: matrix(entry({ thresholds: { keep: 0.9 } })) }));
   assert.notEqual(configHash(cfg()), configHash({ ...cfg(), models: matrix(entry({ maxOutputTokens: 1234 })) }));
+});
+
+test('the config hash still matches runs made with judge stability off', () => {
+  const old = { models: [{ ...entry(), thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 } }], runs: cfg().runs, stages: cfg().stages, fix: cfg().fix, maxFindings: null, stabilityRuns: null };
+  assert.equal(configHash(cfg()), `sha256:${createHash('sha256').update(canonicalJson(old)).digest('hex')}`);
 });
 
 test('config stamp records resolved model ids without hashing them', () => {
@@ -67,14 +72,14 @@ test('the report carries the suite, selection and config stamp', () => {
   const stamp = {
     schemaVersion: 1,
     suite: { version: 1, hash: 'sha256:abc' },
-    selection: selectionStamp({ tier: 'smoke' }, ['a']),
+    selection: selectionStamp({ kind: 'mined' }, ['a']),
     config: configStamp(cfg()),
     gitCommit: 'deadbeef',
   };
   const md = renderReport({ title: 'T', runs: 1, cases: [], scores: [], violations: [], gated: false, stamp });
   assert.match(md, /Schema v1/);
   assert.match(md, /suite v1 \(sha256:abc\)/);
-  assert.match(md, /tier smoke/);
+  assert.match(md, /kind mined/);
   assert.match(md, /→ 1 cases: a/);
   assert.match(md, new RegExp(configHash(cfg())));
   assert.match(md, /Commit deadbeef/);

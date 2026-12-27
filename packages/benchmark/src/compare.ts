@@ -192,7 +192,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     strata.set(c.kind, group);
   }
   const configChanges = [
-    ...(['hash', 'fix', 'maxFindings', 'stabilityRuns'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
+    ...(['hash', 'fix', 'maxFindings'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
     ...changed('config.promptHash', base.config.promptHash ?? null, next.config.promptHash ?? null),
     // Results from before variants were all one-shot.
     ...(['mode', 'tools', 'skills', 'label'] as const).flatMap((key) => changed(`config.${key}`, (base.config.variant ?? ONE_SHOT)[key], (next.config.variant ?? ONE_SHOT)[key])),

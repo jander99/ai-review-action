@@ -62,12 +62,6 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build-tests"],
       "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs metrics history" }
-    },
-    "baseline-check": {
-      "_comment": "Check the committed release baselines still match the suite. No provider calls.",
-      "executor": "nx:run-commands",
-      "dependsOn": ["build-tests"],
-      "options": { "cwd": "packages/benchmark", "command": "node dist-test/cli.cjs baseline check --runs 3" }
     }
   }
 }

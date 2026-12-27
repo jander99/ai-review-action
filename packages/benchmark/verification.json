@@ -1,23 +1,9 @@
 {
-  "anyhow-rename-chain-len": {
-    "kind": "clean",
-    "command": "cargo test",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
   "anyhow-root-cause-returns-outer": {
     "kind": "seeded",
     "command": "cargo test test_root_cause",
     "baseline": "pass",
     "mutant": "fail",
-    "ok": true
-  },
-  "cJSON-equality-order": {
-    "kind": "clean",
-    "command": "cmake --build build -j && ctest --test-dir build --output-on-failure",
-    "baseline": "pass",
-    "mutant": "pass",
     "ok": true
   },
   "cJSON-utf16-surrogate-length": {
@@ -62,13 +48,6 @@
     "mutant": "fail",
     "ok": true
   },
-  "clikt-map-value-source-key": {
-    "kind": "seeded",
-    "command": "./gradlew --no-daemon --console=plain :test:jvmTest --tests 'com.github.ajalt.clikt.sources.MapValueSourceTest'",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
   "clikt-range-max-off-by-one": {
     "kind": "seeded",
     "command": "./gradlew --no-daemon --console=plain :test:jvmTest --tests 'com.github.ajalt.clikt.parameters.types.RangeTest'",
@@ -81,13 +60,6 @@
     "command": "mvn -B -q test -Drat.skip -Dcheckstyle.skip -Dsurefire.failIfNoSpecifiedTests=false -Dtest=CharUtilsTest",
     "baseline": "pass",
     "mutant": "pass",
-    "ok": true
-  },
-  "commons-lang-duration-format-minutes-not-subtracted": {
-    "kind": "seeded",
-    "command": "mvn -B -q test -Drat.skip -Dcheckstyle.skip -Dsurefire.failIfNoSpecifiedTests=false -Dtest=DurationFormatUtilsTest#testFormatDuration",
-    "baseline": "pass",
-    "mutant": "fail",
     "ok": true
   },
   "commons-lang-fraction-compare-inverted": {
@@ -104,41 +76,6 @@
     "mutant": "fail",
     "ok": true
   },
-  "date-fns-start-of-week-off-by-one": {
-    "kind": "seeded",
-    "command": "cd pkgs/core && corepack pnpm exec vitest run --project main src/startOfWeek/test.ts",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "fluentvalidation-length-min-off-by-one": {
-    "kind": "seeded",
-    "command": "dotnet test src/FluentValidation.Tests --no-restore --filter \"FullyQualifiedName~LengthValidatorTests\"",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "fluentvalidation-ruleset-intersect": {
-    "kind": "seeded",
-    "command": "dotnet test src/FluentValidation.Tests --no-restore --filter \"FullyQualifiedName~RulesetTests\"",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "google-uuid-invalid-hex-accepted": {
-    "kind": "seeded",
-    "command": "go test -count=1 ./... -run '^(TestValidate)$'",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "google-uuid-sql-empty-len": {
-    "kind": "clean",
-    "command": "go test -count=1 ./... -run '^(.*)$'",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
   "gson-iso8601-format-offset-sign-inverted": {
     "kind": "seeded",
     "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ISO8601UtilsTest#testDateFormatWithTimezone",
@@ -149,34 +86,6 @@
   "gson-iso8601-month-off-by-one": {
     "kind": "seeded",
     "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ISO8601UtilsTest#testDateParseWithTimezone",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "httparty-decompressor-encoding-lookup": {
-    "kind": "seeded",
-    "command": "bundle exec rspec spec/httparty/decompressor_spec.rb spec/httparty/request_spec.rb",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "httparty-normalize-param-rename": {
-    "kind": "clean",
-    "command": "bundle exec rspec spec/httparty/hash_conversions_spec.rb",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
-  "jq-utf8-backtrack-complete": {
-    "kind": "seeded",
-    "command": "make -j && make check",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "monolog-buffer-drops-newest": {
-    "kind": "seeded",
-    "command": "vendor/bin/phpunit --filter BufferHandlerTest",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
@@ -195,20 +104,6 @@
     "mutant": "fail",
     "ok": true
   },
-  "okio-base64-lowercase-off-by-one": {
-    "kind": "seeded",
-    "command": "./gradlew --no-daemon --console=plain :okio:jvmTest --tests 'okio.ByteString*'",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "okio-path-index-loop": {
-    "kind": "clean",
-    "command": "./gradlew --no-daemon --console=plain :okio:jvmTest --tests 'okio.PathTest'",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
   "p-queue-concurrency-off-by-one": {
     "kind": "seeded",
     "command": "node --import=tsx/esm --test --test-timeout=60000 test/basic.ts",
@@ -221,20 +116,6 @@
     "command": "node --import=tsx/esm --test --test-timeout=60000 test/priority-queue.ts",
     "baseline": "pass",
     "mutant": "fail",
-    "ok": true
-  },
-  "p-queue-on-empty-waits": {
-    "kind": "mined",
-    "command": "node --import=tsx/esm --test --test-timeout=60000 test/basic.ts",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "p-queue-queue-type-parameter-rename": {
-    "kind": "clean",
-    "command": "node --import=tsx/esm --test --test-timeout=60000 test/*.ts",
-    "baseline": "pass",
-    "mutant": "pass",
     "ok": true
   },
   "psr7-caseless-remove-loose": {
@@ -251,58 +132,9 @@
     "mutant": "fail",
     "ok": true
   },
-  "psr7-query-build-return": {
-    "kind": "clean",
-    "command": "vendor/bin/phpunit",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
-  "psr7-query-explode-limit": {
-    "kind": "seeded",
-    "command": "vendor/bin/phpunit --filter QueryTest",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "psr7-uriresolver-drops-separator": {
-    "kind": "seeded",
-    "command": "vendor/bin/phpunit --filter UriResolverTest",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "requests-case-insensitive-getitem-index": {
-    "kind": "seeded",
-    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_structures.py::TestCaseInsensitiveDict::test_getitem",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "requests-empty-netrc-entry": {
-    "kind": "mined",
-    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_utils.py",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "requests-iteration-variable-rename": {
-    "kind": "clean",
-    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_structures.py",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
   "requests-proxied-file-not-streamed": {
     "kind": "mined",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_requests.py",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "requests-text-content-type-encoding": {
-    "kind": "seeded",
-    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_utils.py::test_get_encoding_from_headers",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
@@ -314,44 +146,9 @@
     "mutant": "fail",
     "ok": true
   },
-  "serilog-casing-switch-order": {
-    "kind": "clean",
-    "command": "dotnet test test/Serilog.Tests --no-restore",
-    "baseline": "pass",
-    "mutant": "pass",
-    "ok": true
-  },
-  "serilog-dictionary-render-delimiter": {
-    "kind": "seeded",
-    "command": "dotnet test test/Serilog.Tests --no-restore --filter \"FullyQualifiedName~DictionaryValueTests\"",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "serilog-level-override-order": {
-    "kind": "seeded",
-    "command": "dotnet test test/Serilog.Tests --no-restore --filter \"FullyQualifiedName~LevelOverrideMapTests\"",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
   "sinatra-content-type-separator": {
     "kind": "mined",
     "command": "bundle exec ruby -Ilib -Itest test/helpers_test.rb",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "sinatra-nested-array-value-conversion": {
-    "kind": "seeded",
-    "command": "bundle exec ruby -Ilib -Itest test/indifferent_hash_test.rb",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "sinatra-values-at-indifferent-keys": {
-    "kind": "seeded",
-    "command": "bundle exec ruby -Ilib -Itest test/indifferent_hash_test.rb -n 'test_values_at'",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
@@ -370,23 +167,9 @@
     "mutant": "pass",
     "ok": true
   },
-  "xfile-date-fns-days-in-year": {
-    "kind": "seeded",
-    "command": "TZ=UTC npx vitest run src/milliseconds/test.ts",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
   "xfile-date-fns-helper-iso-week-calendar-weeks": {
     "kind": "seeded",
     "command": "TZ=UTC npx vitest run src/getISOWeek/test.ts",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "xfile-date-fns-helper-week-calendar-weeks-no-options": {
-    "kind": "seeded",
-    "command": "TZ=UTC npx vitest run src/getWeek/test.ts",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
@@ -422,13 +205,6 @@
   "xfile-requests-helper-unicode-response-text": {
     "kind": "seeded",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_testserver.py::TestTestServer::test_text_response",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "xfile-sinatra-nested-indifferent": {
-    "kind": "seeded",
-    "command": "cd sinatra-contrib && bundle config set --local path ../vendor/contrib && bundle install --quiet && bundle exec rspec spec/config_file_spec.rb",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true

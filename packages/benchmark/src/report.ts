@@ -6,7 +6,6 @@
 import type { GateViolation } from './config';
 import type { ConfirmationMetrics, GraderId } from './confirm';
 import type { ConfigStamp, SelectionStamp } from './stamp';
-import { renderStability, type ModelStability } from './stability/render';
 import type { EvalCase, ModelScore, StagedScore } from './types';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
@@ -34,24 +33,10 @@ export interface ReportInput {
   readonly gated: boolean;
   /** Printed under the header, one paragraph each. */
   readonly notes?: ReadonlyArray<string>;
-  /** Judge stability per model; omitted when the run had none. */
-  readonly stability?: ReadonlyArray<ModelStability>;
   /** Hit confirmation per model; omitted when the grader was off. */
   readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
-  /** Outside datasets, scored apart from `cases` and `scores`; never gated. */
-  readonly external?: ReadonlyArray<ExternalReport>;
-}
-
-export interface ExternalReport {
-  readonly dataset: string;
-  /** The pinned manifest this run used. */
-  readonly manifestHash: string;
-  readonly cases: ReadonlyArray<EvalCase>;
-  readonly scores: ReadonlyArray<ModelScore>;
-  /** Hit confirmation per model on this dataset; omitted when the grader was off. */
-  readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
 }
 
 const SUMMARY_HEADER = [
@@ -78,40 +63,6 @@ function renderSeverities(scores: ReadonlyArray<ModelScore>): string[] {
   return lines.length ? ['Severity of kept findings (not graded, never gated):', '', ...lines, ''] : [];
 }
 
-function renderExternal(x: ExternalReport): string[] {
-  const bugs = x.cases.reduce((n, c) => n + c.bugs.length, 0);
-  const languages = new Map<string, number>();
-  for (const c of x.cases) languages.set(c.language ?? 'unknown', (languages.get(c.language ?? 'unknown') ?? 0) + 1);
-  const out = [
-    `### External: ${x.dataset}`,
-    '',
-    `${x.cases.length} cases, ${bugs} golden findings (${[...languages].map(([l, n]) => `${l} ${n}`).join(', ')}). Manifest ${x.manifestHash}. These cases are never gated.`,
-    '',
-    'Golden sets are not exhaustive, and most of these labels were written by models and not checked by a person. A finding that matches no golden finding may still be real, so precision here is a lower bound.',
-    '',
-    ...SUMMARY_HEADER,
-  ];
-  for (const s of x.scores) out.push(summaryRow(s));
-  out.push('', 'These cases have no clean members, so clean pass is not measured.', '');
-  if (x.confirmation?.length) {
-    out.push('| Model | Confirmed recall | Confirmed / graded | Unsure | No verdict | Grader |', '|---|---|---|---|---|---|');
-    for (const { model, grader, metrics: c } of x.confirmation) {
-      out.push(`| ${model} | ${pct(c.confirmedRecall)} | ${pct(c.hitConfirmationRate)} (${c.confirmed}/${c.graded}) | ${c.unsure} | ${c.unconfirmed} | ${grader.provider}/${grader.model} (prompt v${grader.promptVersion}) |`);
-    }
-    out.push('');
-  }
-  for (const s of x.scores) {
-    out.push(`<details><summary>${s.model}: ${x.dataset} per case</summary>`, '', '| Case | Language | Runs | Failed | Bugs kept (rate) | Extra kept/run |', '|---|---|---|---|---|---|');
-    for (const c of s.cases) {
-      const lang = x.cases.find((k) => k.id === c.caseId)?.language ?? '–';
-      const rates = Object.entries(c.bugKeptRate).map(([id, rate]) => `${id} ${pct(rate)}`).join(', ') || '–';
-      out.push(`| ${c.caseId} | ${lang} | ${c.runs} | ${c.failed} | ${rates} | ${num(c.meanKeptFalse)} |`);
-    }
-    out.push('', '</details>', '');
-  }
-  return out;
-}
-
 export function renderReport(r: ReportInput): string {
   const kinds = (['mined', 'seeded', 'clean'] as const).map((k) => `${r.cases.filter((c) => c.kind === k).length} ${k}`).join(', ');
   const bugs = r.cases.reduce((s, c) => s + c.bugs.length, 0);
@@ -128,7 +79,7 @@ export function renderReport(r: ReportInput): string {
     out.push(
       `Schema v${r.stamp.schemaVersion}${r.stamp.graderVersion ? ` · grader v${r.stamp.graderVersion}` : ''} · suite v${suite.version} (${suite.hash})`,
       `Selection (${filters}) → ${sel.caseIds.length} cases: ${sel.caseIds.join(', ')}`,
-      `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stabilityRuns ? `${cfg.stabilityRuns} judge-stability repeats` : 'no judge stability'} · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
+      `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
       ...cfg.models.map((m) => `- ${m.name}: ${m.llm.provider}/${m.llm.model}${m.llm.resolved.length ? ` (resolved ${m.llm.resolved.join(', ')})` : ''} + ${m.decision.provider}/${m.decision.model}${m.decision.resolved.length ? ` (resolved ${m.decision.resolved.join(', ')})` : ''} · thresholds ${JSON.stringify(m.thresholds)}`),
       ...(r.stamp.gitCommit ? [`Commit ${r.stamp.gitCommit}${r.stamp.gitDirty ? ' (with uncommitted changes)' : ''}`] : []),
       '',
@@ -137,7 +88,6 @@ export function renderReport(r: ReportInput): string {
   out.push(...SUMMARY_HEADER);
   for (const s of r.scores) out.push(summaryRow(s));
   out.push('', ...renderKinds(r.scores), ...renderSeverities(r.scores));
-  for (const x of r.external ?? []) out.push(...renderExternal(x));
   if (r.confirmation?.length) {
     out.push(
       '### Hit confirmation',
@@ -183,7 +133,6 @@ export function renderReport(r: ReportInput): string {
       out.push('', '</details>', '');
     }
   }
-  if (r.stability?.length) out.push(...renderStability(r.stability));
   if (r.gated) {
     if (r.violations.length === 0) {
       out.push('**Gate: passed.**');
@@ -192,9 +141,7 @@ export function renderReport(r: ReportInput): string {
       for (const v of r.violations) {
         const actual = v.actual === null ? 'not measured' : num(v.actual);
         out.push(
-          v.bound === 'equal'
-            ? `- ${v.model}: judge stability ${v.actual === null ? 'was off or did not finish' : `ran ${actual} repeats`}, but the flip-rate limit holds only for ${num(v.limit)}; run with --stability-runs ${num(v.limit)}`
-            : `- ${v.model}: ${v.metric} ${actual} ${v.bound === 'min' ? '<' : '>'} ${v.bound} ${num(v.limit)}`,
+          `- ${v.model}: ${v.metric} ${actual} ${v.bound === 'min' ? '<' : '>'} ${v.bound} ${num(v.limit)}`,
         );
       }
     }
