@@ -39,7 +39,9 @@
  *
  *   yarn nx run benchmark:benchmark -- baseline write <results.json> --out <file>
  *   yarn nx run benchmark:benchmark -- baseline pool <results.json> <results.json>... --out <file>
- *   yarn nx run benchmark:benchmark -- baseline check <baseline.json> --runs <n>
+ *   yarn nx run benchmark:benchmark -- baseline check [<baseline.json>...] --runs <n>
+ *
+ * Without a file, checks every baseline a release needs.
  *
  *   yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
  *
@@ -63,7 +65,7 @@ import { externalReports, loadExternalCases, readExternalManifest } from './exte
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
-import { assertBaselineCurrent, poolResults, slimResults } from './baseline';
+import { assertBaselineCurrent, baselineFile, poolResults, RELEASE_SUITES, slimResults, suiteOf } from './baseline';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { renderSummary, renderTrial, type Trial } from './inspect';
@@ -270,8 +272,8 @@ function baselineMain(argv: ReadonlyArray<string>): number {
     } else inputs.push(rest[i]);
   }
   const pool = sub === 'pool';
-  if (!(pool ? inputs.length > 1 : (sub === 'write' || sub === 'check') && inputs.length === 1)) {
-    throw new Error('usage: baseline write <results.json> --out <file> | baseline pool <results.json> <results.json>... --out <file> | baseline check <baseline.json> --runs <n>');
+  if (!(sub === 'check' || (pool ? inputs.length > 1 : sub === 'write' && inputs.length === 1))) {
+    throw new Error('usage: baseline write <results.json> --out <file> | baseline pool <results.json> <results.json>... --out <file> | baseline check [<baseline.json>...] --runs <n>');
   }
   const allowed = sub === 'check' ? ['--runs'] : ['--out'];
   for (const flag of flags.keys()) if (!allowed.includes(flag)) throw new Error(`unknown option ${flag}`);
@@ -282,21 +284,39 @@ function baselineMain(argv: ReadonlyArray<string>): number {
       throw Object.assign(new Error(`cannot read ${path}: ${err instanceof Error ? err.message : String(err)}`), { cause: err });
     }
   };
-  const [saved, ...more] = inputs.map(read);
   if (sub !== 'check') {
     const out = flags.get('--out');
     if (!out) throw new Error(`baseline ${sub} needs --out`);
     if (inputs.some((input) => sameFile(out, input))) throw new Error('--out would overwrite the input; choose another file');
-    writeFileSync(out, JSON.stringify(pool ? poolResults([saved, ...more]) : slimResults(saved)) + '\n');
+    const saved = inputs.map(read);
+    writeFileSync(out, JSON.stringify(pool ? poolResults(saved) : slimResults(saved[0])) + '\n');
     return 0;
   }
   const runs = flags.get('--runs');
   if (!runs || !/^[1-9][0-9]*$/.test(runs)) throw new Error('baseline check needs --runs <positive integer>');
-  const casesDir = join(__dirname, '..', 'cases');
-  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir), readStabilityEntries(stabilityFixturesDir(join(__dirname, '..'))));
-  const { models } = parseMatrix(JSON.parse(readFileSync(join(__dirname, '..', 'models.json'), 'utf8')));
-  assertBaselineCurrent(saved, suite, Number(runs), models.map((m) => m.name));
+  const root = join(__dirname, '..');
+  const suite = loadSuite(join(root, 'suite.json'));
+  assertSuite(suite, readCaseEntries(join(root, 'cases')), readStabilityEntries(stabilityFixturesDir(root)));
+  const { models } = parseMatrix(JSON.parse(readFileSync(join(root, 'models.json'), 'utf8')));
+  const names = RELEASE_SUITES.map((s) => `${s.mode} ${s.tier}`);
+  const jobs = inputs.length
+    ? inputs.map((path) => ({ path, wanted: undefined }))
+    : RELEASE_SUITES.map((wanted) => ({ path: join(root, baselineFile(wanted)), wanted }));
+  // Every file is checked, so one attempt names all that must be replaced.
+  const problems = jobs.flatMap(({ path, wanted }) => {
+    try {
+      const saved = read(path);
+      const of = suiteOf(saved);
+      const target = wanted ?? RELEASE_SUITES.find((s) => s.mode === of.mode && s.tier === of.tier);
+      if (!target) throw new Error(`a release has no ${of.mode} ${of.tier ?? 'untiered'} suite; it runs ${names.join(', ')}`);
+      assertBaselineCurrent(saved, suite, Number(runs), models.map((m) => m.name), target);
+      console.log(`${path}: ok, ${target.mode} ${target.tier}, ${saved.runs} runs per case`);
+      return [];
+    } catch (err) {
+      return [`${path}: ${err instanceof Error ? err.message : String(err)}`];
+    }
+  });
+  if (problems.length) throw new Error(problems.join('\n'));
   return 0;
 }
 

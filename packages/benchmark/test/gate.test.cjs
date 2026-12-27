@@ -127,8 +127,8 @@ test('a pool renumbers runs, and reads like any other baseline', () => {
   assert.equal(pooled.config.hash, inputs[0].config.hash);
   assert.deepEqual(pooled.pooledFrom, inputs.map((r) => r.generatedAt));
   assert.equal(pooled.results[0].observations.length, 9 * cases.length);
-  assert.doesNotThrow(() => assertBaselineCurrent(pooled, suite, 3, ['m']));
-  assert.throws(() => assertBaselineCurrent(make(), suite, 4, ['m']), /3 runs per case, the release run uses 4/);
+  assert.doesNotThrow(() => assertBaselineCurrent(pooled, suite, 3, ['m'], { mode: 'one-shot', tier: 'release' }));
+  assert.throws(() => assertBaselineCurrent(make(), suite, 4, ['m'], { mode: 'one-shot', tier: 'release' }), /3 runs per case, the release run uses 4/);
   // A pool can grow, and survives a regrade.
   assert.equal(poolResults([pooled, make()]).runs, 12);
   const regraded = regrade(pooled, cases, suite, { title: 't' }).results;

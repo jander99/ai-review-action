@@ -89,34 +89,42 @@ jobs:
           node-version: '24'
 
       # Refuse a missing or stale baseline now, before the long benchmark run.
-      - name: Check benchmark baseline
+      - name: Check benchmark baselines
         if: ${{ !inputs.skip-benchmark }}
         run: |
           corepack enable
           yarn install --immutable
           yarn nx run benchmark:build-tests
-          if [ ! -f packages/benchmark/baseline.json ]; then
-            echo '::error::packages/benchmark/baseline.json is missing. Create it through a PR (see packages/benchmark/README.md, "Release baseline").'
-            exit 1
-          fi
-          if ! node packages/benchmark/dist-test/cli.cjs baseline check packages/benchmark/baseline.json --runs 3; then
-            echo '::error::The benchmark baseline does not match this checkout. Update it through a PR (see packages/benchmark/README.md, "Release baseline").'
+          if ! node packages/benchmark/dist-test/cli.cjs baseline check --runs 3; then
+            echo '::error::A benchmark baseline is missing or does not match this checkout. Update it through a PR (see packages/benchmark/README.md, "Release baseline").'
             exit 1
           fi
 
   # The same commit as the release job: both use this run's github.sha.
   benchmark:
-    name: Benchmark
+    name: Benchmark (${{ matrix.mode }}, ${{ matrix.tier }})
     needs: checks
     if: ${{ !inputs.skip-benchmark }}
+    strategy:
+      # Let every suite finish: each verdict is paid for and useful.
+      fail-fast: false
+      matrix:
+        # The same suites as RELEASE_SUITES in packages/benchmark/src/baseline.ts.
+        # Judge stability uses fixed findings, so one measurement covers all.
+        include:
+          - { mode: one-shot, tier: release, stability: true }
+          - { mode: lookup-pi, tier: release, stability: false }
+          - { mode: lookup-pi, tier: cross-file, stability: false }
     permissions:
       contents: read
     uses: ./.github/workflows/benchmark.yml
     with:
       runs: '3'
       concurrency: '5'
+      stability: ${{ matrix.stability }}
       stability-pool: '5'
-      tier: release
+      mode: ${{ matrix.mode }}
+      tier: ${{ matrix.tier }}
       external: false
       stages: '1'
       gate: true
