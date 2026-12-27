@@ -18,6 +18,8 @@ export interface ReplayStamp {
   /** The prompts the saved proposals came from. */
   readonly promptHash: string | null;
   readonly judge: 'recorded' | 'live';
+  /** Set when the judge was shown another number of lines around each finding. */
+  readonly contextRadius?: number;
   /** Triage and proposer requests this checkout words differently; their saved replies were used anyway. */
   readonly changedRequests: number;
 }
@@ -35,6 +37,8 @@ export interface ReplayOptions {
   readonly capabilities: { readonly llm: LlmClient['capabilities']; readonly decision: DecisionClient['capabilities'] };
   /** Calls this judge instead of reading the recorded answers. */
   readonly judge?: DecisionClient;
+  /** Changes what the judge is asked, so it needs `judge`. */
+  readonly contextRadius?: number;
 }
 
 interface JudgeState {
@@ -114,7 +118,7 @@ export async function replayRun(c: EvalCase, saved: SavedRun, opts: ReplayOption
     return { ...req, state: JSON.stringify(state, null, 2) };
   };
 
-  const observation = await runCase(c, saved.observation.run, { llm, decisions, evidence }, opts.thresholds, opts.maxOutputTokens, [], opts.maxFindings);
+  const observation = await runCase(c, saved.observation.run, { llm, decisions, evidence }, opts.thresholds, opts.maxOutputTokens, [], opts.maxFindings, opts.contextRadius);
   if (gap) throw gap;
   // Replaying takes no time worth reporting; the recorded review did.
   return { observation: { ...observation, ms: saved.observation.ms }, changedRequests };

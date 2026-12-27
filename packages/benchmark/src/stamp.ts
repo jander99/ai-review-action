@@ -156,7 +156,7 @@ const PROBE = {
  * and judge questions, the proposer's prompts at both depths, and the answer
  * schema. A wording change anywhere in the pipeline gives a new hash.
  */
-export function reviewRequests(mode: ReviewMode = 'one-shot'): unknown {
+export function reviewRequests(mode: ReviewMode = 'one-shot', contextRadius = CONTEXT_SLICE_RADIUS): unknown {
   const { finding, diff, text, budget } = PROBE;
   const agentic = mode !== 'one-shot';
   const ctx = buildReviewContext({ diff, diffTruncated: false, files: [{ path: finding.file, text }] }, budget);
@@ -168,11 +168,12 @@ export function reviewRequests(mode: ReviewMode = 'one-shot'): unknown {
     prompts: [prompt('light'), prompt('detailed')],
     schema: agentic ? AGENT_FINDINGS_SCHEMA : FINDINGS_JSON_SCHEMA,
     judge: agentic ? withCitedCode(judge, new Map([[citeKey(finding.file, finding.title), [{ file: 'b.ts', lines: '1: cited' }]]])) : judge,
-    judgeContextLines: CONTEXT_SLICE_RADIUS,
+    judgeContextLines: contextRadius,
   };
 }
 
-export const promptHash = (mode: ReviewMode = 'one-shot'): string => `sha256:${createHash('sha256').update(canonicalJson(reviewRequests(mode))).digest('hex')}`;
+export const promptHash = (mode: ReviewMode = 'one-shot', contextRadius?: number): string =>
+  `sha256:${createHash('sha256').update(canonicalJson(reviewRequests(mode, contextRadius))).digest('hex')}`;
 
 export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): ConfigStamp {
   return {

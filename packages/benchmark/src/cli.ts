@@ -18,10 +18,10 @@
  * Rescores a saved run without any provider call. Also --title, --allow-unhashed,
  * --thresholds keep=0.6,drop=0.3,severity=0.5 (any of them).
  *
- *   yarn nx run benchmark:benchmark -- replay <log-dir> [--judge] [--judge-model <id>] [--concurrency <n>] [--report <file>] [--out <file>]
+ *   yarn nx run benchmark:benchmark -- replay <log-dir> [--judge] [--judge-model <id>] [--context-radius <n>] [--concurrency <n>] [--report <file>] [--out <file>]
  *
  * Runs a logged run's proposals through this checkout's pipeline. Offline
- * unless --judge or --judge-model, which call only the judge.
+ * unless --judge, --judge-model or --context-radius, which call only the judge.
  *
  *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
  *
@@ -74,7 +74,7 @@ import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { runPool } from '@jander99/ai-review-review-pipeline';
+import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
 import type { EvalCase, Finding, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
 
 interface Args {
@@ -488,6 +488,7 @@ interface ReplayArgs {
   dir: string;
   judge: boolean;
   judgeModel?: string;
+  contextRadius?: number;
   concurrency: number;
   title: string;
   report?: string;
@@ -506,6 +507,11 @@ export function parseReplayArgs(argv: ReadonlyArray<string>): ReplayArgs {
     switch (flag) {
       case '--judge': args.judge = true; break;
       case '--judge-model': args.judgeModel = value(); args.judge = true; break;
+      case '--context-radius':
+        args.contextRadius = Number(value());
+        if (!Number.isInteger(args.contextRadius) || args.contextRadius < 0) throw new Error('--context-radius must be a whole number of lines');
+        args.judge = true;
+        break;
       case '--concurrency':
         args.concurrency = Number(value());
         if (!Number.isInteger(args.concurrency) || args.concurrency < 1) throw new Error('--concurrency must be a positive integer');
@@ -559,6 +565,8 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
     if (!existsSync(file)) throw new Error(`incomplete run: ${file} is missing`);
     return { entry, c, saved: JSON.parse(readFileSync(file, 'utf8')) as SavedRun };
   })));
+  // The default is what the run's judge saw, so it is not a change to record.
+  const contextRadius = args.contextRadius === CONTEXT_SLICE_RADIUS ? undefined : args.contextRadius;
   const clients = new Map(meta.models.map((entry) => {
     const stamp = meta.config.models.find((m) => m.name === entry.name);
     if (!stamp) throw new Error(`no config stamp for model ${entry.name}`);
@@ -569,6 +577,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
       thresholds: stamp.thresholds,
       maxOutputTokens: stamp.maxOutputTokens ?? undefined,
       maxFindings: meta.args.maxFindings,
+      contextRadius,
       capabilities: {
         llm: createLlmClient(entry.llm.provider, placeholder(entry.llm)).capabilities,
         decision: createDecisionClient(judge.provider, placeholder(judge)).capabilities,
@@ -591,18 +600,19 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   });
   const configValue: ConfigStamp = {
     ...meta.config,
-    ...(args.judge ? { promptHash: promptHash(meta.args.mode) } : {}),
-    ...(args.judgeModel ? { hash: derivedHash(meta.config.hash, { judgeModel: args.judgeModel }) } : {}),
+    ...(args.judge ? { promptHash: promptHash(meta.args.mode, contextRadius) } : {}),
+    ...(args.judgeModel || contextRadius !== undefined ? { hash: derivedHash(meta.config.hash, { judgeModel: args.judgeModel, contextRadius }) } : {}),
     models: meta.config.models.map((m) => {
       const observations = results.find((r) => r.model === m.name)?.observations ?? [];
       return { ...m, decision: { ...m.decision, model: args.judgeModel ?? m.decision.model, resolved: resolvedFrom(observations).decision } };
     }),
   };
-  const replayedFrom = { startedAt: meta.startedAt ?? null, gitCommit: meta.gitCommit ?? null, promptHash: meta.config.promptHash ?? null, judge: args.judge ? 'live' as const : 'recorded' as const, changedRequests };
+  const replayedFrom = { startedAt: meta.startedAt ?? null, gitCommit: meta.gitCommit ?? null, promptHash: meta.config.promptHash ?? null, judge: args.judge ? 'live' as const : 'recorded' as const, ...(contextRadius === undefined ? {} : { contextRadius }), changedRequests };
   const git = gitState(root);
   const stamp = { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: meta.suite, selection: meta.selection, config: configValue, ...git };
   const notes = [
     `Replayed from the run started ${meta.startedAt ?? 'at an unknown time'} at commit ${meta.gitCommit ?? 'unknown'}. Proposals and triage are the saved ones; the judge ${args.judge ? 'was called again' : 'answers are too, and no provider was called'}. Times are the saved run's.`,
+    ...(contextRadius === undefined ? [] : [`The judge saw ${contextRadius} lines either side of each finding, not ${CONTEXT_SLICE_RADIUS}.`]),
     ...(changedRequests ? [`**Warning:** this checkout words ${changedRequests} triage or proposer requests differently. Their saved replies were used, so this does not measure that change.`] : []),
   ];
   const report = renderReport({ title: args.title, runs: meta.args.runs, cases, scores: results.map((r) => r.score), violations: [], gated: false, notes, stamp });

@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { SCHEMA_VERSION, GRADER_VERSION, applyThresholds, configStamp, createRunLog, ledgerRows, loadCases, loadSuite, regrade, replayRun, runCase, scoreModel, selectionStamp, slimResults } = require('../dist-test/index.cjs');
+const { SCHEMA_VERSION, GRADER_VERSION, applyThresholds, configStamp, createRunLog, ledgerRows, loadCases, loadSuite, promptHash, regrade, replayRun, runCase, scoreModel, selectionStamp, slimResults } = require('../dist-test/index.cjs');
 const { parseThresholds, parseReplayArgs } = require('../dist-test/cli.cjs');
 
 const THRESHOLDS = { keep: 0.7, drop: 0.3, severity: 0.5 };
@@ -134,12 +134,33 @@ test('a threshold regrade restamps the config and is never taken for a fresh run
   assert.equal(slimResults(saved).results[0].observations[0].judged, undefined);
 });
 
+test('a wider judge context changes only what the live judge is shown, and gets its own prompt hash', async () => {
+  const lines = Array.from({ length: 300 }, (_, i) => `line ${i + 1}`).join('\n');
+  const wide = { ...evalCase, files: { ...evalCase.files, [finding('sure').file]: lines } };
+  const { observation, calls } = await record({}, wide);
+  const asked = [];
+  const live = judge(() => 0.9, asked);
+  const run = (extra) => replayRun(wide, { observation, calls }, { thresholds: THRESHOLDS, capabilities: { llm: CAPS, decision: CAPS }, ...extra });
+  const shown = async (extra) => {
+    await run({ judge: live, ...extra });
+    return asked.splice(0).map((req) => JSON.parse(req.state).untrusted.context.split('\n').length);
+  };
+  assert.deepEqual(await shown(), [42, 42, 42]);
+  assert.deepEqual(await shown({ contextRadius: 200 }), [202, 202, 202]);
+  // The recorded answers belong to the saved request, so they cannot stand in.
+  await assert.rejects(run({ contextRadius: 200 }), /pass --judge/);
+  assert.equal(promptHash('one-shot', undefined), promptHash('one-shot'));
+  assert.notEqual(promptHash('one-shot', 200), promptHash('one-shot'));
+});
+
 test('option parsing', () => {
   assert.deepEqual(parseThresholds('keep=0.6, drop=.2'), { keep: 0.6, drop: 0.2 });
   for (const bad of ['keep', 'keep=2', 'other=0.5', '']) assert.throws(() => parseThresholds(bad), /--thresholds takes/);
   assert.equal(parseReplayArgs(['d', '--judge-model', 'z']).judge, true);
   assert.throws(() => parseReplayArgs([]), /needs the log directory/);
   assert.throws(() => parseReplayArgs(['d', '--judge-model']), /needs a value/);
+  assert.deepEqual([parseReplayArgs(['d']).contextRadius, parseReplayArgs(['d', '--context-radius', '120']).judge], [undefined, true]);
+  assert.throws(() => parseReplayArgs(['d', '--context-radius', '1.5']), /whole number/);
 });
 
 test('the replay command reads a log directory and needs no keys unless it calls the judge', async () => {

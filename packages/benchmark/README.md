@@ -147,6 +147,7 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
 |---|---|---|
 | `--judge` | off | Call the judge. It needs the decision key. Off, the saved answers are used, and the replay stops if the judge would be asked something new. |
 | `--judge-model <id>` | the run's | Call another judge model from the same provider. Implies `--judge`. |
+| `--context-radius <n>` | `40` | Lines of code the judge sees either side of each finding. Implies `--judge`. The result records it and gets another config hash; the action itself always uses 40. |
 | `--concurrency <n>` | `3` | Reviews at once. |
 | `--report`, `--out`, `--title` | | As for `regrade`. |
 
