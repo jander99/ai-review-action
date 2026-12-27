@@ -187,6 +187,9 @@ export interface RunObservation {
   readonly judged?: ReadonlyArray<JudgedScore>;
   readonly ms: number;
   readonly llmCalls: number;
+  /** Agentic reviews only: repository lookups made, and model turns taken. */
+  readonly lookups?: number;
+  readonly turns?: number;
   /** Concrete model ids the providers reported, when they report any. */
   readonly resolvedModels?: { readonly llm: ReadonlyArray<string>; readonly decision: ReadonlyArray<string> };
   readonly tokens: {

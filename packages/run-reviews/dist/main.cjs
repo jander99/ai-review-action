@@ -156691,6 +156691,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
   return {
     findings,
     lookups,
+    turns,
     usage: {
       // Pi counts cached input apart; here it is part of the input, as elsewhere.
       inputTokens: sum((m2) => m2.usage.input + m2.usage.cacheRead + m2.usage.cacheWrite),
@@ -156755,7 +156756,7 @@ function agenticClients(base, config, repo, maxJudgeTokens) {
           usage: ran.usage,
           model: config.model,
           // Extra to the interface: the benchmark keeps it in its call log.
-          ...{ lookups: ran.lookups, cites: findings.map((f3) => f3.cites ?? []) }
+          ...{ lookups: ran.lookups, turns: ran.turns, cites: findings.map((f3) => f3.cites ?? []) }
         };
       } catch (err) {
         const message = redactSecret(err instanceof Error ? err.message : String(err), config.apiKey);

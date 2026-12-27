@@ -55,17 +55,19 @@ test('slimResults refuses a run with gate violations or a broken file', () => {
 });
 
 test('assertBaselineCurrent accepts a matching release baseline', () => {
-  assert.doesNotThrow(() => assertBaselineCurrent(slimResults(make()), suite, 2));
+  assert.doesNotThrow(() => assertBaselineCurrent(slimResults(make()), suite, 2, ['m']));
 });
 
 test('assertBaselineCurrent names what is wrong', () => {
   const ok = slimResults(make());
-  assert.throws(() => assertBaselineCurrent(ok, { ...suite, hash: 'other' }, 2), /suite h, this checkout has other/);
-  assert.throws(() => assertBaselineCurrent(ok, suite, 3), /2 runs per case, the release run uses 3/);
-  assert.throws(() => assertBaselineCurrent({ ...ok, graderVersion: GRADER_VERSION + 1 }, suite, 2), /grader/);
+  assert.throws(() => assertBaselineCurrent(ok, { ...suite, hash: 'other' }, 2, ['m']), /suite h, this checkout has other/);
+  assert.throws(() => assertBaselineCurrent(ok, suite, 3, ['m']), /2 runs per case, the release run uses 3/);
+  assert.throws(() => assertBaselineCurrent({ ...ok, graderVersion: GRADER_VERSION + 1 }, suite, 2, ['m']), /grader/);
+  // compare matches entries by name, so a renamed entry must fail here, before the run is paid for.
+  assert.throws(() => assertBaselineCurrent(ok, suite, 2, ['renamed']), /model entries m, the release run uses renamed/);
   const smoke = make({ selection: selectionStamp({ tier: 'smoke' }, ['mined-a', 'clean-b']) });
-  assert.throws(() => assertBaselineCurrent(slimResults(smoke), suite, 2), /whole 'release' tier/);
-  assert.throws(() => assertBaselineCurrent(ok, { ...suite, tiers: { release: ['mined-a', 'clean-b', 'new'] } }, 2), /differ from the 'release' tier/);
+  assert.throws(() => assertBaselineCurrent(slimResults(smoke), suite, 2, ['m']), /whole 'release' tier/);
+  assert.throws(() => assertBaselineCurrent(ok, { ...suite, tiers: { release: ['mined-a', 'clean-b', 'new'] } }, 2, ['m']), /differ from the 'release' tier/);
 });
 
 test('CLI writes and checks a baseline and refuses bad input', () => {

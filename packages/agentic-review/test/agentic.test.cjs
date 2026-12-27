@@ -98,6 +98,7 @@ test('the agent looks up, reports, and the judge request gets the cited lines', 
   const { cites, ...reported } = finding;
   assert.deepStrictEqual(res.value, { findings: [reported] });
   assert.deepStrictEqual(res.lookups, ['search {"text":"needle"}']);
+  assert.ok(res.turns >= 1);
   assert.deepStrictEqual(res.usage, { inputTokens: 200, outputTokens: 20, cachedInputTokens: 80, reasoningTokens: 4 });
   assert.strictEqual(seen[0].auth, 'Bearer sk-secret-key');
   assert.strictEqual(seen[0].body.reasoning, undefined);
