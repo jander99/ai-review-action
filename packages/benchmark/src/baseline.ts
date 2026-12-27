@@ -6,7 +6,7 @@
  */
 
 import { assertComparableInput } from './compare';
-import type { SavedResults } from './regrade';
+import { assertFresh, type SavedResults } from './regrade';
 import { GRADER_VERSION } from './score';
 import type { Suite } from './suite';
 import type { Finding, RunObservation } from './types';
@@ -24,7 +24,7 @@ const slimFinding = (f: Finding): Finding => ({
 
 const slimObservation = (o: RunObservation): RunObservation => {
   // `error` is free text from a provider; the status is enough to compare.
-  const { error: _error, ...rest } = o;
+  const { error: _error, judged: _judged, ...rest } = o;
   return { ...rest, proposed: o.proposed.map(slimFinding), kept: o.kept.map(slimFinding), uncertain: o.uncertain.map(slimFinding) };
 };
 
@@ -34,6 +34,7 @@ const slimObservation = (o: RunObservation): RunObservation => {
  */
 export function slimResults(saved: SavedResults & { readonly violations?: ReadonlyArray<unknown> }): SavedResults {
   assertComparableInput(saved, 'results');
+  assertFresh(saved);
   if (saved.violations?.length) throw new Error(`results have ${saved.violations.length} gate violation(s); fix them before using this run as a baseline`);
   return {
     schemaVersion: saved.schemaVersion,

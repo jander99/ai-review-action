@@ -7,8 +7,8 @@
 import type { DecideRequest, DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { runPool, runReviewPipeline, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
-import type { CallRecord, EvalCase, Finding, RunObservation } from './types';
+import { parseJudgeAnswers, runPool, runReviewPipeline, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
+import type { CallRecord, EvalCase, Finding, JudgedScore, RunObservation } from './types';
 
 export const TASK_PROMPT =
   'Review this change for correctness bugs. ' +
@@ -51,6 +51,15 @@ const toRuled = (p: ReviewPipelineResult['kept'][number]): Finding => ({
   ...toFinding(p.finding),
   ...(p.pSupported === null ? {} : { severity: p.severity }),
 });
+
+/** The finding a judge request is about; undefined for the triage request. */
+function judgedFinding(req: DecideRequest): Finding | undefined {
+  try {
+    return (JSON.parse(req.state) as { untrusted?: { finding?: Finding } }).untrusted?.finding;
+  } catch {
+    return undefined;
+  }
+}
 
 const errorRecord = (err: unknown) => {
   const e = err as { kind?: string; status?: number; details?: unknown; usage?: unknown };
@@ -101,13 +110,23 @@ export async function runCase(
       return res;
     },
   };
+  // One slot per judge call, taken when it starts, so the order is the pipeline's.
+  const judged: Array<JudgedScore | undefined> = [];
   const decisions: DecisionClient = {
     provider: clients.decisions.provider,
     capabilities: clients.decisions.capabilities,
     async decide(req) {
       const sent = clients.evidence?.(req) ?? req;
+      const finding = judgedFinding(req);
+      const slot = finding ? judged.push(undefined) - 1 : -1;
       const res = await record('decision', sent, () => clients.decisions.decide(sent));
       if (res.model) judgeModels.add(res.model);
+      if (finding) {
+        // The judge is not shown the category, so take it from the proposal.
+        const category = proposed.find((f) => f.file === finding.file && f.title === finding.title && f.claim === finding.claim)?.category;
+        const { pSupported, severity } = parseJudgeAnswers(res, []);
+        judged[slot] = { finding: toFinding({ ...finding, category }), pSupported, severity };
+      }
       return res;
     },
   };
@@ -134,6 +153,7 @@ export async function runCase(
       proposed,
       kept: result.kept.map(toRuled),
       uncertain: result.uncertain.map(toRuled),
+      ...(result.status === 'ok' ? { judged: judged.filter((j) => j !== undefined) } : {}),
       ms: Date.now() - started,
       llmCalls,
       tokens: { llmIn: result.usage.llmInputTokens, llmOut: result.usage.llmOutputTokens, decisionIn: result.usage.decisionInputTokens, ...breakdown },

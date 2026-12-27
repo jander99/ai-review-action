@@ -3,6 +3,8 @@
  * observations, and the scores computed from them.
  */
 
+import type { JudgeSeverity } from '@jander99/ai-review-review-contract';
+
 export interface LineRange {
   readonly startLine: number;
   readonly endLine: number;
@@ -163,6 +165,13 @@ export interface StagedScore {
 export type RunStatus = 'ok' | 'no_findings_produced' | 'failed';
 
 /** What one pipeline run on one case produced. */
+/** A finding with the judge's probabilities for it. */
+export interface JudgedScore {
+  readonly finding: Finding;
+  readonly pSupported: number;
+  readonly severity: Readonly<Record<JudgeSeverity, number>>;
+}
+
 export interface RunObservation {
   readonly caseId: string;
   readonly run: number;
@@ -171,6 +180,11 @@ export interface RunObservation {
   readonly proposed: ReadonlyArray<Finding>;
   readonly kept: ReadonlyArray<Finding>;
   readonly uncertain: ReadonlyArray<Finding>;
+  /**
+   * Every finding the judge scored, dropped ones too, so new thresholds can be
+   * applied without a call. Completed runs only; absent before schema v3.
+   */
+  readonly judged?: ReadonlyArray<JudgedScore>;
   readonly ms: number;
   readonly llmCalls: number;
   /** Concrete model ids the providers reported, when they report any. */

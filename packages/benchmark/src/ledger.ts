@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { matchesBug } from './score';
 import { ONE_SHOT, canonicalJson } from './stamp';
-import type { SavedResults } from './regrade';
+import { assertFresh, type SavedResults } from './regrade';
 import type { EvalCase, Loc, RunObservation } from './types';
 
 export const LEDGER_VERSION = 1;
@@ -91,6 +91,7 @@ function counts(c: EvalCase, o: RunObservation) {
 export function ledgerRows(saved: SavedResults, cases: ReadonlyArray<EvalCase>, suiteHash: string, graderVersion: number): LedgerRow[] {
   const { config, suite, generatedAt } = saved;
   if (!config || !suite || !generatedAt) throw new Error('not a stamped benchmark result (config, suite or generatedAt missing)');
+  assertFresh(saved);
   if (config.stages !== 1) throw new Error('the ledger takes single-stage results only');
   if (suite.hash !== suiteHash) throw new Error(`result was run on suite ${suite.hash}, this checkout has ${suiteHash}; append it from a matching checkout`);
   if (saved.graderVersion !== graderVersion) throw new Error(`result was graded by grader v${saved.graderVersion}, this checkout has v${graderVersion}`);
