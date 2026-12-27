@@ -125342,6 +125342,9 @@ var uuid4 = function() {
 };
 
 // node_modules/openai/internal/errors.mjs
+function redactedSyntaxError(message) {
+  return new SyntaxError(message);
+}
 function isAbortError2(err) {
   return typeof err === "object" && err !== null && // Spec-compliant fetch implementations
   ("name" in err && err.name === "AbortError" || // Expo fetch
@@ -126173,7 +126176,7 @@ var Stream4 = class _Stream {
       } catch {
         logger.error(`Could not parse message into JSON:`);
         logger.error(`From chunk:`);
-        throw new SyntaxError("Error reading response: malformed server-sent event JSON.");
+        throw redactedSyntaxError("Error reading response: malformed server-sent event JSON.");
       }
       if (streamMode === "legacy") {
         if (sse2.event?.startsWith("thread.")) {
@@ -126272,7 +126275,7 @@ var Stream4 = class _Stream {
               data = JSON.parse(line);
             } catch (error2) {
               if (error2 instanceof SyntaxError) {
-                throw new SyntaxError("Error reading response: malformed newline-delimited JSON.");
+                throw redactedSyntaxError("Error reading response: malformed newline-delimited JSON.");
               }
               throw error2;
             }
@@ -126877,7 +126880,7 @@ function addRequestID(value, response) {
 }
 
 // node_modules/openai/version.mjs
-var VERSION2 = "7.81.0";
+var VERSION2 = "7.82.1";
 
 // node_modules/openai/internal/detect-platform.mjs
 var isRunningInBrowser = () => {
@@ -129522,7 +129525,7 @@ function parseResponseFormatContent(format, content) {
     return JSON.parse(content);
   } catch (error2) {
     if (error2 instanceof SyntaxError) {
-      throw new SyntaxError("Error reading response: invalid structured output JSON.");
+      throw redactedSyntaxError("Error reading response: invalid structured output JSON.");
     }
     throw error2;
   }

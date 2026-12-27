@@ -36,6 +36,6 @@
     "web-tree-sitter": "0.27.3"
   },
   "resolutions": {
-    "@earendil-works/pi-ai/openai": "7.81.0"
+    "@earendil-works/pi-ai/openai": "7.82.1"
   }
 }
