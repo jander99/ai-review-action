@@ -170,31 +170,53 @@ prints a Markdown table; `--out` also writes JSON for CI. The default seed
 is `133`. Paths are relative to `packages/benchmark`.
 
 Both files must have the same suite hash, case selection (including filters),
-current grader version, run count, and model entry names. Model entries are
-matched by name, not by position. Config stamps are required, but config and
-commit differences are shown, not refused. Use `regrade` on both files if their grader versions are old.
+current grader version, and model entry names. Run counts may differ, so a
+[pooled baseline](#pooled-baseline) can be compared with one run. Model entries
+are matched by name, not by position. Config stamps are required, but config and
+commit differences are shown, not refused. Use `regrade` on both files if their
+grader versions are old.
 
-The comparison draws 10,000 paired bootstrap samples, keeping every run of a
-case together and drawing the same number of cases from each kind. It
-rescores the observations in each sample. The report shows 95% percentile
-intervals and their widths for candidate-minus-baseline deltas. An interval
-that excludes zero is labelled **likely better** or **likely worse**, accounting
-for the metric's direction. If either score is undefined in a resample, that
-resample is omitted for that metric. Intervals based on fewer than 90% of the
-resamples are marked **low coverage** because the omitted draws can skew them.
-Both gate metrics have complete coverage when measurable: stratification
-preserves the case mix and failed runs still count in the denominator. An
-unexpected incomplete gate interval is an error. **Within noise** does not
-prove there was no regression, especially for the small clean-case group.
+### The gate
+
+The gate asks whether this suite got worse, for each model entry. It fails on
+any of these (constants and code in `src/gate.ts`):
+
+1. **Kept recall** is worse in a one-sided permutation test at p ≤ 0.025. Each
+   case's runs are pooled and shuffled between baseline and candidate, so a case
+   is only compared with itself. A run moves whole, with all its bugs.
+2. **Clean pass rate** is worse in the same test.
+3. **A broken clean case:** one that passed every baseline run fails 2 or more
+   candidate runs. It applies only with enough baseline runs: the chance that an
+   unchanged case with just 2 failed runs has both in the candidate must be at
+   most 5%. With 3 candidate runs that takes 9 baseline runs.
+4. The baseline measured kept recall or the clean pass rate but the candidate
+   could not (for example, every clean-case run failed).
+
+Failed runs are misses here as in the report, so a candidate cannot improve its
+score by completing only the easier cases. The p-values are exact, so the same
+files give the same answer. A test whose run counts could never reach 0.025, or
+a rule without the runs it needs, is reported **not measurable** and does not
+fail. Each model entry is tested on its own, so more entries mean more chance of
+a false alarm. Shuffling assumes runs differ only by chance: a provider having a
+bad day looks like a regression.
+
+### The estimate for new code
+
+The tables draw 10,000 paired bootstrap samples of *cases*, keeping every run of
+a case together and drawing the same number of cases from each kind. That
+estimates how the change would do on new cases, so **it does not gate**. It
+rescores the observations in each sample, and shows 95% percentile intervals and
+their widths for candidate-minus-baseline deltas. An interval that excludes zero
+is labelled **likely better** or **likely worse**, accounting for the metric's
+direction. If either score is undefined in a resample, that resample is omitted
+for that metric. Intervals based on fewer than 90% of the resamples are marked
+**low coverage** because the omitted draws can skew them. **Within noise** does
+not prove there was no regression, especially for the small clean-case group.
 The intervals are per metric and model, not adjusted for multiple comparisons.
-Checking more models increases the chance of at least one false alarm.
+`--seed` changes only these samples.
 
 CLI exit codes: `0` comparison gate passed, `1` gate failed, `2` incompatible
-inputs or another error. The gate fails if `keptRecall` or `cleanPassRate` is
-likely worse, or if the baseline measured either metric but the candidate
-could not (for example, if every clean-case run failed). Failed runs are
-misses here as in the report, so a candidate cannot improve its score by
-completing only the easier cases.
+inputs or another error.
 Nx reports both failures as `1`. To distinguish them in CI, run
 `yarn nx run benchmark:build-tests`, then invoke
 `node packages/benchmark/dist-test/cli.cjs compare …` directly from the repo root.
@@ -205,8 +227,8 @@ still checks absolute limits, including `failureRate`.
 
 `release.yml` runs the `release` tier before it tags, by calling `benchmark.yml`
 with `--gate` and `compare-baseline`. The release is blocked if either gate
-fails: the absolute limits in `models.json`, or `compare` reporting
-`keptRecall` or `cleanPassRate` likely worse than `baseline.json`. The release
+fails: the absolute limits in `models.json`, or the [`compare` gate](#the-gate)
+against `baseline.json`. The release
 job runs only after the benchmark passes, or after a deliberate override.
 
 Order: version format, branch is `main`, override check, tag does not exist and
@@ -220,7 +242,7 @@ report, comparison, call logs) is uploaded as an artifact.
 `baseline.json` is a results file trimmed for `compare`: stamps plus every
 case's observations per run, with no finding text, scores, stability or error
 text. A missing baseline, or one whose suite hash, grader version, run count
-(3) or case set (the whole `release` tier) differs from the checkout, blocks
+(fewer than 3) or case set (the whole `release` tier) differs from the checkout, blocks
 the release before any benchmark call. Adding or changing a case therefore
 needs a new baseline.
 
@@ -234,7 +256,8 @@ needs a new baseline.
 3. To replace an existing baseline, also run
    `compare <old baseline> <new results.json>` (regrade both first if the grader
    version changed) and paste the report into the PR. A new baseline must not
-   hide a regression, so say why any "likely worse" row is acceptable.
+   hide a regression, so say why any failed gate or "likely worse" row is
+   acceptable.
 4. Check it: `yarn nx run benchmark:benchmark -- baseline check <abs-path>/packages/benchmark/baseline.json --runs 3`.
 
 `models.json` and the profiles pin model versions, so a provider moving an
@@ -244,6 +267,23 @@ retires old versions, so a pin needs a new baseline now and then. If a release i
 on the baseline's commit (`gitCommit` in `baseline.json`) to tell a provider
 change from a regression. A run that threw is saved with 0 tokens, so token
 totals are a lower bound; one that ran out of output budget keeps its count.
+
+#### Pooled baseline
+
+More baseline runs make the gate far more sensitive at no cost per release, and
+the broken-clean-case rule needs them. Run the workflow several times on the same
+commit (three runs of 3 give 9), then pool the results in place of step 2:
+
+```bash
+yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baseline.json
+```
+
+The pool is one baseline with all the runs of each case, so `compare` and
+`baseline check` read it like any other. It refuses runs that differ in suite
+hash, grader version, case selection, config (including `--runs`, prompts, mode
+and label), resolved models or commit, a run given twice, and anything
+`baseline write` refuses. A pooled file cannot be added to the ledger; add its
+runs instead.
 
 **Override** (release workflow inputs): `skip-benchmark` with an
 `override-reason`. Without a reason the run fails. The reason appears in the

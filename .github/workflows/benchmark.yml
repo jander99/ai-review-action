@@ -71,7 +71,7 @@ on:
         type: boolean
         default: false
       compare-baseline:
-        description: Also compare with packages/benchmark/baseline.json and fail if likely worse (single stage only)
+        description: Also compare with packages/benchmark/baseline.json and fail if its gate does (single stage only)
         type: boolean
         default: false
   workflow_call:
@@ -259,7 +259,7 @@ jobs:
           node dist-test/cli.cjs compare baseline.json logs/ci/results.json --out logs/ci/comparison.json > logs/ci/comparison.md || code=$?
           cat logs/ci/comparison.md >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" = 1 ]; then
-            echo "::error::Comparison gate failed: keptRecall or cleanPassRate is likely worse than the baseline."
+            echo "::error::Comparison gate failed: see the gate lines of the comparison."
           elif [ "$code" != 0 ]; then
             echo "::error::Baseline could not be compared. Update packages/benchmark/baseline.json through a PR (see packages/benchmark/README.md, 'Release baseline')."
           fi

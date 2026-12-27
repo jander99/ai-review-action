@@ -33,6 +33,7 @@
  * Compares two saved runs offline. Exits 1 for a failed gate, 2 for a refusal.
  *
  *   yarn nx run benchmark:benchmark -- baseline write <results.json> --out <file>
+ *   yarn nx run benchmark:benchmark -- baseline pool <results.json> <results.json>... --out <file>
  *   yarn nx run benchmark:benchmark -- baseline check <baseline.json> --runs <n>
  *
  *   yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
@@ -57,7 +58,7 @@ import { externalReports, loadExternalCases, readExternalManifest } from './exte
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
 import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
-import { assertBaselineCurrent, slimResults } from './baseline';
+import { assertBaselineCurrent, poolResults, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { regrade, type SavedResults } from './regrade';
@@ -247,6 +248,7 @@ function regradeMain(argv: ReadonlyArray<string>): number {
 
 /**
  * `baseline write <results> --out <file>` trims a run into a baseline;
+ * `baseline pool <results>... --out <file>` trims several runs of one config into one;
  * `baseline check <file> --runs <n>` makes no calls and refuses a baseline
  * `compare` would not accept for a release run in this checkout.
  */
@@ -261,20 +263,25 @@ function baselineMain(argv: ReadonlyArray<string>): number {
       flags.set(rest[i - 1], value);
     } else inputs.push(rest[i]);
   }
-  if ((sub !== 'write' && sub !== 'check') || inputs.length !== 1) throw new Error('usage: baseline write <results.json> --out <file> | baseline check <baseline.json> --runs <n>');
-  const allowed = sub === 'write' ? ['--out'] : ['--runs'];
-  for (const flag of flags.keys()) if (!allowed.includes(flag)) throw new Error(`unknown option ${flag}`);
-  let saved: SavedResults;
-  try {
-    saved = JSON.parse(readFileSync(inputs[0], 'utf8')) as SavedResults;
-  } catch (err) {
-    throw Object.assign(new Error(`cannot read ${inputs[0]}: ${err instanceof Error ? err.message : String(err)}`), { cause: err });
+  const pool = sub === 'pool';
+  if (!(pool ? inputs.length > 1 : (sub === 'write' || sub === 'check') && inputs.length === 1)) {
+    throw new Error('usage: baseline write <results.json> --out <file> | baseline pool <results.json> <results.json>... --out <file> | baseline check <baseline.json> --runs <n>');
   }
-  if (sub === 'write') {
+  const allowed = sub === 'check' ? ['--runs'] : ['--out'];
+  for (const flag of flags.keys()) if (!allowed.includes(flag)) throw new Error(`unknown option ${flag}`);
+  const read = (path: string): SavedResults => {
+    try {
+      return JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
+    } catch (err) {
+      throw Object.assign(new Error(`cannot read ${path}: ${err instanceof Error ? err.message : String(err)}`), { cause: err });
+    }
+  };
+  const [saved, ...more] = inputs.map(read);
+  if (sub !== 'check') {
     const out = flags.get('--out');
-    if (!out) throw new Error('baseline write needs --out');
-    if (sameFile(out, inputs[0])) throw new Error('--out would overwrite the input; choose another file');
-    writeFileSync(out, JSON.stringify(slimResults(saved)) + '\n');
+    if (!out) throw new Error(`baseline ${sub} needs --out`);
+    if (inputs.some((input) => sameFile(out, input))) throw new Error('--out would overwrite the input; choose another file');
+    writeFileSync(out, JSON.stringify(pool ? poolResults([saved, ...more]) : slimResults(saved)) + '\n');
     return 0;
   }
   const runs = flags.get('--runs');

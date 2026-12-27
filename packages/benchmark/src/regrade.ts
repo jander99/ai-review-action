@@ -23,6 +23,8 @@ export interface SavedResults {
   readonly config?: ConfigStamp;
   readonly gitCommit?: string;
   readonly gitDirty?: boolean;
+  /** Set on a pooled baseline: when each of its runs was made. */
+  readonly pooledFrom?: ReadonlyArray<string>;
   /** Set when saved proposals were run again rather than made for this result. */
   readonly replayedFrom?: ReplayStamp;
   /** Set when new thresholds were applied to saved scores: the ones the run used, per model. */
@@ -149,7 +151,7 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
   };
   const commit = opts.git ? ` at commit ${opts.git.gitCommit}${opts.git.gitDirty ? ' (with uncommitted changes)' : ''}` : '';
   const note = `Regraded from saved findings with grader v${GRADER_VERSION} (was ${saved.graderVersion ? `v${saved.graderVersion}` : 'unversioned'})${commit}. No provider was called.`;
-  const { suite: suiteStamp, selection, config, replayedFrom, thresholdsFrom } = saved;
+  const { suite: suiteStamp, selection, config, replayedFrom, thresholdsFrom, pooledFrom } = saved;
   const gitCommit = opts.git?.gitCommit ?? saved.gitCommit;
   const gitDirty = opts.git?.gitDirty ?? saved.gitDirty;
   const stamp = suiteStamp && selection && config
@@ -176,6 +178,7 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
       regradedFrom,
       ...(replayedFrom ? { replayedFrom } : {}),
       ...(thresholdsFrom ? { thresholdsFrom } : {}),
+      ...(pooledFrom ? { pooledFrom } : {}),
       suite: suiteStamp,
       selection,
       config,
