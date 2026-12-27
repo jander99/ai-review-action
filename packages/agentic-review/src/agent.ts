@@ -11,6 +11,7 @@ import type { LlmUsage } from '@jander99/ai-review-llm-clients';
 import { FINDINGS_JSON_SCHEMA } from '@jander99/ai-review-review-contract';
 import type { RepoView } from './repo-view';
 import { MAX_LINES, readTool, searchTool } from './tools';
+import { toTranscript, usageOf, withTranscript, type Transcript } from './transcript';
 
 export const MAX_LOOKUPS = 8;
 export const MAX_TURNS = 14;
@@ -73,6 +74,7 @@ export interface AgentOutput {
   readonly usage: LlmUsage;
   readonly lookups: ReadonlyArray<string>;
   readonly turns: number;
+  readonly transcript: Transcript;
 }
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }], details: {} });
@@ -146,25 +148,25 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
     // Pi reports a provider failure on the message instead of throwing.
     if (agent.state.errorMessage) throw new Error(agent.state.errorMessage);
   };
-  await agent.prompt(prompt);
-  failed();
-  if (findings === undefined && turns < MAX_TURNS) {
-    await agent.prompt(`Call ${REPORT_TOOL} with your findings now.`);
+  const transcript = () => toTranscript(agent.state.messages, tools, config.apiKey);
+  try {
+    await agent.prompt(prompt);
     failed();
+    if (findings === undefined && turns < MAX_TURNS) {
+      await agent.prompt(`Call ${REPORT_TOOL} with your findings now.`);
+      failed();
+    }
+    if (findings === undefined) throw new Error(`the agent stopped after ${turns} turns without findings`);
+  } catch (err) {
+    throw withTranscript(err instanceof Error ? err : new Error(String(err)), transcript());
   }
-  if (findings === undefined) throw new Error(`the agent stopped after ${turns} turns without findings`);
-  const replies = agent.state.messages.filter((m) => m.role === 'assistant') as AssistantMessage[];
-  const sum = (of: (m: AssistantMessage) => number) => replies.reduce((n, m) => n + of(m), 0);
+  const spent = (agent.state.messages.filter((m) => m.role === 'assistant') as AssistantMessage[]).map((m) => usageOf(m.usage));
+  const sum = (key: keyof LlmUsage) => spent.reduce((n, u) => n + u[key], 0);
   return {
     findings,
     lookups,
     turns,
-    usage: {
-      // Pi counts cached input apart; here it is part of the input, as elsewhere.
-      inputTokens: sum((m) => m.usage.input + m.usage.cacheRead + m.usage.cacheWrite),
-      outputTokens: sum((m) => m.usage.output),
-      cachedInputTokens: sum((m) => m.usage.cacheRead),
-      reasoningTokens: sum((m) => m.usage.reasoning ?? 0),
-    },
+    transcript: transcript(),
+    usage: { inputTokens: sum('inputTokens'), outputTokens: sum('outputTokens'), cachedInputTokens: sum('cachedInputTokens'), reasoningTokens: sum('reasoningTokens') },
   };
 }

@@ -23,6 +23,11 @@
  * Runs a logged run's proposals through this checkout's pipeline. Offline
  * unless --judge, --judge-model or --context-radius, which call only the judge.
  *
+ *   yarn nx run benchmark:benchmark -- inspect <log-dir>... [--case <id>] [--run <n>] [--model <name>] [--full] [--out <file>]
+ *
+ * Reads call logs, no provider calls: totals over the runs given, or with
+ * --case one review as a conversation.
+ *
  *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
  *
  *   yarn nx run benchmark:benchmark -- agreement <labels.json> [--models <file>] [--model <name,...>] [--out <file>]
@@ -49,8 +54,8 @@
  * clients themselves never do.
  */
 
-import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve, sep } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS } from '@jander99/ai-review-llm-clients';
 import { loadCases } from './cases';
@@ -61,6 +66,7 @@ import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmat
 import { assertBaselineCurrent, poolResults, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, checkStabilityGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
+import { renderSummary, renderTrial, type Trial } from './inspect';
 import { regrade, type SavedResults } from './regrade';
 import { replayRun, type SavedRun } from './replay';
 import { renderReport } from './report';
@@ -69,7 +75,7 @@ import { agenticClients, type RepoView } from '@jander99/ai-review-agentic-revie
 import { openRepo } from './repo-view';
 import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
 import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
-import { createRunLog, runLogFile } from './log';
+import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import { judgeCalls, loadStabilityFixtures, measureStability, readStabilityEntries, stabilityFixturesDir, type ModelStability, type StabilityResult } from './stability';
@@ -621,10 +627,89 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   return 0;
 }
 
+interface InspectArgs {
+  dirs: string[];
+  case?: string;
+  run: number;
+  model?: string;
+  full: boolean;
+  out?: string;
+}
+
+export function parseInspectArgs(argv: ReadonlyArray<string>): InspectArgs {
+  const args: InspectArgs = { dirs: [], run: 1, full: false };
+  let trialOnly: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i];
+    const value = () => {
+      const v = argv[++i];
+      if (!v || v.startsWith('--')) throw new Error(`${flag} needs a value`);
+      return v;
+    };
+    switch (flag) {
+      case '--case': args.case = value(); break;
+      case '--run':
+        args.run = Number(value());
+        if (!Number.isInteger(args.run) || args.run < 1) throw new Error('--run must be a positive integer');
+        trialOnly = flag;
+        break;
+      case '--full': args.full = true; trialOnly = flag; break;
+      case '--model': args.model = value(); break;
+      case '--out': args.out = value(); break;
+      default:
+        if (flag.startsWith('--')) throw new Error(`unknown option ${flag}`);
+        args.dirs.push(flag);
+    }
+  }
+  if (!args.dirs.length) throw new Error('inspect needs the log directory of a run');
+  if (new Set(args.dirs.map((d) => resolve(d))).size !== args.dirs.length) throw new Error('the same log directory is given twice');
+  if (args.case && args.dirs.length > 1) throw new Error('--case takes one log directory');
+  if (trialOnly && !args.case) throw new Error(`${trialOnly} needs --case`);
+  return args;
+}
+
+/** Reads logs only: works on unfinished runs too. */
+function inspectMain(argv: ReadonlyArray<string>): number {
+  const args = parseInspectArgs(argv);
+  const root = join(__dirname, '..');
+  const metas = args.dirs.map((dir) => ({ dir, meta: JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8')) as RunMeta }));
+  const read = (file: string) => JSON.parse(readFileSync(file, 'utf8')) as SavedRun;
+  if (args.out && args.dirs.some((dir) => resolve(args.out as string).startsWith(resolve(dir) + sep))) throw new Error('--out would write into the saved run; choose another file');
+  const models = [...new Set(metas.flatMap(({ meta }) => meta.models.map((m) => m.name)))];
+  if (args.model && !models.includes(args.model)) throw new Error(`no model ${args.model} in these logs; they have ${models.join(', ')}`);
+  const wanted = args.model ? [args.model] : models;
+  let text: string;
+  if (args.case) {
+    const id = args.case;
+    const found = wanted.flatMap((model) => {
+      const file = join(args.dirs[0], runLogFile(model, id, args.run - 1));
+      return existsSync(file) ? [renderTrial({ model, saved: read(file) }, { full: args.full })] : [];
+    });
+    if (!found.length) throw new Error(`no log of ${id} run ${args.run} in ${args.dirs[0]}`);
+    text = found.join('\n\n');
+  } else {
+    const modes = [...new Set(metas.map(({ meta }) => meta.args.mode))];
+    if (modes.length > 1) throw new Error(`these runs mix review modes (${modes.join(', ')}); inspect them separately`);
+    const trials: Trial[] = metas.flatMap(({ dir, meta }) => meta.models.filter((m) => wanted.includes(m.name)).flatMap(({ name: model }) => {
+      const at = join(dir, runLogDir(model));
+      return existsSync(at) ? readdirSync(at).filter((f) => f.endsWith('.json')).sort().map((f) => ({ model, saved: read(join(at, f)), ...(args.dirs.length > 1 ? { source: basename(resolve(dir)) } : {}) })) : [];
+    }));
+    if (!trials.length) throw new Error('these logs hold no finished review');
+    // Known bugs come from this checkout, so another suite's would be graded wrongly.
+    const suite = loadSuite(join(root, 'suite.json'));
+    const same = metas.every(({ meta }) => meta.suite.hash === suite.hash) && metas.every(({ meta }) => !(meta.args.stages > 1));
+    const cases = same ? new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c])) : new Map<string, EvalCase>();
+    text = renderSummary(trials, cases) + (same ? '' : '\nNo bug tables: these runs were staged or used another version of the suite.\n');
+  }
+  if (args.out) writeFileSync(args.out, text + '\n'); else console.log(text);
+  return 0;
+}
+
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
   if (argv[0] === 'replay') return replayMain(argv.slice(1));
+  if (argv[0] === 'inspect') return inspectMain(argv.slice(1));
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
   if (argv[0] === 'baseline') return baselineMain(argv.slice(1));
   if (argv[0] === 'metrics') return metricsMain(argv.slice(1));

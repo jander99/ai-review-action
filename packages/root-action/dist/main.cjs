@@ -156966,6 +156966,53 @@ function rewriting(client, rewrite) {
   return { provider: client.provider, capabilities: client.capabilities, decide: (req) => client.decide(rewrite(req)) };
 }
 
+// packages/agentic-review/src/transcript.ts
+var textOf = (content) => typeof content === "string" ? content : (content ?? []).flatMap((p) => p.type === "text" ? [p.text ?? ""] : []).join("\n");
+var usageOf = (u) => ({
+  inputTokens: u.input + u.cacheRead + u.cacheWrite,
+  outputTokens: u.output,
+  cachedInputTokens: u.cacheRead,
+  reasoningTokens: u.reasoning ?? 0
+});
+function toTranscriptMessages(m2) {
+  switch (m2.role) {
+    case "system":
+    case "user":
+      return [{ role: m2.role, text: textOf(m2.content) }];
+    case "assistant": {
+      const text2 = textOf(m2.content);
+      const reasoning = m2.content.flatMap((p) => p.type === "thinking" && p.thinking ? [p.thinking] : []).join("\n");
+      return [{
+        role: "assistant",
+        ...text2 ? { text: text2 } : {},
+        ...reasoning ? { reasoning } : {},
+        toolCalls: m2.content.flatMap((p) => p.type === "toolCall" ? [{ id: p.id, name: p.name, arguments: p.arguments, ...p.argumentsError ? { argumentsError: p.argumentsError } : {} }] : []),
+        usage: usageOf(m2.usage),
+        stopReason: m2.stopReason,
+        ...m2.errorMessage ? { error: m2.errorMessage } : {}
+      }];
+    }
+    case "toolResult":
+      return [{ role: "tool", id: m2.toolCallId, name: m2.toolName, text: textOf(m2.content), ...m2.isError ? { isError: true } : {} }];
+    default:
+      return [];
+  }
+}
+function toTranscript(messages, tools, secret) {
+  const clean = (v) => {
+    if (typeof v === "string") return redactSecret(v, secret);
+    if (Array.isArray(v)) return v.map(clean);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x2]) => [k, clean(x2)]));
+    return v;
+  };
+  return clean({
+    tools: tools.map(({ name, description: description2, parameters }) => ({ name, description: description2, parameters })),
+    messages: messages.flatMap(toTranscriptMessages)
+  });
+}
+var withTranscript = (err, transcript) => transcript ? Object.defineProperty(err, "transcript", { value: transcript, enumerable: false }) : err;
+var transcriptOf = (v) => v?.transcript;
+
 // packages/agentic-review/src/agent.ts
 var MAX_LOOKUPS = 8;
 var MAX_TURNS = 14;
@@ -157065,26 +157112,26 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
   const failed = () => {
     if (agent.state.errorMessage) throw new Error(agent.state.errorMessage);
   };
-  await agent.prompt(prompt);
-  failed();
-  if (findings === void 0 && turns < MAX_TURNS) {
-    await agent.prompt(`Call ${REPORT_TOOL} with your findings now.`);
+  const transcript = () => toTranscript(agent.state.messages, tools, config.apiKey);
+  try {
+    await agent.prompt(prompt);
     failed();
+    if (findings === void 0 && turns < MAX_TURNS) {
+      await agent.prompt(`Call ${REPORT_TOOL} with your findings now.`);
+      failed();
+    }
+    if (findings === void 0) throw new Error(`the agent stopped after ${turns} turns without findings`);
+  } catch (err) {
+    throw withTranscript(err instanceof Error ? err : new Error(String(err)), transcript());
   }
-  if (findings === void 0) throw new Error(`the agent stopped after ${turns} turns without findings`);
-  const replies = agent.state.messages.filter((m2) => m2.role === "assistant");
-  const sum = (of) => replies.reduce((n, m2) => n + of(m2), 0);
+  const spent = agent.state.messages.filter((m2) => m2.role === "assistant").map((m2) => usageOf(m2.usage));
+  const sum = (key) => spent.reduce((n, u) => n + u[key], 0);
   return {
     findings,
     lookups,
     turns,
-    usage: {
-      // Pi counts cached input apart; here it is part of the input, as elsewhere.
-      inputTokens: sum((m2) => m2.usage.input + m2.usage.cacheRead + m2.usage.cacheWrite),
-      outputTokens: sum((m2) => m2.usage.output),
-      cachedInputTokens: sum((m2) => m2.usage.cacheRead),
-      reasoningTokens: sum((m2) => m2.usage.reasoning ?? 0)
-    }
+    transcript: transcript(),
+    usage: { inputTokens: sum("inputTokens"), outputTokens: sum("outputTokens"), cachedInputTokens: sum("cachedInputTokens"), reasoningTokens: sum("reasoningTokens") }
   };
 }
 
@@ -157131,7 +157178,7 @@ function agenticClients(base, config, repo, maxJudgeTokens) {
       try {
         const ran = await runAgent({ system: agenticSystemPrompt(req.system), prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
         const reported = ran.findings.findings;
-        if (!Array.isArray(reported)) throw new Error("the agent reported no findings list");
+        if (!Array.isArray(reported)) throw withTranscript(new Error("the agent reported no findings list"), ran.transcript);
         const findings = reported;
         for (const f3 of findings) {
           const key = citeKey(f3.file, f3.title);
@@ -157142,11 +157189,11 @@ function agenticClients(base, config, repo, maxJudgeTokens) {
           usage: ran.usage,
           model: config.model,
           // Extra to the interface: the benchmark keeps it in its call log.
-          ...{ lookups: ran.lookups, turns: ran.turns, cites: findings.map((f3) => f3.cites ?? []) }
+          ...{ lookups: ran.lookups, turns: ran.turns, cites: findings.map((f3) => f3.cites ?? []), transcript: ran.transcript }
         };
       } catch (err) {
         const message = redactSecret(err instanceof Error ? err.message : String(err), config.apiKey);
-        throw Object.assign(new Error(message), { cause: message });
+        throw withTranscript(Object.assign(new Error(message), { cause: message }), transcriptOf(err));
       }
     }
   };

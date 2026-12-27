@@ -3,6 +3,7 @@
  * observations, and the scores computed from them.
  */
 
+import type { Transcript } from '@jander99/ai-review-agentic-review';
 import type { JudgeSeverity } from '@jander99/ai-review-review-contract';
 
 export interface LineRange {
@@ -210,6 +211,8 @@ export interface CallRecord {
   readonly request: unknown;
   readonly response?: unknown;
   readonly error?: unknown;
+  /** Every turn behind an agentic proposer call, failed ones included. */
+  readonly transcript?: Transcript;
 }
 
 export interface CaseScore {

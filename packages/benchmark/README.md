@@ -50,9 +50,29 @@ Every invocation writes to its log directory (gitignored) as it goes:
 - `progress.log`: one line per finished run. Follow it with `tail -f`; Nx
   holds back console output until the command ends.
 - `runs/<model>/<case>__<n>.json`: the outcome plus every proposer and judge
-  call, with request, reply or error, duration and tokens.
+  call, with request, reply or error, duration and tokens. An agentic proposer
+  call also has a `transcript`: the prompts and tools as sent, every turn with
+  its tokens and reasoning summary (if the provider sends one), and every lookup
+  with its result. A failed review keeps the turns it got through. Retries inside
+  the provider's SDK are not recorded.
 - `stability/<model>.json`: every judge verdict and failure from the stability step.
 - `meta.json`, `report.md`, `results.json`.
+
+### Reading them
+
+`inspect` reads log directories and calls no provider:
+
+```bash
+yarn nx run benchmark:benchmark -- inspect logs/<run> logs/<run>          # totals over the runs
+yarn nx run benchmark:benchmark -- inspect logs/<run> --case <id> --run 2 # one review as a conversation
+```
+
+- The totals show tokens by stage, by case and by agent turn, how often a lookup
+  showed a file that a finding cites, the judge's scores for the bugs it lost,
+  kept findings on no known bug, and failed reviews.
+- `--full` prints long texts whole, `--model <name>` picks one model and
+  `--out <file>` writes to a file.
+- The bug tables need runs of this checkout's suite, without stages.
 
 ## Judge stability
 
