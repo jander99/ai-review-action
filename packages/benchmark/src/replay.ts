@@ -8,6 +8,7 @@
 import type { DecideRequest, DecideResult, DecisionClient } from '@jander99/ai-review-decisions';
 import { LlmError, type LlmClient, type LlmErrorKind } from '@jander99/ai-review-llm-clients';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
+import type { ProposerPrompts } from '@jander99/ai-review-review-pipeline';
 import { runCase } from './run';
 import type { CallRecord, EvalCase, RunObservation } from './types';
 
@@ -30,6 +31,8 @@ export interface SavedRun {
 }
 
 export interface ReplayOptions {
+  /** The prompts of the run's review mode; one-shot when unset. */
+  readonly prompts?: ProposerPrompts;
   readonly thresholds: PolicyThresholds;
   readonly maxOutputTokens?: number;
   readonly maxFindings?: number;
@@ -118,7 +121,7 @@ export async function replayRun(c: EvalCase, saved: SavedRun, opts: ReplayOption
     return { ...req, state: JSON.stringify(state, null, 2) };
   };
 
-  const observation = await runCase(c, saved.observation.run, { llm, decisions, evidence }, opts.thresholds, opts.maxOutputTokens, [], opts.maxFindings, opts.contextRadius);
+  const observation = await runCase(c, saved.observation.run, { llm, decisions, evidence, prompts: opts.prompts }, opts.thresholds, opts.maxOutputTokens, [], opts.maxFindings, opts.contextRadius);
   if (gap) throw gap;
   // Replaying takes no time worth reporting; the recorded review did.
   return { observation: { ...observation, ms: saved.observation.ms }, changedRequests };

@@ -10,7 +10,7 @@
 import {
   FINDINGS_JSON_SCHEMA,
   FINDING_CATEGORIES,
-  PROPOSER_SYSTEM_PROMPT,
+  ONE_SHOT_SYSTEM_PROMPT,
   findingId,
   numberDiffLines,
   type DiffFile,
@@ -68,6 +68,14 @@ export function buildProposerPrompt(
   return parts.join('\n');
 }
 
+/** What one review mode tells the proposer: its standing rules, and the message for one change. */
+export interface ProposerPrompts {
+  readonly system: string;
+  readonly task: typeof buildProposerPrompt;
+}
+
+export const ONE_SHOT_PROMPTS: ProposerPrompts = { system: ONE_SHOT_SYSTEM_PROMPT, task: buildProposerPrompt };
+
 export type ProposeOutcome =
   | { status: 'ok'; findings: ProposedFinding[]; usage: LlmUsage }
   | { status: 'invalid'; reason: string; usage: LlmUsage };
@@ -91,10 +99,11 @@ export async function proposeFindings(
   log: (m: string) => void,
   maxTokens: number = PROPOSER_MAX_TOKENS,
   maxFindings?: number,
+  system: string = ONE_SHOT_SYSTEM_PROMPT,
 ): Promise<ProposeOutcome> {
   const usage = { inputTokens: 0, outputTokens: 0 } as { inputTokens: number; outputTokens: number };
   const request = (p: string) => ({
-    system: PROPOSER_SYSTEM_PROMPT,
+    system,
     prompt: p,
     jsonSchema: FINDINGS_JSON_SCHEMA,
     maxTokens,

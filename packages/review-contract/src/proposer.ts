@@ -35,7 +35,24 @@ export const FINDINGS_JSON_SCHEMA: Readonly<Record<string, unknown>> = {
   },
 };
 
-export const PROPOSER_SYSTEM_PROMPT = `You are a senior engineer reviewing a pull request diff. Find the defects this change introduces and report each one with evidence from the supplied text. You cannot look anything up: the task message holds everything you will see.
+/** The parts of the system prompt that differ between review modes. */
+export interface SystemPromptParts {
+  /** Whether the reviewer can look things up. */
+  readonly lookups: string;
+  /** The numbered steps under "How to review". */
+  readonly steps: string;
+  /** Sections for this mode only, after the shared ones. */
+  readonly extra?: string;
+}
+
+/** Steps for a reviewer that is given the full text of every changed file. */
+export const FULL_FILE_STEPS = `1. For each changed function or setting, compare old and new behavior. Follow the error paths, the boundary inputs and what is returned to callers. Read the full text of changed files, not only the hunks.
+2. For each suspected defect, name the trigger (input, state or sequence) and the wrong result.
+3. List the facts the defect depends on and find the text that shows each one. Then look for a guard, type, caller or comment that rules it out.
+4. Keep the finding if every fact is shown and nothing rules it out. If only part of it is shown, report that part alone. Otherwise drop it.`;
+
+/** The rules every mode shares (scope, evidence, output fields) around the parts that differ. */
+export const buildSystemPrompt = ({ lookups, steps, extra = '' }: SystemPromptParts): string => `You are a senior engineer reviewing a pull request diff. Find the defects this change introduces and report each one with evidence from the supplied text. ${lookups}
 
 A separate checker then judges each finding against the diff and the lines around it, and drops what they do not support. Report every real defect, even when the trigger is narrow or the damage is limited, but never fill a gap in the evidence with an assumption. Missed defects and false findings both cost the author.
 
@@ -53,10 +70,7 @@ The task message may set a focus or a depth. The rules below on evidence, scope 
 - A failing build, type check, lint or test, unless the text that fails is visible to you.
 
 # How to review
-1. For each changed function or setting, compare old and new behavior. Follow the error paths, the boundary inputs and what is returned to callers. Read the full text of changed files, not only the hunks.
-2. For each suspected defect, name the trigger (input, state or sequence) and the wrong result.
-3. List the facts the defect depends on and find the text that shows each one. Then look for a guard, type, caller or comment that rules it out.
-4. Keep the finding if every fact is shown and nothing rules it out. If only part of it is shown, report that part alone. Otherwise drop it.
+${steps}
 
 # What counts as evidence
 - Evidence is text you can quote from the diff or a supplied file. How often a trigger occurs may be uncertain: state the condition. Whether some code exists, or what it does, may not be.
@@ -78,4 +92,9 @@ The task message may set a focus or a depth. The rules below on evidence, scope 
 - suggestedFix: the exact replacement for startLine..endLine, without line numbers or diff markers, or null when you cannot write it confidently.
 - category: the kind of harm: security; data-loss (data or state destroyed or unrecoverable); correctness; error-handling; concurrency; breaking-change (callers, APIs, schemas or upgrades break); configuration (deployment or environment settings); performance; other. When several fit, pick the most harmful one.
 
-Report one finding per root cause, and order findings from most to least severe. Report all that qualify, up to the limit in the task message. If none qualify after you have checked every changed file, return an empty list: that is a correct and common result.`;
+Report one finding per root cause, and order findings from most to least severe. Report all that qualify, up to the limit in the task message. If none qualify after you have checked every changed file, return an empty list: that is a correct and common result.${extra}`;
+
+export const ONE_SHOT_SYSTEM_PROMPT = /* @__PURE__ */ buildSystemPrompt({
+  lookups: 'You cannot look anything up: the task message holds everything you will see.',
+  steps: FULL_FILE_STEPS,
+});

@@ -125,6 +125,16 @@ test('the keep and drop thresholds do not change what the proposer is asked', as
   assert.equal(new Set(requests).size, 1);
 });
 
+test('the proposer is asked with the prompts of the review mode', async () => {
+  const requests = [];
+  const proposer = { ...llm({}), complete: async (req) => { requests.push(req); return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 } }; } };
+  const deps = { llm: proposer, decisions: healthyTriage(), thresholds: THRESHOLDS, log: () => {} };
+  await runReviewPipeline(input(), deps);
+  await runReviewPipeline(input(), { ...deps, prompts: { system: 'MODE', task: (ctx, opts) => `${opts.taskPrompt} ${ctx.diff.length}` } });
+  assert.match(requests[0].system, /You cannot look anything up/);
+  assert.deepEqual([requests[1].system, requests[1].prompt], ['MODE', `TASK ${DIFF.length}`]);
+});
+
 test('one decide rejection fails the run without a document', async () => {
   const proposer = llm({ findings: [finding()] });
   const decisions = triageClient(async (req) => {
