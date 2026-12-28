@@ -1,10 +1,15 @@
 name: Benchmark
 
-# Manual only: calls real provider APIs and costs money. Every run reviews the
-# same cases one-shot and agentic, as two jobs. Releases do not depend on it.
+# Manual only: calls real provider APIs and costs money. By default a run
+# reviews the same cases one-shot and agentic, as two jobs. Releases do not depend on it.
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Review modes to run
+        type: choice
+        options: [both, one-shot, lookup-pi]
+        default: both
       runs:
         description: Runs per case
         required: true
@@ -53,7 +58,7 @@ jobs:
       fail-fast: false
       matrix:
         # lookup-pi is the action's agentic review.
-        mode: [one-shot, lookup-pi]
+        mode: ${{ fromJSON(inputs.mode == 'both' && '["one-shot","lookup-pi"]' || format('["{0}"]', inputs.mode)) }}
     timeout-minutes: 350
     steps:
       - name: Checkout

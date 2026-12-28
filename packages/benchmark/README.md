@@ -18,7 +18,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--model <a,b>` | all | Run only these entries (by `name`). |
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
-| `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both. |
+| `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both unless its `mode` input names one. |
 | `--runs <n>` | 3 | Runs per case. The proposer is not deterministic. |
 | `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 5 (its `concurrency` input). |
 | `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). |
