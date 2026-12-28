@@ -156037,6 +156037,8 @@ function buildReviewContext(input, budgetTokens) {
 
 // packages/review-pipeline/src/triage.ts
 var TRIAGE_LIGHT_MAX_CHANGED_LINES = 200;
+var TRIAGE_YES = 0.7;
+var TRIAGE_NO = 0.3;
 function cutToTokens(text2, maxTokens) {
   const maxChars = maxTokens * 4;
   if (text2.length <= maxChars) {
@@ -156079,7 +156081,7 @@ function argmaxOf(map) {
   }
   return best;
 }
-function decideTriage(res, changedLines, hasIntent, t2) {
+function decideTriage(res, changedLines, hasIntent) {
   const a = res.answers;
   const risk = a.risk?.type === "choice" ? a.risk.probabilities : {};
   const num = (key) => {
@@ -156093,7 +156095,7 @@ function decideTriage(res, changedLines, hasIntent, t2) {
   const concurrency = num("touches_concurrency");
   const publicApi = num("touches_public_api");
   const large = changedLines > TRIAGE_LIGHT_MAX_CHANGED_LINES;
-  const light = riskLow >= t2.keep && (!hasIntent || matchesIntent >= t2.keep) && security <= t2.drop && concurrency <= t2.drop && publicApi <= t2.drop && !large;
+  const light = riskLow >= TRIAGE_YES && (!hasIntent || matchesIntent >= TRIAGE_YES) && security <= TRIAGE_NO && concurrency <= TRIAGE_NO && publicApi <= TRIAGE_NO && !large;
   if (light) {
     return {
       depth: "light",
@@ -156105,13 +156107,13 @@ function decideTriage(res, changedLines, hasIntent, t2) {
   if (riskArgmax !== "low") {
     reasons.push(`${riskArgmax} risk`);
   }
-  if (hasIntent && matchesIntent < t2.keep) {
+  if (hasIntent && matchesIntent < TRIAGE_YES) {
     reasons.push("may not match the stated intent");
   }
   const area = (score, name) => {
-    if (score >= t2.keep) {
+    if (score >= TRIAGE_YES) {
       reasons.push(`touches ${name}`);
-    } else if (score > t2.drop) {
+    } else if (score > TRIAGE_NO) {
       reasons.push(`may touch ${name}`);
     }
   };
@@ -156426,7 +156428,7 @@ async function runReviewPipeline(input, deps) {
   } catch (err) {
     return failure(`Decision API failed during triage: ${errorKind(err)}: ${errorMessage(err)}`);
   }
-  const triage = decideTriage(triageRes, changedLines, hasIntent, deps.thresholds);
+  const triage = decideTriage(triageRes, changedLines, hasIntent);
   const decisionInputTokens = triageRes.usage.inputTokens;
   const ctx = buildReviewContext(
     { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },

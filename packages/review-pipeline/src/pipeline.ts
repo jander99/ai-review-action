@@ -143,7 +143,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   } catch (err) {
     return failure(`Decision API failed during triage: ${errorKind(err)}: ${errorMessage(err)}`);
   }
-  const triage = decideTriage(triageRes, changedLines, hasIntent, deps.thresholds);
+  const triage = decideTriage(triageRes, changedLines, hasIntent);
   const decisionInputTokens = triageRes.usage.inputTokens;
 
   const ctx = buildReviewContext(

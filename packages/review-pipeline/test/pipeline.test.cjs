@@ -108,6 +108,23 @@ test('happy path: keep, uncertain and drop are counted and rendered', async () =
   assert.equal(result.kept[0].severity, 'Warning');
 });
 
+test('the keep and drop thresholds do not change what the proposer is asked', async () => {
+  const requests = [];
+  for (const thresholds of [{ keep: 0.7, drop: 0.3, severity: 0.5 }, { keep: 0.5, drop: 0.4, severity: 0.5 }, { keep: 0.95, drop: 0.01, severity: 0.5 }]) {
+    const decisions = triageClient(async () => ({
+      answers: {
+        risk: { type: 'choice', probabilities: { low: 0.6, medium: 0.4 } },
+        ...Object.fromEntries(['touches_security', 'touches_concurrency', 'touches_public_api'].map((k) => [k, { type: 'noul', pTrue: 0.05 }])),
+      },
+      usage: { inputTokens: 2 },
+    }));
+    const proposer = { ...llm({ findings: [] }), complete: async (req) => { requests.push(JSON.stringify(req)); return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 } }; } };
+    assert.equal((await runReviewPipeline(input(), { llm: proposer, decisions, thresholds, log: () => {} })).status, 'ok');
+  }
+  assert.equal(requests.length, 3);
+  assert.equal(new Set(requests).size, 1);
+});
+
 test('one decide rejection fails the run without a document', async () => {
   const proposer = llm({ findings: [finding()] });
   const decisions = triageClient(async (req) => {

@@ -93,8 +93,8 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
   only, with a warning.
 - Saved keep and drop verdicts are used as they are, unless `--thresholds` is
   given. Then they are decided again from the judge scores saved since schema
-  v3. The thresholds also decide how deep a review goes (triage), and that stays
-  as it was, so confirm a promising setting with a fresh run.
+  v3. Thresholds do not affect what the proposer is asked (triage has its own
+  fixed cutoffs), but still confirm a promising setting with a fresh run.
 - A result with new thresholds cannot be added to the ledger or become a
   baseline. Gate results are not carried over.
 
