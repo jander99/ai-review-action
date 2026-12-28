@@ -169,8 +169,8 @@ test('a dist-only change is a clean ok with no client calls', async () => {
     // Provenance records the inputs the verdict is a function of (#106).
     const provenance = result.verdict.provenance;
     assert.deepEqual([provenance.llmProvider, provenance.decisionProvider], ['fake', 'fake']);
-    assert.equal(provenance.prompts.length, 1);
-    assert.match(provenance.prompts[0], /^text:[0-9a-f]{12}$/);
+    assert.equal(provenance.prompts.length, 2);
+    assert.match(provenance.prompts[1], /^text:[0-9a-f]{12}$/);
     assert.match(provenance.promptHash, /^[0-9a-f]{64}$/);
     assert.deepEqual(provenance.contextHashes, []);
     assert.match(provenance.prTitleHash, /^[0-9a-f]{64}$/);
@@ -205,6 +205,42 @@ test('inverted thresholds fail before any client call', async () => {
     assert.equal(result.status, 'failed');
     assert.match(result.failureReason, /drop-threshold must be less than keep-threshold/);
     assert.equal(calls, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('prompts are optional, each type is one request, and an unknown type stops before any call', async () => {
+  const { dir, base, head } = tempRepo();
+  const restore = setupEnv(dir, base, head);
+  try {
+    const requests = [];
+    const judged = [];
+    const run = (over) => runReviews({
+      llm: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
+      decision: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
+      thresholds: THRESHOLDS,
+      clientFactories: { llm: () => fakeLlm(requests).client, decision: () => fakeDecision(judged).client },
+      ...over,
+    });
+    const alone = await run({});
+    assert.equal(requests.length, 1);
+    assert.deepEqual(alone.verdict.provenance.prompts, ['type:code']);
+
+    requests.length = 0;
+    const both = await run({ reviewTypes: ['code', 'security'], prompts: 'text:HOUSE RULE' });
+    assert.equal(requests.length, 2);
+    for (const { prompt } of requests) assert.match(prompt, /HOUSE RULE/);
+    assert.match(requests[1].prompt, /security flaws only/);
+    assert.deepEqual(both.verdict.provenance.prompts.slice(0, 2), ['type:code', 'type:security']);
+    assert.notEqual(both.verdict.provenance.promptHash, alone.verdict.provenance.promptHash);
+
+    requests.length = 0;
+    judged.length = 0;
+    const unknown = await run({ reviewTypes: ['code', 'nope'] });
+    assert.equal(unknown.status, 'failed');
+    assert.match(unknown.failureReason, /'nope' has no prompt/);
+    assert.equal(requests.length + judged.length, 0);
   } finally {
     restore();
   }

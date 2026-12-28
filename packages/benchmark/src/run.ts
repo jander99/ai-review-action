@@ -4,6 +4,8 @@
  * wrapping the LLM client, since the pipeline only reports what survived.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { transcriptOf, type Transcript } from '@jander99/ai-review-agentic-review';
 import type { DecideRequest, DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
@@ -11,8 +13,9 @@ import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-r
 import { parseJudgeAnswers, runPool, runReviewPipeline, type ProposerPrompts, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
 import type { CallRecord, EvalCase, Finding, JudgedScore, RunObservation } from './types';
 
+/** The action's own code review prompt, so the benchmark measures what people run. */
 export const TASK_PROMPT =
-  'Review this change for correctness bugs. ' +
+  `${readFileSync(join(__dirname, '..', '..', '..', 'prompts', 'code.md'), 'utf8').trim()}\n\n` +
   'Dependency lockfiles and generated bundles are omitted from this change; do not report them as missing or out of date.';
 
 export interface RunClients {

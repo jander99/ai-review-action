@@ -23,7 +23,7 @@ import { listLlmProviders } from '@jander99/ai-review-llm-clients';
 import { postCheckRun, type PostCheckRunOptions, type PostCheckRunResult } from '@jander99/ai-review-post-check-run';
 import { postErrorComment, type PostErrorCommentOptions, type PostErrorCommentResult } from '@jander99/ai-review-post-error-comment';
 import { postReview, type PostReviewOptions, type PostReviewResult, type ReviewEvent } from '@jander99/ai-review-post-comment';
-import { parseReviewMode, runReviews, type RunReviewsOptions, type RunReviewsResult } from '@jander99/ai-review-run-reviews';
+import { parseReviewMode, parseReviewTypes, runReviews, type RunReviewsOptions, type RunReviewsResult } from '@jander99/ai-review-run-reviews';
 
 export { runReviews, postReview, postCheckRun, postErrorComment };
 
@@ -153,7 +153,8 @@ export function readActionInputs(): RunReviewsOptions & { reviewEvent: ReviewEve
   failurePolicyInput();
 
   return {
-    prompts: requiredInput('prompts'),
+    prompts: core.getInput('prompts') || undefined,
+    reviewTypes: parseReviewTypes(core.getInput('review-type')),
     reviewMode: parseReviewMode(core.getInput('review-mode')),
     llm: {
       provider: providerInput('llm-provider', listLlmProviders()),

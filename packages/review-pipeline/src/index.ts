@@ -6,3 +6,4 @@ export * from './pool';
 export * from './judge-all';
 export * from './render';
 export * from './pipeline';
+export * from './same-finding';

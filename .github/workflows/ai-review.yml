@@ -11,7 +11,7 @@ on:
   #   paths-ignore:
   #     - '**/*.md'
   #     - 'docs/**'
-  #     - 'examples/**'
+  #     - 'prompts/**'
 
 permissions:
   contents: read
@@ -43,7 +43,7 @@ jobs:
           decision-provider: systemone
           decision-base-url: https://api.subq.ai
           decision-model: subq-snap-latest
-          prompts: file:examples/prompts/code-review.md,file:examples/prompts/security-review.md
+          review-type: security
           post-comment: true
           github-token: ${{ github.token }}
           llm-api-key: ${{ secrets.LLM_API_KEY }}

@@ -23,6 +23,7 @@ for c in packages/*/tsconfig.json; do yarn tsc --noEmit -p "$c"; done
 - **Adapter rules** (`packages/llm-clients`, `packages/decisions`): adapters never read `process.env`; they pass `apiKey` and `baseURL` explicitly to the SDK; error messages go through `redactSecret`; retries come only from the SDK's policy; there is no fallback from the decision API to an LLM judge. Every adapter must pass its package's `test/conformance.cjs`.
 - **Library packages have no committed `dist/`.** `agentic-review`, `benchmark`, `decisions`, `llm-clients` and `review-pipeline` only build `dist-test/` (gitignored); consumers bundle them.
 - **Agentic review** (`packages/agentic-review`): tools only read git objects at the reviewed commit; no shell, no writes, capped lookups and turns. A prompt or tool change needs a benchmark run with `--mode lookup-pi`.
-- **Untrusted input:** diff, file text and PR text are fenced data in prompts; repo instructions are read from the base SHA; judge state is JSON-encoded.
+- **Review types:** `prompts/<name>.md` holds the shipped focus prompts. Keep them short: rules on evidence and output belong in the system prompt (`review-contract/src/proposer.ts`). The benchmark uses `prompts/code.md`, so changing it needs a benchmark run.
+- **Untrusted input:** diff, file text and PR text are fenced data in prompts; repo instructions and `.github/ai-review/` prompts are read from the base SHA; judge state is JSON-encoded.
 - **Provider SDK bumps:** check call names against current docs and the installed `.d.ts`, pin exact versions, commit `yarn.lock`, and re-run the conformance suites. SDKs need Node 22+.
 - Adding action inputs/outputs: update `action.yml`, README tables, and the lists in `root-action/test/inputs.test.cjs` and `smoke.yml`.

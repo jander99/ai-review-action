@@ -11,7 +11,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { parseReviewMode, runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
+import { parseReviewMode, parseReviewTypes, runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
 import { takeSnapshot } from './snapshot';
 
 const USAGE = `Usage: ai-review [options]
@@ -25,7 +25,8 @@ Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review
 
   --base <ref>                Compare with this ref (default: origin/HEAD)
   --title <text>              What the change is meant to do
-  --prompts <list>            file:/text: prompts (default: code and security review)
+  --review-type <list>        Reviews to add to 'code', such as security
+  --prompts <list>            Extra instructions for every review: file:/text: sources
   --context-paths <list>      Extra files or directories to show the models
   --out <file>                Also write the review markdown here
   --review-mode <mode>        one-shot (default) or agentic: may search and read the repo
@@ -76,9 +77,6 @@ function fromCwd(cwd: string, root: string, prompts: string | undefined, context
   };
 }
 
-/** The action repo's root, from packages/cli/dist-test/. */
-const ACTION_ROOT = resolve(__dirname, '..', '..', '..');
-
 export async function main(argv: string[], deps: CliDeps): Promise<number> {
   const { values } = parseArgs({
     args: argv,
@@ -86,6 +84,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       base: { type: 'string' },
       title: { type: 'string' },
       prompts: { type: 'string' },
+      'review-type': { type: 'string', default: 'code' },
       'context-paths': { type: 'string' },
       out: { type: 'string' },
       'review-mode': { type: 'string', default: 'one-shot' },
@@ -141,10 +140,9 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
 
     const effort = values['reasoning-effort'];
     const given = fromCwd(deps.cwd, snapshot.root, values.prompts, values['context-paths']);
-    const prompts = given.prompts
-      ?? ['code-review', 'security-review'].map((name) => `file:${join(ACTION_ROOT, 'examples', 'prompts', `${name}.md`)}`).join(',');
     const result = await runReviews({
-      prompts,
+      prompts: given.prompts,
+      reviewTypes: parseReviewTypes(values['review-type']),
       reviewMode: parseReviewMode(values['review-mode']),
       llm: {
         provider: values['llm-provider'],
