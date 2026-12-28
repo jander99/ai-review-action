@@ -147,6 +147,30 @@ are matched by name, not by position. Config stamps are required, but config and
 commit differences are shown, not refused. Use `regrade` on both files if their
 grader versions are old.
 
+### Token warning
+
+`compare` shows how tokens per review changed: `llmIn`, `llmOut`,
+`decisionIn` (judge input) and `total`. Means cover completed runs only. It
+warns when a mean rose by at least this much **and** its 95% interval is above
+zero:
+
+| llmIn | llmOut | decisionIn | total |
+|---:|---:|---:|---:|
+| 20% | 35% | 15% | 15% |
+
+It is a warning only. It does not change the exit code, the gate or baselines.
+
+- No warning does not mean no rise. Smaller rises are not flagged, so read the
+  percentages too.
+- Identical configs differ by chance. Across nine saved runs of Run 1 (#190),
+  the interval alone called a rise 7 times in 72 checks. With these limits it
+  never did. The limits were picked from those same runs, so expect some false
+  warnings on new ones, most on the small cross-file set (14 cases).
+- A completed run with a zero count means the provider did not report it. That
+  count and `total` then show as **unknown**.
+- A run that failed has no tokens here, so wasted spend is not counted.
+- With `--out`, see `models[].tokens` in the JSON.
+
 ### The gate
 
 The gate asks whether this suite got worse, for each model entry. It fails on

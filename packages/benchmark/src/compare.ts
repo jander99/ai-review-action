@@ -11,6 +11,21 @@ const MIN_INTERVAL_COVERAGE = 0.9;
 
 const metric = (name: string, read: (m: Metrics) => number | null, lowerIsBetter = false) => ({ name, read, lowerIsBetter });
 const completedMetric = (read: (m: Metrics) => number) => (m: Metrics) => m.failureRate === 1 ? null : read(m);
+/**
+ * A tokens-per-review mean warns when it rose by at least this share of the
+ * baseline and its 95% interval is above zero. Identical configs differ by
+ * chance, output most: each share sits just above the largest such rise seen
+ * between identical runs (README, 'Token warning').
+ */
+const TOKEN_WARN_RISE: Readonly<Record<string, number>> = {
+  'meanTokens.llmIn': 0.2,
+  'meanTokens.llmOut': 0.35,
+  'meanTokens.decisionIn': 0.15,
+  'meanTokens.total': 0.15,
+};
+type TokenKind = 'llmIn' | 'llmOut' | 'decisionIn';
+const TOKEN_KINDS: ReadonlyArray<TokenKind> = ['llmIn', 'llmOut', 'decisionIn'];
+const tokenMetric = (kind: TokenKind) => metric(`meanTokens.${kind}`, completedMetric((m) => m.meanTokens[kind]), true);
 const METRICS = [
   metric('keptRecall', (m) => m.keptRecall),
   metric('cleanPassRate', (m) => m.cleanPassRate),
@@ -25,9 +40,8 @@ const METRICS = [
   metric('failureRate', (m) => m.failureRate, true),
   metric('latency.p50Ms', completedMetric((m) => m.latency.p50Ms), true),
   metric('latency.p95Ms', completedMetric((m) => m.latency.p95Ms), true),
-  metric('meanTokens.llmIn', completedMetric((m) => m.meanTokens.llmIn), true),
-  metric('meanTokens.llmOut', completedMetric((m) => m.meanTokens.llmOut), true),
-  metric('meanTokens.decisionIn', completedMetric((m) => m.meanTokens.decisionIn), true),
+  ...TOKEN_KINDS.map(tokenMetric),
+  metric('meanTokens.total', completedMetric((m) => TOKEN_KINDS.reduce((sum, kind) => sum + m.meanTokens[kind], 0)), true),
 ];
 
 type Interval = readonly [number, number];
@@ -125,10 +139,18 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
   const baseMetrics = scoreMetrics(cases, baseline);
   const candidateMetrics = scoreMetrics(cases, candidate);
   // Recall and the clean pass rate score failed runs as misses, but need one
-  // completed run of their own kind to say anything.
+  // completed run of their own kind to say anything. A completed review always
+  // uses tokens, so a zero count is one the provider did not report.
   const ran = (observations: ReadonlyArray<RunObservation>) => {
-    const done = observations.filter((o) => o.status === 'ok').map((o) => cases.get(o.caseId));
-    return { keptRecall: done.some((c) => c?.bugs.length), cleanPassRate: done.some((c) => c?.kind === 'clean') } as Record<string, boolean>;
+    const completed = observations.filter((o) => o.status === 'ok');
+    const done = completed.map((o) => cases.get(o.caseId));
+    const counted = TOKEN_KINDS.map((kind) => [`meanTokens.${kind}`, completed.every((o) => o.tokens[kind] > 0)] as const);
+    return {
+      keptRecall: done.some((c) => c?.bugs.length),
+      cleanPassRate: done.some((c) => c?.kind === 'clean'),
+      ...Object.fromEntries(counted),
+      'meanTokens.total': counted.every(([, all]) => all),
+    } as Record<string, boolean>;
   };
   const measuredBase = ran(baseline);
   const measuredCandidate = ran(candidate);
@@ -165,7 +187,17 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
       label: label(ci, lowerIsBetter),
     };
   });
-  return { metrics, gate: gateModel(cases, baseGroups, candidateGroups) };
+  return { metrics, tokens: tokenChanges(metrics), gate: gateModel(cases, baseGroups, candidateGroups) };
+}
+
+/** A warning only: nothing here reaches the gate. */
+function tokenChanges(metrics: ReadonlyArray<{ metric: string; baseline: number | null; delta: number | null; ci: Interval | null }>) {
+  return metrics.filter((row) => row.metric in TOKEN_WARN_RISE).map(({ metric, baseline, delta, ci }) => {
+    const change = baseline && delta !== null ? delta / baseline : null;
+    const status: 'rose' | 'no warning' | 'unknown' = change === null || !ci ? 'unknown'
+      : change >= TOKEN_WARN_RISE[metric] && ci[0] > 0 ? 'rose' : 'no warning';
+    return { metric, change, threshold: TOKEN_WARN_RISE[metric], status };
+  });
 }
 
 /** Compare observations offline. Do not trust the scores saved in either file. */
@@ -226,11 +258,23 @@ export function renderComparison(result: ReturnType<typeof compareRuns>): string
   const cell = (s: string) => s.replace(/[|\r\n]/g, (c) => c === '|' ? '&#124;' : ' ');
   const differences = (changes: typeof result.configChanges) => changes.map(({ field, baseline, candidate }) =>
     `- ${field}: ${canonicalJson(baseline)} → ${canonicalJson(candidate)}`);
+  type Token = (typeof result.models)[number]['tokens'][number];
+  const tokenName = ({ metric }: Token) => metric.replace('meanTokens.', '');
+  const percent = (t: Token) => t.change === null ? `${tokenName(t)} unknown`
+    : `${tokenName(t)} ${t.change < 0 ? '' : '+'}${(t.change * 100).toFixed(1)}%`;
+  const tokenSummary = (tokens: ReadonlyArray<Token>) => {
+    const rose = tokens.some((t) => t.status === 'rose');
+    const unknown = tokens.some((t) => t.status === 'unknown');
+    const verdict = rose ? `⚠️ WARNING, rose${unknown ? ' (some counts unknown)' : ''}`
+      : unknown ? 'unknown (missing token counts or no completed run)' : 'no warning';
+    return `${verdict}: ${tokens.map((t) => t.status === 'rose' ? `**${percent(t)}**` : percent(t)).join(', ')}`;
+  };
   return [
     '# Benchmark comparison',
     '',
     `Cases by kind: ${Object.entries(result.caseCounts).map(([kind, count]) => `${kind} ${count}`).join(', ')}. Runs per case: baseline ${result.runs.baseline}, candidate ${result.runs.candidate}.`,
     `Regression gate: ${result.gateFailed ? 'failed' : 'passed'}. It asks whether this suite got worse: a one-sided permutation test of runs within each case (fails at p <= ${GATE_ALPHA}) on keptRecall and cleanPassRate, and clean cases that always passed now failing ${BROKEN_CLEAN_FAILS}+ runs. Failed runs count as misses.`,
+    `Tokens per review warn (never fail the gate) on a rise of ${Object.entries(TOKEN_WARN_RISE).map(([name, rise]) => `${name.replace('meanTokens.', '')} ${rise * 100}%`).join(', ')} or more with a 95% interval above zero. Smaller rises are not flagged.`,
     '',
     `The tables estimate the change on new code and do not gate: ${result.resamples} paired case resamples stratified by kind (seed ${result.seed}). Deltas are candidate minus baseline.`,
     `Within noise does not mean no regression. Confidence intervals use only resamples where both scores are defined (low coverage: under ${MIN_INTERVAL_COVERAGE * 100}% usable).`,
@@ -238,12 +282,13 @@ export function renderComparison(result: ReturnType<typeof compareRuns>): string
     ...(result.configChanges.some(({ field }) => field === 'config.hash')
       ? ['The config hash also covers settings not shown individually, such as provider options, base URLs and timeouts.'] : []),
     ...differences(result.configChanges),
-    ...result.models.flatMap(({ model, configChanges, metrics, gate }) => [
+    ...result.models.flatMap(({ model, configChanges, metrics, tokens, gate }) => [
       '',
       `## ${cell(model)}`,
       '',
       ...differences(configChanges),
       ...(configChanges.length ? [''] : []),
+      `- Tokens per review: ${tokenSummary(tokens)}`,
       ...gate.tests.map((t) => `- Gate ${t.metric}: ${
         t.failure === 'candidate not measurable' ? 'candidate missing; gate failed'
           : t.pValue === null ? 'not measurable'
