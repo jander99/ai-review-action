@@ -6,10 +6,17 @@
  */
 
 import type { DecideRequest, DecideResult } from '@jander99/ai-review-decisions';
-import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { fence } from './context';
 
 export const TRIAGE_LIGHT_MAX_CHANGED_LINES = 200;
+
+/**
+ * How sure triage must be of a yes or a no. Fixed, and separate from the keep
+ * and drop thresholds, so tuning which findings are kept never changes how
+ * hard the reviewer looks.
+ */
+const TRIAGE_YES = 0.7;
+const TRIAGE_NO = 0.3;
 
 export type ReviewDepth = 'light' | 'detailed';
 
@@ -73,7 +80,6 @@ export function decideTriage(
   res: DecideResult,
   changedLines: number,
   hasIntent: boolean,
-  t: PolicyThresholds,
 ): TriageResult {
   const a = res.answers;
   const risk = a.risk?.type === 'choice' ? a.risk.probabilities : {};
@@ -91,11 +97,11 @@ export function decideTriage(
   const large = changedLines > TRIAGE_LIGHT_MAX_CHANGED_LINES;
 
   const light =
-    riskLow >= t.keep &&
-    (!hasIntent || matchesIntent >= t.keep) &&
-    security <= t.drop &&
-    concurrency <= t.drop &&
-    publicApi <= t.drop &&
+    riskLow >= TRIAGE_YES &&
+    (!hasIntent || matchesIntent >= TRIAGE_YES) &&
+    security <= TRIAGE_NO &&
+    concurrency <= TRIAGE_NO &&
+    publicApi <= TRIAGE_NO &&
     !large;
 
   if (light) {
@@ -110,13 +116,13 @@ export function decideTriage(
   if (riskArgmax !== 'low') {
     reasons.push(`${riskArgmax} risk`);
   }
-  if (hasIntent && matchesIntent < t.keep) {
+  if (hasIntent && matchesIntent < TRIAGE_YES) {
     reasons.push('may not match the stated intent');
   }
   const area = (score: number, name: string) => {
-    if (score >= t.keep) {
+    if (score >= TRIAGE_YES) {
       reasons.push(`touches ${name}`);
-    } else if (score > t.drop) {
+    } else if (score > TRIAGE_NO) {
       reasons.push(`may touch ${name}`);
     }
   };

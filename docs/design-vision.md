@@ -14,7 +14,7 @@ By default there is no agent loop and no tool calling: the reviewer sees the fil
 
 1. `previous-reviews` reads prior bot findings (issue comments, inline review comments and review bodies, all pages) with stable finding ids. Only used when `prior-reviews: true`; the default run is stateless.
 2. `run-reviews` computes the filtered diff and reads context and repository instructions from the base commit.
-3. **Triage** (decision API) asks PR-level questions, gates review depth (light or detailed) and emits a triage line.
+3. **Triage** (decision API) asks PR-level questions, gates review depth (light or detailed) and emits a triage line. Its cutoffs are fixed (0.7 for yes, 0.3 for no), separate from the keep and drop thresholds.
 4. **Propose** (LLM): one call returns findings; invalid JSON gets one retry.
 5. **Judge** (decision API): one request per finding, 3 at a time. Any finding unjudged after the SDK's retries fails the run; a partial review is never posted.
 6. **Policy** (`review-contract`): `P(supported) >= keep-threshold` keeps, `<= drop-threshold` drops, between is uncertain (rendered collapsed). Severity is the argmax if it clears `severity-threshold`, otherwise the lower neighbour. A duplicate-of-prior answer is counted for the summary but never changes keep/uncertain/drop, blocking or the verdict.
