@@ -5,12 +5,10 @@ const { join } = require('node:path');
 const { loadCases, validateCase } = require('../dist-test/index.cjs');
 const { parseUnifiedDiff } = require('../../review-contract/dist/index.cjs');
 
-const main = loadCases(join(__dirname, '..', 'cases'));
-const heldOut = loadCases(join(__dirname, '..', 'heldout', 'cases'));
-const cases = [...main, ...heldOut];
+const cases = loadCases(join(__dirname, '..', 'cases'));
 
 test('committed cases load, and every kind is present', () => {
-  const kinds = new Set(main.map((c) => c.kind));
+  const kinds = new Set(cases.map((c) => c.kind));
   assert.deepEqual([...kinds].sort(), ['clean', 'mined', 'seeded']);
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length, 'ids are unique');
 });
@@ -50,12 +48,6 @@ test('validateCase rejects cases that cannot be scored', () => {
   assert.throws(() => validateCase({ ...base, kind: 'other', bugs: [] }), /kind must be/);
 });
 
-test('held-out cases share no repository with the main suite', () => {
-  const used = new Set(main.map((c) => c.origin?.repo));
-  assert.ok(heldOut.length > 0);
-  for (const c of heldOut) assert.ok(c.origin && !used.has(c.origin.repo), c.id);
-});
-
 test('cases from other repositories name their origin and stay small', () => {
   const external = cases.filter((c) => c.origin);
   assert.ok(external.length > 0, 'there are cases from other repositories');
@@ -82,8 +74,7 @@ test('validateCase checks origin', () => {
 });
 
 test('every external case was checked against its upstream tests (verification.json)', () => {
-  const read = (...path) => JSON.parse(readFileSync(join(__dirname, '..', ...path, 'verification.json'), 'utf8'));
-  const verified = { ...read(), ...read('heldout') };
+  const verified = JSON.parse(readFileSync(join(__dirname, '..', 'verification.json'), 'utf8'));
   for (const c of cases.filter((x) => x.origin)) {
     const r = verified[c.id.replace(/^(mined|seeded|clean)-/, '')];
     assert.ok(r, `${c.id} is not in verification.json; run packages/benchmark/verify/run.sh`);

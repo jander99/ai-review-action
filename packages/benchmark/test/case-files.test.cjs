@@ -8,7 +8,7 @@ const { Language, Parser } = require('web-tree-sitter');
 const { fixedFiles, loadCases } = require('../dist-test/index.cjs');
 const { parseUnifiedDiff } = require('../../review-contract/dist/index.cjs');
 
-const cases = ['cases', 'heldout/cases'].flatMap((dir) => loadCases(join(__dirname, '..', dir))).filter((c) => c.fixes);
+const cases = loadCases(join(__dirname, '..', 'cases')).filter((c) => c.fixes);
 
 const libs = new Map();
 const OPTIONS = { noResolve: true, noEmit: true, strict: false, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, types: ['node'] };

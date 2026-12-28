@@ -10,11 +10,6 @@ on:
         type: choice
         options: [both, one-shot, lookup-pi]
         default: both
-      suite:
-        description: Case set (held-out is for checkpoints, never for tuning)
-        type: choice
-        options: [main, held-out]
-        default: main
       runs:
         description: Runs per case
         required: true
@@ -97,7 +92,6 @@ jobs:
           LABEL: ${{ inputs.label }}
           KIND: ${{ inputs.kind }}
           MODE: ${{ matrix.mode }}
-          SUITE: ${{ inputs.suite }}
           CASES: ${{ inputs.cases }}
           MAX_FINDINGS: ${{ inputs.max-findings }}
           CONCURRENCY: ${{ inputs.concurrency }}
@@ -110,7 +104,7 @@ jobs:
             echo "compare-baseline needs packages/benchmark/baselines/$MODE.json" >&2
             exit 2
           fi
-          args=(--log-dir logs/ci --runs "$RUNS" --concurrency "$CONCURRENCY" --mode "$MODE" --suite "$SUITE")
+          args=(--log-dir logs/ci --runs "$RUNS" --concurrency "$CONCURRENCY" --mode "$MODE")
           if [ -n "$PROFILE" ]; then
             if ! [[ "$PROFILE" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || [ ! -f "profiles/$PROFILE.json" ]; then
               echo "profile must name a file in packages/benchmark/profiles" >&2

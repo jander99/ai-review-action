@@ -15,7 +15,6 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | Option | Default | Meaning |
 |---|---|---|
 | `--models <file>` | `models.json` | Model matrix. |
-| `--suite <s>` | `main` | `main`, or `held-out` for a checkpoint. See [Held-out suite](#held-out-suite). |
 | `--model <a,b>` | all | Run only these entries (by `name`). |
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
@@ -35,7 +34,7 @@ missing key).
 To run on GitHub Actions, start the **Benchmark** workflow
 (`gh workflow run benchmark.yml`). It reviews the same cases twice, as two jobs
 at once: one-shot and agentic. Each has its own report in the job summary and
-its own `benchmark-logs-<mode>` artifact. By default it runs all 48 cases 3 times.
+its own `benchmark-logs-<mode>` artifact. By default it runs all 60 cases 3 times.
 Compare the modes with each other or with an earlier run; nothing else runs the
 benchmark, and releases do not wait for it.
 
@@ -276,7 +275,7 @@ file's id and bytes. After editing, adding or removing a case, `:test` fails wit
 "cases changed; bump the suite version" until the hash is updated, and CI fails a
 pull request that changes the hash without raising `version`.
 
-There is one set of 48 cases (14 mined, 23 seeded, 11 clean), and both modes run
+There is one set of 60 cases (18 mined, 23 seeded, 19 clean), and both modes run
 all of it. Ten of the bugs can only be confirmed from another file (3 mined, 7
 seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 
@@ -291,28 +290,6 @@ judge reports none.
 When measuring run-to-run variance, check that config hashes, commits and
 resolved model ids match, and that neither checkout had uncommitted changes.
 `compare` also supports deliberate changes to models, thresholds and prompts.
-
-### Held-out suite
-
-`heldout/` is a second suite with its own cases, version, hash, verification and
-notices: 12 so far (8 clean, 4 mined), from repositories the main suite does not
-use. Run it with `--suite held-out` or the workflow's `suite` input. Its results
-are never mixed with the main suite's: `compare` refuses the two hashes, and the
-offline commands find a saved run's suite by its hash.
-
-Use it only as a checkpoint for a decision already made on the main suite. Once a
-prompt or threshold is tuned on it, it stops telling us anything new.
-
-- Define cases in `heldout/case-definitions.json`. A clean case with
-  `whole: true` takes a real merged commit as it is, tests included, without
-  lockfiles and docs.
-- A clean commit is at least 6 months old, and no later commit fixed or reverted
-  a line it touched. Its tests pass at its parent and at the commit
-  (`verify/run.sh --suite held-out`).
-- Read a clean change in full, with the code around it, before its first run.
-  Reject it for small real issues too: a docstring it contradicts, a missing
-  type stub, a test that no longer runs, an overflow on large input. Otherwise
-  a correct comment counts as a false one.
 
 ## Cases
 

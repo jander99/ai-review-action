@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the verification image and runs verify-mutants.cjs in it.
-#   packages/benchmark/verify/run.sh [--suite held-out] [--repo owner/name] [--case id]
+#   packages/benchmark/verify/run.sh [--repo owner/name] [--case id]
 # Dependency caches live in the `ai-review-verify-home` volume; delete it to
 # start clean. The case repos are read from CASE_REPO_CACHE (default
 # .cache/case-repos), which the generator fills. Test output goes to

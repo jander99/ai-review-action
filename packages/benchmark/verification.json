@@ -6,6 +6,20 @@
     "mutant": "fail",
     "ok": true
   },
+  "attrs-callable-message-fstring": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_validators.py",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "bytes-iter-get-u8": {
+    "kind": "clean",
+    "command": "cargo test --test test_iter",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
   "cJSON-utf16-surrogate-length": {
     "kind": "seeded",
     "command": "cmake --build build -j && ctest --test-dir build --output-on-failure",
@@ -76,6 +90,27 @@
     "mutant": "fail",
     "ok": true
   },
+  "echo-xff-drop-second-trim": {
+    "kind": "clean",
+    "command": "go test -count=1 ./...",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "faraday-basic-header-pack-m0": {
+    "kind": "clean",
+    "command": "bundle exec rspec --exclude-pattern '**/json_spec.rb'",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "go-redis-hook-race-and-leak": {
+    "kind": "mined",
+    "command": "go test -count=1 ./maintnotifications/ -run '^(TestInitPoolHookForPool.*)$'",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "gson-iso8601-format-offset-sign-inverted": {
     "kind": "seeded",
     "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ISO8601UtilsTest#testDateFormatWithTimezone",
@@ -86,6 +121,34 @@
   "gson-iso8601-month-off-by-one": {
     "kind": "seeded",
     "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ISO8601UtilsTest#testDateParseWithTimezone",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "h3-lazy-handler-caches-failure": {
+    "kind": "mined",
+    "command": "corepack pnpm exec vitest --run test/handler.test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "h3-trailing-slash-endswith": {
+    "kind": "clean",
+    "command": "corepack pnpm exec vitest --run test/unit/path.test.ts",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "hono-query-string-slice": {
+    "kind": "clean",
+    "command": "npx vitest --run --project main src/utils/url.test.ts",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "libuv-udp-batch-skips-datagrams": {
+    "kind": "mined",
+    "command": "cmake --build build -j8 --target uv_run_tests_a && build/uv_run_tests_a udp_try_send2_many",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
@@ -102,6 +165,13 @@
     "command": "vendor/bin/phpunit tests/Monolog/Handler/TelegramBotHandlerTest.php",
     "baseline": "pass",
     "mutant": "fail",
+    "ok": true
+  },
+  "okio-uppercase-variable-name": {
+    "kind": "clean",
+    "command": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jvmTest --tests 'okio.ByteString*'",
+    "baseline": "pass",
+    "mutant": "pass",
     "ok": true
   },
   "p-queue-concurrency-off-by-one": {
@@ -132,11 +202,25 @@
     "mutant": "fail",
     "ok": true
   },
+  "rack-directory-prefix-sibling": {
+    "kind": "mined",
+    "command": "bundle exec ruby -Ilib -Itest test/spec_directory.rb",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "requests-proxied-file-not-streamed": {
     "kind": "mined",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_requests.py",
     "baseline": "pass",
     "mutant": "fail",
+    "ok": true
+  },
+  "retrofit-owner-type-objects-equals": {
+    "kind": "clean",
+    "command": "./gradlew --no-daemon --console=plain :retrofit:java-test:test --tests 'retrofit2.RetrofitTest'",
+    "baseline": "pass",
+    "mutant": "pass",
     "ok": true
   },
   "semver-greater-patch-comparison": {

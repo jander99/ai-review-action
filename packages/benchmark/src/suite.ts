@@ -1,25 +1,12 @@
 /**
- * A suite's manifest: a version and a content hash over every case in its
- * `cases/`. A run covers all of one suite unless a filter narrows it.
+ * The suite manifest: a version and a content hash over every case in `cases/`.
+ * A run covers all of them unless a filter narrows it.
  */
 
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadCases } from './cases';
 import type { EvalCase } from './types';
-
-/**
- * Each suite's folder under packages/benchmark. `held-out` is for checkpoints
- * only: tuning a prompt or threshold on it would make it another `main`.
- */
-const SUITES = { main: '.', 'held-out': 'heldout' } as const;
-export type SuiteName = keyof typeof SUITES;
-
-export function parseSuiteName(value: string): SuiteName {
-  if (!Object.keys(SUITES).includes(value)) throw new Error(`suite must be one of ${Object.keys(SUITES).join(', ')}`);
-  return value as SuiteName;
-}
 
 export interface SuiteCase {
   readonly id: string;
@@ -71,20 +58,6 @@ export function loadSuite(file: string): Suite {
 export function assertSuite(suite: Suite, cases: ReadonlyArray<SuiteCase>): void {
   const actual = suiteHash(cases);
   if (actual !== suite.hash) throw new Error(`cases changed; bump the suite version (suite.json has ${suite.hash}, the cases hash to ${actual})`);
-}
-
-/** A suite's manifest and cases, checked against each other. */
-export function openSuite(root: string, name: SuiteName): { suite: Suite; cases: EvalCase[] } {
-  const dir = join(root, SUITES[name]);
-  const suite = loadSuite(join(dir, 'suite.json'));
-  assertSuite(suite, readCaseEntries(join(dir, 'cases')));
-  return { suite, cases: loadCases(join(dir, 'cases')) };
-}
-
-/** The suite a saved run used, or `main` when none here has its hash, which callers then refuse. */
-export function openSuiteOf(root: string, hash: string | undefined): { suite: Suite; cases: EvalCase[] } {
-  const names = Object.keys(SUITES) as SuiteName[];
-  return openSuite(root, names.find((name) => loadSuite(join(root, SUITES[name], 'suite.json')).hash === hash) ?? 'main');
 }
 
 /** The id-substring and kind filters; every filter narrows. */

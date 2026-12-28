@@ -9,7 +9,7 @@ import { git, repoView, type RepoView } from '@jander99/ai-review-agentic-review
 import type { EvalCase } from './types';
 
 /** Paths a lookup never sees: built output, and the benchmark's own answers. */
-const HIDDEN = ['dist/', 'packages/benchmark/cases/', 'packages/benchmark/heldout/', 'packages/benchmark/scripts/case-definitions.json'];
+const HIDDEN = ['dist/', 'packages/benchmark/cases/', 'packages/benchmark/scripts/case-definitions.json'];
 const hidden = (path: string) => HIDDEN.some((h) => path.startsWith(h) || path.includes(`/${h}`));
 
 /** The full id of a revision this clone holds, or null. */

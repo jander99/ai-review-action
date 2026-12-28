@@ -140,21 +140,21 @@
   "setup": "corepack pnpm install --ignore-scripts --frozen-lockfile",
   "test": "corepack pnpm exec vitest --run {filter}",
   "default": "test/handler.test.ts",
-  "cases": {}
+  "cases": {
+   "h3-trailing-slash-endswith": "test/unit/path.test.ts"
+  }
  },
  "square/retrofit": {
   "setup": "true",
   "test": "./gradlew --no-daemon --console=plain :retrofit:java-test:test {filter}",
-  "default": "--tests 'retrofit2.InvocationTest'",
+  "default": "--tests 'retrofit2.RetrofitTest'",
   "cases": {}
  },
  "tokio-rs/bytes": {
   "setup": "cargo fetch",
   "test": "cargo test {filter}",
-  "default": "--test test_bytes",
-  "cases": {
-   "bytes-take-chunks-vectored": "--test test_take --test test_buf"
-  }
+  "default": "--test test_iter",
+  "cases": {}
  },
  "labstack/echo": {
   "setup": "go mod download",
@@ -177,13 +177,13 @@
  "square/okio": {
   "setup": "true",
   "test": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jvmTest {filter}",
-  "default": "--tests '*BufferedSink*'",
+  "default": "--tests 'okio.ByteString*'",
   "cases": {}
  },
  "honojs/hono": {
   "setup": "npm install --ignore-scripts --no-audit --no-fund",
   "test": "npx vitest --run {filter}",
-  "default": "--project main src/jsx",
+  "default": "--project main src/utils/url.test.ts",
   "cases": {}
  }
 }
