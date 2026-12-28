@@ -25,6 +25,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  checks: write
 
 jobs:
   review:
@@ -37,17 +38,23 @@ jobs:
       # For production, replace v2 with a full commit SHA.
       - uses: jander99/ai-review-action@v2
         with:
-          prompts: file:examples/prompts/code-review.md
+          prompts: >-
+            text:Find bugs this change introduces, such as wrong logic, missing
+            error handling, race conditions and security holes. For each one,
+            say what triggers it. Skip style and formatting.
           llm-provider: anthropic
           llm-model: claude-sonnet-4-6
           llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           decision-provider: systemone
+          decision-base-url: https://api.subq.ai
           decision-model: subq-snap-latest
-          decision-api-key: ${{ secrets.DECISION_API_KEY }}
+          decision-api-key: ${{ secrets.SUBQ_API_KEY }}
           post-comment: true
 ```
 
 In production, resolve the `v2` tag to its full commit SHA and pin the action to it.
+
+A `file:` prompt is read from **your** repository, not from this one. For a fuller prompt, copy one from [`examples/prompts`](examples/prompts) into your repository and point to it, for example `prompts: file:.github/prompts/code-review.md`.
 
 ## Provider matrix
 
@@ -66,6 +73,7 @@ llm-provider: openai
 llm-model: gpt-5
 llm-api-key: ${{ secrets.OPENAI_API_KEY }}
 decision-provider: systemone
+decision-base-url: https://api.subq.ai
 decision-model: subq-snap-latest
 decision-api-key: ${{ secrets.SUBQ_API_KEY }}
 ```
@@ -86,8 +94,8 @@ llm-provider: gemini
 llm-model: gemini-2.5-pro
 llm-api-key: ${{ secrets.GEMINI_API_KEY }}
 decision-provider: systemone
-decision-model: subq-snap-latest
-decision-api-key: ${{ secrets.DECISION_API_KEY }}
+decision-model: jev-latest
+decision-api-key: ${{ secrets.TYPESAFE_API_KEY }}
 ```
 
 Any provider can be pointed at a compatible gateway with `llm-base-url` or `decision-base-url`.
@@ -115,7 +123,7 @@ Most LLM endpoints are OpenAI-shaped or Anthropic-shaped, so those two adapters 
 |---|---|---|
 | `pull_request` | `pull-requests: write` | Posts a batched PR review with inline comments. |
 | all | `checks: write` | Publishes a check run on the reviewed commit. |
-| `contents: read` | always | Reads the diff and repository instructions from the base commit. |
+| all | `contents: read` | Reads the diff and repository instructions from the base commit. |
 
 Without a token the review still runs and its outputs are still set — it just cannot publish, and the action emits a warning instead of failing.
 
@@ -133,11 +141,12 @@ steps:
       fetch-depth: 0     # required: the action resolves the base commit
   - uses: jander99/ai-review-action@v2
     with:
-      prompts: file:examples/prompts/code-review.md
+      prompts: text:Find bugs and security holes this change introduces. Skip style and formatting.
       llm-provider: openai
       llm-model: gpt-5
       llm-api-key: ${{ secrets.OPENAI_API_KEY }}
       decision-provider: systemone
+      decision-base-url: https://api.subq.ai
       decision-model: subq-snap-latest
       decision-api-key: ${{ secrets.SUBQ_API_KEY }}
 ```
@@ -263,7 +272,7 @@ See `packages/benchmark/README.md`.
 
 ## What gets sent where
 
-With `review-mode: agentic`, see also [Agentic review](#agentic-review). Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider. Each proposed finding, with its surrounding context, goes to the decision provider for judging. Both providers see review material; neither sees your other provider's credential.
+With `review-mode: agentic`, see also [Agentic review](#agentic-review). Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider. The decision provider gets the diff with the PR title and body, to triage the change, and then each proposed finding with its surrounding context and any `context-paths` files. Both providers see review material; neither sees your other provider's credential.
 
 ## Agentic review
 
@@ -281,10 +290,11 @@ rules are the same in both modes.
           # ...the other inputs as usual
 ```
 
-In the repository's benchmark (SubQ, low effort) it kept 0.75 of known bugs
-against 0.54 one-shot, and 0.93 against 0.23 on bugs that can only be confirmed
-from another file, at a similar or lower cost per bug. That is one model and one
-run of each set.
+In this repository's benchmark (SubQ, low effort, December 2026) it kept 85% of
+known bugs against 74% one-shot, over three runs of each at about the same cost.
+On bugs that can only be confirmed from another file it kept 91%; one-shot kept
+23% of those in an earlier, single run. That is one pair of models, so expect
+different numbers with others.
 
 Before turning it on:
 
@@ -373,7 +383,7 @@ Before turning it on:
 Releases are tagged `vX.Y.Z`. The moving major tag (`@v2`) receives non-breaking updates only. For maximum supply-chain safety, pin a full commit SHA:
 
 ```yaml
-- uses: jander99/ai-review-action@<sha> # v2.0.0
+- uses: jander99/ai-review-action@<sha> # v2.2.0
 ```
 
 ## Sub-actions
