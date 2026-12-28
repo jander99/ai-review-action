@@ -309,6 +309,10 @@ prompt or threshold is tuned on it, it stops telling us anything new.
 - A clean commit is at least 6 months old, and no later commit fixed or reverted
   a line it touched. Its tests pass at its parent and at the commit
   (`verify/run.sh --suite held-out`).
+- Read a clean change in full, with the code around it, before its first run.
+  Reject it for small real issues too: a docstring it contradicts, a missing
+  type stub, a test that no longer runs, an overflow on large input. Otherwise
+  a correct comment counts as a false one.
 
 ## Cases
 

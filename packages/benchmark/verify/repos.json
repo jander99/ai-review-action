@@ -152,7 +152,9 @@
   "setup": "cargo fetch",
   "test": "cargo test {filter}",
   "default": "--test test_bytes",
-  "cases": {}
+  "cases": {
+   "bytes-take-chunks-vectored": "--test test_take --test test_buf"
+  }
  },
  "labstack/echo": {
   "setup": "go mod download",
@@ -163,13 +165,7 @@
  "python-attrs/attrs": {
   "setup": "export SETUPTOOLS_SCM_PRETEND_VERSION=25.3.1; python3 -m venv .venv && .venv/bin/pip install -q -U pip && .venv/bin/pip install -q pytest hypothesis cloudpickle -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
   "test": ".venv/bin/python -m pytest -q -p no:cacheprovider {filter}",
-  "default": "tests/test_make.py tests/test_next_gen.py",
-  "cases": {}
- },
- "pallets/werkzeug": {
-  "setup": "python3 -m venv .venv && .venv/bin/pip install -q -U pip && .venv/bin/pip install -q pytest pytest-timeout ephemeral-port-reserve cryptography watchdog -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
-  "test": ".venv/bin/python -m pytest -q -p no:cacheprovider {filter}",
-  "default": "tests/test_datastructures.py tests/test_http.py tests/test_wrappers.py tests/sansio",
+  "default": "tests/test_validators.py",
   "cases": {}
  },
  "lostisland/faraday": {
@@ -180,8 +176,8 @@
  },
  "square/okio": {
   "setup": "true",
-  "test": "./gradlew --no-daemon --console=plain :okio:jvmTest {filter}",
-  "default": "--tests 'okio.ByteString*'",
+  "test": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jvmTest {filter}",
+  "default": "--tests '*BufferedSink*'",
   "cases": {}
  },
  "honojs/hono": {

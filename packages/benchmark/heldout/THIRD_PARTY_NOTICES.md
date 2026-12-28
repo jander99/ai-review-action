@@ -119,48 +119,11 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## pallets/werkzeug
-
-License: BSD-3-Clause. Commit `97dec527bcdd37db37b963dbbddb3a5691367c2b`, file `LICENSE.txt`.
-
-Used by: `werkzeug-deprecate-accept-charset`.
-
-```text
-Copyright 2007 Pallets
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-1.  Redistributions of source code must retain the above copyright
-    notice, this list of conditions and the following disclaimer.
-
-2.  Redistributions in binary form must reproduce the above copyright
-    notice, this list of conditions and the following disclaimer in the
-    documentation and/or other materials provided with the distribution.
-
-3.  Neither the name of the copyright holder nor the names of its
-    contributors may be used to endorse or promote products derived from
-    this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
-PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
-TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
 ## python-attrs/attrs
 
-License: MIT. Commit `6e3786c599279f24e91b0d57ef448f7a85d7a69f`, file `LICENSE`.
+License: MIT. Commit `5bab46deb916520b153892d73400978ccb08ef96`, file `LICENSE`.
 
-Used by: `attrs-kw-only-like-dataclasses`.
+Used by: `attrs-deep-validators-accept-lists`.
 
 ```text
 The MIT License (MIT)
@@ -251,9 +214,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## square/okio
 
-License: Apache-2.0. Commit `cad7ff1057307142149b1a28dfcb49117e89b0d3`, file `LICENSE.txt`.
+License: Apache-2.0. Commit `935b3f0e11e9e8684fa92a0c170a7cf4cbdb83b2`, file `LICENSE.txt`.
 
-Used by: `okio-constant-time-equals`.
+Used by: `okio-count-digits`.
 
 ```text
 
@@ -676,6 +639,40 @@ Used by: `retrofit-invocation-annotation-url`.
 License: MIT. Commit `00cc5ff2bd861f7b62603a268ec477c3cead5f1e`, file `LICENSE`.
 
 Used by: `bytes-extend-from-within`.
+
+```text
+Copyright (c) 2018 Carl Lerche
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+## tokio-rs/bytes
+
+License: MIT. Commit `aae4969fde8a3b2bc091c1fbbad51071a3fa542c`, file `LICENSE`.
+
+Used by: `bytes-take-chunks-vectored`.
 
 ```text
 Copyright (c) 2018 Carl Lerche
