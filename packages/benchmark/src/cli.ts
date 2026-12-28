@@ -6,8 +6,7 @@
  *
  * Options: --models <file>, --model <name,...>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
- * --staged, --stages <n>, --fix <reported|none>, --max-findings <n>,
- * --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
+ * --max-findings <n>, --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
  *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
  *
@@ -25,11 +24,6 @@
  * --case one review as a conversation.
  *
  *   yarn nx run benchmark:benchmark -- compare <baseline> <candidate> [--seed <n>] [--out <file>]
- *
- *   yarn nx run benchmark:benchmark -- agreement <labels.json> [--models <file>] [--model <name,...>] [--out <file>]
- *
- * Grades hand-labelled (finding, bug) pairs and prints Cohen's kappa against
- * the person's labels. It calls the grader, so it needs the decision key.
  *
  * Compares two saved runs offline. Exits 1 for a failed gate, 2 for a refusal.
  *
@@ -56,7 +50,6 @@ import { createLlmClient, DEFAULT_TIMEOUT_MS } from '@jander99/ai-review-llm-cli
 import { loadCases } from './cases';
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
-import { agreementReport, CONFIRM_PROMPT_VERSION, confirmationMetrics, confirmationPairs, gradeHits, hitPair, verdictKey, type ConfirmationResult, type GraderId, type Verdict, type VerdictCache } from './confirm';
 import { poolResults, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
@@ -67,14 +60,13 @@ import { renderReport } from './report';
 import { runCases } from './run';
 import { agenticClients, type RepoView } from '@jander99/ai-review-agentic-review';
 import { openRepo } from './repo-view';
-import { MAX_STAGES, runTrajectories, type FixerMode } from './stage';
-import { GRADER_VERSION, scoreModel, scoreStaged } from './score';
+import { GRADER_VERSION, scoreModel } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
 import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
-import type { EvalCase, Finding, ModelScore, RunObservation, StagedScore, TrajectoryObservation } from './types';
+import type { EvalCase, ModelScore, RunObservation } from './types';
 
 interface Args {
   models: string;
@@ -83,8 +75,6 @@ interface Args {
   kind?: string;
   runs: number;
   concurrency: number;
-  stages: number;
-  fix: FixerMode;
   maxFindings?: number;
   out?: string;
   report?: string;
@@ -93,13 +83,11 @@ interface Args {
   label?: string;
   mode: ReviewMode;
   logDir?: string;
-  /** Grade each location hit: does the finding describe the bug? */
-  confirm: boolean;
 }
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, stages: 1, fix: 'reported', gate: false, title: 'AI review benchmark', confirm: false, mode: 'one-shot' };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, gate: false, title: 'AI review benchmark', mode: 'one-shot' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -119,24 +107,12 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--kind': args.kind = value(); break;
       case '--runs': args.runs = int(); break;
       case '--concurrency': args.concurrency = int(); break;
-      case '--staged': args.stages = MAX_STAGES; break;
-      case '--stages':
-        args.stages = int();
-        if (args.stages > MAX_STAGES) throw new Error(`--stages is capped at ${MAX_STAGES}`);
-        break;
       case '--max-findings': args.maxFindings = int(); break;
-      case '--confirm': args.confirm = true; break;
       case '--label': args.label = value(); break;
       case '--mode': {
         const v = value();
         if (v !== 'one-shot' && v !== 'lookup-pi') throw new Error('--mode must be one-shot or lookup-pi');
         args.mode = v;
-        break;
-      }
-      case '--fix': {
-        const v = value();
-        if (v !== 'reported' && v !== 'none') throw new Error('--fix must be reported or none');
-        args.fix = v;
         break;
       }
       case '--out': args.out = value(); break;
@@ -346,98 +322,6 @@ async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   return result.gateFailed ? 1 : 0;
 }
 
-/**
- * Grade every location hit with the entry's decision model. Failures are kept
- * and reported; a missing verdict never counts as a confirmed or denied hit.
- */
-async function confirmHits(
-  decisions: ReturnType<typeof createDecisionClient>,
-  entry: ModelEntry,
-  cases: ReadonlyArray<EvalCase>,
-  observations: ReadonlyArray<RunObservation>,
-  args: Pick<Args, 'concurrency'>,
-  progress: (m: string) => void,
-): Promise<ConfirmationResult> {
-  const grader: GraderId = { provider: entry.decision.provider, model: entry.decision.model, promptVersion: CONFIRM_PROMPT_VERSION };
-  const pairs = confirmationPairs(cases, observations);
-  const outcome = await gradeHits(decisions, grader, pairs, {}, {
-    concurrency: args.concurrency,
-    log: (m) => progress(`  ${m}`),
-  });
-  for (const f of outcome.failures) progress(`  warning: grader failed for ${f.caseId}/${f.bugId}: ${f.message}`);
-  return { grader, verdicts: outcome.verdicts, failures: outcome.failures, metrics: confirmationMetrics(cases, observations, grader, outcome.verdicts) };
-}
-
-interface LabelsFile {
-  readonly pairs: ReadonlyArray<{ readonly caseId: string; readonly bugId: string; readonly finding: Finding; readonly person?: Verdict | null }>;
-  readonly verdicts?: VerdictCache;
-}
-
-/**
- * Grade the hand-labelled pairs and compare with the person's labels. The
- * verdicts are written back with --out, so a later run makes no calls.
- */
-async function agreementMain(argv: ReadonlyArray<string>): Promise<number> {
-  let input = '';
-  let out: string | undefined;
-  let modelsFile = join(__dirname, '..', 'models.json');
-  const only: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    const value = () => {
-      const v = argv[++i];
-      if (!v) throw new Error(`${arg} needs a value`);
-      return v;
-    };
-    if (arg === '--out') out = value();
-    else if (arg === '--models') modelsFile = value();
-    else if (arg === '--model') only.push(...value().split(',').map((s) => s.trim()).filter(Boolean));
-    else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
-    else if (input) throw new Error('agreement takes one labels file');
-    else input = arg;
-  }
-  if (!input) throw new Error('agreement needs a labels file');
-  // Unlike regrade and compare, --out may name the input: the write keeps
-  // every pair and person label and only adds the grader verdicts.
-  const labels = JSON.parse(readFileSync(input, 'utf8')) as LabelsFile;
-  if (!Array.isArray(labels.pairs) || labels.pairs.length === 0) throw new Error('labels file needs a nonempty "pairs" array');
-  const cases = loadCases(join(__dirname, '..', 'cases'));
-  const byId = new Map(cases.map((c) => [c.id, c]));
-  const pairs = labels.pairs.map((p, i) => {
-    const c = byId.get(p.caseId);
-    if (!c) throw new Error(`pairs[${i}]: unknown case ${p.caseId}`);
-    const bug = c.bugs.find((b) => b.id === p.bugId);
-    if (!bug) throw new Error(`pairs[${i}]: case ${p.caseId} has no bug ${p.bugId}`);
-    if (p.finding?.file !== bug.file) throw new Error(`pairs[${i}]: the finding is in ${p.finding?.file}, the bug in ${bug.file}`);
-    return hitPair(c, bug, p.finding);
-  });
-  const matrix = parseMatrix(JSON.parse(readFileSync(modelsFile, 'utf8')));
-  const models = only.length ? matrix.models.filter((m) => only.includes(m.name)) : matrix.models;
-  const unknown = only.filter((n) => !matrix.models.some((m) => m.name === n));
-  if (unknown.length) throw new Error(`unknown model(s): ${unknown.join(', ')}`);
-
-  const verdicts: Record<string, Verdict> = { ...labels.verdicts };
-  const rows: string[] = [];
-  for (const entry of models as ModelEntry[]) {
-    const grader: GraderId = { provider: entry.decision.provider, model: entry.decision.model, promptVersion: CONFIRM_PROMPT_VERSION };
-    const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
-    const outcome = await gradeHits(decisions, grader, pairs, verdicts, { concurrency: 3, log: (m) => console.error(`  ${m}`) });
-    Object.assign(verdicts, outcome.verdicts);
-    const report = agreementReport(pairs.map((pair, i) => ({ person: labels.pairs[i].person ?? null, grader: verdicts[verdictKey(grader, pair)] })));
-    const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
-    rows.push(`| ${entry.name} | ${report.n} | ${report.unlabelled} | ${report.ungraded} | ${pct(report.agreement)} | ${report.kappa === null ? '–' : (Math.round(report.kappa * 100) / 100).toString()} | ${outcome.failures.length} |`);
-  }
-  console.log([
-    '| Model | Labelled | Unlabelled | Ungraded | Agreement | Kappa | Grader errors |',
-    '|---|---|---|---|---|---|---|',
-    ...rows,
-    '',
-    'Kappa needs pairs labelled by both a person and the grader. Fill `person` in the labels file with describes, other or unsure.',
-  ].join('\n'));
-  if (out) writeFileSync(out, JSON.stringify({ ...labels, verdicts }, null, 2) + '\n');
-  return 0;
-}
-
 function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   const apiKey = env[side.apiKeyEnv];
   if (!apiKey) throw new Error(`${side.apiKeyEnv} is not set`);
@@ -499,7 +383,10 @@ export function parseReplayArgs(argv: ReadonlyArray<string>): ReplayArgs {
 interface RunMeta {
   readonly startedAt?: string;
   readonly gitCommit?: string;
-  readonly args: Pick<Args, 'runs' | 'stages' | 'maxFindings' | 'mode'>;
+  readonly args: Pick<Args, 'runs' | 'maxFindings' | 'mode'> & {
+    /** Above 1 for the staged runs of older checkouts. */
+    readonly stages?: number;
+  };
   readonly suite: { readonly version: number; readonly hash: string };
   readonly selection: ReturnType<typeof selectionStamp>;
   readonly config: ConfigStamp;
@@ -518,7 +405,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   const suite = loadSuite(join(root, 'suite.json'));
   assertSuite(suite, readCaseEntries(join(root, 'cases')));
   if (meta.suite.hash !== suite.hash) throw new Error(`suite hash mismatch: the run used ${meta.suite.hash}, this checkout has ${suite.hash}; replay from a checkout with that suite`);
-  if (meta.args.stages > 1) throw new Error('staged runs cannot be replayed: each review depends on the fixes made after the one before');
+  if ((meta.args.stages ?? 1) > 1) throw new Error('staged runs cannot be replayed: each review depends on the fixes made after the one before');
   const byId = new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c]));
   const cases = meta.cases.map((id) => {
     const c = byId.get(id);
@@ -657,7 +544,7 @@ function inspectMain(argv: ReadonlyArray<string>): number {
     if (!trials.length) throw new Error('these logs hold no finished review');
     // Known bugs come from this checkout, so another suite's would be graded wrongly.
     const suite = loadSuite(join(root, 'suite.json'));
-    const same = metas.every(({ meta }) => meta.suite.hash === suite.hash) && metas.every(({ meta }) => !(meta.args.stages > 1));
+    const same = metas.every(({ meta }) => meta.suite.hash === suite.hash) && metas.every(({ meta }) => (meta.args.stages ?? 1) === 1);
     const cases = same ? new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c])) : new Map<string, EvalCase>();
     text = renderSummary(trials, cases) + (same ? '' : '\nNo bug tables: these runs were staged or used another version of the suite.\n');
   }
@@ -673,11 +560,7 @@ async function main(): Promise<number> {
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
   if (argv[0] === 'baseline') return baselineMain(argv.slice(1));
   if (argv[0] === 'metrics') return metricsMain(argv.slice(1));
-  if (argv[0] === 'agreement') return agreementMain(argv.slice(1));
   const args = parseArgs(argv);
-  const staged = args.stages > 1;
-  if (staged && args.gate) throw new Error('--gate is not supported with --stages > 1');
-  if (staged && args.confirm) throw new Error('--confirm is not supported with --stages > 1');
   const matrix = parseMatrix(JSON.parse(readFileSync(args.models, 'utf8')));
   const models = args.only.length ? matrix.models.filter((m) => args.only.includes(m.name)) : matrix.models;
   const unknown = args.only.filter((n) => !matrix.models.some((m) => m.name === n));
@@ -689,22 +572,20 @@ async function main(): Promise<number> {
   if (cases.length === 0) throw new Error('no cases selected');
   const agentic = args.mode !== 'one-shot';
   if (agentic) {
-    if (staged) throw new Error('--mode lookup-pi does not run staged');
     const other = models.find((m) => m.llm.provider !== 'openai');
     if (other) throw new Error(`--mode lookup-pi needs the openai provider; ${other.name} uses ${other.llm.provider}`);
   }
   // Opened up front, so a missing commit fails before any provider call.
   const root = join(__dirname, '..', '..', '..');
   const repos = agentic ? new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))])) : undefined;
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; staged?: StagedScore; trajectories?: TrajectoryObservation[]; confirmation?: ConfirmationResult }> = [];
-  const stagedScores: StagedScore[] = [];
+  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; }> = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
   // Where the benchmark code lives, not where it was started from.
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
   const selection = selectionStamp(args, cases.map((c) => c.id));
-  const configInput = { mode: args.mode, label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, stages: args.stages, fix: args.fix, maxFindings: args.maxFindings };
+  const configInput = { mode: args.mode, label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, maxFindings: args.maxFindings };
   const meta = (config: ConfigStamp) => ({
     schemaVersion: SCHEMA_VERSION,
     graderVersion: GRADER_VERSION,
@@ -724,27 +605,9 @@ async function main(): Promise<number> {
   };
   console.error(`logging to ${log.dir}`);
   for (const entry of models as ModelEntry[]) {
-    progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs${staged ? ` x up to ${args.stages} stages (fix ${args.fix})` : ''}`);
+    progress(`== ${entry.name}: ${cases.length} cases x ${args.runs} runs`);
     const llm = createLlmClient(entry.llm.provider, config(entry.llm, process.env));
     const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
-    if (staged) {
-      const trajectories = await runTrajectories(cases, { llm, decisions }, {
-        runs: args.runs,
-        concurrency: args.concurrency,
-        maxStages: args.stages,
-        fix: args.fix,
-        thresholds: entry.thresholds,
-        maxOutputTokens: entry.maxOutputTokens,
-        maxFindings: args.maxFindings,
-        log: (m) => progress(`  ${m}`),
-        onStage: (caseId, s, calls) => log.run(entry.name, { ...s.observation, caseId: `${caseId}@${s.stage}` }, calls),
-      });
-      const score = scoreStaged(entry.name, cases, trajectories);
-      stagedScores.push(score);
-      const stage0 = trajectories.flatMap((t) => (t.stages[0] ? [t.stages[0].observation] : []));
-      results.push({ model: entry.name, score: scoreModel(entry.name, cases, stage0), observations: stage0, staged: score, trajectories });
-      continue;
-    }
     const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
     const lookup = { apiKey, baseUrl, model: entry.llm.model, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: entry.llm.options?.reasoningEffort as string | undefined };
     const observations = await runCases(cases, { llm, decisions }, {
@@ -758,16 +621,14 @@ async function main(): Promise<number> {
       onRun: (o, calls) => log.run(entry.name, o, calls),
     });
     const score = scoreModel(entry.name, cases, observations);
-    const confirmation = args.confirm ? await confirmHits(decisions, entry, cases, observations, args, progress) : undefined;
-    results.push({ model: entry.name, score, observations, ...(confirmation ? { confirmation } : {}) });
+    results.push({ model: entry.name, score, observations });
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 
   // A provider may answer with a concrete model id where the matrix holds a
   // `-latest` alias; record those so two runs are comparable.
-  // Staged runs keep later reviews in the trajectories, not in observations.
   const resolved: ResolvedModels = Object.fromEntries(
-    results.map((r) => [r.model, resolvedFrom(r.trajectories?.flatMap((t) => t.stages.map((s) => s.observation)) ?? r.observations)]),
+    results.map((r) => [r.model, resolvedFrom(r.observations)]),
   );
   const configStampValue = configStamp(configInput, resolved);
   log.file('meta.json', JSON.stringify(meta(configStampValue), null, 2) + '\n');
@@ -778,9 +639,7 @@ async function main(): Promise<number> {
     scores: results.map((r) => r.score),
     violations,
     gated: args.gate,
-    confirmation: results.flatMap((r) => (r.confirmation ? [{ model: r.model, grader: r.confirmation.grader, metrics: r.confirmation.metrics }] : [])),
     stamp: { schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: suiteStamp, selection, config: configStampValue, ...git },
-    ...(staged ? { staged: stagedScores } : {}),
   });
   log.file('report.md', report + '\n');
   if (args.report) writeFileSync(args.report, report + '\n'); else console.log(report);

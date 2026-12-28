@@ -38,7 +38,7 @@ jobs:
         run: yarn install --immutable
 
       - name: Install syntax-check tools
-        # The benchmark snapshot tests syntax-check external cases in six
+        # The benchmark case-file tests syntax-check external cases in six
         # languages with their own tools. Pre-installed on ubuntu-latest today;
         # this keeps that from depending on the runner image.
         run: |

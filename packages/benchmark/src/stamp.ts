@@ -55,8 +55,6 @@ export const derivedHash = (from: string, change: unknown): string =>
 export interface ConfigInput {
   readonly models: ReadonlyArray<ModelEntry>;
   readonly runs: number;
-  readonly stages: number;
-  readonly fix: string;
   readonly maxFindings?: number;
   /** How reviews are produced; one-shot when unset. */
   readonly mode?: ReviewMode;
@@ -99,8 +97,8 @@ export interface ConfigStamp {
   readonly hash: string;
   readonly models: ReadonlyArray<ModelStamp>;
   readonly runs: number;
-  readonly stages: number;
-  readonly fix: string;
+  /** Reviews per trial in older results, whose staged runs are refused. */
+  readonly stages?: number;
   readonly maxFindings: number | null;
   /** Everything the proposer and judge are asked (see `promptHash`). Absent in older results. */
   readonly promptHash?: string;
@@ -127,10 +125,10 @@ function withoutGate(entry: ModelEntry): Record<string, unknown> {
 const hashedConfig = (cfg: ConfigInput) => ({
   models: cfg.models.map((m) => ({ ...withoutGate(m), thresholds: m.thresholds ?? DEFAULT_THRESHOLDS })),
   runs: cfg.runs,
-  stages: cfg.stages,
-  fix: cfg.fix,
   maxFindings: cfg.maxFindings ?? null,
-  // Judge-stability repeats, a step since removed: kept so the hash matches runs made without it.
+  // Staged runs and judge stability, since removed: kept so the hash matches runs made without them.
+  stages: 1,
+  fix: 'reported',
   stabilityRuns: null,
   // Left out for one-shot, so its hash matches runs from before other modes.
   ...((cfg.mode ?? 'one-shot') === 'one-shot' ? {} : { variant: variantFor(cfg.mode) }),
@@ -186,8 +184,6 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
     promptHash: promptHash(cfg.mode),
     variant: { ...variantFor(cfg.mode), label: cfg.label ?? null },
     runs: cfg.runs,
-    stages: cfg.stages,
-    fix: cfg.fix,
     maxFindings: cfg.maxFindings ?? null,
   };
 }

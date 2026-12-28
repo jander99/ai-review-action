@@ -25,7 +25,7 @@ const make = ({ selected = cases, version = suite, runs = 2, names = ['m'], keep
     runs,
     cases: ids,
     selection: selectionStamp({}, ids),
-    config: configStamp({ models: names.map(entry), runs, stages: 1, fix: 'reported' }),
+    config: configStamp({ models: names.map(entry), runs }),
     results: names.map((model) => ({
       model,
       observations: selected.flatMap((c) => Array.from({ length: runs }, (_, run) => {

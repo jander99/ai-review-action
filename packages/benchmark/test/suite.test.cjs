@@ -42,7 +42,7 @@ test('a run covers every case unless a filter narrows it', () => {
 });
 
 test('options for removed parts are refused, not ignored', () => {
-  for (const flag of ['--tier', '--external', '--stability-runs', '--no-stability']) assert.throws(() => parseArgs([flag, '1']), new RegExp(`unknown option ${flag}`));
+  for (const flag of ['--tier', '--external', '--stability-runs', '--no-stability', '--staged', '--stages', '--fix', '--confirm']) assert.throws(() => parseArgs([flag, '1']), new RegExp(`unknown option ${flag}`));
 });
 
 test('changed cases need a higher suite version', () => {

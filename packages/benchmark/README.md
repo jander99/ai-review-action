@@ -19,17 +19,14 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both. |
-| `--runs <n>` | 3 | Runs per case, or trajectories per case when staged. The proposer is not deterministic. |
+| `--runs <n>` | 3 | Runs per case. The proposer is not deterministic. |
 | `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 5 (its `concurrency` input). |
-| `--stages <n>` | 1 | Reviews per trajectory, at most 3. More than 1 turns on the staged loop; `--staged` means 3. |
-| `--fix <mode>` | `reported` | Staged: `reported` fixes what each review detected, `none` re-reviews the same input. |
-| `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). Use 1 or 2 with `--staged` to make later reviews matter. |
+| `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
 | `--title <text>` | `AI review benchmark` | Report heading. |
 | `--log-dir <dir>` | `logs/<timestamp>` | Where this invocation is recorded. |
 | `--gate` | off | Check each model's `gate` and exit 1 if any fails. |
-| `--confirm` | off | Grade each location hit: does the finding describe the known bug? See [Hit confirmation](#hit-confirmation). Not with `--stages`. |
 
 Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
@@ -69,7 +66,7 @@ yarn nx run benchmark:benchmark -- inspect logs/<run> --case <id> --run 2 # one 
   kept findings on no known bug, and failed reviews.
 - `--full` prints long texts whole, `--model <name>` picks one model and
   `--out <file>` writes to a file.
-- The bug tables need runs of this checkout's suite, without stages.
+- The bug tables need runs of this checkout's suite.
 
 ## Regrading
 
@@ -92,8 +89,6 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
 
 - Known bugs come from `cases/`. The run is refused when its suite hash differs
   from `suite.json`.
-- Staged runs are refused: the grader decided which fixes were applied between
-  reviews, so a new grader could have led to different reviews.
 - Results saved without finding text (before schema v2) are graded by location
   only, with a warning.
 - Saved keep and drop verdicts are used as they are, unless `--thresholds` is
@@ -131,8 +126,7 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
   the saved replies are used anyway and the report says so.
 - Triage is the saved one. Agentic runs keep the code lines saved with each
   finding.
-- The suite must be the one the run used. Staged and incomplete runs are
-  refused.
+- The suite must be the one the run used. Incomplete runs are refused.
 - A replay is stamped `replayedFrom`. It cannot be added to the ledger or become
   a baseline; `compare` accepts it.
 
@@ -142,7 +136,7 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
 yarn nx run benchmark:benchmark -- compare baselines/one-shot.json candidate.json --seed 133 --out comparison.json
 ```
 
-`compare` reads two single-stage results and makes no provider calls. It
+`compare` reads two results and makes no provider calls. It
 prints a Markdown table; `--out` also writes JSON for CI. The default seed
 is `133`. Paths are relative to `packages/benchmark`.
 
@@ -264,7 +258,7 @@ seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 `meta.json`, `report.md` and `results.json` are stamped with what produced
 them: `schemaVersion` (the results format), `graderVersion`, the suite version and hash, the
 selection (filters and the case ids actually run), the models, the thresholds in
-effect, a config hash that leaves out gate limits, the run count, stages,
+effect, a config hash that leaves out gate limits, the run count,
 findings cap, and the benchmark checkout's commit and whether it had uncommitted
 changes. Each model lists the concrete ids its providers reported; the `google`
 judge reports none.
@@ -322,7 +316,7 @@ Rules, enforced by the generator and `validateCase`:
   50 KB.
 - A person must confirm that a seeded edit is a real bug a reviewer should catch.
   Prefer edits that break an existing upstream test, and say which in the PR.
-- Every file's language needs a syntax checker in `test/snapshot.test.cjs`
+- Every file's language needs a syntax checker in `test/case-files.test.cjs`
   (`CHECKERS`). Go, Python, Rust, C, Ruby and PHP use the language's own tool
   (`gofmt`, `python3`, `rustfmt`, `gcc`, `ruby`, `php`); TypeScript uses the
   compiler; Java, C# and Kotlin use tree-sitter grammars (dev dependencies, no
@@ -348,55 +342,11 @@ Results compare directly with one-shot runs: triage, the judge's questions,
 policy and thresholds are unchanged. Older ledger rows with mode `lookup` ran
 the same tools on Strands Agents.
 
-It needs an `openai` provider model and cannot run staged.
+It needs an `openai` provider model.
 Case repositories are fetched into `.cache/case-repos`; this repo's own cases
 need their commits in the clone. A mined case is read at its fix's parent
 commit, so a lookup cannot find the fix's tests or changelog. Agentic results
 on mined cases from before suite v8 could, and are not comparable.
-
-## Staged runs
-
-A PR is often reviewed more than once: the author fixes what was found,
-pushes, and asks again. `--staged` models that. A case becomes a trajectory:
-
-1. Review the current snapshot (the first review is the case as committed).
-2. Apply the stored fix for each known bug that review detected.
-3. Rebuild the whole change (original base to the new head, every file) and
-   review it afresh, with no memory of earlier findings.
-
-At most **3** reviews. The loop ends early if no review has detected any known
-bug, or after the one review that follows the last fix. Once a bug has been
-detected, a later review that finds nothing new does not end the loop.
-
-No model writes a fix. Fixes come from git history: a seeded case reverses its
-mutations, and a mined case uses the real fix commit's hunks (bugs that depend
-on the same hunks are fixed together). The generator fails unless applying
-every fix reproduces the file in git, and the tests check that every partial
-combination parses and declares what it uses.
-
-A bug counts as detected when a kept finding overlaps its lines, even if the
-finding describes a different problem.
-
-| Option | Meaning |
-|---|---|
-| `--staged` | Same as `--stages 3`. |
-| `--stages <n>` | Reviews per trajectory, 1 to 3. |
-| `--fix reported` | Default. Fix what each review detected. |
-| `--fix none` | Control: never fix, review the same input every time. Shows what re-running alone finds. |
-| `--runs <n>` | Whole trajectories per case. |
-
-| Metric | Meaning |
-|---|---|
-| `successRate` | Trajectories on bug cases that detected at least one known bug. |
-| `baseRecall` | Bugs detected by the first review, over all trajectory slots. |
-| `cumulativeRecall` | Bugs detected by any review, so success does not hide misses. |
-| `gainedRecall` | Bugs first detected after the first review. |
-| `byStage` | Per review: reviews run, newly detected bugs, false positives. |
-| `cleanPassRate` | Clean-case reviews with no kept findings. |
-| `failureRate` | Failed reviews over all reviews. |
-
-`--gate` is rejected with more than one stage: the gate is defined on the
-single-stage metrics.
 
 ## Metrics
 
@@ -417,50 +367,12 @@ single-stage metrics.
 | `severities` | Kept findings by the judge's severity. Not graded: cases carry no expected severity. |
 | `failureRate` | Runs that failed or produced no valid findings. They are misses in recall and in the clean pass rate, and are left out of precision, latency and tokens. |
 
-Use recall and the judge metrics together to see which stage regressed. Low
+Use recall and the judge metrics together to see which step regressed. Low
 `proposedRecall` points at the proposer; a gap between `proposedRecall` and
 `keptRecall` (low `judgeRetention`) points at the judge or the thresholds.
 
 Grader v2 made failed runs misses everywhere and stopped counting repeats of
 one bug as extra precision. Regrade a v1 result to compare it with a v2 one.
-
-## Hit confirmation
-
-`--confirm` asks the entry's decision model whether each kept finding that
-overlaps a known bug actually describes it. The report gains a **Hit
-confirmation** section beside the location recall:
-
-| Field | Meaning |
-|---|---|
-| `confirmedRecall` | Bug slots with at least one confirmed hit, over all bug slots. |
-| `hitConfirmationRate` | Confirmed hits over graded hits. |
-| `unsure` | Bug slots whose hits were all marked unsure. |
-| `unconfirmed` | Hits with no verdict: the call failed, or the finding had no text. |
-
-- The grader reuses the decision API with its own prompt, so the judge's own
-  provider confirms the judge's hits. That is circular: read these numbers
-  as a hint, and with the location metrics.
-- `confirmedRecall` is never used in a gate.
-- Verdicts are cached in `results.json`, keyed by grader model, prompt version
-  (`CONFIRM_PROMPT_VERSION`), bug description and ranges, and the exact finding
-  and context text. Regrading recomputes the metrics from the cache and makes
-  no calls. Bump the prompt version when the prompt changes.
-- A failed grader call is counted, never cached, and never counted as a
-  confirmed or denied hit.
-- Before trusting `confirmedRecall`, measure agreement with a person.
-  `confirmation-labels.json` holds kept findings that overlap a known bug,
-  including hard ones such as the right line with the wrong issue. Fill each
-  `person` field with `describes`, `other` or `unsure`, judging only whether
-  the finding describes that bug, then grade and compare:
-
-  ```bash
-  DECISION_API_KEY=... yarn nx run benchmark:benchmark -- agreement confirmation-labels.json --out confirmation-labels.json
-  ```
-
-  It prints Cohen's kappa, raw agreement and the sample size per model.
-  Unlike `regrade` and `compare`, `--out` may name the input here: the write
-  keeps every pair and person label and only adds the grader verdicts, so a
-  later run makes no calls. Paths are relative to `packages/benchmark`.
 
 ## Model matrix and gate
 
@@ -518,8 +430,6 @@ checkout with the same suite and grader:
 ```bash
 yarn nx run benchmark:metrics-append -- <results.json> --ledger <trials.jsonl>
 ```
-
-Staged runs are not recorded.
 
 Reports group runs by the cases they covered and the content of each, not by
 the suite hash. Rows from before suite v9 also name the tier that ran.

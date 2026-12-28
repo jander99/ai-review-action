@@ -76,10 +76,10 @@ export function assertComparableInput(saved: SavedResults, side: string) {
   if (typeof suite?.hash !== 'string' || !suite.hash) refuse('missing suite hash');
   if (!selection || canonicalJson(selection.caseIds) !== canonicalJson(saved.cases)) refuse('missing or inconsistent selection stamp');
   if (!Number.isSafeInteger(saved.graderVersion) || (saved.graderVersion ?? 0) < 1) refuse('missing or invalid grader version; regrade both runs');
-  if (!config || !nonemptyString(config.hash) || !nonemptyString(config.fix) ||
+  if (!config || !nonemptyString(config.hash) ||
       (config.maxFindings !== null && !Number.isSafeInteger(config.maxFindings))) refuse('missing or invalid config stamp');
   if (!Number.isSafeInteger(saved.runs) || saved.runs < 1 || config.runs !== saved.runs) refuse('missing or inconsistent run count');
-  if (config.stages !== 1 || saved.results.some((r) => r?.trajectories !== undefined)) refuse('compare requires single-stage results');
+  if ((config.stages ?? 1) !== 1 || saved.results.some((r) => r?.trajectories !== undefined)) refuse('compare requires single-stage results');
   if (!Array.isArray(config.models) || !config.models.every(validModelStamp) ||
       new Set(config.models.map((m) => m.name)).size !== config.models.length) refuse('missing, invalid or duplicate model config stamps');
 
@@ -192,7 +192,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     strata.set(c.kind, group);
   }
   const configChanges = [
-    ...(['hash', 'fix', 'maxFindings'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
+    ...(['hash', 'maxFindings'] as const).flatMap((key) => changed(`config.${key}`, base.config[key], next.config[key])),
     ...changed('config.promptHash', base.config.promptHash ?? null, next.config.promptHash ?? null),
     // Results from before variants were all one-shot.
     ...(['mode', 'tools', 'skills', 'label'] as const).flatMap((key) => changed(`config.${key}`, (base.config.variant ?? ONE_SHOT)[key], (next.config.variant ?? ONE_SHOT)[key])),

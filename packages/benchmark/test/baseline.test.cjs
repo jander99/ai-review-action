@@ -19,7 +19,7 @@ const make = (over = {}) => {
   return {
     schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, suite: { version: 1, hash: 'h' }, runs: 2, cases: ids,
     selection: selectionStamp({}, ids),
-    config: configStamp({ models: [entry], runs: 2, stages: 1, fix: 'reported' }),
+    config: configStamp({ models: [entry], runs: 2 }),
     violations: [],
     results: [{
       model: 'm',

@@ -98,3 +98,11 @@ test('lookups and turns an agentic client reports are counted on the run', async
   assert.equal(o.lookups, 2);
   assert.equal(o.turns, 3);
 });
+
+test('maxFindings caps what a review proposes and says so in the prompt', async () => {
+  const prompts = [];
+  const [o] = await runCases([evalCase], { llm: llm(prompts), decisions }, { runs: 1, concurrency: 1, maxFindings: 1 });
+  assert.match(prompts[0], /at most 1 finding, the most severe one\./);
+  assert.deepEqual([...o.kept, ...o.uncertain].map((f) => f.title), ['real bug']);
+  assert.equal(o.judged.length, 1);
+});

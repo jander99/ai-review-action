@@ -16,7 +16,7 @@ const noise = { file: 'not-a-file', startLine: 1, endLine: 1 };
 const saved = {
   schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: '2026-01-01T00:00:00.000Z', gitCommit: 'c', gitDirty: false,
   suite: { version: suite.version, hash: suite.hash }, runs: 3, cases: cases.map((c) => c.id), selection: selectionStamp({}, cases.map((c) => c.id)),
-  config: configStamp({ models: [{ name: 'm', llm: { provider: 'openai', model: 'x' }, decision: { provider: 'systemone', model: 'y' } }], runs: 3, stages: 1, fix: 'reported' }),
+  config: configStamp({ models: [{ name: 'm', llm: { provider: 'openai', model: 'x' }, decision: { provider: 'systemone', model: 'y' } }], runs: 3 }),
   results: [{
     model: 'm',
     observations: cases.flatMap((c, i) => [0, 1, 2].map((run) => {

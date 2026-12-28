@@ -4,9 +4,8 @@
  */
 
 import type { GateViolation } from './config';
-import type { ConfirmationMetrics, GraderId } from './confirm';
 import type { ConfigStamp, SelectionStamp } from './stamp';
-import type { EvalCase, ModelScore, StagedScore } from './types';
+import type { EvalCase, ModelScore } from './types';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 const num = (v: number) => (Math.round(v * 100) / 100).toString();
@@ -27,14 +26,10 @@ export interface ReportInput {
   readonly runs: number;
   readonly cases: ReadonlyArray<EvalCase>;
   readonly scores: ReadonlyArray<ModelScore>;
-  /** Present when the run used more than one stage. */
-  readonly staged?: ReadonlyArray<StagedScore>;
   readonly violations: ReadonlyArray<GateViolation>;
   readonly gated: boolean;
   /** Printed under the header, one paragraph each. */
   readonly notes?: ReadonlyArray<string>;
-  /** Hit confirmation per model; omitted when the grader was off. */
-  readonly confirmation?: ReadonlyArray<{ readonly model: string; readonly grader: GraderId; readonly metrics: ConfirmationMetrics }>;
   /** What produced this report: suite, selection and config. */
   readonly stamp?: ReportStamp;
 }
@@ -79,7 +74,7 @@ export function renderReport(r: ReportInput): string {
     out.push(
       `Schema v${r.stamp.schemaVersion}${r.stamp.graderVersion ? ` · grader v${r.stamp.graderVersion}` : ''} · suite v${suite.version} (${suite.hash})`,
       `Selection (${filters}) → ${sel.caseIds.length} cases: ${sel.caseIds.join(', ')}`,
-      `Config ${cfg.hash} · ${cfg.runs} runs · ${cfg.stages} stage${cfg.stages === 1 ? '' : 's'} (fix ${cfg.fix}) · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
+      `Config ${cfg.hash} · ${cfg.runs} runs · max findings ${cfg.maxFindings ?? 'pipeline cap'}`,
       ...cfg.models.map((m) => `- ${m.name}: ${m.llm.provider}/${m.llm.model}${m.llm.resolved.length ? ` (resolved ${m.llm.resolved.join(', ')})` : ''} + ${m.decision.provider}/${m.decision.model}${m.decision.resolved.length ? ` (resolved ${m.decision.resolved.join(', ')})` : ''} · thresholds ${JSON.stringify(m.thresholds)}`),
       ...(r.stamp.gitCommit ? [`Commit ${r.stamp.gitCommit}${r.stamp.gitDirty ? ' (with uncommitted changes)' : ''}`] : []),
       '',
@@ -88,51 +83,6 @@ export function renderReport(r: ReportInput): string {
   out.push(...SUMMARY_HEADER);
   for (const s of r.scores) out.push(summaryRow(s));
   out.push('', ...renderKinds(r.scores), ...renderSeverities(r.scores));
-  if (r.confirmation?.length) {
-    out.push(
-      '### Hit confirmation',
-      '',
-      'A location hit is confirmed when the grader says the finding describes the known bug. The grader reuses the decision API, so it is not independent of the judge, and these numbers gate nothing.',
-      '',
-      '| Model | Confirmed recall | Confirmed / graded | Unsure | No verdict | Grader |',
-      '|---|---|---|---|---|---|',
-    );
-    for (const { model, grader, metrics: c } of r.confirmation) {
-      out.push(`| ${model} | ${pct(c.confirmedRecall)} | ${pct(c.hitConfirmationRate)} (${c.confirmed}/${c.graded}) | ${c.unsure} | ${c.unconfirmed} | ${grader.provider}/${grader.model} (prompt v${grader.promptVersion}) |`);
-    }
-    out.push('');
-  }
-  if (r.staged?.length) {
-    out.push(
-      '### Staged loop',
-      '',
-      '| Model | Success | Base recall | Cumulative | Gained | Clean pass | FP/stage | Mean stages | Failed | p95 | Tokens in/out |',
-      '|---|---|---|---|---|---|---|---|---|---|---|',
-    );
-    for (const s of r.staged) {
-      const m = s.metrics;
-      out.push(
-        `| ${s.model} | ${pct(m.successRate)} | ${pct(m.baseRecall)} | ${pct(m.cumulativeRecall)} | ${pct(m.gainedRecall)} | ${pct(m.cleanPassRate)} | ${num(m.falsePositivesPerStage)} | ${num(m.meanStages)} | ${pct(m.failureRate)} | ${secs(m.latency.p95Ms)} | ${m.meanTokens.llmIn + m.meanTokens.decisionIn}/${m.meanTokens.llmOut} |`,
-      );
-    }
-    out.push(
-      '',
-      'Success is the share of runs on bug cases that detected at least one known bug. Base recall is stage 0. Cumulative counts a bug kept at any stage; gained counts bugs first kept after a fix. FP/stage counts kept findings that hit no remaining bug, so re-flagging fixed code lands there.',
-      '',
-    );
-    out.push('| Model | Review | Reviews run | New bugs | FP/review |', '|---|---|---|---|---|');
-    for (const s of r.staged) {
-      s.metrics.byStage.forEach((t, i) => out.push(`| ${s.model} | ${i + 1} | ${t.reviews} | ${t.newBugs} | ${num(t.falsePositivesPerReview)} |`));
-    }
-    out.push('');
-    for (const s of r.staged) {
-      out.push(`<details><summary>${s.model}: per case (staged)</summary>`, '', '| Case | Kind | Trajectories | Bugs | Base hit | Cumulative | Mean stages |', '|---|---|---|---|---|---|---|');
-      for (const c of s.cases) {
-        out.push(`| ${c.caseId} | ${c.kind} | ${c.trajectories} | ${c.bugs} | ${pct(c.baseHitRate)} | ${pct(c.cumulativeHitRate)} | ${num(c.meanStages)} |`);
-      }
-      out.push('', '</details>', '');
-    }
-  }
   if (r.gated) {
     if (r.violations.length === 0) {
       out.push('**Gate: passed.**');

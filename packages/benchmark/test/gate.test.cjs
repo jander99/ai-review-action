@@ -30,7 +30,7 @@ let made = 0;
 /** A fresh run: its times differ from every other one made here. */
 const make = ({ selected = cases, version = suite, runs = 3, keep = usual, resolved, over = () => ({}), ...extra } = {}) => {
   const ids = selected.map((c) => c.id);
-  const stamp = configStamp({ models: [entry], runs, stages: 1, fix: 'reported' }, resolved);
+  const stamp = configStamp({ models: [entry], runs }, resolved);
   made += 1;
   return {
     schemaVersion: SCHEMA_VERSION, graderVersion: GRADER_VERSION, generatedAt: `2026-01-01T00:00:00.${made}Z`, gitCommit: 'abc', gitDirty: false,
