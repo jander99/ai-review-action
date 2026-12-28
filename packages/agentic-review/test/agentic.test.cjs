@@ -93,7 +93,8 @@ const config = (baseUrl) => ({ apiKey: 'sk-secret-key', model: 'm', baseUrl, tim
 
 test('the agent looks up, reports, and the judge request gets the cited lines', async (t) => {
   const { seen, baseUrl } = await server(t, (n) => (n === 1 ? { name: 'search', args: { text: 'needle' } } : { name: 'report_findings', args: { findings: [finding] } }));
-  const { llm, evidence } = a.agenticClients(base, config(baseUrl), repo(t));
+  const { llm, evidence, prompts } = a.agenticClients(base, config(baseUrl), repo(t));
+  assert.strictEqual(prompts, a.AGENTIC_PROMPTS);
   const res = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
   const { cites, ...reported } = finding;
   assert.deepStrictEqual(res.value, { findings: [reported] });
@@ -115,7 +116,7 @@ test('the transcript holds every turn, lookup result and token count', async (t)
   assert.deepStrictEqual(transcript.tools.map((x) => x.name).sort(), seen[0].body.tools.map((x) => x.name).sort());
   assert.deepStrictEqual(transcript.messages.map((m) => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool']);
   const [system, user, first, result, last] = transcript.messages;
-  assert.strictEqual(system.text, a.agenticSystemPrompt('S'));
+  assert.strictEqual(system.text, 'S');
   assert.strictEqual(user.text, 'P');
   assert.deepStrictEqual(first.usage, { inputTokens: 100, outputTokens: 10, cachedInputTokens: 40, reasoningTokens: 2 });
   assert.deepStrictEqual([first.toolCalls[0].name, first.toolCalls[0].arguments], ['search', { text: 'needle' }]);
@@ -147,8 +148,8 @@ test('a provider error is raised with the key redacted', async (t) => {
   assert.ok(!saved.includes('sk-secret-key'));
 });
 
-test('the prompt drops the line that says nothing can be looked up', () => {
-  const prompt = a.agenticSystemPrompt(a.PROPOSER_SYSTEM_PROMPT);
+test('the agentic prompt offers lookups and never says there are none', () => {
+  const prompt = a.AGENTIC_PROMPTS.system;
   assert.ok(!prompt.includes('You cannot look anything up'));
   assert.ok(prompt.includes('search and read_file'));
   assert.deepStrictEqual(Object.keys(a.AGENT_FINDINGS_SCHEMA.properties.findings.items.properties).at(-1), 'cites');

@@ -63,7 +63,7 @@ import { openRepo } from './repo-view';
 import { GRADER_VERSION, scoreModel } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
-import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
+import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, promptsFor, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
 import type { EvalCase, ModelScore, RunObservation } from './types';
@@ -427,6 +427,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
     // Built only to read their limits: a placeholder key, and no call is made.
     const placeholder = (side: ProviderEntry) => ({ ...config(side, { [side.apiKeyEnv]: 'replay' }) });
     return [entry.name, {
+      prompts: promptsFor(meta.args.mode),
       thresholds: stamp.thresholds,
       maxOutputTokens: stamp.maxOutputTokens ?? undefined,
       maxFindings: meta.args.maxFindings,

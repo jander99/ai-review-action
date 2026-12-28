@@ -8,7 +8,8 @@ import { Agent, type AgentTool } from '@earendil-works/pi-agent-core';
 import type { AssistantMessage, Model } from '@earendil-works/pi-ai';
 import { stream } from '@earendil-works/pi-ai/api/openai-responses';
 import type { LlmUsage } from '@jander99/ai-review-llm-clients';
-import { FINDINGS_JSON_SCHEMA } from '@jander99/ai-review-review-contract';
+import { FINDINGS_JSON_SCHEMA, FULL_FILE_STEPS, buildSystemPrompt } from '@jander99/ai-review-review-contract';
+import { buildProposerPrompt, type ProposerPrompts } from '@jander99/ai-review-review-pipeline';
 import type { RepoView } from './repo-view';
 import { MAX_LINES, readTool, searchTool } from './tools';
 import { toTranscript, usageOf, withTranscript, type Transcript } from './transcript';
@@ -20,8 +21,6 @@ const REPORT_NOTE = `\n\nWhen you are done, call ${REPORT_TOOL} exactly once wit
 const CONTEXT_WINDOW = 200_000;
 const MAX_RETRIES = 2;
 
-/** The one-shot prompt says nothing can be looked up; agentic review replaces that. */
-const NO_LOOKUP = 'You cannot look anything up: the task message holds everything you will see.';
 const LOOKUP_NOTE = `
 
 # Looking things up
@@ -29,7 +28,10 @@ You may search the repository and read its files, as the change leaves them, wit
 
 In cites, list the file and line ranges outside the diff that each finding relies on. The checker sees the diff and those lines, nothing else you looked up. Use an empty list when the diff alone shows the defect.`;
 
-export const agenticSystemPrompt = (system: string): string => system.replace(NO_LOOKUP, 'You may look things up, as described below.') + LOOKUP_NOTE + REPORT_NOTE;
+export const AGENTIC_PROMPTS: ProposerPrompts = {
+  system: buildSystemPrompt({ lookups: 'You may look things up, as described below.', steps: FULL_FILE_STEPS, extra: LOOKUP_NOTE + REPORT_NOTE }),
+  task: buildProposerPrompt,
+};
 
 type Schema = { type: string; additionalProperties: boolean; required: string[]; properties: Record<string, unknown> };
 

@@ -5,10 +5,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { DEFAULT_THRESHOLDS, FINDINGS_JSON_SCHEMA, PROPOSER_SYSTEM_PROMPT, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { CONTEXT_SLICE_RADIUS, buildJudgeRequest, buildProposerPrompt, buildReviewContext, buildTriageRequest, type ReviewDepth } from '@jander99/ai-review-review-pipeline';
+import { DEFAULT_THRESHOLDS, FINDINGS_JSON_SCHEMA, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { CONTEXT_SLICE_RADIUS, ONE_SHOT_PROMPTS, buildJudgeRequest, buildReviewContext, buildTriageRequest, type ProposerPrompts, type ReviewDepth } from '@jander99/ai-review-review-pipeline';
 import type { ModelEntry } from './config';
-import { AGENT_FINDINGS_SCHEMA, LOOKUP_TOOLS, agenticSystemPrompt, citeKey, withCitedCode } from '@jander99/ai-review-agentic-review';
+import { AGENTIC_PROMPTS, AGENT_FINDINGS_SCHEMA, LOOKUP_TOOLS, citeKey, withCitedCode } from '@jander99/ai-review-agentic-review';
 import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
@@ -146,6 +146,9 @@ const PROBE = {
   budget: 1_000_000,
 };
 
+/** The prompts a review mode uses. */
+export const promptsFor = (mode: ReviewMode = 'one-shot'): ProposerPrompts => (mode === 'one-shot' ? ONE_SHOT_PROMPTS : AGENTIC_PROMPTS);
+
 /**
  * What every model call of a review is asked, for one fixed change: the triage
  * and judge questions, the proposer's prompts at both depths, and the answer
@@ -154,12 +157,13 @@ const PROBE = {
 export function reviewRequests(mode: ReviewMode = 'one-shot', contextRadius = CONTEXT_SLICE_RADIUS): unknown {
   const { finding, diff, text, budget } = PROBE;
   const agentic = mode !== 'one-shot';
+  const prompts = promptsFor(mode);
   const ctx = buildReviewContext({ diff, diffTruncated: false, files: [{ path: finding.file, text }] }, budget);
-  const prompt = (depth: ReviewDepth) => buildProposerPrompt(ctx, { taskPrompt: TASK_PROMPT, repoInstructions: [], triage: { depth, line: '', reasons: [] } });
+  const prompt = (depth: ReviewDepth) => prompts.task(ctx, { taskPrompt: TASK_PROMPT, repoInstructions: [], triage: { depth, line: '', reasons: [] } });
   const judge = buildJudgeRequest({ finding, hunks: diff, context: text, priorFindings: [] });
   return {
     triage: buildTriageRequest({ diff }, budget),
-    system: agentic ? agenticSystemPrompt(PROPOSER_SYSTEM_PROMPT) : PROPOSER_SYSTEM_PROMPT,
+    system: prompts.system,
     prompts: [prompt('light'), prompt('detailed')],
     schema: agentic ? AGENT_FINDINGS_SCHEMA : FINDINGS_JSON_SCHEMA,
     judge: agentic ? withCitedCode(judge, new Map([[citeKey(finding.file, finding.title), [{ file: 'b.ts', lines: '1: cited' }]]])) : judge,

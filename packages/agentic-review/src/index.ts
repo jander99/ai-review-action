@@ -8,7 +8,8 @@
 import type { DecideRequest } from '@jander99/ai-review-decisions';
 import type { LlmClient, LlmRequest, LlmResult } from '@jander99/ai-review-llm-clients';
 import { redactSecret } from '@jander99/ai-review-review-contract';
-import { agenticSystemPrompt, runAgent, type AgentConfig } from './agent';
+import type { ProposerPrompts } from '@jander99/ai-review-review-pipeline';
+import { AGENTIC_PROMPTS, runAgent, type AgentConfig } from './agent';
 import type { RepoView } from './repo-view';
 import { transcriptOf, withTranscript } from './transcript';
 import { citeKey, citedCode, withCitedCode, type Cite, type CitedCode } from './tools';
@@ -20,6 +21,8 @@ export * from './transcript';
 
 export interface AgenticClients {
   readonly llm: LlmClient;
+  /** Pass these to the pipeline: its own default says nothing can be looked up. */
+  readonly prompts: ProposerPrompts;
   /** Adds a finding's cited lines to the judge request that rules on it. */
   readonly evidence: (req: DecideRequest) => DecideRequest;
 }
@@ -32,7 +35,7 @@ export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoV
     capabilities: base.capabilities,
     async complete<T>(req: LlmRequest): Promise<LlmResult<T>> {
       try {
-        const ran = await runAgent({ system: agenticSystemPrompt(req.system), prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
+        const ran = await runAgent({ system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
         const reported = (ran.findings as { findings?: unknown }).findings;
         if (!Array.isArray(reported)) throw withTranscript(new Error('the agent reported no findings list'), ran.transcript);
         const findings = reported as Array<{ file: string; title: string; cites?: Cite[] }>;
@@ -55,6 +58,5 @@ export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoV
       }
     },
   };
-  return { llm, evidence: (req) => withCitedCode(req, cited, maxJudgeTokens) };
+  return { llm, prompts: AGENTIC_PROMPTS, evidence: (req) => withCitedCode(req, cited, maxJudgeTokens) };
 }
-export { PROPOSER_SYSTEM_PROMPT } from '@jander99/ai-review-review-contract';

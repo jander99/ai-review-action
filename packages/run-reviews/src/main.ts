@@ -13,7 +13,6 @@ import * as path from 'path';
 import {
   DEFAULT_BLOCK_CATEGORIES,
   DEFAULT_THRESHOLDS,
-  PROPOSER_SYSTEM_PROMPT,
   buildVerdict,
   parseUnifiedDiff,
   validateThresholds,
@@ -26,9 +25,10 @@ import {
 } from '@jander99/ai-review-review-contract';
 import { createDecisionClient, type DecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS, type LlmClient } from '@jander99/ai-review-llm-clients';
-import { agenticClients, agenticSystemPrompt, repoView, rewriting } from '@jander99/ai-review-agentic-review';
+import { agenticClients, repoView, rewriting } from '@jander99/ai-review-agentic-review';
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
+  ONE_SHOT_PROMPTS,
   runReviewPipeline,
   type ContextFile,
   type PipelineStatus,
@@ -315,7 +315,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     maxChars: options.contextMaxChars,
   });
 
-  let clients = { llm, decisions };
+  let clients = { llm, decisions, prompts: ONE_SHOT_PROMPTS };
   if (reviewMode === 'agentic') {
     const { apiKey, model, baseUrl, timeoutMs, options: llmOptions } = options.llm.config;
     const agentic = agenticClients(
@@ -324,7 +324,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       repoView(workingDir, headSha || 'HEAD', { hidden: hiddenFromLookups }),
       decisions.capabilities.maxInputTokens,
     );
-    clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence) };
+    clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts };
   }
 
   const result = await runReviewPipeline(
@@ -366,7 +366,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
             prompts: promptEntries.map((entry) => entry.type === 'file'
               ? `file:${path.relative(workingDir, entry.source) || entry.source}`
               : `text:${sha256(entry.content).slice(0, 12)}`),
-            promptHash: sha256(`${reviewMode === 'agentic' ? agenticSystemPrompt(PROPOSER_SYSTEM_PROMPT) : PROPOSER_SYSTEM_PROMPT}\n${taskPrompt}`),
+            promptHash: sha256(`${clients.prompts.system}\n${taskPrompt}`),
             reviewMode,
             contextHashes: artifacts.files
               .map((file) => ({ path: file.path, sha256: sha256(file.text) }))

@@ -8,7 +8,7 @@ import { transcriptOf, type Transcript } from '@jander99/ai-review-agentic-revie
 import type { DecideRequest, DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { parseJudgeAnswers, runPool, runReviewPipeline, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
+import { parseJudgeAnswers, runPool, runReviewPipeline, type ProposerPrompts, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
 import type { CallRecord, EvalCase, Finding, JudgedScore, RunObservation } from './types';
 
 export const TASK_PROMPT =
@@ -18,6 +18,8 @@ export const TASK_PROMPT =
 export interface RunClients {
   readonly llm: LlmClient;
   readonly decisions: DecisionClient;
+  /** The review mode's prompts; one-shot when unset. */
+  readonly prompts?: ProposerPrompts;
   /** Rewrites a decision request before it is recorded and sent. */
   readonly evidence?: (req: DecideRequest) => DecideRequest;
 }
@@ -152,7 +154,7 @@ export async function runCase(
         taskPrompt: TASK_PROMPT,
         priorFindings: [],
       },
-      { llm, decisions, thresholds, maxOutputTokens, maxFindings, contextRadius, log: () => {} },
+      { llm, decisions, prompts: clients.prompts, thresholds, maxOutputTokens, maxFindings, contextRadius, log: () => {} },
     );
     return {
       caseId: c.id,
