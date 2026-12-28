@@ -1,0 +1,86 @@
+{
+  "attrs-kw-only-like-dataclasses": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_make.py tests/test_next_gen.py",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "bytes-extend-from-within": {
+    "kind": "clean",
+    "command": "cargo test --test test_bytes",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "echo-resolve-response-status": {
+    "kind": "clean",
+    "command": "go test -count=1 ./...",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "faraday-error-messages": {
+    "kind": "clean",
+    "command": "bundle exec rspec --exclude-pattern '**/json_spec.rb'",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "go-redis-hook-race-and-leak": {
+    "kind": "mined",
+    "command": "go test -count=1 ./maintnotifications/ -run '^(TestInitPoolHookForPool.*)$'",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "h3-lazy-handler-caches-failure": {
+    "kind": "mined",
+    "command": "corepack pnpm exec vitest --run test/handler.test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "hono-jsx-tag-name-validation": {
+    "kind": "clean",
+    "command": "npx vitest --run --project main src/jsx",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "libuv-udp-batch-skips-datagrams": {
+    "kind": "mined",
+    "command": "cmake --build build -j8 --target uv_run_tests_a && build/uv_run_tests_a udp_try_send2_many",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "okio-constant-time-equals": {
+    "kind": "clean",
+    "command": "./gradlew --no-daemon --console=plain :okio:jvmTest --tests 'okio.ByteString*'",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "rack-directory-prefix-sibling": {
+    "kind": "mined",
+    "command": "bundle exec ruby -Ilib -Itest test/spec_directory.rb",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "retrofit-invocation-annotation-url": {
+    "kind": "clean",
+    "command": "./gradlew --no-daemon --console=plain :retrofit:java-test:test --tests 'retrofit2.InvocationTest'",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  },
+  "werkzeug-deprecate-accept-charset": {
+    "kind": "clean",
+    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_datastructures.py tests/test_http.py tests/test_wrappers.py tests/sansio",
+    "baseline": "pass",
+    "mutant": "pass",
+    "ok": true
+  }
+}

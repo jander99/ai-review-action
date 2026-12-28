@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { join } = require('node:path');
-const { loadCases, suiteHash, readCaseEntries, loadSuite, assertSuite, selectCases } = require('../dist-test/index.cjs');
+const { loadCases, suiteHash, readCaseEntries, loadSuite, assertSuite, openSuite, openSuiteOf, selectCases } = require('../dist-test/index.cjs');
 const { parseArgs } = require('../dist-test/cli.cjs');
 
 const { checkVersionBump } = require('../scripts/check-suite-version.cjs');
@@ -21,6 +21,19 @@ test('suite hash ignores file order and changes with an id or a byte', () => {
 test('committed suite.json matches the case files', () => {
   // Fails with "cases changed; bump the suite version" after a case edit.
   assertSuite(loadSuite(SUITE), readCaseEntries(CASES));
+});
+
+test('each suite opens by name, and a saved run finds its own by hash', () => {
+  const main = openSuite(ROOT, 'main');
+  const heldOut = openSuite(ROOT, 'held-out');
+  assert.notEqual(main.suite.hash, heldOut.suite.hash);
+  assert.deepEqual(openSuiteOf(ROOT, heldOut.suite.hash), heldOut);
+  assert.deepEqual(openSuiteOf(ROOT, main.suite.hash), main);
+  // Callers then refuse the mismatch.
+  assert.deepEqual(openSuiteOf(ROOT, 'sha256:other'), main);
+  assert.equal(parseArgs([]).suite, 'main');
+  assert.equal(parseArgs(['--suite', 'held-out']).suite, 'held-out');
+  assert.throws(() => parseArgs(['--suite', 'toString']), /suite must be one of main, held-out/);
 });
 
 test('a stale suite hash fails with the bump message', () => {

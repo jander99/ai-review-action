@@ -6,7 +6,7 @@
  *
  * Options: --models <file>, --model <name,...>, --cases <id-substring>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
- * --max-findings <n>, --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
+ * --suite <main|held-out>, --max-findings <n>, --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
  *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
  *
@@ -47,7 +47,6 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeF
 import { basename, join, resolve, sep } from 'node:path';
 import { createDecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS } from '@jander99/ai-review-llm-clients';
-import { loadCases } from './cases';
 import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
 import { poolResults, slimResults } from './baseline';
@@ -62,13 +61,14 @@ import { agenticClients, type RepoView } from '@jander99/ai-review-agentic-revie
 import { openRepo } from './repo-view';
 import { GRADER_VERSION, scoreModel } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
-import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
+import { openSuite, openSuiteOf, parseSuiteName, selectCases, type SuiteName } from './suite';
 import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, promptsFor, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
 import type { EvalCase, ModelScore, RunObservation } from './types';
 
 interface Args {
+  suite: SuiteName;
   models: string;
   only: string[];
   cases?: string;
@@ -87,7 +87,7 @@ interface Args {
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, gate: false, title: 'AI review benchmark', mode: 'one-shot' };
+  const args: Args = { suite: 'main', models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, gate: false, title: 'AI review benchmark', mode: 'one-shot' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -101,6 +101,7 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       return n;
     };
     switch (flag) {
+      case '--suite': args.suite = parseSuiteName(value()); break;
       case '--models': args.models = value(); break;
       case '--model': args.only.push(...value().split(',').map((s) => s.trim()).filter(Boolean)); break;
       case '--cases': args.cases = value(); break;
@@ -186,10 +187,9 @@ function regradeMain(argv: ReadonlyArray<string>): number {
     if (path && sameFile(path, args.input)) throw new Error(`${flag} would overwrite the input; choose another file`);
   }
   if (args.out && args.report && sameFile(args.out, args.report)) throw new Error('--out and --report name the same file');
-  const casesDir = join(__dirname, '..', 'cases');
-  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
-  const { results, report, warnings } = regrade(JSON.parse(readFileSync(args.input, 'utf8')) as SavedResults, loadCases(casesDir), suite, {
+  const saved = JSON.parse(readFileSync(args.input, 'utf8')) as SavedResults;
+  const { suite, cases } = openSuiteOf(join(__dirname, '..'), saved.suite?.hash);
+  const { results, report, warnings } = regrade(saved, cases, suite, {
     title: args.title,
     allowUnhashed: args.allowUnhashed,
     thresholds: args.thresholds,
@@ -278,10 +278,9 @@ function metricsMain(argv: ReadonlyArray<string>): number {
     throw new Error('usage: metrics append <results.json> --ledger <trials.jsonl> | metrics pareto|history [options]');
   }
   if (sameFile(input, ledger)) throw new Error('--ledger would overwrite the input; choose another file');
-  const casesDir = join(__dirname, '..', 'cases');
-  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
-  const rows = ledgerRows(JSON.parse(readFileSync(input, 'utf8')) as SavedResults, loadCases(casesDir), suite.hash, GRADER_VERSION);
+  const saved = JSON.parse(readFileSync(input, 'utf8')) as SavedResults;
+  const { suite, cases } = openSuiteOf(join(__dirname, '..'), saved.suite?.hash);
+  const rows = ledgerRows(saved, cases, suite.hash, GRADER_VERSION);
   const before = existsSync(ledger) ? readFileSync(ledger, 'utf8') : '';
   const known = new Set(before.split('\n').filter(Boolean).map((line) => ledgerKey(JSON.parse(line) as LedgerRow)));
   const fresh = rows.filter((row) => !known.has(ledgerKey(row)));
@@ -309,11 +308,9 @@ async function compareMain(argv: ReadonlyArray<string>): Promise<number> {
   }
   if (inputs.length !== 2) throw new Error('compare needs a baseline and a candidate results file');
   if (out && inputs.some((path) => sameFile(path, out))) throw new Error('--out would overwrite an input; choose another file');
-  const casesDir = join(__dirname, '..', 'cases');
-  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
-  const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults;
-  const result = compareRuns(read(inputs[0]), read(inputs[1]), loadCases(casesDir), suite, seed);
+  const [baseline, candidate] = inputs.map((path) => JSON.parse(readFileSync(path, 'utf8')) as SavedResults);
+  const { suite, cases } = openSuiteOf(join(__dirname, '..'), baseline.suite?.hash);
+  const result = compareRuns(baseline, candidate, cases, suite, seed);
   if (out) writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
   // Wait for the full report to flush even when stdout is piped.
   await new Promise<void>((resolve, reject) => {
@@ -402,11 +399,10 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   }
   const root = join(__dirname, '..');
   const meta = JSON.parse(readFileSync(join(args.dir, 'meta.json'), 'utf8')) as RunMeta;
-  const suite = loadSuite(join(root, 'suite.json'));
-  assertSuite(suite, readCaseEntries(join(root, 'cases')));
+  const { suite, cases: suiteCases } = openSuiteOf(root, meta.suite.hash);
   if (meta.suite.hash !== suite.hash) throw new Error(`suite hash mismatch: the run used ${meta.suite.hash}, this checkout has ${suite.hash}; replay from a checkout with that suite`);
   if ((meta.args.stages ?? 1) > 1) throw new Error('staged runs cannot be replayed: each review depends on the fixes made after the one before');
-  const byId = new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c]));
+  const byId = new Map(suiteCases.map((c) => [c.id, c]));
   const cases = meta.cases.map((id) => {
     const c = byId.get(id);
     if (!c) throw new Error(`the run names a case this checkout does not have: ${id}`);
@@ -544,9 +540,9 @@ function inspectMain(argv: ReadonlyArray<string>): number {
     }));
     if (!trials.length) throw new Error('these logs hold no finished review');
     // Known bugs come from this checkout, so another suite's would be graded wrongly.
-    const suite = loadSuite(join(root, 'suite.json'));
+    const { suite, cases: suiteCases } = openSuiteOf(root, metas[0].meta.suite.hash);
     const same = metas.every(({ meta }) => meta.suite.hash === suite.hash) && metas.every(({ meta }) => (meta.args.stages ?? 1) === 1);
-    const cases = same ? new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c])) : new Map<string, EvalCase>();
+    const cases = same ? new Map(suiteCases.map((c) => [c.id, c])) : new Map<string, EvalCase>();
     text = renderSummary(trials, cases) + (same ? '' : '\nNo bug tables: these runs were staged or used another version of the suite.\n');
   }
   if (args.out) writeFileSync(args.out, text + '\n'); else console.log(text);
@@ -566,10 +562,8 @@ async function main(): Promise<number> {
   const models = args.only.length ? matrix.models.filter((m) => args.only.includes(m.name)) : matrix.models;
   const unknown = args.only.filter((n) => !matrix.models.some((m) => m.name === n));
   if (unknown.length) throw new Error(`unknown model(s): ${unknown.join(', ')}`);
-  const casesDir = join(__dirname, '..', 'cases');
-  const suite = loadSuite(join(__dirname, '..', 'suite.json'));
-  assertSuite(suite, readCaseEntries(casesDir));
-  const cases = selectCases(loadCases(casesDir), { cases: args.cases, kind: args.kind });
+  const { suite, cases: suiteCases } = openSuite(join(__dirname, '..'), args.suite);
+  const cases = selectCases(suiteCases, { cases: args.cases, kind: args.kind });
   if (cases.length === 0) throw new Error('no cases selected');
   const agentic = args.mode !== 'one-shot';
   if (agentic) {

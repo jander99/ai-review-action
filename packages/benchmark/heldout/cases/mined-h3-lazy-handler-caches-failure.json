@@ -1,0 +1,83 @@
+{
+  "id": "mined-h3-lazy-handler-caches-failure",
+  "kind": "mined",
+  "source": "unjs/h3: reverse of e3eed7e",
+  "origin": {
+    "repo": "unjs/h3",
+    "sha": "e3eed7e9cc638cec1fa8c4e5a6c0d6768e9d024c",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) Pooya Parsa <pooya@pi0.io>"
+  },
+  "title": "Change to src/handler.ts",
+  "diff": "diff --git a/src/handler.ts b/src/handler.ts\n--- a/src/handler.ts\n+++ b/src/handler.ts\n@@ -153,9 +153,16 @@\n ): EventHandlerWithFetch<ResolvedRequest<_RequestT>> {\n   let handler: EventHandler | undefined;\n   let promise: Promise<EventHandler> | undefined;\n   return defineHandler(function lazyHandler(event) {\n     return handler\n       ? handler(event)\n+      : (promise ??= Promise.resolve(loader()).then(function resolveLazyHandler(r: any) {\n+          handler = toEventHandler(r) || toEventHandler(r.default);\n+          if (typeof handler !== \"function\") {\n+            throw new TypeError(\"Invalid lazy handler\", { cause: { resolved: r } });\n+          }\n+          return handler;\n+        })).then((r) => r(event));\n   });\n }\n \n",
+  "files": {
+    "src/handler.ts": "import type { ServerRequest } from \"srvx\";\nimport { H3Event } from \"./event.ts\";\nimport { composeHandler } from \"./middleware.ts\";\nimport { toError, toResponse } from \"./response.ts\";\n\nimport type {\n  EventHandler,\n  EventHandlerObject,\n  EventHandlerRequest,\n  EventHandlerResponse,\n  DynamicEventHandler,\n  EventHandlerWithFetch,\n  FetchableObject,\n  HTTPHandler,\n  ResolvedRequest,\n} from \"./types/handler.ts\";\nimport type { StandardSchemaV1, InferOutput } from \"./utils/internal/standard-schema.ts\";\nimport { NoHandler, type H3Core } from \"./h3.ts\";\nimport { validatedRequest, validatedURL, type OnValidateError } from \"./utils/internal/validate.ts\";\n\n// --- event handler ---\n\nexport function defineHandler<\n  Req extends EventHandlerRequest = EventHandlerRequest,\n  Res = EventHandlerResponse,\n>(handler: EventHandler<Req, Res>): EventHandlerWithFetch<Req, Res>;\n\nexport function defineHandler<\n  Req extends EventHandlerRequest = EventHandlerRequest,\n  Res = EventHandlerResponse,\n>(def: EventHandlerObject<Req, Res>): EventHandlerWithFetch<Req, Res>;\n\nexport function defineHandler(input: EventHandler | EventHandlerObject): EventHandlerWithFetch {\n  if (typeof input === \"function\") {\n    return handlerWithFetch(input as EventHandler);\n  }\n  const handler: EventHandler =\n    input.handler ||\n    (input.fetch\n      ? function _fetchHandler(event) {\n          return input.fetch!(event.req);\n        }\n      : NoHandler);\n\n  const composed = input.middleware?.length && composeHandler(input.middleware, handler);\n  const eventHandler = handlerWithFetch(composed || handler);\n\n  // When middleware is composed, `.fetch` must stay the composed one: assigning `input` would\n  // restore the raw `input.fetch` and requests made through it would bypass the middleware\n  return Object.assign(eventHandler, input, composed && { fetch: eventHandler.fetch });\n}\n\ntype StringHeaders<T> = {\n  [K in keyof T]: Extract<T[K], string>;\n};\n\ntype QueryValues<T> = {\n  [K in keyof T]: Extract<T[K], string | string[]>;\n};\n\nexport type ValidatedRequest<\n  RequestBody extends StandardSchemaV1,\n  RequestHeaders extends StandardSchemaV1,\n  RequestQuery extends StandardSchemaV1,\n> = {\n  body: InferOutput<RequestBody>;\n  headers: StringHeaders<InferOutput<RequestHeaders>>;\n  query: QueryValues<InferOutput<RequestQuery>>;\n};\n\n/**\n * @experimental defineValidatedHandler is an experimental feature and API may change.\n */\nexport function defineValidatedHandler<\n  RequestBody extends StandardSchemaV1,\n  RequestHeaders extends StandardSchemaV1,\n  RequestQuery extends StandardSchemaV1,\n  Res extends EventHandlerResponse = EventHandlerResponse,\n>(\n  def: Omit<EventHandlerObject, \"handler\"> & {\n    validate?: {\n      body?: RequestBody;\n      headers?: RequestHeaders;\n      query?: RequestQuery;\n      onError?: OnValidateError;\n    };\n    handler: EventHandler<ValidatedRequest<RequestBody, RequestHeaders, RequestQuery>, Res>;\n  },\n): EventHandlerWithFetch<ValidatedRequest<RequestBody, RequestHeaders, RequestQuery>, Res> {\n  if (!def.validate) {\n    return defineHandler(def) as any;\n  }\n  return defineHandler({\n    ...def,\n    handler: async function _validatedHandler(event) {\n      (event as any) /* readonly */.req = await validatedRequest(event.req, def.validate!);\n      (event as any) /* readonly */.url = await validatedURL(event.url, def.validate!);\n      return def.handler(event as any);\n    },\n  }) as any;\n}\n\n// --- handler .fetch ---\n\nfunction handlerWithFetch<\n  Req extends EventHandlerRequest = EventHandlerRequest,\n  Res = EventHandlerResponse,\n>(handler: EventHandler<Req, Res>): EventHandlerWithFetch<Req, Res> {\n  if (\"fetch\" in handler) {\n    return handler as EventHandlerWithFetch<Req, Res>;\n  }\n  return Object.assign(handler, {\n    fetch: (req: ServerRequest | URL | string): Promise<Response> => {\n      if (typeof req === \"string\") {\n        req = new URL(req, \"http://_\");\n      }\n      if (req instanceof URL) {\n        req = new Request(req);\n      }\n      const event = new H3Event(req) as H3Event<Req>;\n      try {\n        return Promise.resolve(toResponse(handler(event), event));\n      } catch (error: any) {\n        return Promise.resolve(toResponse(toError(error), event));\n      }\n    },\n  });\n}\n\n//  --- dynamic event handler ---\n\nexport function dynamicEventHandler(initial?: EventHandler | FetchableObject): DynamicEventHandler {\n  let current: EventHandler | undefined = toEventHandler(initial);\n  return Object.assign(\n    defineHandler(function _dynamicEventHandler(event: H3Event) {\n      return current?.(event);\n    }),\n    {\n      set: (handler: EventHandler | FetchableObject) => {\n        current = toEventHandler(handler);\n      },\n    },\n  );\n}\n\n// --- lazy event handler ---\n\ntype MaybePromise<T> = T | Promise<T>;\n\n/* @__NO_SIDE_EFFECTS__ */\nexport function defineLazyEventHandler<_RequestT extends EventHandlerRequest = EventHandlerRequest>(\n  loader: () => MaybePromise<HTTPHandler<_RequestT>>,\n): EventHandlerWithFetch<ResolvedRequest<_RequestT>> {\n  let handler: EventHandler | undefined;\n  let promise: Promise<EventHandler> | undefined;\n  return defineHandler(function lazyHandler(event) {\n    return handler\n      ? handler(event)\n      : (promise ??= Promise.resolve(loader()).then(function resolveLazyHandler(r: any) {\n          handler = toEventHandler(r) || toEventHandler(r.default);\n          if (typeof handler !== \"function\") {\n            throw new TypeError(\"Invalid lazy handler\", { cause: { resolved: r } });\n          }\n          return handler;\n        })).then((r) => r(event));\n  });\n}\n\n// --- normalization utils ---\n\nexport function toEventHandler<_RequestT extends EventHandlerRequest = EventHandlerRequest>(\n  handler: HTTPHandler<_RequestT> | undefined,\n): EventHandler<ResolvedRequest<_RequestT>> | undefined {\n  if (typeof handler === \"function\") {\n    return handler as EventHandler<ResolvedRequest<_RequestT>>;\n  }\n  if (typeof (handler as H3Core)?.handler === \"function\" && (handler as any).constructor?.[\"~h3\"]) {\n    return (handler as H3Core).handler as EventHandler<ResolvedRequest<_RequestT>>;\n  }\n  if (typeof (handler as FetchableObject)?.fetch === \"function\") {\n    return function _fetchHandler(event: H3Event) {\n      return (handler as FetchableObject).fetch!(event.req);\n    };\n  }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "h3-lazy-handler-caches-failure",
+      "file": "src/handler.ts",
+      "description": "The load promise is kept even when it rejects, so one failed load makes every later request to the lazy route fail until the process restarts.",
+      "ranges": [
+        {
+          "startLine": 159,
+          "endLine": 165
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "h3-lazy-handler-caches-failure": [
+      {
+        "file": "src/handler.ts",
+        "line": 156,
+        "before": [],
+        "after": [
+          "  const load = () =>",
+          "    (promise = Promise.resolve(loader()).then(function resolveLazyHandler(r: any) {",
+          "      const resolved = toEventHandler(r) || toEventHandler(r.default);",
+          "      if (typeof resolved !== \"function\") {",
+          "        throw new TypeError(\"Invalid lazy handler\", { cause: { resolved: r } });",
+          "      }",
+          "      return (handler = resolved);",
+          "    }));",
+          "  // A failed load is never cached. Calls that joined someone else's pending load",
+          "  // retry once with their own: on Cloudflare Workers, a load started by a",
+          "  // request that was cancelled rejects in every other request awaiting it.",
+          "  const run = (p: Promise<EventHandler>, event: H3Event, retry: boolean): Promise<unknown> =>",
+          "    p.then(",
+          "      (h) => h(event),",
+          "      (error) => {",
+          "        if (promise === p) {",
+          "          promise = undefined;",
+          "        }",
+          "        if (!retry) {",
+          "          throw error;",
+          "        }",
+          "        return run(promise || load(), event, false);",
+          "      },",
+          "    );"
+        ]
+      },
+      {
+        "file": "src/handler.ts",
+        "line": 159,
+        "before": [
+          "      : (promise ??= Promise.resolve(loader()).then(function resolveLazyHandler(r: any) {",
+          "          handler = toEventHandler(r) || toEventHandler(r.default);",
+          "          if (typeof handler !== \"function\") {",
+          "            throw new TypeError(\"Invalid lazy handler\", { cause: { resolved: r } });",
+          "          }",
+          "          return handler;",
+          "        })).then((r) => r(event));"
+        ],
+        "after": [
+          "      : promise",
+          "        ? run(promise, event, true)",
+          "        : run(load(), event, false);"
+        ]
+      }
+    ]
+  }
+}

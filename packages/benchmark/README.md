@@ -15,6 +15,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | Option | Default | Meaning |
 |---|---|---|
 | `--models <file>` | `models.json` | Model matrix. |
+| `--suite <s>` | `main` | `main`, or `held-out` for a checkpoint. See [Held-out suite](#held-out-suite). |
 | `--model <a,b>` | all | Run only these entries (by `name`). |
 | `--cases <text>` | all | Only cases whose id contains this text. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
@@ -290,6 +291,24 @@ judge reports none.
 When measuring run-to-run variance, check that config hashes, commits and
 resolved model ids match, and that neither checkout had uncommitted changes.
 `compare` also supports deliberate changes to models, thresholds and prompts.
+
+### Held-out suite
+
+`heldout/` is a second suite with its own cases, version, hash, verification and
+notices: 12 so far (8 clean, 4 mined), from repositories the main suite does not
+use. Run it with `--suite held-out` or the workflow's `suite` input. Its results
+are never mixed with the main suite's: `compare` refuses the two hashes, and the
+offline commands find a saved run's suite by its hash.
+
+Use it only as a checkpoint for a decision already made on the main suite. Once a
+prompt or threshold is tuned on it, it stops telling us anything new.
+
+- Define cases in `heldout/case-definitions.json`. A clean case with
+  `whole: true` takes a real merged commit as it is, tests included, without
+  lockfiles and docs.
+- A clean commit is at least 6 months old, and no later commit fixed or reverted
+  a line it touched. Its tests pass at its parent and at the commit
+  (`verify/run.sh --suite held-out`).
 
 ## Cases
 

@@ -12,6 +12,7 @@
  *
  * - external: seeded or clean cases from other repositories, defined in
  *           case-definitions.json (see README, "Cases from other repositories").
+ *           heldout/case-definitions.json builds the held-out suite the same way.
  *
  * To add a case, add an entry below and re-run. Output is deterministic.
  */
@@ -353,11 +354,17 @@ function upstream(repo, sha, depth = 1) {
     execFileSync('git', ['init', '-q', dir]);
     run(['remote', 'add', 'origin', `https://github.com/${repo}.git`]);
   }
+  const from = `${sha}~1`;
   const wanted = depth > 1 ? `${sha}~1^{commit}` : `${sha}^{commit}`;
   try { run(['cat-file', '-e', wanted]); } catch { run(['fetch', '-q', '--depth', String(depth), 'origin', sha]); }
   return {
     show: (file) => run(['show', `${sha}:${file}`]),
-    parent: (file) => run(['show', `${sha}~1:${file}`]),
+    parent: (file) => run(['show', `${from}:${file}`]),
+    /** The whole change of the pinned commit, without lockfiles and docs. */
+    change: () => {
+      const paths = run(['diff', '--name-only', from, sha, '--', '.', ...EXCLUDES]).split('\n').filter(Boolean);
+      return { paths, diff: run(['diff', '-U3', from, sha, '--', ...paths]), subject: run(['log', '-1', '--format=%s', sha]).trim() };
+    },
     /** Text of `path` at the pinned commit, or null. */
     tryShow: (path) => { try { return run(['show', `${sha}:${path}`]); } catch { return null; } },
     /** NOTICE files in the file's directory or any parent of it. */
@@ -371,31 +378,48 @@ function upstream(repo, sha, depth = 1) {
   };
 }
 
+/** A real merged change with no known bug, taken whole: `whole: true` in a clean definition. */
+function wholeChange(d, up, c, where) {
+  const { paths, diff, subject } = up.change();
+  if (paths.length > MAX_FILES) throw new Error(`${where}: the change has over ${MAX_FILES} files`);
+  if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) throw new Error(`${where}: diff is over ${MAX_DIFF_BYTES} bytes`);
+  const files = {};
+  for (const path of paths) {
+    const text = up.tryShow(path);
+    if (text === null) continue; // deleted
+    if (Buffer.byteLength(text) > MAX_FILE_BYTES) throw new Error(`${where}: ${path} is over ${MAX_FILE_BYTES} bytes`);
+    files[path] = text;
+  }
+  return { ...c, source: `${d.repo}@${d.sha.slice(0, 7)}`, title: subject, diff, files, bugs: [] };
+}
+
 function external(d) {
   const where = `case-definitions.json: ${d.id}`;
-  const edits = d.kind === 'mined' ? [] : ['find', 'replace'];
-  for (const key of ['id', 'repo', 'sha', 'kind', 'file', ...edits, 'description', 'license', 'licenseFile']) {
+  if (d.whole && d.kind !== 'clean') throw new Error(`${where}: only a clean case can take a whole change`);
+  const edits = d.kind === 'mined' || d.whole ? [] : ['find', 'replace'];
+  for (const key of ['id', 'repo', 'sha', 'kind', ...(d.whole ? [] : ['file']), ...edits, 'description', 'license', 'licenseFile']) {
     if (typeof d[key] !== 'string' || !d[key]) throw new Error(`${where}: ${key} must be a non-empty string`);
   }
   if (!/^[0-9a-f]{40}$/.test(d.sha)) throw new Error(`${where}: sha must be a full 40-character commit id`);
   if (!['mined', 'seeded', 'clean'].includes(d.kind)) throw new Error(`${where}: kind must be mined, seeded or clean`);
   if (!REDISTRIBUTABLE.includes(d.license)) throw new Error(`${where}: license ${d.license} does not allow redistribution here`);
-  if (d.kind !== 'mined' && d.find === d.replace) throw new Error(`${where}: find and replace are identical`);
-  const up = upstream(d.repo, d.sha, d.kind === 'mined' ? 2 : 1);
+  if (edits.length && d.find === d.replace) throw new Error(`${where}: find and replace are identical`);
+  const up = upstream(d.repo, d.sha, d.kind === 'mined' || d.whole ? 2 : 1);
   // The license file must be in the file's directory or a parent of it, and its text is reproduced in THIRD_PARTY_NOTICES.md.
   const licenseDir = dirname(d.licenseFile) === '.' ? '' : dirname(d.licenseFile);
-  const fileDir = dirname(d.file) === '.' ? '' : dirname(d.file);
+  const fileDir = d.whole || dirname(d.file) === '.' ? '' : dirname(d.file);
   if (licenseDir && fileDir !== licenseDir && !fileDir.startsWith(`${licenseDir}/`)) throw new Error(`${where}: ${d.licenseFile} is not in a parent directory of ${d.file}`);
   const licenseText = up.tryShow(d.licenseFile);
   if (licenseText === null || !licenseText.trim()) throw new Error(`${where}: license file ${d.licenseFile} not found at ${d.sha}`);
-  if (d.notice !== undefined && ![licenseText, ...up.notices(d.file)].some((t) => t.includes(d.notice))) throw new Error(`${where}: notice not found in ${d.licenseFile} or a NOTICE file at ${d.sha}`);
-  const original = up.show(d.file);
+  if (d.notice !== undefined && ![licenseText, ...up.notices(d.file ?? '.')].some((t) => t.includes(d.notice))) throw new Error(`${where}: notice not found in ${d.licenseFile} or a NOTICE file at ${d.sha}`);
+  const original = d.whole ? '' : up.show(d.file);
   if (Buffer.byteLength(original) > MAX_FILE_BYTES) throw new Error(`${where}: ${d.file} is over ${MAX_FILE_BYTES} bytes`);
   const c = {
     id: `${d.kind}-${d.id}`, kind: d.kind, source: d.kind === 'mined' ? `${d.repo}: reverse of ${d.sha.slice(0, 7)}` : `${d.repo}@${d.sha.slice(0, 7)} + ${d.kind === 'seeded' ? 'mutation' : 'refactor'}`,
     origin: { repo: d.repo, sha: d.sha, license: d.license, licenseFile: d.licenseFile, ...(d.notice === undefined ? {} : { notice: d.notice }) },
     title: `Change to ${d.file}`,
   };
+  if (d.whole) return wholeChange(d, up, c, where);
   // Mined: the pinned commit is the fix, so the change under review goes from it
   // back to its parent, with the fix's lines stripped so they cannot leak.
   if (d.kind === 'mined') {
@@ -438,14 +462,20 @@ function external(d) {
   return c;
 }
 
-const OUT = join(__dirname, '..', 'cases');
-// Build every case before touching the directory, so a failure keeps the old ones.
-const CASES = [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...JSON.parse(readFileSync(join(__dirname, 'case-definitions.json'), 'utf8')).map(external)];
-const ids = CASES.map((c) => c.id);
+const ROOT = join(__dirname, '..');
+const defined = (...path) => JSON.parse(readFileSync(join(ROOT, ...path), 'utf8')).map(external);
+// Build every case before touching a directory, so a failure keeps the old ones.
+const SUITES = [
+  [join(ROOT, 'cases'), [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...defined('scripts', 'case-definitions.json')]],
+  [join(ROOT, 'heldout', 'cases'), defined('heldout', 'case-definitions.json')],
+];
+const ids = SUITES.flatMap(([, cases]) => cases.map((c) => c.id));
 if (new Set(ids).size !== ids.length) throw new Error(`duplicate case ids: ${ids.filter((id, i) => ids.indexOf(id) !== i).join(', ')}`);
-mkdirSync(OUT, { recursive: true });
-for (const f of readdirSync(OUT)) if (f.endsWith('.json')) rmSync(join(OUT, f));
-for (const c of CASES) {
-  writeFileSync(join(OUT, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
-  console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}, fixes ${Object.keys(c.fixes ?? {}).length}`);
+for (const [out, cases] of SUITES) {
+  mkdirSync(out, { recursive: true });
+  for (const f of readdirSync(out)) if (f.endsWith('.json')) rmSync(join(out, f));
+  for (const c of cases) {
+    writeFileSync(join(out, `${c.id}.json`), JSON.stringify(c, null, 2) + '\n');
+    console.log(`${c.id}: ${Object.keys(c.files).length} files, ${c.diff.length} diff chars, bugs ${JSON.stringify(c.bugs.map((b) => b.ranges))}, fixes ${Object.keys(c.fixes ?? {}).length}`);
+  }
 }
