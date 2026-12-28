@@ -26,3 +26,4 @@ export type { EventContext } from './types';
 
 export { readContextArtifacts, truncateContext } from './context-artifacts';
 export { parsePrompts } from './prompt-composer';
+export { parseReviewTypes, resolveReviewTypes } from './review-types';

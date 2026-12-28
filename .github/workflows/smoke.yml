@@ -62,6 +62,7 @@ jobs:
           cp action.yml /tmp/ai-review-smoke/action.yml
           mkdir -p "/tmp/ai-review-smoke/$(dirname ${MAIN_PATH})"
           cp "${MAIN_PATH}" "/tmp/ai-review-smoke/${MAIN_PATH}"
+          cp -r prompts /tmp/ai-review-smoke/prompts
           ls -laR /tmp/ai-review-smoke/
 
       - name: Verify the action.yml parses
@@ -75,7 +76,7 @@ jobs:
               process.exit(1);
             }
             const inputs = [
-              'github-token', 'prompts', 'review-mode', 'llm-provider', 'llm-base-url',
+              'github-token', 'review-type', 'prompts', 'review-mode', 'llm-provider', 'llm-base-url',
               'llm-model', 'llm-api-key', 'llm-max-output-tokens',
               'llm-timeout-seconds', 'llm-reasoning-effort',
               'decision-provider', 'decision-base-url', 'decision-model',

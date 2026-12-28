@@ -44,6 +44,7 @@ const BUNDLE = fs.readFileSync(
 const REQUIRED_INPUTS = [
   'github-token',
   'prompts',
+  'review-type',
   'llm-provider',
   'llm-base-url',
   'llm-model',

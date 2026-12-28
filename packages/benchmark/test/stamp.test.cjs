@@ -122,7 +122,7 @@ test('mode changes the config hash and the prompt hash; one-shot keeps its old c
 
 test('the prompt hash covers the triage, proposer and judge requests', () => {
   const one = JSON.stringify(reviewRequests());
-  for (const text of [/How risky is this change/, /support the claim, with evidence visible/, /Report only blocker or major issues/, /Report every issue you can support/, /Review this change for correctness bugs/, /How severe is this finding/]) assert.match(one, text);
+  for (const text of [/How risky is this change/, /support the claim, with evidence visible/, /Report only blocker or major issues/, /Report every issue you can support/, /Review this change for bugs that would cause wrong behavior/, /How severe is this finding/]) assert.match(one, text);
   assert.doesNotMatch(one, /citedCode/);
   assert.match(JSON.stringify(reviewRequests('lookup-pi')), /citedCode/);
 });

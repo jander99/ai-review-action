@@ -17,9 +17,17 @@ inputs:
       github.token when omitted). Requires `pull-requests: write` for
       pull_request events and `checks: write` for the check run.
     required: false
+  review-type:
+    description: >-
+      Reviews to run besides `code`, which always runs. Comma-separated names,
+      each with a prompt at .github/ai-review/<name>.md on the base branch or
+      shipped with this action (`security`). Each one adds an LLM request.
+    required: false
+    default: 'code'
   prompts:
-    description: 'Comma-separated prompt sources using file: or text: prefixes.'
-    required: true
+    description: 'Extra instructions for every review: comma-separated sources using file: or text: prefixes.'
+    required: false
+    default: ''
   review-mode:
     description: >-
       one-shot (default): the proposer sees the diff and changed files in one

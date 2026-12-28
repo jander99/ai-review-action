@@ -20,12 +20,18 @@ import {
   type PolicyThresholds,
   type PostableFinding,
   type PriorFinding,
+  type ProposedFinding,
 } from '@jander99/ai-review-review-contract';
 import type { DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { buildReviewContext, type ContextFile } from './context';
 import { judgeAll } from './judge-all';
-import { ONE_SHOT_PROMPTS, proposeFindings, type ProposerPrompts } from './propose';
+import { runPool } from './pool';
+import { ONE_SHOT_PROMPTS, proposeFindings, type ProposeOutcome, type ProposerPrompts } from './propose';
+import { mergeSameFindings } from './same-finding';
+
+/** Proposer requests in flight at once when several reviews run. */
+const REVIEW_CONCURRENCY = 3;
 import { renderReview } from './render';
 import { buildTriageRequest, decideTriage } from './triage';
 
@@ -37,7 +43,10 @@ export interface PipelineInput {
   readonly diffTruncated: boolean;
   readonly files: ReadonlyArray<ContextFile>;
   readonly repoInstructions: ReadonlyArray<ContextFile>;
+  /** The code review's focus. */
   readonly taskPrompt: string;
+  /** Further reviews of the same change, each with its own proposer request. */
+  readonly extraReviews?: ReadonlyArray<{ readonly name: string; readonly taskPrompt: string }>;
   readonly priorFindings: ReadonlyArray<PriorFinding>;
   /** Caller-supplied context, shown to the proposer and the judge. */
   readonly artifacts?: ReadonlyArray<ContextFile>;
@@ -153,26 +162,41 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     deps.llm.capabilities.maxInputTokens,
   );
   const prompts = deps.prompts ?? ONE_SHOT_PROMPTS;
-  const prompt = prompts.task(ctx, {
-    taskPrompt: input.taskPrompt,
-    repoInstructions: input.repoInstructions,
-    triage,
-    maxFindings: deps.maxFindings,
+  const reviews = [{ name: 'code', taskPrompt: input.taskPrompt }, ...(input.extraReviews ?? [])];
+  /** Names the review in a message, when there is more than one. */
+  const of = (i: number) => (reviews.length > 1 ? ` (${reviews[i].name} review)` : '');
+  const settled = await runPool(reviews, REVIEW_CONCURRENCY, ({ taskPrompt }) => {
+    const prompt = prompts.task(ctx, { taskPrompt, repoInstructions: input.repoInstructions, triage, maxFindings: deps.maxFindings });
+    return proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings, prompts.system);
   });
-
-  let proposed;
-  try {
-    proposed = await proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings, prompts.system);
-  } catch (err) {
-    return failure(`LLM provider failed: ${errorKind(err)}: ${errorMessage(err)}`, triage.line);
+  const outcomes: ProposeOutcome[] = [];
+  for (const [i, s] of settled.entries()) {
+    if (!s.ok) return failure(`LLM provider failed${of(i)}: ${errorKind(s.error)}: ${errorMessage(s.error)}`, triage.line);
+    outcomes.push(s.value);
   }
-  if (proposed.status === 'invalid') {
+  const llmUsage = {
+    llmInputTokens: outcomes.reduce((n, o) => n + o.usage.inputTokens, 0),
+    llmOutputTokens: outcomes.reduce((n, o) => n + o.usage.outputTokens, 0),
+  };
+  const proposed: ProposedFinding[] = [];
+  /** The review each finding came from. */
+  const source = new Map<ProposedFinding, string>();
+  let invalid = '';
+  for (const [i, outcome] of outcomes.entries()) {
+    if (outcome.status === 'invalid') invalid ||= `${outcome.reason}${of(i)}`;
+    else for (const finding of outcome.findings) {
+      proposed.push(finding);
+      source.set(finding, reviews[i].name);
+    }
+  }
+  // One review without an answer leaves the change partly unreviewed, so none is posted.
+  if (invalid) {
     return {
       status: 'no_findings_produced',
       document: renderReview({
         title: input.title,
         triage: triage.line,
-        scope: [`The proposer returned no valid findings (${proposed.reason}); this is not a clean pass.`],
+        scope: [`The proposer returned no valid findings (${invalid}); this is not a clean pass.`],
         kept: [],
         uncertain: [],
         duplicates: 0,
@@ -185,31 +209,30 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
       uncertain: [],
       repeated: [],
       counts: { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 },
-      usage: { llmInputTokens: proposed.usage.inputTokens, llmOutputTokens: proposed.usage.outputTokens, decisionInputTokens },
+      usage: { ...llmUsage, decisionInputTokens },
       incomplete: true,
-      failureReason: proposed.reason,
+      failureReason: invalid,
     };
   }
 
   const fileTexts = new Map(input.files.map((file) => [file.path, file.text]));
-  const judged = await judgeAll(deps.decisions, proposed.findings, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts, contextRadius: deps.contextRadius });
+  const judged = await judgeAll(deps.decisions, proposed, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts, contextRadius: deps.contextRadius });
 
   const usage = {
-    llmInputTokens: proposed.usage.inputTokens,
-    llmOutputTokens: proposed.usage.outputTokens,
+    ...llmUsage,
     decisionInputTokens: decisionInputTokens + judged.inputTokens,
   };
 
   if (judged.failures.length > 0) {
     return failure(
-      `Decision API failed for ${judged.failures.length} of ${proposed.findings.length} findings; not posting a partial review: ${errorMessage(judged.failures[0])}`,
+      `Decision API failed for ${judged.failures.length} of ${proposed.length} findings; not posting a partial review: ${errorMessage(judged.failures[0])}`,
       triage.line,
       usage,
     );
   }
 
-  const kept: PostableFinding[] = [];
-  const uncertain: PostableFinding[] = [];
+  let kept: PostableFinding[] = [];
+  let uncertain: PostableFinding[] = [];
   const repeated: PostableFinding[] = [];
   const blockCategories = deps.blockCategories ?? DEFAULT_BLOCK_CATEGORIES;
   const counts = { kept: 0, uncertain: 0, dropped: 0, duplicates: 0, unjudged: 0 };
@@ -255,10 +278,22 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     }
   }
 
+  if (reviews.length > 1) {
+    const reviewed = (list: ReadonlyArray<PostableFinding>, isKept: boolean) =>
+      list.map((posted) => ({ review: source.get(posted.finding) as string, kept: isKept, posted }));
+    const same = await mergeSameFindings(deps.decisions, [...reviewed(kept, true), ...reviewed(uncertain, false)], deps.log);
+    kept = same.findings.filter((f) => f.kept).map((f) => f.posted);
+    uncertain = same.findings.filter((f) => !f.kept).map((f) => f.posted);
+    counts.kept = kept.length;
+    counts.uncertain = uncertain.length;
+    usage.decisionInputTokens += same.inputTokens;
+    if (same.merged > 0) deps.log(`merged ${same.merged} findings reported by more than one review`);
+  }
+
   const document = renderReview({
     title: input.title,
     triage: triage.line,
-    scope: [...ctx.notes, ...(input.artifactNotes ?? [])],
+    scope: [...(reviews.length > 1 ? [`Reviews: ${reviews.map((r) => r.name).join(', ')}.`] : []), ...ctx.notes, ...(input.artifactNotes ?? [])],
     kept,
     uncertain,
     duplicates: counts.duplicates,

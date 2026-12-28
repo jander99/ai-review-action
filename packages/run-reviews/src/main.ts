@@ -37,6 +37,7 @@ import {
 import { readContextArtifacts } from './context-artifacts';
 import { getEventContext, titleOrRefForHeading } from './event-context';
 import { parsePrompts } from './prompt-composer';
+import { BASE_REVIEW_TYPE, REVIEW_TYPE_DIR, resolveReviewTypes, type ReviewType } from './review-types';
 import type { EventContext } from './types';
 
 export { DEFAULT_THRESHOLDS };
@@ -195,11 +196,14 @@ function readHeadFiles(workingDir: string, head: string, diff: string): ContextF
  * diff, and instruction files, which count only as the base commit has them.
  */
 function hiddenFromLookups(file: string): boolean {
-  return /^(?:dist\/|packages\/[^/]+\/dist[^/]*\/)/.test(file) || REPO_INSTRUCTION_FILES.includes(file as (typeof REPO_INSTRUCTION_FILES)[number]);
+  return /^(?:dist\/|packages\/[^/]+\/dist[^/]*\/)/.test(file) || file.startsWith(`${REVIEW_TYPE_DIR}/`) || REPO_INSTRUCTION_FILES.includes(file as (typeof REPO_INSTRUCTION_FILES)[number]);
 }
 
 export interface RunReviewsOptions {
-  prompts: string;
+  /** Extra instructions for every review: `file:` and `text:` sources. */
+  prompts?: string;
+  /** Reviews to run besides `code`, from `parseReviewTypes`. */
+  reviewTypes?: ReadonlyArray<string>;
   /** `agentic` lets the proposer search and read the repository; `one-shot` when unset. */
   reviewMode?: ReviewMode;
   llm: { provider: string; config: ProviderConfig };
@@ -305,10 +309,17 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     }
   }
 
-  const promptEntries = parsePrompts(options.prompts);
-  const taskPrompt = promptEntries
-    .map((entry) => entry.content)
-    .join('\n\n');
+  const promptEntries = options.prompts?.trim() ? parsePrompts(options.prompts) : [];
+  let types: ReviewType[];
+  try {
+    types = resolveReviewTypes(options.reviewTypes ?? [BASE_REVIEW_TYPE], workingDir, ctx.baseSha ?? ctx.before);
+  } catch (err) {
+    return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  const [base, ...extra] = types.map(({ name, text }) => ({
+    name,
+    taskPrompt: [text, ...promptEntries.map((entry) => entry.content)].join('\n\n'),
+  }));
 
   const artifacts = readContextArtifacts(workingDir, options.contextPaths ?? '', {
     perFileChars: options.contextPerFileChars,
@@ -336,7 +347,8 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       diffTruncated: truncated,
       files: readHeadFiles(workingDir, headSha || 'HEAD', diff),
       repoInstructions: readBaseInstructions(workingDir, ctx.baseSha ?? ctx.before),
-      taskPrompt,
+      taskPrompt: base.taskPrompt,
+      extraReviews: extra,
       priorFindings,
       artifacts: artifacts.files,
       artifactNotes: artifacts.notes,
@@ -363,10 +375,13 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
             llmModel: options.llm.config.model,
             decisionProvider: options.decision.provider,
             decisionModel: options.decision.config.model,
-            prompts: promptEntries.map((entry) => entry.type === 'file'
-              ? `file:${path.relative(workingDir, entry.source) || entry.source}`
-              : `text:${sha256(entry.content).slice(0, 12)}`),
-            promptHash: sha256(`${clients.prompts.system}\n${taskPrompt}`),
+            prompts: [
+              ...types.map(({ name, source }) => `type:${name}${source === 'repository' ? `(${REVIEW_TYPE_DIR}/${name}.md)` : ''}`),
+              ...promptEntries.map((entry) => entry.type === 'file'
+                ? `file:${path.relative(workingDir, entry.source) || entry.source}`
+                : `text:${sha256(entry.content).slice(0, 12)}`),
+            ],
+            promptHash: sha256([clients.prompts.system, base.taskPrompt, ...extra.map((r) => r.taskPrompt)].join('\n')),
             reviewMode,
             contextHashes: artifacts.files
               .map((file) => ({ path: file.path, sha256: sha256(file.text) }))

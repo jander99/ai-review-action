@@ -30,7 +30,7 @@ Agentic mode sends more: search results and file contents from **any tracked fil
 
 ## Prompt injection
 
-PR content is untrusted. The diff, file text and PR title/body are delimited data in the prompts, with closing delimiters neutralized. Repository instruction files (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) are read from the **base** commit, so a pull request cannot change the rules it is reviewed under. Proposer output is treated as untrusted when it enters the judge's input. In agentic mode the model also reads other files from the reviewed commit, which are just as untrusted. A model can still be misled into a wrong finding, so treat reviews as advice.
+PR content is untrusted. The diff, file text and PR title/body are delimited data in the prompts, with closing delimiters neutralized. Repository instruction files (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) and review prompts (`.github/ai-review/*.md`) are read from the **base** commit, so a pull request cannot change the rules it is reviewed under. Proposer output is treated as untrusted when it enters the judge's input. In agentic mode the model also reads other files from the reviewed commit, which are just as untrusted. A model can still be misled into a wrong finding, so treat reviews as advice.
 
 ## Known limitations
 

@@ -11,7 +11,6 @@ AI Review Action reviews pull requests and pushes with a large language model, t
 - `actions/checkout` with `fetch-depth: 0` so the action can resolve the base commit and read repository instructions from it.
 - `git` on `PATH`.
 - A credential for the proposing LLM and one for the decision API, passed as the `llm-api-key` and `decision-api-key` inputs (store them as repository secrets).
-- A prompt using the `file:` or `text:` prefix.
 - Node 24 on the runner (the action declares `using: node24`; GitHub-hosted runners provide it).
 
 ## Quickstart
@@ -38,10 +37,6 @@ jobs:
       # For production, replace v2 with a full commit SHA.
       - uses: jander99/ai-review-action@v2
         with:
-          prompts: >-
-            text:Find bugs this change introduces, such as wrong logic, missing
-            error handling, race conditions and security holes. For each one,
-            say what triggers it. Skip style and formatting.
           llm-provider: anthropic
           llm-model: claude-sonnet-4-6
           llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -54,7 +49,24 @@ jobs:
 
 In production, resolve the `v2` tag to its full commit SHA and pin the action to it.
 
-A `file:` prompt is read from **your** repository, not from this one. For a fuller prompt, copy one from [`examples/prompts`](examples/prompts) into your repository and point to it, for example `prompts: file:.github/prompts/code-review.md`.
+## Review types
+
+The `code` review always runs. `review-type` adds others:
+
+```yaml
+review-type: security, accessibility   # code, security and one of your own
+```
+
+Each name needs a prompt file. The action looks in your repository first, then in its own [`prompts`](prompts) (`code` and `security`):
+
+- **Add your own:** put the prompt in `.github/ai-review/<name>.md`. Names use lowercase letters, numbers and dashes.
+- **Replace ours:** a file named `code.md` or `security.md` there is used instead of the shipped one.
+- **Base branch only:** your files are read from the base commit, so a pull request cannot change its own review. A new file works once it is merged.
+- **A name with no file fails the review** before any model is called.
+
+All types share one triage and one posted review. Each added type is another proposer request, so it costs about as many proposer tokens again. When two types report findings within 10 lines of each other, the decision model is asked whether they are the same defect, and only the stronger one is posted. A blocking finding is never dropped for one that does not block. If any type fails, no review is posted.
+
+Use `prompts` for extra instructions that apply to every type, such as `prompts: text:We support Node 18.` A `file:` prompt is read from **your** checkout, not from this repository.
 
 ## Provider matrix
 
@@ -141,7 +153,6 @@ steps:
       fetch-depth: 0     # required: the action resolves the base commit
   - uses: jander99/ai-review-action@v2
     with:
-      prompts: text:Find bugs and security holes this change introduces. Skip style and formatting.
       llm-provider: openai
       llm-model: gpt-5
       llm-api-key: ${{ secrets.OPENAI_API_KEY }}
@@ -190,7 +201,7 @@ The `verdict` output is what to gate on:
   "counts": { "kept": 1, "uncertain": 0, "dropped": 2, "blocking": 1 },
   "provenance": {
     "llmProvider": "openai", "llmModel": "...", "decisionProvider": "systemone", "decisionModel": "...",
-    "prompts": ["file:review-prompt.md"], "promptHash": "sha256...",
+    "prompts": ["type:code", "file:review-prompt.md"], "promptHash": "sha256...",
     "contextHashes": [{ "path": "CHANGELOG.md", "sha256": "..." }],
     "prTitleHash": "...", "prBodyHash": "...",
     "actionVersion": "v2", "actionCommit": "", "bundleHash": "...",
@@ -254,7 +265,8 @@ pass; the action fails that case, or reports it as neutral with
 and `--out` are resolved against the current directory, and context files must
 be inside the repository. Untracked files that are not ignored are part of the
 review, so their contents are sent to the providers.
-`--review-mode agentic` runs [agentic review](#agentic-review).
+`--review-mode agentic` runs [agentic review](#agentic-review), and
+`--review-type security` adds a security review.
 `ai-review --help` lists the options.
 
 ### Running the benchmark locally
@@ -311,7 +323,8 @@ Before turning it on:
 | Input | Required | Default | Description |
 |---|---:|---|---|
 | `github-token` | No | `github.token` | Token used to publish results. Needs `checks: write`, plus `pull-requests: write` on PR events. |
-| `prompts` | **Yes** | — | Comma-separated prompt sources, each prefixed `file:` or `text:`. |
+| `review-type` | No | `code` | Reviews to add to `code`, which always runs. See [Review types](#review-types). |
+| `prompts` | No | — | Extra instructions for every review: comma-separated sources, each prefixed `file:` or `text:`. |
 | `llm-provider` | **Yes** | — | Proposing LLM provider: `openai`, `anthropic`, or `gemini`. |
 | `llm-base-url` | No | — | Override the LLM provider base URL. |
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
