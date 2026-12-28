@@ -137,7 +137,7 @@ test('gate metrics retain full coverage when a draw contains only failed runs', 
 
 test('cost and latency metrics are not measured when no run completes', () => {
   const result = compare(make(), make({ over: () => ({ status: 'failed' }) }));
-  for (const metric of ['latency.p50Ms', 'latency.p95Ms', 'meanTokens.llmIn', 'meanTokens.llmOut', 'meanTokens.decisionIn', 'falsePositivesPerRun']) {
+  for (const metric of ['latency.p50Ms', 'latency.p95Ms', 'meanTokens.llmIn', 'meanTokens.llmOut', 'meanTokens.decisionIn', 'meanTokens.total', 'falsePositivesPerRun']) {
     assert.equal(row(result, metric).candidate, null);
     assert.equal(row(result, metric).samples, 0);
     assert.equal(row(result, metric).label, 'not measurable');
@@ -251,4 +251,57 @@ test('a different mode, prompt or tool set is named, not only a new hash', () =>
   assert.match(report, /config\.tools: \[\] → \["search"\]/);
   assert.match(report, /config\.promptHash: .*other/);
   assert.doesNotMatch(report, /config\.label/);
+});
+
+const spend = (tokens = {}, extra = () => ({})) => make({
+  over: (c, run) => ({ tokens: { llmIn: 1000, llmOut: 1000, decisionIn: 1000, ...tokens }, ...extra(c, run) }),
+});
+const token = (comparison, name) => comparison.models[0].tokens.find((t) => t.metric === `meanTokens.${name}`);
+const statuses = (comparison) => comparison.models[0].tokens.map((t) => t.status);
+
+test('a rise in tokens per review warns without touching the gate', () => {
+  const result = compare(spend(), spend({ llmOut: 2000 }));
+  assert.equal(token(result, 'llmOut').status, 'rose');
+  assert.equal(token(result, 'llmOut').change, 1);
+  assert.equal(token(result, 'total').status, 'rose');
+  assert.equal(token(result, 'llmIn').status, 'no warning');
+  assert.equal(row(result, 'meanTokens.total').candidate, 4000);
+  assert.equal(result.gateFailed, false);
+  assert.match(renderComparison(result), /Tokens per review: ⚠️ WARNING, rose: llmIn \+0\.0%, \*\*llmOut \+100\.0%\*\*/);
+});
+
+test('each token count warns from its own threshold', () => {
+  for (const [name, under, over] of [['llmIn', 1199, 1200], ['llmOut', 1349, 1350], ['decisionIn', 1149, 1150]]) {
+    assert.equal(token(compare(spend(), spend({ [name]: under })), name).status, 'no warning');
+    assert.equal(token(compare(spend(), spend({ [name]: over })), name).status, 'rose');
+  }
+  const all = (n) => spend({ llmIn: n, llmOut: n, decisionIn: n });
+  assert.equal(token(compare(all(1000), all(1149)), 'total').status, 'no warning');
+  assert.equal(token(compare(all(1000), all(1150)), 'total').status, 'rose');
+});
+
+test('no rise, a fall and a noisy rise do not warn', () => {
+  for (const candidate of [spend(), spend({ llmIn: 500, llmOut: 500 })]) {
+    assert.deepEqual(statuses(compare(spend(), candidate)), Array(4).fill('no warning'));
+  }
+  // One expensive case in four: a big mean rise, but resamples without it show none.
+  const skewed = compare(spend(), spend({}, (c) => c.id === 'mined-small' ? { tokens: { llmIn: 1000, llmOut: 5000, decisionIn: 1000 } } : {}));
+  assert.equal(token(skewed, 'llmOut').change, 1);
+  assert.equal(token(skewed, 'llmOut').status, 'no warning');
+});
+
+test('missing token counts are unknown, never a missing increase', () => {
+  const gap = spend({}, (c, run) => c.id === 'clean' && run === 0 ? { tokens: { llmIn: 0, llmOut: 1000, decisionIn: 1000 } } : {});
+  for (const result of [compare(spend(), gap), compare(gap, spend())]) {
+    assert.deepEqual(statuses(result), ['unknown', 'no warning', 'no warning', 'unknown']);
+    assert.equal(row(result, 'meanTokens.total').label, 'not measurable');
+    assert.match(renderComparison(result), /Tokens per review: unknown \(missing token counts or no completed run\): llmIn unknown/);
+  }
+  assert.match(renderComparison(compare(gap, spend({ llmOut: 2000 }))), /WARNING, rose \(some counts unknown\)/);
+  assert.deepEqual(statuses(compare(spend(), spend({}, () => ({ status: 'failed' })))), Array(4).fill('unknown'));
+});
+
+test('failed runs do not count towards tokens per review', () => {
+  const failing = spend({}, (_c, run) => run === 0 ? { status: 'failed', tokens: { llmIn: 0, llmOut: 0, decisionIn: 0 } } : {});
+  assert.deepEqual(statuses(compare(spend(), failing)), Array(4).fill('no warning'));
 });
