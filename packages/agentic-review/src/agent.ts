@@ -58,6 +58,16 @@ export const AGENT_FINDINGS_SCHEMA: Schema = object(
   ['findings'],
 );
 
+/**
+ * A report that leaves out `relatedFiles` would otherwise be sent again in full. A missing
+ * `cites` still is: the judge needs those lines.
+ */
+function fillRelatedFiles(args: unknown): unknown {
+  const findings = (args as { findings?: unknown } | null)?.findings;
+  if (!Array.isArray(findings)) return args;
+  return { ...(args as object), findings: findings.map((f: unknown) => (f && typeof f === 'object' && !Array.isArray(f) ? { relatedFiles: [], ...f } : f)) };
+}
+
 export interface AgentConfig {
   readonly apiKey: string;
   readonly model: string;
@@ -129,7 +139,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
       label: REPORT_TOOL,
       description: 'Give your findings. An empty list means you found no defects.',
       parameters: params(AGENT_FINDINGS_SCHEMA),
-      constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+      prepareArguments: fillRelatedFiles as AgentTool['prepareArguments'],
       execute: async (_id, args) => {
         findings = args;
         return { ...text('Recorded.'), terminate: true };
@@ -147,8 +157,6 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: CONTEXT_WINDOW,
     maxTokens: maxTokens ?? 0,
-    // Pi assumes not for models it does not know. One-shot already sends strict schemas to the same endpoints.
-    compat: { supportsStrictMode: true },
   };
   const agent = new Agent({
     initialState: { systemPrompt: system, model, tools },

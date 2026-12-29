@@ -116,8 +116,6 @@ test('the transcript holds every turn, lookup result and token count', async (t)
   const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
   const { transcript } = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
   assert.deepStrictEqual(transcript.tools.map((x) => x.name).sort(), seen[0].body.tools.map((x) => x.name).sort());
-  assert.deepStrictEqual(seen[0].body.tools.filter((x) => x.strict).map((x) => x.name), ['report_findings'], 'only the report is strict');
-  assert.deepStrictEqual(seen[0].body.tools.find((x) => x.strict).parameters, a.AGENT_FINDINGS_SCHEMA, 'pi leaves the schema as it is');
   assert.deepStrictEqual(transcript.messages.map((m) => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool']);
   const [system, user, first, result, last] = transcript.messages;
   assert.strictEqual(system.text, 'S');
@@ -127,6 +125,19 @@ test('the transcript holds every turn, lookup result and token count', async (t)
   assert.strictEqual(result.id, first.toolCalls[0].id);
   assert.match(result.text, /b\.js:2:needle two/);
   assert.deepStrictEqual(last.toolCalls[0].arguments, { findings: [finding] });
+});
+
+test('a report without relatedFiles is taken as it is; any other gap is sent back', async (t) => {
+  const { relatedFiles, ...unrelated } = finding;
+  const { cites, ...uncited } = finding;
+  const run = async (first) => {
+    const { seen, baseUrl } = await server(t, (n) => ({ name: 'report_findings', args: { findings: n === 1 ? first : [finding] } }));
+    const { value } = await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
+    return { requests: seen.length, related: value.findings.map((f) => f.relatedFiles) };
+  };
+  assert.deepStrictEqual(await run([unrelated, { ...finding, relatedFiles: ['b.js'] }]), { requests: 1, related: [relatedFiles, ['b.js']] });
+  for (const bad of [[uncited], ['text'], [null], 'text']) assert.strictEqual((await run(bad)).requests, 2, JSON.stringify(bad));
+  assert.ok(cites.length);
 });
 
 test('lookups and turns are capped, and an agent that never reports fails', async (t) => {
