@@ -45,8 +45,8 @@ export interface SystemPromptParts {
   readonly extra?: string;
 }
 
-/** Steps for a reviewer that is given the full text of every changed file. */
-export const FULL_FILE_STEPS = `1. For each changed function or setting, compare old and new behavior. Follow the error paths, the boundary inputs and what is returned to callers. Read the full text of changed files, not only the hunks.
+/** The review steps; `read` says which supplied text to read besides the hunks. */
+export const reviewSteps = (read: string): string => `1. For each changed function or setting, compare old and new behavior. Follow the error paths, the boundary inputs and what is returned to callers. ${read}
 2. For each suspected defect, name the trigger (input, state or sequence) and the wrong result.
 3. List the facts the defect depends on and find the text that shows each one. Then look for a guard, type, caller or comment that rules it out.
 4. Keep the finding if every fact is shown and nothing rules it out. If only part of it is shown, report that part alone. Otherwise drop it.`;
@@ -96,5 +96,5 @@ Report one finding per root cause, and order findings from most to least severe.
 
 export const ONE_SHOT_SYSTEM_PROMPT = /* @__PURE__ */ buildSystemPrompt({
   lookups: 'You cannot look anything up: the task message holds everything you will see.',
-  steps: FULL_FILE_STEPS,
+  steps: /* @__PURE__ */ reviewSteps('Read the full text of changed files, not only the hunks.'),
 });

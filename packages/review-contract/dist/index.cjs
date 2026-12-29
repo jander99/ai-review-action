@@ -26,7 +26,6 @@ __export(index_exports, {
   EMOJI_TO_SEVERITY: () => EMOJI_TO_SEVERITY,
   FINDINGS_JSON_SCHEMA: () => FINDINGS_JSON_SCHEMA,
   FINDING_CATEGORIES: () => FINDING_CATEGORIES,
-  FULL_FILE_STEPS: () => FULL_FILE_STEPS,
   JUDGE_SEVERITIES: () => JUDGE_SEVERITIES,
   JUDGE_TO_CONTRACT_SEVERITY: () => JUDGE_TO_CONTRACT_SEVERITY,
   MAX_CHARS: () => MAX_CHARS,
@@ -66,6 +65,7 @@ __export(index_exports, {
   renderFindingComment: () => renderFindingComment,
   renderProvenanceFooter: () => renderProvenanceFooter,
   resolveSeverity: () => resolveSeverity,
+  reviewSteps: () => reviewSteps,
   suggestionFence: () => suggestionFence,
   validateReviewDocument: () => validateReviewDocument,
   validateThresholds: () => validateThresholds,
@@ -589,7 +589,7 @@ var FINDINGS_JSON_SCHEMA = {
     }
   }
 };
-var FULL_FILE_STEPS = `1. For each changed function or setting, compare old and new behavior. Follow the error paths, the boundary inputs and what is returned to callers. Read the full text of changed files, not only the hunks.
+var reviewSteps = (read) => `1. For each changed function or setting, compare old and new behavior. Follow the error paths, the boundary inputs and what is returned to callers. ${read}
 2. For each suspected defect, name the trigger (input, state or sequence) and the wrong result.
 3. List the facts the defect depends on and find the text that shows each one. Then look for a guard, type, caller or comment that rules it out.
 4. Keep the finding if every fact is shown and nothing rules it out. If only part of it is shown, report that part alone. Otherwise drop it.`;
@@ -636,7 +636,7 @@ ${steps}
 Report one finding per root cause, and order findings from most to least severe. Report all that qualify, up to the limit in the task message. If none qualify after you have checked every changed file, return an empty list: that is a correct and common result.${extra}`;
 var ONE_SHOT_SYSTEM_PROMPT = /* @__PURE__ */ buildSystemPrompt({
   lookups: "You cannot look anything up: the task message holds everything you will see.",
-  steps: FULL_FILE_STEPS
+  steps: /* @__PURE__ */ reviewSteps("Read the full text of changed files, not only the hunks.")
 });
 
 // packages/review-contract/src/index.ts
@@ -1400,7 +1400,6 @@ function normalizeTitleForHeading(titleOrRef) {
   EMOJI_TO_SEVERITY,
   FINDINGS_JSON_SCHEMA,
   FINDING_CATEGORIES,
-  FULL_FILE_STEPS,
   JUDGE_SEVERITIES,
   JUDGE_TO_CONTRACT_SEVERITY,
   MAX_CHARS,
@@ -1440,6 +1439,7 @@ function normalizeTitleForHeading(titleOrRef) {
   renderFindingComment,
   renderProvenanceFooter,
   resolveSeverity,
+  reviewSteps,
   suggestionFence,
   validateReviewDocument,
   validateThresholds,
