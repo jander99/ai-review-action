@@ -36,7 +36,7 @@ on:
         description: Cases in flight
         required: true
         type: string
-        default: '5'
+        default: '10'
       gate:
         description: Fail on a violation of the absolute limits in the model matrix
         type: boolean
