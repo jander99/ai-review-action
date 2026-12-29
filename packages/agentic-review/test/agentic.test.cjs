@@ -56,7 +56,7 @@ test('cited lines are read from the repo and reach only their own finding', (t) 
   assert.strictEqual(a.withCitedCode({ state: 'triage text', questions: {} }, map).state, 'triage text');
 });
 
-/** An OpenAI Responses server that answers each request with the next tool call. */
+/** An OpenAI Responses server that answers each request with the next tool call, or several. */
 async function server(t, replies) {
   const seen = [];
   const srv = http.createServer((req, res) => {
@@ -69,15 +69,17 @@ async function server(t, replies) {
         res.writeHead(reply.status, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ error: { message: reply.message } }));
       }
-      const item = { type: 'function_call', id: `fc_${seen.length}`, call_id: `call_${seen.length}`, name: reply.name, arguments: JSON.stringify(reply.args), status: 'completed' };
+      const items = [reply].flat().map((r, i) => ({ type: 'function_call', id: `fc_${seen.length}_${i}`, call_id: `call_${seen.length}_${i}`, name: r.name, arguments: JSON.stringify(r.args), status: 'completed' }));
       const usage = { input_tokens: 100, output_tokens: 10, total_tokens: 110, input_tokens_details: { cached_tokens: 40 }, output_tokens_details: { reasoning_tokens: 2 } };
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       for (const event of [
         { type: 'response.created', response: { id: `r_${seen.length}` } },
-        { type: 'response.output_item.added', output_index: 0, item: { ...item, arguments: '' } },
-        { type: 'response.function_call_arguments.done', output_index: 0, item_id: item.id, arguments: item.arguments },
-        { type: 'response.output_item.done', output_index: 0, item },
-        { type: 'response.completed', response: { id: `r_${seen.length}`, status: 'completed', output: [item], usage } },
+        ...items.flatMap((item, i) => [
+          { type: 'response.output_item.added', output_index: i, item: { ...item, arguments: '' } },
+          { type: 'response.function_call_arguments.done', output_index: i, item_id: item.id, arguments: item.arguments },
+          { type: 'response.output_item.done', output_index: i, item },
+        ]),
+        { type: 'response.completed', response: { id: `r_${seen.length}`, status: 'completed', output: items, usage } },
       ]) res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
       res.end();
     });
@@ -135,6 +137,20 @@ test('lookups and turns are capped, and an agent that never reports fails', asyn
   assert.ok(!require('node:util').inspect(err).includes('needle two'));
   assert.strictEqual(seen.length, a.MAX_TURNS);
   assert.match(JSON.stringify(seen.at(-1).body.input), /Lookup limit reached/);
+});
+
+test('a round holds several lookups, and its last result says how many rounds are used', async (t) => {
+  const search = { name: 'search', args: { text: 'needle' } };
+  const { baseUrl } = await server(t, (n) => (n <= a.MAX_ROUNDS + 1 ? Array(n === 1 ? a.ROUND_LOOKUPS + 1 : 2).fill(search) : { name: 'report_findings', args: { findings: [] } }));
+  const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
+  const { transcript, lookups } = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
+  assert.strictEqual(lookups.length, a.ROUND_LOOKUPS + 2 * (a.MAX_ROUNDS - 1));
+  const results = transcript.messages.filter((m) => m.role === 'tool').map((m) => m.text);
+  const first = results.slice(0, a.ROUND_LOOKUPS + 1);
+  assert.ok(first.slice(0, -1).every((r) => r.includes('needle two') && !r.includes('[Round')));
+  assert.match(first.at(-1), /^Not run: a round holds 6 lookups\.\n\n\[Round 1 of 3 used\.\]$/);
+  assert.deepStrictEqual(results.filter((r) => /\n\[(Round|That)/.test(r)).map((r) => r.split('\n').at(-1)), ['[Round 1 of 3 used.]', '[Round 2 of 3 used.]', '[That was your last round, and lookups no longer work. Call report_findings now.]']);
+  assert.deepStrictEqual(results.slice(-3, -1), Array(2).fill('Lookup limit reached. Call report_findings now.'));
 });
 
 test('a provider error is raised with the key redacted', async (t) => {

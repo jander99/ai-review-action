@@ -39,6 +39,8 @@ test('a run covers every case unless a filter narrows it', () => {
   assert.ok(both.length > 0);
   for (const c of both) assert.ok(c.kind === 'clean' && c.id.includes(text));
   assert.deepEqual(selectCases(cases, { cases: 'no-such-case' }), []);
+  const [first, second] = [cases[0].id, cases.at(-1).id];
+  assert.deepEqual(ids(selectCases(cases, { cases: `${first}, ${second},` })), [first, second]);
 });
 
 test('options for removed parts are refused, not ignored', () => {

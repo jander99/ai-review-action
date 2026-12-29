@@ -290,7 +290,7 @@ With `review-mode: agentic`, see also [Agentic review](#agentic-review). Your di
 
 By default one request shows the proposer the diff and the changed files. With
 `review-mode: agentic` it can also search and read the repository at the head
-commit before it reports (at most 8 lookups and 14 turns). It is given the
+commit before it reports (at most 3 rounds of 6 lookups, and 14 turns). It is given the
 changed files' text within 100 lines of each change and can read the rest. Each
 finding cites the lines it rests on. Code reads those lines and adds them to that
 finding's judge request. Triage, the judge's questions, thresholds and blocking
@@ -303,11 +303,10 @@ rules are the same in both modes.
           # ...the other inputs as usual
 ```
 
-In this repository's benchmark (SubQ, low effort, December 2026) it kept 85% of
-known bugs against 74% one-shot, over three runs of each at about the same cost.
-On bugs that can only be confirmed from another file it kept 91%; one-shot kept
-23% of those in an earlier, single run. That is one pair of models, so expect
-different numbers with others.
+In this repository's benchmark (SubQ, low effort, December 2026) it kept 93% of
+known bugs against 70% one-shot, over nine runs of each at about the same cost.
+On bugs that can only be confirmed from another file it kept 100%, one-shot
+24%. That is one pair of models, so expect different numbers with others.
 
 Before turning it on:
 
