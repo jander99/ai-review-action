@@ -156847,6 +156847,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
       label: REPORT_TOOL,
       description: "Give your findings. An empty list means you found no defects.",
       parameters: params(AGENT_FINDINGS_SCHEMA),
+      constrainedSampling: { type: "json_schema", strict: "prefer" },
       execute: async (_id, args2) => {
         findings = args2;
         return { ...text("Recorded."), terminate: true };
@@ -156863,7 +156864,9 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
     input: ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: CONTEXT_WINDOW,
-    maxTokens: maxTokens ?? 0
+    maxTokens: maxTokens ?? 0,
+    // Pi assumes not for models it does not know. One-shot already sends strict schemas to the same endpoints.
+    compat: { supportsStrictMode: true }
   };
   const agent = new Agent({
     initialState: { systemPrompt: system, model, tools },

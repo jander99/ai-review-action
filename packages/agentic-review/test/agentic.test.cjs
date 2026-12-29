@@ -116,6 +116,8 @@ test('the transcript holds every turn, lookup result and token count', async (t)
   const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
   const { transcript } = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
   assert.deepStrictEqual(transcript.tools.map((x) => x.name).sort(), seen[0].body.tools.map((x) => x.name).sort());
+  assert.deepStrictEqual(seen[0].body.tools.filter((x) => x.strict).map((x) => x.name), ['report_findings'], 'only the report is strict');
+  assert.deepStrictEqual(seen[0].body.tools.find((x) => x.strict).parameters, a.AGENT_FINDINGS_SCHEMA, 'pi leaves the schema as it is');
   assert.deepStrictEqual(transcript.messages.map((m) => m.role), ['system', 'user', 'assistant', 'tool', 'assistant', 'tool']);
   const [system, user, first, result, last] = transcript.messages;
   assert.strictEqual(system.text, 'S');
