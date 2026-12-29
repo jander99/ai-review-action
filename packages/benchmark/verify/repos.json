@@ -117,5 +117,73 @@
   "cases": {
    "clikt-range-max-off-by-one": "--tests 'com.github.ajalt.clikt.parameters.types.RangeTest'"
   }
+ },
+ "rack/rack": {
+  "setup": "bundle config set --local path vendor/bundle && bundle install --quiet",
+  "test": "bundle exec ruby -Ilib -Itest {filter}",
+  "default": "test/spec_directory.rb",
+  "cases": {}
+ },
+ "libuv/libuv": {
+  "setup": "cmake -B build -DBUILD_TESTING=ON",
+  "test": "cmake --build build -j8 --target uv_run_tests_a && build/uv_run_tests_a {filter}",
+  "default": "udp_try_send2_many",
+  "cases": {}
+ },
+ "redis/go-redis": {
+  "setup": "go mod download",
+  "test": "go test -count=1 ./maintnotifications/ -run '^({filter})$'",
+  "default": "TestInitPoolHookForPool.*",
+  "cases": {}
+ },
+ "unjs/h3": {
+  "setup": "corepack pnpm install --ignore-scripts --frozen-lockfile",
+  "test": "corepack pnpm exec vitest --run {filter}",
+  "default": "test/handler.test.ts",
+  "cases": {
+   "h3-trailing-slash-endswith": "test/unit/path.test.ts"
+  }
+ },
+ "square/retrofit": {
+  "setup": "true",
+  "test": "./gradlew --no-daemon --console=plain :retrofit:java-test:test {filter}",
+  "default": "--tests 'retrofit2.RetrofitTest'",
+  "cases": {}
+ },
+ "tokio-rs/bytes": {
+  "setup": "cargo fetch",
+  "test": "cargo test {filter}",
+  "default": "--test test_iter",
+  "cases": {}
+ },
+ "labstack/echo": {
+  "setup": "go mod download",
+  "test": "go test -count=1 {filter}",
+  "default": "./...",
+  "cases": {}
+ },
+ "python-attrs/attrs": {
+  "setup": "export SETUPTOOLS_SCM_PRETEND_VERSION=25.3.1; python3 -m venv .venv && .venv/bin/pip install -q -U pip && .venv/bin/pip install -q pytest hypothesis cloudpickle -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
+  "test": ".venv/bin/python -m pytest -q -p no:cacheprovider {filter}",
+  "default": "tests/test_validators.py",
+  "cases": {}
+ },
+ "lostisland/faraday": {
+  "setup": "bundle config set --local path vendor/bundle && bundle install --quiet",
+  "test": "bundle exec rspec {filter}",
+  "default": "--exclude-pattern '**/json_spec.rb'",
+  "cases": {}
+ },
+ "square/okio": {
+  "setup": "true",
+  "test": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jvmTest {filter}",
+  "default": "--tests 'okio.ByteString*'",
+  "cases": {}
+ },
+ "honojs/hono": {
+  "setup": "npm install --ignore-scripts --no-audit --no-fund",
+  "test": "npx vitest --run {filter}",
+  "default": "--project main src/utils/url.test.ts",
+  "cases": {}
  }
 }

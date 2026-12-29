@@ -34,7 +34,7 @@ missing key).
 To run on GitHub Actions, start the **Benchmark** workflow
 (`gh workflow run benchmark.yml`). It reviews the same cases twice, as two jobs
 at once: one-shot and agentic. Each has its own report in the job summary and
-its own `benchmark-logs-<mode>` artifact. By default it runs all 48 cases 3 times.
+its own `benchmark-logs-<mode>` artifact. By default it runs all 60 cases 3 times.
 Compare the modes with each other or with an earlier run; nothing else runs the
 benchmark, and releases do not wait for it.
 
@@ -275,7 +275,7 @@ file's id and bytes. After editing, adding or removing a case, `:test` fails wit
 "cases changed; bump the suite version" until the hash is updated, and CI fails a
 pull request that changes the hash without raising `version`.
 
-There is one set of 48 cases (14 mined, 23 seeded, 11 clean), and both modes run
+There is one set of 60 cases (18 mined, 23 seeded, 19 clean), and both modes run
 all of it. Ten of the bugs can only be confirmed from another file (3 mined, 7
 seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 

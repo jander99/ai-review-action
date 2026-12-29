@@ -1,0 +1,54 @@
+{
+  "id": "mined-rack-directory-prefix-sibling",
+  "kind": "mined",
+  "source": "rack/rack: reverse of 75c5745",
+  "origin": {
+    "repo": "rack/rack",
+    "sha": "75c5745c286637a8f049a33790c71237762069e7",
+    "license": "MIT",
+    "licenseFile": "MIT-LICENSE",
+    "notice": "Copyright (C) 2007-2021 Leah Neukirchen <http://leahneukirchen.org/infopage.html>"
+  },
+  "title": "Change to lib/rack/directory.rb",
+  "diff": "diff --git a/lib/rack/directory.rb b/lib/rack/directory.rb\n--- a/lib/rack/directory.rb\n+++ b/lib/rack/directory.rb\n@@ -87,6 +87,6 @@\n     # Set the root directory and application for serving files.\n     def initialize(root, app = nil)\n       @root = ::File.expand_path(root)\n       @app = app || Files.new(@root)\n       @head = Head.new(method(:get))\n     end\n@@ -123,6 +123,7 @@\n     # Rack response to use for requests with paths outside the root, or nil if path is inside the root.\n     def check_forbidden(path_info)\n       return unless path_info.include? \"..\"\n+      return if ::File.expand_path(::File.join(@root, path_info)).start_with?(@root)\n \n       body = \"Forbidden\\n\"\n       [403, { CONTENT_TYPE => \"text/plain\",\n",
+  "files": {
+    "lib/rack/directory.rb": "# frozen_string_literal: true\n\nrequire 'time'\n\nrequire_relative 'constants'\nrequire_relative 'utils'\nrequire_relative 'head'\nrequire_relative 'mime'\nrequire_relative 'files'\n\nmodule Rack\n  # Rack::Directory serves entries below the +root+ given, according to the\n  # path info of the Rack request. If a directory is found, the file's contents\n  # will be presented in an html based index. If a file is found, the env will\n  # be passed to the specified +app+.\n  #\n  # If +app+ is not specified, a Rack::Files of the same +root+ will be used.\n  #\n  # Be aware that just like the default behavior of most webservers, Rack::Directory\n  # will follow symbolic links encountered under the root. If a symlink points to\n  # a location outside of the root, that target will still be served as part of\n  # the response.\n\n  class Directory\n    DIR_FILE = \"<tr><td class='name'><a href='./%s'>%s</a></td><td class='size'>%s</td><td class='type'>%s</td><td class='mtime'>%s</td></tr>\\n\"\n    DIR_PAGE_HEADER = <<-PAGE\n<html><head>\n  <title>%s</title>\n  <meta http-equiv=\"content-type\" content=\"text/html; charset=utf-8\" />\n  <style type='text/css'>\ntable { width:100%%; }\n.name { text-align:left; }\n.size, .mtime { text-align:right; }\n.type { width:11em; }\n.mtime { width:15em; }\n  </style>\n</head><body>\n<h1>%s</h1>\n<hr />\n<table>\n  <tr>\n    <th class='name'>Name</th>\n    <th class='size'>Size</th>\n    <th class='type'>Type</th>\n    <th class='mtime'>Last Modified</th>\n  </tr>\n    PAGE\n    DIR_PAGE_FOOTER = <<-PAGE\n</table>\n<hr />\n</body></html>\n    PAGE\n\n    # Body class for directory entries, showing an index page with links\n    # to each file.\n    class DirectoryBody < Struct.new(:root, :path, :files)\n      # Yield strings for each part of the directory entry\n      def each\n        show_path = Utils.escape_html(path.sub(/^#{root}/, ''))\n        yield(DIR_PAGE_HEADER % [ show_path, show_path ])\n\n        unless path.chomp('/') == root\n          yield(DIR_FILE % DIR_FILE_escape(files.call('..')))\n        end\n\n        Dir.foreach(path) do |basename|\n          next if basename.start_with?('.')\n          next unless f = files.call(basename)\n          yield(DIR_FILE % DIR_FILE_escape(f))\n        end\n\n        yield(DIR_PAGE_FOOTER)\n      end\n\n      private\n\n      # Escape each element in the array of html strings.\n      def DIR_FILE_escape(htmls)\n        htmls.map { |e| Utils.escape_html(e) }\n      end\n    end\n\n    # The root of the directory hierarchy.  Only requests for files and\n    # directories inside of the root directory are supported.\n    attr_reader :root\n\n    # Set the root directory and application for serving files.\n    def initialize(root, app = nil)\n      @root = ::File.expand_path(root)\n      @app = app || Files.new(@root)\n      @head = Head.new(method(:get))\n    end\n\n    def call(env)\n      # strip body if this is a HEAD call\n      @head.call env\n    end\n\n    # Internals of request handling.  Similar to call but does\n    # not remove body for HEAD requests.\n    def get(env)\n      script_name = env[SCRIPT_NAME]\n      path_info = Utils.unescape_path(env[PATH_INFO])\n\n      if client_error_response = check_bad_request(path_info) || check_forbidden(path_info)\n        client_error_response\n      else\n        path = ::File.join(@root, path_info)\n        list_path(env, path, path_info, script_name)\n      end\n    end\n\n    # Rack response to use for requests with invalid paths, or nil if path is valid.\n    def check_bad_request(path_info)\n      return if Utils.valid_path?(path_info)\n\n      body = \"Bad Request\\n\"\n      [400, { CONTENT_TYPE => \"text/plain\",\n        CONTENT_LENGTH => body.bytesize.to_s,\n        \"x-cascade\" => \"pass\" }, [body]]\n    end\n\n    # Rack response to use for requests with paths outside the root, or nil if path is inside the root.\n    def check_forbidden(path_info)\n      return unless path_info.include? \"..\"\n      return if ::File.expand_path(::File.join(@root, path_info)).start_with?(@root)\n\n      body = \"Forbidden\\n\"\n      [403, { CONTENT_TYPE => \"text/plain\",\n        CONTENT_LENGTH => body.bytesize.to_s,\n        \"x-cascade\" => \"pass\" }, [body]]\n    end\n\n    # Rack response to use for directories under the root.\n    def list_directory(path_info, path, script_name)\n      url_head = (script_name.split('/') + path_info.split('/')).map do |part|\n        Utils.escape_path part\n      end\n\n      # Globbing not safe as path could contain glob metacharacters\n      body = DirectoryBody.new(@root, path, ->(basename) do\n        stat = stat(::File.join(path, basename))\n        next unless stat\n\n        url = ::File.join(*url_head + [Utils.escape_path(basename)])\n        mtime = stat.mtime.httpdate\n        if stat.directory?\n          type = 'directory'\n          size = '-'\n          url << '/'\n          if basename == '..'\n            basename = 'Parent Directory'\n          else\n            basename << '/'\n          end\n        else\n          type = Mime.mime_type(::File.extname(basename))\n          size = filesize_format(stat.size)\n        end\n\n        [ url, basename, size, type, mtime ]\n      end)\n\n      [ 200, { CONTENT_TYPE => 'text/html; charset=utf-8' }, body ]\n    end\n\n    # File::Stat for the given path, but return nil for missing/bad entries.\n    def stat(path)\n      ::File.stat(path)\n    rescue Errno::ENOENT, Errno::ELOOP\n      return nil\n    end\n\n    # Rack response to use for files and directories under the root.\n    # Unreadable and non-file, non-directory entries will get a 404 response.\n    def list_path(env, path, path_info, script_name)\n      if (stat = stat(path)) && stat.readable?\n        return @app.call(env) if stat.file?\n        return list_directory(path_info, path, script_name) if stat.directory?\n      end\n\n      entity_not_found(path_info)\n    end\n\n    # Rack response to use for unreadable and non-file, non-directory entries.\n    def entity_not_found(path_info)\n      body = \"Entity not found: #{path_info}\\n\"\n      [404, { CONTENT_TYPE => \"text/plain\",\n        CONTENT_LENGTH => body.bytesize.to_s,\n        \"x-cascade\" => \"pass\" }, [body]]\n    end\n\n    # Stolen from Ramaze\n    FILESIZE_FORMAT = [\n      ['%.1fT', 1 << 40],\n      ['%.1fG', 1 << 30],\n      ['%.1fM', 1 << 20],\n      ['%.1fK', 1 << 10],\n    ]\n\n    # Provide human readable file sizes\n    def filesize_format(int)\n      FILESIZE_FORMAT.each do |format, size|\n        return format % (int.to_f / size) if int >= size\n      end\n\n      \"#{int}B\"\n    end\n  end\nend\n"
+  },
+  "bugs": [
+    {
+      "id": "rack-directory-prefix-sibling",
+      "file": "lib/rack/directory.rb",
+      "description": "The containment check compares the expanded path with the root as a plain string prefix, so a sibling directory whose name starts with the root (root and root_test) passes and can be listed through \"..\".",
+      "ranges": [
+        {
+          "startLine": 126,
+          "endLine": 126
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "rack-directory-prefix-sibling": [
+      {
+        "file": "lib/rack/directory.rb",
+        "line": 90,
+        "before": [],
+        "after": [
+          "      @root_with_separator = @root.end_with?(::File::SEPARATOR) ? @root : \"#{@root}#{::File::SEPARATOR}\""
+        ]
+      },
+      {
+        "file": "lib/rack/directory.rb",
+        "line": 126,
+        "before": [
+          "      return if ::File.expand_path(::File.join(@root, path_info)).start_with?(@root)"
+        ],
+        "after": [
+          "",
+          "      expanded_path = ::File.expand_path(::File.join(@root, path_info))",
+          "      return if expanded_path == @root || expanded_path.start_with?(@root_with_separator)"
+        ]
+      }
+    ]
+  }
+}
