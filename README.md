@@ -303,11 +303,10 @@ rules are the same in both modes.
           # ...the other inputs as usual
 ```
 
-In this repository's benchmark (SubQ, low effort, December 2026) it kept 85% of
-known bugs against 74% one-shot, over three runs of each at about the same cost.
-On bugs that can only be confirmed from another file it kept 91%; one-shot kept
-23% of those in an earlier, single run. That is one pair of models, so expect
-different numbers with others.
+In this repository's benchmark (SubQ, low effort, December 2026) it kept 93% of
+known bugs against 70% one-shot, over nine runs of each at about the same cost.
+On bugs that can only be confirmed from another file it kept 100%, one-shot
+24%. That is one pair of models, so expect different numbers with others.
 
 Before turning it on:
 
