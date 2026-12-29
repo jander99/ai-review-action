@@ -20,7 +20,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both unless its `mode` input names one. |
 | `--runs <n>` | 3 | Runs per case. The proposer is not deterministic. |
-| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 5 (its `concurrency` input). |
+| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 10 per mode (its `concurrency` input), so a run of both modes uses 20. SubQ allows an organization [40 requests at once](https://docs.subq.ai/using-the-api/rate-limits/) on its Build tier, so start at most two such runs together. |
 | `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
