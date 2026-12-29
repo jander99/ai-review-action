@@ -16,7 +16,7 @@ export interface PolicyThresholds {
   readonly severity: number;
 }
 
-export const DEFAULT_THRESHOLDS: PolicyThresholds = { keep: 0.7, drop: 0.3, severity: 0.5 };
+export const DEFAULT_THRESHOLDS: PolicyThresholds = { keep: 0.6, drop: 0.3, severity: 0.5 };
 
 function checkThreshold(name: string, value: number): void {
   if (typeof value !== 'number' || Number.isNaN(value) || value < 0 || value > 1) {
