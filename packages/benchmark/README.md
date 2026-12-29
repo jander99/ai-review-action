@@ -223,8 +223,8 @@ still checks the absolute limits in `models.json`, including `failureRate`.
 A baseline is a results file kept to compare later runs with, one per mode:
 `baselines/one-shot.json` and `baselines/lookup-pi.json`. It is trimmed to what
 `compare` reads: stamps plus every case's observations per run, with no finding
-text, scores or error text. **None is committed for suite v9 yet.** The ones for
-suite v8 covered other case sets and are in the git history.
+text, scores or error text. The committed ones are
+for suite v10, pooled from three runs of 3 on `e71b439`.
 
 With `compare-baseline` on, the Benchmark workflow compares each mode with its
 baseline and fails if the [gate](#the-gate) does. It stops before any paid call
@@ -264,9 +264,10 @@ fails and nothing changed, run the benchmark again on the baseline's commit
 threw is saved with 0 tokens, so token totals are a lower bound; one that ran
 out of output budget keeps its count.
 
-The absolute limits in `models.json` (`--gate`, off by default) were set for the
-38 cases of suite v8's `release` tier. One-shot reviews miss most cross-file bugs,
-so set them again from the first suite v9 runs before relying on them.
+The absolute limits in `models.json` (`--gate`, off by default) are one set for
+both modes, so they sit below the weaker one: single one-shot runs on suite v10
+kept 61–67% of bugs and passed 96% of clean cases. They catch a broken setup; use
+the baseline comparison to find a regression.
 
 ## Suite and stamps
 
