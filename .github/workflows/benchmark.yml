@@ -27,7 +27,7 @@ on:
         options: [all, mined, seeded, clean]
         default: all
       cases:
-        description: Only case ids containing this text
+        description: Only case ids containing this text (or any of several, comma-separated)
         type: string
       max-findings:
         description: Max findings per review (blank = pipeline cap)

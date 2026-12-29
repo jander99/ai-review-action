@@ -4,7 +4,7 @@
  *
  *   yarn nx run benchmark:benchmark -- --runs 3 --report report.md --out results.json [--gate]
  *
- * Options: --models <file>, --model <name,...>, --cases <id-substring>,
+ * Options: --models <file>, --model <name,...>, --cases <id-substring,...>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
  * --max-findings <n>, --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
  *

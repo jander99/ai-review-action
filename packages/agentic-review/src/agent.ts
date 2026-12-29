@@ -15,7 +15,7 @@ import type { RepoView } from './repo-view';
 import { MAX_LINES, readTool, searchTool } from './tools';
 import { toTranscript, usageOf, withTranscript, type Transcript } from './transcript';
 
-export const MAX_LOOKUPS = 8;
+export const MAX_LOOKUPS = 12;
 export const MAX_TURNS = 14;
 export const REPORT_TOOL = 'report_findings';
 const REPORT_NOTE = `\n\nWhen you are done, call ${REPORT_TOOL} exactly once with your findings.`;

@@ -16,7 +16,7 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 |---|---|---|
 | `--models <file>` | `models.json` | Model matrix. |
 | `--model <a,b>` | all | Run only these entries (by `name`). |
-| `--cases <text>` | all | Only cases whose id contains this text. |
+| `--cases <text>` | all | Only cases whose id contains this text, or any of several separated by commas. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
 | `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both unless its `mode` input names one. |
 | `--runs <n>` | 3 | Runs per case. The proposer is not deterministic. |

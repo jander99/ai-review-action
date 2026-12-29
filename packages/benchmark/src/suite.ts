@@ -60,7 +60,8 @@ export function assertSuite(suite: Suite, cases: ReadonlyArray<SuiteCase>): void
   if (actual !== suite.hash) throw new Error(`cases changed; bump the suite version (suite.json has ${suite.hash}, the cases hash to ${actual})`);
 }
 
-/** The id-substring and kind filters; every filter narrows. */
+/** The id and kind filters; both narrow. `cases` is one or more id substrings, comma-separated; any may match. */
 export function selectCases(cases: ReadonlyArray<EvalCase>, filter: CaseFilter): EvalCase[] {
-  return cases.filter((c) => (!filter.cases || c.id.includes(filter.cases)) && (!filter.kind || c.kind === filter.kind));
+  const texts = (filter.cases ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+  return cases.filter((c) => (texts.length === 0 || texts.some((t) => c.id.includes(t))) && (!filter.kind || c.kind === filter.kind));
 }

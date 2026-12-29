@@ -157142,7 +157142,7 @@ var withTranscript = (err, transcript) => transcript ? Object.defineProperty(err
 var transcriptOf = (v) => v?.transcript;
 
 // packages/agentic-review/src/agent.ts
-var MAX_LOOKUPS = 8;
+var MAX_LOOKUPS = 12;
 var MAX_TURNS = 14;
 var REPORT_TOOL = "report_findings";
 var REPORT_NOTE = `
