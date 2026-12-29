@@ -16,7 +16,7 @@
         "apiKeyEnv": "DECISION_API_KEY"
       },
       "gate": {
-        "min": { "keptRecall": 0.6, "cleanPassRate": 0.7 },
+        "min": { "keptRecall": 0.5, "cleanPassRate": 0.85 },
         "max": { "failureRate": 0.05 }
       }
     }
