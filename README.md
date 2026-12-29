@@ -206,7 +206,7 @@ The `verdict` output is what to gate on:
     "prTitleHash": "...", "prBodyHash": "...",
     "actionVersion": "v2", "actionCommit": "", "bundleHash": "...",
     "baseSha": "...", "headSha": "...",
-    "thresholds": { "keep": 0.7, "drop": 0.3, "severity": 0.5 },
+    "thresholds": { "keep": 0.6, "drop": 0.3, "severity": 0.5 },
     "blockCategories": ["security", "data-loss"], "reasoningEffort": "low",
     "maxOutputTokens": 64000, "contextPerFileChars": 40000, "contextMaxChars": 120000
   }
@@ -337,7 +337,7 @@ Before turning it on:
 | `decision-base-url` | No | — | Override the decision provider base URL. |
 | `decision-model` | **Yes** | — | Model id for the judging decision API. |
 | `decision-api-key` | **Yes** | — | API key for the decision provider. |
-| `keep-threshold` | No | `0.7` | Minimum support probability to keep a finding. |
+| `keep-threshold` | No | `0.6` | Minimum support probability to keep a finding. |
 | `drop-threshold` | No | `0.3` | Maximum support probability to drop a finding; between the two thresholds it is uncertain. |
 | `severity-threshold` | No | `0.5` | Judge severity below this is treated as a suggestion. |
 | `block-categories` | No | `security,data-loss` | Finding categories that block a merge. See [Blocking policy](#blocking-policy). |

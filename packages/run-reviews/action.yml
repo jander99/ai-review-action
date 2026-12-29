@@ -95,7 +95,7 @@ inputs:
   keep-threshold:
     description: 'Minimum support probability to keep a finding'
     required: false
-    default: '0.7'
+    default: '0.6'
   drop-threshold:
     description: 'Maximum support probability to drop a finding'
     required: false

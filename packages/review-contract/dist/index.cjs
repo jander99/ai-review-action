@@ -76,7 +76,7 @@ module.exports = __toCommonJS(index_exports);
 
 // packages/review-contract/src/policy.ts
 var JUDGE_SEVERITIES = ["blocker", "major", "minor", "nit"];
-var DEFAULT_THRESHOLDS = { keep: 0.7, drop: 0.3, severity: 0.5 };
+var DEFAULT_THRESHOLDS = { keep: 0.6, drop: 0.3, severity: 0.5 };
 function checkThreshold(name, value) {
   if (typeof value !== "number" || Number.isNaN(value) || value < 0 || value > 1) {
     throw new Error(`${name}-threshold must be between 0 and 1 (received ${value})`);

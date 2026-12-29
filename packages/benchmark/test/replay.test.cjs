@@ -8,7 +8,7 @@ const { join } = require('node:path');
 const { SCHEMA_VERSION, GRADER_VERSION, applyThresholds, configStamp, createRunLog, ledgerRows, loadCases, loadSuite, promptHash, regrade, replayRun, runCase, scoreModel, selectionStamp, slimResults } = require('../dist-test/index.cjs');
 const { parseThresholds, parseReplayArgs } = require('../dist-test/cli.cjs');
 
-const THRESHOLDS = { keep: 0.7, drop: 0.3, severity: 0.5 };
+const THRESHOLDS = { keep: 0.6, drop: 0.3, severity: 0.5 };
 const CAPS = { structuredOutput: false, maxInputTokens: 100_000, supportsSeed: false };
 const capabilities = { llm: CAPS, decision: CAPS };
 const DIFF = ['diff --git a/a.ts b/a.ts', '--- a/a.ts', '+++ b/a.ts', '@@ -1,2 +1,3 @@', ' one', '+two', ' three'].join('\n');

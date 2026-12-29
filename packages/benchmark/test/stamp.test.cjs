@@ -42,8 +42,9 @@ test('config hash leaves out gate limits but sees everything that changes result
 });
 
 test('the config hash still matches single-stage runs from before staged runs and judge stability were removed', () => {
-  const old = { models: [{ ...entry(), thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 } }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null };
-  assert.equal(configHash(cfg()), `sha256:${createHash('sha256').update(canonicalJson(old)).digest('hex')}`);
+  const thresholds = { keep: 0.7, drop: 0.3, severity: 0.5 };
+  const old = { models: [{ ...entry(), thresholds }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null };
+  assert.equal(configHash(cfg({ thresholds })), `sha256:${createHash('sha256').update(canonicalJson(old)).digest('hex')}`);
 });
 
 test('config stamp records resolved model ids without hashing them', () => {
@@ -57,7 +58,7 @@ test('config stamp records resolved model ids without hashing them', () => {
 
 test('default thresholds are stamped and hashed as the ones in effect', () => {
   const effective = configStamp(cfg()).models[0].thresholds;
-  assert.deepEqual(effective, { keep: 0.7, drop: 0.3, severity: 0.5 });
+  assert.deepEqual(effective, { keep: 0.6, drop: 0.3, severity: 0.5 });
   assert.equal(configHash(cfg()), configHash(cfg({ thresholds: effective })));
 });
 

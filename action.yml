@@ -88,7 +88,7 @@ inputs:
   keep-threshold:
     description: 'Minimum support probability for a finding to be kept (0 < keep <= 1).'
     required: false
-    default: '0.7'
+    default: '0.6'
   drop-threshold:
     description: 'Maximum support probability for a finding to be dropped; between the two it is uncertain (0 <= drop < keep).'
     required: false

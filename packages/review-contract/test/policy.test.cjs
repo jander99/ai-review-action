@@ -11,15 +11,15 @@ const {
 
 test('applyPolicy boundaries are inclusive', () => {
   const sev = { blocker: 0, major: 1, minor: 0, nit: 0 };
-  assert.equal(applyPolicy({ pSupported: 0.7, severity: sev, duplicate: null }, DEFAULT_THRESHOLDS).verdict, 'keep');
+  assert.equal(applyPolicy({ pSupported: 0.6, severity: sev, duplicate: null }, DEFAULT_THRESHOLDS).verdict, 'keep');
   assert.equal(applyPolicy({ pSupported: 0.3, severity: sev, duplicate: null }, DEFAULT_THRESHOLDS).verdict, 'drop');
   assert.equal(applyPolicy({ pSupported: 0.5, severity: sev, duplicate: null }, DEFAULT_THRESHOLDS).verdict, 'uncertain');
 });
 test('duplicate wins over keep only at >= keep', () => {
   const sev = { blocker: 0, major: 1, minor: 0, nit: 0 };
-  assert.deepEqual(applyPolicy({ pSupported: 0.9, severity: sev, duplicate: { id: 'Fa', p: 0.7 } }, DEFAULT_THRESHOLDS),
+  assert.deepEqual(applyPolicy({ pSupported: 0.9, severity: sev, duplicate: { id: 'Fa', p: 0.6 } }, DEFAULT_THRESHOLDS),
     { verdict: 'duplicate', severity: 'major', duplicateOf: 'Fa' });
-  assert.equal(applyPolicy({ pSupported: 0.9, severity: sev, duplicate: { id: 'Fa', p: 0.69 } }, DEFAULT_THRESHOLDS).verdict, 'keep');
+  assert.equal(applyPolicy({ pSupported: 0.9, severity: sev, duplicate: { id: 'Fa', p: 0.59 } }, DEFAULT_THRESHOLDS).verdict, 'keep');
   assert.equal(applyPolicy({ pSupported: 0.2, severity: sev, duplicate: { id: 'Fa', p: 0.99 } }, DEFAULT_THRESHOLDS).verdict, 'drop');
 });
 test('resolveSeverity takes argmax or its lower neighbour', () => {
