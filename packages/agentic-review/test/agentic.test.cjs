@@ -135,6 +135,10 @@ test('lookups and turns are capped, and an agent that never reports fails', asyn
   assert.ok(!require('node:util').inspect(err).includes('needle two'));
   assert.strictEqual(seen.length, a.MAX_TURNS);
   assert.match(JSON.stringify(seen.at(-1).body.input), /Lookup limit reached/);
+  // The last allowed lookup says so, and no earlier one does.
+  const results = err.transcript.messages.filter((m) => m.role === 'tool').map((m) => m.text);
+  assert.deepStrictEqual(results.flatMap((r, i) => (r.includes('That was your last lookup') ? [i + 1] : [])), [a.MAX_LOOKUPS]);
+  assert.match(results[a.MAX_LOOKUPS - 1], /needle two/);
 });
 
 test('a provider error is raised with the key redacted', async (t) => {
