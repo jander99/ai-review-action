@@ -290,8 +290,9 @@ With `review-mode: agentic`, see also [Agentic review](#agentic-review). Your di
 
 By default one request shows the proposer the diff and the changed files. With
 `review-mode: agentic` it can also search and read the repository at the head
-commit before it reports (at most 8 lookups and 14 turns), and each finding
-cites the lines it rests on. Code reads those lines and adds them to that
+commit before it reports (at most 8 lookups and 14 turns). It is given the
+changed files' text within 100 lines of each change and can read the rest. Each
+finding cites the lines it rests on. Code reads those lines and adds them to that
 finding's judge request. Triage, the judge's questions, thresholds and blocking
 rules are the same in both modes.
 

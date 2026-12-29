@@ -154,3 +154,21 @@ test('the agentic prompt offers lookups and never says there are none', () => {
   assert.ok(prompt.includes('search and read_file'));
   assert.deepStrictEqual(Object.keys(a.AGENT_FINDINGS_SCHEMA.properties.findings.items.properties).at(-1), 'cites');
 });
+
+test('files are cut to the lines around each change, with the gaps marked', () => {
+  const text = `${Array.from({ length: 10 }, (_, i) => `l${i + 1}`).join('\n')}\n`;
+  assert.strictEqual(a.windowText(text, [2, 9], 1), 'l1\nl2\nl3\n[lines 4-7 not shown]\nl8\nl9\nl10');
+  assert.strictEqual(a.windowText(text, [5], 1), '[lines 1-3 not shown]\nl4\nl5\nl6\n[lines 7-10 not shown]');
+  assert.strictEqual(a.windowText(text, [5], 5), text);
+});
+
+test('only the agent gets windows, and files outside the diff stay whole', () => {
+  const long = Array.from({ length: 500 }, (_, i) => `row${i + 1};`).join('\n');
+  const diff = 'diff --git a/a.js b/a.js\n--- a/a.js\n+++ b/a.js\n@@ -300 +300 @@\n-old\n+row300;\n';
+  const ctx = { diff, diffTruncated: false, files: [{ path: 'a.js', text: long }, { path: 'b.js', text: long }], notes: [] };
+  const prompt = a.AGENTIC_PROMPTS.task(ctx, { taskPrompt: 'T', repoInstructions: [], triage: { depth: 'detailed', line: '', reasons: [] } });
+  const [, shown] = prompt.match(/<untrusted_file:a\.js>\n([\s\S]*?)\n<\/untrusted_file:a\.js>/);
+  assert.strictEqual(shown, ['[lines 1-199 not shown]', ...long.split('\n').slice(199, 400), '[lines 401-500 not shown]'].join('\n'));
+  assert.ok(prompt.includes(`<untrusted_file:b.js>\n${long}\n</untrusted_file:b.js>`));
+  assert.strictEqual(ctx.files[0].text, long);
+});

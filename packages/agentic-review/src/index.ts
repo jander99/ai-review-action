@@ -15,6 +15,7 @@ import { transcriptOf, withTranscript } from './transcript';
 import { citeKey, citedCode, withCitedCode, type Cite, type CitedCode } from './tools';
 
 export * from './agent';
+export * from './file-window';
 export * from './repo-view';
 export * from './tools';
 export * from './transcript';
