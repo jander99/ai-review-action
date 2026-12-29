@@ -156804,6 +156804,11 @@ var AGENT_FINDINGS_SCHEMA = object(
   },
   ["findings"]
 );
+function fillRelatedFiles(args2) {
+  const findings = args2?.findings;
+  if (!Array.isArray(findings)) return args2;
+  return { ...args2, findings: findings.map((f3) => f3 && typeof f3 === "object" && !Array.isArray(f3) ? { relatedFiles: [], ...f3 } : f3) };
+}
 var text = (value) => ({ content: [{ type: "text", text: value }], details: {} });
 async function runAgent({ system, prompt, maxTokens, config, repo }) {
   const lookups = [];
@@ -156847,6 +156852,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
       label: REPORT_TOOL,
       description: "Give your findings. An empty list means you found no defects.",
       parameters: params(AGENT_FINDINGS_SCHEMA),
+      prepareArguments: fillRelatedFiles,
       execute: async (_id, args2) => {
         findings = args2;
         return { ...text("Recorded."), terminate: true };

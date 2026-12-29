@@ -127,6 +127,19 @@ test('the transcript holds every turn, lookup result and token count', async (t)
   assert.deepStrictEqual(last.toolCalls[0].arguments, { findings: [finding] });
 });
 
+test('a report without relatedFiles is taken as it is; any other gap is sent back', async (t) => {
+  const { relatedFiles, ...unrelated } = finding;
+  const { cites, ...uncited } = finding;
+  const run = async (first) => {
+    const { seen, baseUrl } = await server(t, (n) => ({ name: 'report_findings', args: { findings: n === 1 ? first : [finding] } }));
+    const { value } = await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
+    return { requests: seen.length, related: value.findings.map((f) => f.relatedFiles) };
+  };
+  assert.deepStrictEqual(await run([unrelated, { ...finding, relatedFiles: ['b.js'] }]), { requests: 1, related: [relatedFiles, ['b.js']] });
+  for (const bad of [[uncited], ['text'], [null], 'text']) assert.strictEqual((await run(bad)).requests, 2, JSON.stringify(bad));
+  assert.ok(cites.length);
+});
+
 test('lookups and turns are capped, and an agent that never reports fails', async (t) => {
   const { seen, baseUrl } = await server(t, () => ({ name: 'search', args: { text: 'needle' } }));
   const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
