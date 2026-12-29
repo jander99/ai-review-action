@@ -156769,7 +156769,7 @@ var withTranscript = (err, transcript) => transcript ? Object.defineProperty(err
 var transcriptOf = (v) => v?.transcript;
 
 // packages/agentic-review/src/agent.ts
-var MAX_ROUNDS = 4;
+var MAX_ROUNDS = 3;
 var ROUND_LOOKUPS = 6;
 var MAX_TURNS = 14;
 var REPORT_TOOL = "report_findings";

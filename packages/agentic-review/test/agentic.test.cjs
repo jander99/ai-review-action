@@ -148,8 +148,8 @@ test('a round holds several lookups, and its last result says how many rounds ar
   const results = transcript.messages.filter((m) => m.role === 'tool').map((m) => m.text);
   const first = results.slice(0, a.ROUND_LOOKUPS + 1);
   assert.ok(first.slice(0, -1).every((r) => r.includes('needle two') && !r.includes('[Round')));
-  assert.match(first.at(-1), /^Not run: a round holds 6 lookups\.\n\n\[Round 1 of 4 used\.\]$/);
-  assert.deepStrictEqual(results.filter((r) => /\n\[(Round|That)/.test(r)).map((r) => r.split('\n').at(-1)), ['[Round 1 of 4 used.]', '[Round 2 of 4 used.]', '[Round 3 of 4 used.]', '[That was your last round, and lookups no longer work. Call report_findings now.]']);
+  assert.match(first.at(-1), /^Not run: a round holds 6 lookups\.\n\n\[Round 1 of 3 used\.\]$/);
+  assert.deepStrictEqual(results.filter((r) => /\n\[(Round|That)/.test(r)).map((r) => r.split('\n').at(-1)), ['[Round 1 of 3 used.]', '[Round 2 of 3 used.]', '[That was your last round, and lookups no longer work. Call report_findings now.]']);
   assert.deepStrictEqual(results.slice(-3, -1), Array(2).fill('Lookup limit reached. Call report_findings now.'));
 });
 

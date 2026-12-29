@@ -16,7 +16,7 @@ import { MAX_LINES, readTool, searchTool } from './tools';
 import { toTranscript, usageOf, withTranscript, type Transcript } from './transcript';
 
 /** A round is one reply that asks for lookups. Each reply resends everything so far, so rounds are the budget, not lookups. */
-export const MAX_ROUNDS = 4;
+export const MAX_ROUNDS = 3;
 export const ROUND_LOOKUPS = 6;
 export const MAX_TURNS = 14;
 export const REPORT_TOOL = 'report_findings';
