@@ -157048,7 +157048,7 @@ function windowFiles(ctx) {
 var MAX_LINES = 150;
 var MAX_CHARS2 = 8e3;
 var MAX_LINE_CHARS = 300;
-var MAX_CITES = 6;
+var MAX_CITES = 12;
 var MAX_CITE_LINES = 60;
 var MAX_CITED_CHARS = 12e3;
 var cap = (lines) => {
@@ -157158,7 +157158,7 @@ You may search the repository and read its files, as the change leaves them, wit
 
 Of each changed file you are given the lines within ${WINDOW_LINES} of a change. A line such as [lines 1-80 not shown] marks what was left out; use read_file if a suspected defect depends on it.
 
-In cites, list the file and line ranges outside the diff that each finding relies on. The checker sees the diff and those lines, nothing else you looked up. Use an empty list when the diff alone shows the defect.`;
+In cites, list the file and line ranges of all code outside the diff that a finding's claim or evidence relies on, in the same file or another, whether you looked it up or were given it. The checker sees the diff and those lines, nothing else, and drops a finding whose evidence it cannot see. Use an empty list only when the evidence rests on diff lines alone.`;
 var AGENTIC_PROMPTS = {
   system: buildSystemPrompt({ lookups: "You may look things up, as described below.", steps: reviewSteps("Read the supplied text around each change, not only the hunks."), extra: LOOKUP_NOTE + REPORT_NOTE }),
   task: (ctx, opts) => buildProposerPrompt(windowFiles(ctx), opts)

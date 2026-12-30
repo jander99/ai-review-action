@@ -8,7 +8,7 @@ export const LOOKUP_TOOLS: ReadonlyArray<string> = ['read_file', 'search'];
 export const MAX_LINES = 150;
 const MAX_CHARS = 8000;
 const MAX_LINE_CHARS = 300;
-const MAX_CITES = 6;
+const MAX_CITES = 12;
 const MAX_CITE_LINES = 60;
 const MAX_CITED_CHARS = 12_000;
 
