@@ -157048,7 +157048,7 @@ function windowFiles(ctx) {
 var MAX_LINES = 150;
 var MAX_CHARS2 = 8e3;
 var MAX_LINE_CHARS = 300;
-var MAX_CITES = 6;
+var MAX_CITES = 12;
 var MAX_CITE_LINES = 60;
 var MAX_CITED_CHARS = 12e3;
 var cap = (lines) => {
