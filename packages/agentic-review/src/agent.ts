@@ -7,6 +7,7 @@
 import { Agent, type AgentTool } from '@earendil-works/pi-agent-core';
 import type { AssistantMessage, Model } from '@earendil-works/pi-ai';
 import { stream } from '@earendil-works/pi-ai/api/openai-responses';
+import { isRetryableAssistantError } from '@earendil-works/pi-ai/utils/retry';
 import type { LlmUsage } from '@jander99/ai-review-llm-clients';
 import { FINDINGS_JSON_SCHEMA, buildSystemPrompt, reviewSteps } from '@jander99/ai-review-review-contract';
 import { buildProposerPrompt, type ProposerPrompts } from '@jander99/ai-review-review-pipeline';
@@ -29,7 +30,18 @@ export const MAX_ASKS = 2;
 export const REPORT_TOOL = 'report_findings';
 const REPORT_NOTE = `\n\nWhen you are done, call ${REPORT_TOOL} exactly once with your findings.`;
 const CONTEXT_WINDOW = 200_000;
+/** The SDK's own retries, which end once a reply starts streaming. */
 const MAX_RETRIES = 2;
+/** Replies sent again per review after the provider fails, so an outage does not lose the lookups already made. */
+export const MAX_RESENDS = 2;
+/** The wait before the first resend; the second waits four times as long. */
+const RESEND_DELAY_MS = 10_000;
+/** A reply that took longer than this to fail is not sent again: a full one takes about three minutes. */
+const RESEND_WITHIN_MS = 300_000;
+
+/** Pi's check misses "The model is temporarily unavailable". The timeouts it accepts have already used the whole allowance. */
+const canResend = (m: AssistantMessage): boolean =>
+  m.stopReason === 'error' && !/timed?.?out/i.test(m.errorMessage ?? '') && (isRetryableAssistantError(m) || /temporarily unavailable/i.test(m.errorMessage ?? ''));
 
 const LOOKUP_NOTE = `
 
@@ -82,6 +94,8 @@ export interface AgentConfig {
   /** Sent as given; unset sends no reasoning setting. */
   readonly reasoningEffort?: string;
   readonly timeoutMs: number;
+  /** For tests: the wait before the first resend. */
+  readonly resendDelayMs?: number;
 }
 
 export interface AgentRun {
@@ -98,6 +112,8 @@ export interface AgentOutput {
   readonly usage: LlmUsage;
   readonly lookups: ReadonlyArray<string>;
   readonly turns: number;
+  /** Replies sent again after the provider failed. */
+  readonly resends: number;
   readonly transcript: Transcript;
 }
 
@@ -109,6 +125,8 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
   let turns = 0;
   let stopped = 0;
   let lastStopped = false;
+  let resends = 0;
+  let replyStarted = 0;
   let rounds = 0;
   /** The turn the latest round belongs to, and the lookups it has used. */
   let roundTurn = -1;
@@ -170,15 +188,17 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
   const agent = new Agent({
     initialState: { systemPrompt: system, model, tools },
     // `stream`, not `streamSimple`: the latter lowers effort values it does not know.
-    streamFn: (m, context, options) =>
-      stream(m as Model<'openai-responses'>, context, {
+    streamFn: (m, context, options) => {
+      replyStarted = Date.now();
+      return stream(m as Model<'openai-responses'>, context, {
         ...options,
         apiKey: config.apiKey,
         timeoutMs: config.timeoutMs,
         maxRetries: MAX_RETRIES,
         maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS),
         ...(config.reasoningEffort ? { reasoningEffort: config.reasoningEffort as 'low' } : {}),
-      }),
+      });
+    },
     // On the round's last result, where it leaves the cached prefix alone.
     afterToolCall: async ({ assistantMessage, toolCall, result }) => {
       const last = assistantMessage.content.flatMap((c) => (c.type === 'toolCall' && c.name !== REPORT_TOOL ? [c] : [])).pop();
@@ -187,22 +207,29 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
       return text(`${(result as ReturnType<typeof text>).content[0].text}\n\n${note}`);
     },
     finishTurn: ({ message }) => {
+      if (message.stopReason === 'error') return undefined;
       lastStopped = message.stopReason === 'length';
       if (lastStopped) stopped++;
       return ++turns >= MAX_TURNS || stopped > MAX_ASKS ? { action: 'end' } : undefined;
     },
   });
-  const failed = () => {
+  const send = async (message: string) => {
+    await agent.prompt(message);
     // Pi reports a provider failure on the message instead of throwing.
-    if (agent.state.errorMessage) throw new Error(agent.state.errorMessage);
+    while (agent.state.errorMessage) {
+      const last = agent.state.messages[agent.state.messages.length - 1];
+      if (resends >= MAX_RESENDS || last?.role !== 'assistant' || !canResend(last) || Date.now() - replyStarted > RESEND_WITHIN_MS) throw new Error(agent.state.errorMessage);
+      const wait = (config.resendDelayMs ?? RESEND_DELAY_MS) * 4 ** resends++;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      agent.state.messages = agent.state.messages.slice(0, -1);
+      await agent.continue();
+    }
   };
   const transcript = () => toTranscript(agent.state.messages, tools, config.apiKey);
   try {
-    await agent.prompt(prompt);
-    failed();
+    await send(prompt);
     for (let asks = 0; findings === undefined && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < MAX_TURNS; asks++) {
-      await agent.prompt(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
-      failed();
+      await send(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
     }
     if (findings === undefined) throw new Error(`the agent stopped after ${turns} turns without findings`);
   } catch (err) {
@@ -214,6 +241,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
     findings,
     lookups,
     turns,
+    resends,
     transcript: transcript(),
     usage: { inputTokens: sum('inputTokens'), outputTokens: sum('outputTokens'), cachedInputTokens: sum('cachedInputTokens'), reasoningTokens: sum('reasoningTokens') },
   };

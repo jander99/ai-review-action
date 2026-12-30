@@ -69,6 +69,11 @@ async function server(t, replies) {
         res.writeHead(reply.status, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ error: { message: reply.message } }));
       }
+      if (reply.failed) {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        for (const event of [{ type: 'response.created', response: { id: 'r' } }, { type: 'response.failed', response: { id: 'r', status: 'failed', error: reply.failed } }]) res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+        return res.end();
+      }
       const items = [reply].flat().map((r, i) => r.thinking ? { type: 'reasoning', id: `rs_${seen.length}_${i}`, summary: [], encrypted_content: r.thinking } : ({ type: 'function_call', id: `fc_${seen.length}_${i}`, call_id: `call_${seen.length}_${i}`, name: r.name, arguments: JSON.stringify(r.args), status: 'completed' }));
       const usage = { input_tokens: 100, output_tokens: 10, total_tokens: 110, input_tokens_details: { cached_tokens: 40 }, output_tokens_details: { reasoning_tokens: 2 } };
       res.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -93,7 +98,7 @@ async function server(t, replies) {
 
 const finding = { file: 'a.js', relatedFiles: [], startLine: 1, endLine: 1, title: 'T', claim: 'c', evidence: 'e', suggestedFix: null, category: 'correctness', cites: [{ file: 'b.js', startLine: 2, endLine: 2 }] };
 const base = { provider: 'openai', capabilities: { maxInputTokens: 100000 } };
-const config = (baseUrl) => ({ apiKey: 'sk-secret-key', model: 'm', baseUrl, timeoutMs: 10000 });
+const config = (baseUrl) => ({ apiKey: 'sk-secret-key', model: 'm', baseUrl, timeoutMs: 10000, resendDelayMs: 1 });
 
 test('the agent looks up, reports, and the judge request gets the cited lines', async (t) => {
   const { seen, baseUrl } = await server(t, (n) => (n === 1 ? { name: 'search', args: { text: 'needle' } } : { name: 'report_findings', args: { findings: [finding] } }));
@@ -179,6 +184,31 @@ test('a reply stopped while thinking keeps its thinking and is asked for the rep
     assert.strictEqual(never.seen.length, a.MAX_ASKS + 1);
   }
   assert.strictEqual((await run([report], 5000)).seen[0].body.max_output_tokens, 5000);
+});
+
+test('a reply the provider fails is sent again, with the lookups already made', async (t) => {
+  const search = { name: 'search', args: { text: 'needle' } };
+  const report = { name: 'report_findings', args: { findings: [finding] } };
+  const outage = { failed: { code: 'model_backend_unavailable', message: 'The model is temporarily unavailable. Please try again later.' } };
+  const run = async (replies) => {
+    const { seen, baseUrl } = await server(t, (n) => replies[Math.min(n, replies.length) - 1]);
+    const res = await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }).catch((error) => ({ error }));
+    return { seen, res };
+  };
+  const { seen, res } = await run([search, outage, outage, report]);
+  assert.strictEqual(res.value.findings.length, 1);
+  assert.deepStrictEqual([res.resends, res.turns, res.lookups.length, seen.length], [2, 2, 1, 4]);
+  assert.deepStrictEqual(seen[3].body.input, seen[1].body.input);
+
+  const down = await run([search, outage]);
+  assert.match(down.res.error.message, /temporarily unavailable/);
+  assert.strictEqual(down.seen.length, 2 + a.MAX_RESENDS);
+
+  for (const failed of [{ code: 'insufficient_quota', message: 'quota exceeded' }, { code: 'model_backend_timeout', message: 'The model did not respond in time.' }]) {
+    const once = await run([{ failed }]);
+    assert.ok(once.res.error);
+    assert.strictEqual(once.seen.length, 1);
+  }
 });
 
 test('a round holds several lookups, and its last result says how many rounds are used', async (t) => {
