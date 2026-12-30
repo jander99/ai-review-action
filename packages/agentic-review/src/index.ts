@@ -28,15 +28,15 @@ export interface AgenticClients {
   readonly evidence: (req: DecideRequest) => DecideRequest;
 }
 
-/** Clients for one review of one repository. `base` supplies provider and limits. */
-export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoView, maxJudgeTokens?: number): AgenticClients {
+/** Clients for one review of one repository. `base` supplies provider and limits; tests pass their own `run`. */
+export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoView, maxJudgeTokens?: number, run: typeof runAgent = runAgent): AgenticClients {
   const cited = new Map<string, CitedCode[]>();
   const llm: LlmClient = {
     provider: base.provider,
     capabilities: base.capabilities,
     async complete<T>(req: LlmRequest): Promise<LlmResult<T>> {
       try {
-        const ran = await runAgent({ system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
+        const ran = await run({ system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
         const reported = (ran.findings as { findings?: unknown }).findings;
         if (!Array.isArray(reported)) throw withTranscript(new Error('the agent reported no findings list'), ran.transcript);
         const findings = reported as Array<{ file: string; title: string; cites?: Cite[] }>;

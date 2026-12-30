@@ -25,7 +25,7 @@ import {
 } from '@jander99/ai-review-review-contract';
 import { createDecisionClient, type DecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS, type LlmClient } from '@jander99/ai-review-llm-clients';
-import { agenticClients, repoView, rewriting } from '@jander99/ai-review-agentic-review';
+import { agenticClients, repoView, rewriting, type runAgent } from '@jander99/ai-review-agentic-review';
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
   ONE_SHOT_PROMPTS,
@@ -225,8 +225,8 @@ export interface RunReviewsOptions {
    * a run is a function of the commit, never of history.
    */
   priorReviews?: boolean;
-  /** Tests only: swap the real client factories. */
-  clientFactories?: { llm: typeof createLlmClient; decision: typeof createDecisionClient };
+  /** Tests only: swap the real client factories, or the agent an agentic review runs. */
+  clientFactories?: { llm?: typeof createLlmClient; decision?: typeof createDecisionClient; agent?: typeof runAgent };
 }
 
 export interface RunReviewsResult {
@@ -280,9 +280,8 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
   let llm: LlmClient;
   let decisions: DecisionClient;
   try {
-    const factories = options.clientFactories ?? { llm: createLlmClient, decision: createDecisionClient };
-    llm = factories.llm(options.llm.provider, options.llm.config);
-    decisions = factories.decision(options.decision.provider, options.decision.config);
+    llm = (options.clientFactories?.llm ?? createLlmClient)(options.llm.provider, options.llm.config);
+    decisions = (options.clientFactories?.decision ?? createDecisionClient)(options.decision.provider, options.decision.config);
   } catch (err) {
     return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
   }
@@ -334,6 +333,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       { apiKey, model, baseUrl, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: llmOptions?.reasoningEffort as string | undefined },
       repoView(workingDir, headSha || 'HEAD', { hidden: hiddenFromLookups }),
       decisions.capabilities.maxInputTokens,
+      options.clientFactories?.agent,
     );
     clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts };
   }

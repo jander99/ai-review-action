@@ -157531,14 +157531,14 @@ function repoView(dir, commit, opts = {}) {
 }
 
 // packages/agentic-review/src/index.ts
-function agenticClients(base, config, repo, maxJudgeTokens) {
+function agenticClients(base, config, repo, maxJudgeTokens, run3 = runAgent) {
   const cited = /* @__PURE__ */ new Map();
   const llm = {
     provider: base.provider,
     capabilities: base.capabilities,
     async complete(req) {
       try {
-        const ran = await runAgent({ system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
+        const ran = await run3({ system: req.system, prompt: req.prompt, maxTokens: req.maxTokens, config, repo });
         const reported = ran.findings.findings;
         if (!Array.isArray(reported)) throw withTranscript(new Error("the agent reported no findings list"), ran.transcript);
         const findings = reported;
@@ -158144,9 +158144,8 @@ async function runReviews(options) {
   let llm;
   let decisions;
   try {
-    const factories3 = options.clientFactories ?? { llm: createLlmClient, decision: createDecisionClient };
-    llm = factories3.llm(options.llm.provider, options.llm.config);
-    decisions = factories3.decision(options.decision.provider, options.decision.config);
+    llm = (options.clientFactories?.llm ?? createLlmClient)(options.llm.provider, options.llm.config);
+    decisions = (options.clientFactories?.decision ?? createDecisionClient)(options.decision.provider, options.decision.config);
   } catch (err) {
     return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
   }
@@ -158192,7 +158191,8 @@ async function runReviews(options) {
       llm,
       { apiKey, model, baseUrl: baseUrl2, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS2, reasoningEffort: llmOptions?.reasoningEffort },
       repoView(workingDir, headSha || "HEAD", { hidden: hiddenFromLookups }),
-      decisions.capabilities.maxInputTokens
+      decisions.capabilities.maxInputTokens,
+      options.clientFactories?.agent
     );
     clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts };
   }

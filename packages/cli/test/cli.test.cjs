@@ -10,6 +10,9 @@ function git(dir, ...args) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
 }
 
+// Agentic tests build the real LLM client, which must never be used.
+globalThis.fetch = () => { throw new Error('tests must not use the network'); };
+
 const temps = [];
 after(() => {
   for (const dir of temps) fs.rmSync(dir, { recursive: true, force: true });
@@ -44,18 +47,20 @@ function tempRepo() {
   return dir;
 }
 
-function harness(dir, { findings = [], fail = false, decisionTokens } = {}) {
+const MODES = ['one-shot', 'agentic'];
+
+/** Fake models for either mode; `seen.llm` gets what the proposer is asked. */
+function harness(dir, { mode = 'one-shot', findings = [], fail = false, decisionTokens } = {}) {
   const seen = { llm: [], out: [], err: [] };
   const capabilities = { structuredOutput: false, maxInputTokens: 100000, supportsSeed: false };
-  const llm = {
-    provider: 'fake',
-    capabilities,
-    async complete(req) {
-      seen.llm.push(req);
-      if (fail) throw new Error('provider down');
-      return { value: { findings }, usage: { inputTokens: 1, outputTokens: 1 } };
-    },
+  const usage = { inputTokens: 1, outputTokens: 1 };
+  const propose = (req) => {
+    seen.llm.push(req);
+    if (fail) throw new Error('provider down');
+    return { findings };
   };
+  const llm = { provider: 'fake', capabilities, complete: async (req) => ({ value: propose(req), usage }) };
+  const agent = async (req) => ({ findings: propose(req), usage, lookups: [], turns: 1, resends: 0, transcript: [] });
   const decision = {
     provider: 'fake',
     capabilities: decisionTokens ? { ...capabilities, maxInputTokens: decisionTokens } : capabilities,
@@ -71,26 +76,28 @@ function harness(dir, { findings = [], fail = false, decisionTokens } = {}) {
     env: { ...process.env, LLM_API_KEY: 'k', DECISION_API_KEY: 'k' },
     out: (t) => seen.out.push(t),
     err: (t) => seen.err.push(t),
-    clientFactories: { llm: () => llm, decision: () => decision },
+    clientFactories: mode === 'agentic' ? { agent, decision: () => decision } : { llm: () => llm, decision: () => decision },
   };
-  return { seen, deps };
+  return { seen, deps, run: (args) => main(['--review-mode', mode, ...args], deps) };
 }
 
-test('reviews committed, unstaged and untracked changes without touching the repo', async () => {
-  const dir = tempRepo();
-  const before = git(dir, 'status', '--porcelain');
-  const head = git(dir, 'rev-parse', 'HEAD');
-  const { seen, deps } = harness(dir);
+for (const mode of MODES) {
+  test(`${mode}: reviews committed, unstaged and untracked changes without touching the repo`, async () => {
+    const dir = tempRepo();
+    const before = git(dir, 'status', '--porcelain');
+    const head = git(dir, 'rev-parse', 'HEAD');
+    const { seen, run } = harness(dir, { mode });
 
-  assert.equal(await main([], deps), 0, seen.err.join('\n'));
+    assert.equal(await run([]), 0, seen.err.join('\n'));
 
-  const prompt = seen.llm.map((r) => JSON.stringify(r)).join('\n');
-  for (const text of ['const committed', 'const unstaged', 'const untracked']) assert.ok(prompt.includes(text), text);
-  assert.ok(!prompt.includes('IGNORED_SECRET'));
-  assert.match(seen.err.join('\n'), /Includes untracked files: new\.ts/);
-  assert.equal(git(dir, 'status', '--porcelain'), before);
-  assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
-});
+    const prompt = seen.llm.map((r) => JSON.stringify(r)).join('\n');
+    for (const text of ['const committed', 'const unstaged', 'const untracked']) assert.ok(prompt.includes(text), text);
+    assert.ok(!prompt.includes('IGNORED_SECRET'));
+    assert.match(seen.err.join('\n'), /Includes untracked files: new\.ts/);
+    assert.equal(git(dir, 'status', '--porcelain'), before);
+    assert.equal(git(dir, 'rev-parse', 'HEAD'), head);
+  });
+}
 
 test('says so when there is nothing to review', async () => {
   const dir = tempRepo();
@@ -115,59 +122,61 @@ const finding = {
   category: 'correctness',
 };
 
-test('a truncated diff exits 2', async () => {
-  const dir = tempRepo();
-  fs.writeFileSync(path.join(dir, 'big.ts'), '// filler line\n'.repeat(20000));
-  const { seen, deps } = harness(dir);
+for (const mode of MODES) {
+  test(`${mode}: a truncated diff exits 2`, async () => {
+    const dir = tempRepo();
+    fs.writeFileSync(path.join(dir, 'big.ts'), '// filler line\n'.repeat(20000));
+    const { seen, run } = harness(dir, { mode });
 
-  assert.equal(await main([], deps), 2, seen.err.join('\n'));
-  assert.match(seen.err.join('\n'), /too large to review/);
-});
+    assert.equal(await run([]), 2, seen.err.join('\n'));
+    assert.match(seen.err.join('\n'), /too large to review/);
+  });
 
-test('a finding too large to judge exits 2', async () => {
-  const { seen, deps } = harness(tempRepo(), { findings: [finding], decisionTokens: 10 });
+  test(`${mode}: a finding too large to judge exits 2`, async () => {
+    const { seen, run } = harness(tempRepo(), { mode, findings: [finding], decisionTokens: 10 });
 
-  assert.equal(await main([], deps), 2, seen.err.join('\n'));
-  assert.match(seen.err.join('\n'), /too large to review/);
-});
+    assert.equal(await run([]), 2, seen.err.join('\n'));
+    assert.match(seen.err.join('\n'), /too large to review/);
+  });
 
-test('a blocking finding in a truncated diff still exits 1', async () => {
-  const dir = tempRepo();
-  fs.writeFileSync(path.join(dir, 'z-big.ts'), '// filler line\n'.repeat(20000));
-  const { seen, deps } = harness(dir, { findings: [finding] });
+  test(`${mode}: a blocking finding in a truncated diff still exits 1`, async () => {
+    const dir = tempRepo();
+    fs.writeFileSync(path.join(dir, 'z-big.ts'), '// filler line\n'.repeat(20000));
+    const { seen, run } = harness(dir, { mode, findings: [finding] });
 
-  assert.equal(await main([], deps), 1, seen.err.join('\n'));
-});
+    assert.equal(await run([]), 1, seen.err.join('\n'));
+  });
 
-test('a blocking verdict exits 1 and --out is written from the current directory', async () => {
-  const dir = tempRepo();
-  fs.mkdirSync(path.join(dir, 'sub'));
-  const { seen, deps } = harness(path.join(dir, 'sub'), { findings: [finding] });
+  test(`${mode}: a blocking verdict exits 1 and --out is written from the current directory`, async () => {
+    const dir = tempRepo();
+    fs.mkdirSync(path.join(dir, 'sub'));
+    const { seen, run } = harness(path.join(dir, 'sub'), { mode, findings: [finding] });
 
-  assert.equal(await main(['--out', 'review.md'], deps), 1, seen.err.join('\n'));
-  assert.match(seen.err.join('\n'), /Verdict: block/);
-  assert.equal(fs.readFileSync(path.join(dir, 'sub', 'review.md'), 'utf8'), seen.out.join('\n'));
-});
+    assert.equal(await run(['--out', 'review.md']), 1, seen.err.join('\n'));
+    assert.match(seen.err.join('\n'), /Verdict: block/);
+    assert.equal(fs.readFileSync(path.join(dir, 'sub', 'review.md'), 'utf8'), seen.out.join('\n'));
+  });
 
-test('--context-paths and file: prompts are relative to the current directory', async () => {
-  const dir = tempRepo();
-  fs.mkdirSync(path.join(dir, 'sub'));
-  fs.writeFileSync(path.join(dir, 'sub', 'ctx.md'), 'CONTEXT FROM SUB\n');
-  fs.writeFileSync(path.join(dir, 'sub', 'prompt.md'), 'PROMPT FROM SUB\n');
-  const { seen, deps } = harness(path.join(dir, 'sub'));
+  test(`${mode}: --context-paths and file: prompts are relative to the current directory`, async () => {
+    const dir = tempRepo();
+    fs.mkdirSync(path.join(dir, 'sub'));
+    fs.writeFileSync(path.join(dir, 'sub', 'ctx.md'), 'CONTEXT FROM SUB\n');
+    fs.writeFileSync(path.join(dir, 'sub', 'prompt.md'), 'PROMPT FROM SUB\n');
+    const { seen, run } = harness(path.join(dir, 'sub'), { mode });
 
-  assert.equal(await main(['--context-paths', 'ctx.md', '--prompts', 'file:prompt.md'], deps), 0, seen.err.join('\n'));
-  const prompt = seen.llm.map((r) => JSON.stringify(r)).join('\n');
-  assert.ok(prompt.includes('CONTEXT FROM SUB'));
-  assert.ok(prompt.includes('PROMPT FROM SUB'));
-});
+    assert.equal(await run(['--context-paths', 'ctx.md', '--prompts', 'file:prompt.md']), 0, seen.err.join('\n'));
+    const prompt = seen.llm.map((r) => JSON.stringify(r)).join('\n');
+    assert.ok(prompt.includes('CONTEXT FROM SUB'));
+    assert.ok(prompt.includes('PROMPT FROM SUB'));
+  });
 
-test('a failed provider exits 2', async () => {
-  const { seen, deps } = harness(tempRepo(), { fail: true });
+  test(`${mode}: a failed provider exits 2`, async () => {
+    const { seen, run } = harness(tempRepo(), { mode, fail: true });
 
-  assert.equal(await main([], deps), 2);
-  assert.match(seen.err.join('\n'), /Review incomplete/);
-});
+    assert.equal(await run([]), 2);
+    assert.match(seen.err.join('\n'), /Review incomplete/);
+  });
+}
 
 test('setup errors say what is wrong', async () => {
   const dir = tempRepo();
