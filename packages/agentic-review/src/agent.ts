@@ -24,7 +24,7 @@ export const MAX_TURNS = 14;
  * Where a long reply is stopped and asked for its report. Its thinking is sent back with that
  * request, so a stop loses little; unstopped, some replies think to the output limit and never report.
  */
-export const REPLY_TOKENS = 24_000;
+export const REPLY_TOKENS = 12_000;
 /** Times the agent is asked for a missing report. One more stopped reply ends the review. */
 export const MAX_ASKS = 2;
 export const REPORT_TOOL = 'report_findings';
@@ -36,7 +36,7 @@ const MAX_RETRIES = 2;
 export const MAX_RESENDS = 2;
 /** The wait before the first resend; the second waits four times as long. */
 const RESEND_DELAY_MS = 10_000;
-/** A reply that took longer than this to fail is not sent again: a full one takes about three minutes. */
+/** A reply that took longer than this to fail is not sent again: a full one takes under two minutes. */
 const RESEND_WITHIN_MS = 300_000;
 
 /** Pi's check misses "The model is temporarily unavailable". The timeouts it accepts have already used the whole allowance. */
