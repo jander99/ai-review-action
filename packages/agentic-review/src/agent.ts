@@ -19,6 +19,13 @@ import { toTranscript, usageOf, withTranscript, type Transcript } from './transc
 export const MAX_ROUNDS = 3;
 export const ROUND_LOOKUPS = 6;
 export const MAX_TURNS = 14;
+/**
+ * Where a long reply is stopped and asked for its report. Its thinking is sent back with that
+ * request, so a stop loses little; unstopped, some replies think to the output limit and never report.
+ */
+export const REPLY_TOKENS = 24_000;
+/** Times the agent is asked for a missing report. One more stopped reply ends the review. */
+export const MAX_ASKS = 2;
 export const REPORT_TOOL = 'report_findings';
 const REPORT_NOTE = `\n\nWhen you are done, call ${REPORT_TOOL} exactly once with your findings.`;
 const CONTEXT_WINDOW = 200_000;
@@ -100,6 +107,8 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
   const lookups: string[] = [];
   let findings: unknown;
   let turns = 0;
+  let stopped = 0;
+  let lastStopped = false;
   let rounds = 0;
   /** The turn the latest round belongs to, and the lookups it has used. */
   let roundTurn = -1;
@@ -167,7 +176,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
         apiKey: config.apiKey,
         timeoutMs: config.timeoutMs,
         maxRetries: MAX_RETRIES,
-        ...(maxTokens ? { maxTokens } : {}),
+        maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS),
         ...(config.reasoningEffort ? { reasoningEffort: config.reasoningEffort as 'low' } : {}),
       }),
     // On the round's last result, where it leaves the cached prefix alone.
@@ -177,7 +186,11 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
       const note = rounds < MAX_ROUNDS ? `[Round ${rounds} of ${MAX_ROUNDS} used.]` : `[That was your last round, and lookups no longer work. Call ${REPORT_TOOL} now.]`;
       return text(`${(result as ReturnType<typeof text>).content[0].text}\n\n${note}`);
     },
-    finishTurn: () => (++turns >= MAX_TURNS ? { action: 'end' } : undefined),
+    finishTurn: ({ message }) => {
+      lastStopped = message.stopReason === 'length';
+      if (lastStopped) stopped++;
+      return ++turns >= MAX_TURNS || stopped > MAX_ASKS ? { action: 'end' } : undefined;
+    },
   });
   const failed = () => {
     // Pi reports a provider failure on the message instead of throwing.
@@ -187,8 +200,8 @@ export async function runAgent({ system, prompt, maxTokens, config, repo }: Agen
   try {
     await agent.prompt(prompt);
     failed();
-    if (findings === undefined && turns < MAX_TURNS) {
-      await agent.prompt(`Call ${REPORT_TOOL} with your findings now.`);
+    for (let asks = 0; findings === undefined && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < MAX_TURNS; asks++) {
+      await agent.prompt(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
       failed();
     }
     if (findings === undefined) throw new Error(`the agent stopped after ${turns} turns without findings`);

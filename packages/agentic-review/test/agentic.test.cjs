@@ -69,17 +69,19 @@ async function server(t, replies) {
         res.writeHead(reply.status, { 'content-type': 'application/json' });
         return res.end(JSON.stringify({ error: { message: reply.message } }));
       }
-      const items = [reply].flat().map((r, i) => ({ type: 'function_call', id: `fc_${seen.length}_${i}`, call_id: `call_${seen.length}_${i}`, name: r.name, arguments: JSON.stringify(r.args), status: 'completed' }));
+      const items = [reply].flat().map((r, i) => r.thinking ? { type: 'reasoning', id: `rs_${seen.length}_${i}`, summary: [], encrypted_content: r.thinking } : ({ type: 'function_call', id: `fc_${seen.length}_${i}`, call_id: `call_${seen.length}_${i}`, name: r.name, arguments: JSON.stringify(r.args), status: 'completed' }));
       const usage = { input_tokens: 100, output_tokens: 10, total_tokens: 110, input_tokens_details: { cached_tokens: 40 }, output_tokens_details: { reasoning_tokens: 2 } };
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       for (const event of [
         { type: 'response.created', response: { id: `r_${seen.length}` } },
         ...items.flatMap((item, i) => [
-          { type: 'response.output_item.added', output_index: i, item: { ...item, arguments: '' } },
-          { type: 'response.function_call_arguments.done', output_index: i, item_id: item.id, arguments: item.arguments },
+          { type: 'response.output_item.added', output_index: i, item: item.type === 'reasoning' ? item : { ...item, arguments: '' } },
+          ...(item.type === 'reasoning' ? [] : [{ type: 'response.function_call_arguments.done', output_index: i, item_id: item.id, arguments: item.arguments }]),
           { type: 'response.output_item.done', output_index: i, item },
         ]),
-        { type: 'response.completed', response: { id: `r_${seen.length}`, status: 'completed', output: items, usage } },
+        [reply].flat().some((r) => r.cut)
+          ? { type: 'response.incomplete', response: { id: `r_${seen.length}`, status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: items, usage } }
+          : { type: 'response.completed', response: { id: `r_${seen.length}`, status: 'completed', output: items, usage } },
       ]) res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
       res.end();
     });
@@ -150,6 +152,33 @@ test('lookups and turns are capped, and an agent that never reports fails', asyn
   assert.ok(!require('node:util').inspect(err).includes('needle two'));
   assert.strictEqual(seen.length, a.MAX_TURNS);
   assert.match(JSON.stringify(seen.at(-1).body.input), /Lookup limit reached/);
+});
+
+test('a reply stopped while thinking keeps its thinking and is asked for the report', async (t) => {
+  const report = { name: 'report_findings', args: { findings: [finding] } };
+  const run = async (replies, maxTokens) => {
+    const { seen, baseUrl } = await server(t, (n) => replies[Math.min(n, replies.length) - 1]);
+    const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
+    const res = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {}, maxTokens }).catch((error) => ({ error }));
+    return { seen, res, asked: JSON.stringify(seen.at(-1).body.input) };
+  };
+  const cut = { thinking: 'ENCRYPTED-1', cut: true };
+  const one = await run([cut, report], 64000);
+  assert.strictEqual(one.res.value.findings.length, 1);
+  assert.deepStrictEqual(one.seen.map((s) => s.body.max_output_tokens), [a.REPLY_TOKENS, a.REPLY_TOKENS]);
+  assert.match(one.asked, /ENCRYPTED-1/);
+  assert.match(one.asked, /defects you have established/);
+
+  // A report cut in the middle is not used; pi asks for it again.
+  const partial = await run([{ ...report, cut: true }, { name: 'report_findings', args: { findings: [] } }]);
+  assert.deepStrictEqual([partial.seen.length, partial.res.value.findings], [2, []]);
+
+  for (const always of [cut, { ...report, cut: true }]) {
+    const never = await run([always]);
+    assert.match(never.res.error.message, /without findings/);
+    assert.strictEqual(never.seen.length, a.MAX_ASKS + 1);
+  }
+  assert.strictEqual((await run([report], 5000)).seen[0].body.max_output_tokens, 5000);
 });
 
 test('a round holds several lookups, and its last result says how many rounds are used', async (t) => {

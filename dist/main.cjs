@@ -157145,6 +157145,8 @@ var transcriptOf = (v) => v?.transcript;
 var MAX_ROUNDS = 3;
 var ROUND_LOOKUPS = 6;
 var MAX_TURNS = 14;
+var REPLY_TOKENS = 24e3;
+var MAX_ASKS = 2;
 var REPORT_TOOL = "report_findings";
 var REPORT_NOTE = `
 
@@ -157187,6 +157189,8 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
   const lookups = [];
   let findings;
   let turns = 0;
+  let stopped = 0;
+  let lastStopped = false;
   let rounds = 0;
   let roundTurn = -1;
   let used = 0;
@@ -157252,7 +157256,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
       apiKey: config.apiKey,
       timeoutMs: config.timeoutMs,
       maxRetries: MAX_RETRIES,
-      ...maxTokens ? { maxTokens } : {},
+      maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS),
       ...config.reasoningEffort ? { reasoningEffort: config.reasoningEffort } : {}
     }),
     // On the round's last result, where it leaves the cached prefix alone.
@@ -157264,7 +157268,11 @@ async function runAgent({ system, prompt, maxTokens, config, repo }) {
 
 ${note}`);
     },
-    finishTurn: () => ++turns >= MAX_TURNS ? { action: "end" } : void 0
+    finishTurn: ({ message }) => {
+      lastStopped = message.stopReason === "length";
+      if (lastStopped) stopped++;
+      return ++turns >= MAX_TURNS || stopped > MAX_ASKS ? { action: "end" } : void 0;
+    }
   });
   const failed = () => {
     if (agent.state.errorMessage) throw new Error(agent.state.errorMessage);
@@ -157273,8 +157281,8 @@ ${note}`);
   try {
     await agent.prompt(prompt);
     failed();
-    if (findings === void 0 && turns < MAX_TURNS) {
-      await agent.prompt(`Call ${REPORT_TOOL} with your findings now.`);
+    for (let asks = 0; findings === void 0 && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < MAX_TURNS; asks++) {
+      await agent.prompt(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
       failed();
     }
     if (findings === void 0) throw new Error(`the agent stopped after ${turns} turns without findings`);
