@@ -50,7 +50,7 @@ export function agenticClients(base: LlmClient, config: AgentConfig, repo: RepoV
           usage: ran.usage,
           model: config.model,
           // Extra to the interface: the benchmark keeps it in its call log.
-          ...{ lookups: ran.lookups, turns: ran.turns, cites: findings.map((f) => f.cites ?? []), transcript: ran.transcript },
+          ...{ lookups: ran.lookups, turns: ran.turns, resends: ran.resends, cites: findings.map((f) => f.cites ?? []), transcript: ran.transcript },
         };
       } catch (err) {
         const message = redactSecret(err instanceof Error ? err.message : String(err), config.apiKey);

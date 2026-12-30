@@ -225,7 +225,7 @@ A baseline is a results file kept to compare later runs with, one per mode:
 `compare` reads: stamps plus every case's observations per run, with no finding
 text, scores or error text. The committed ones are
 for suite v10, each pooled from three runs of 3: one-shot on `e71b439` (keep
-threshold 0.7), agentic on `1cfbfc2` from #233 (0.6).
+threshold 0.7), agentic on `2f20a30` from #236 (0.6).
 
 With `compare-baseline` on, the Benchmark workflow compares each mode with its
 baseline and fails if the [gate](#the-gate) does. It stops before any paid call
