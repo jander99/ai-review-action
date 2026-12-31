@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { runCases, scoreModel, TASK_PROMPT } = require('../dist-test/index.cjs');
+const { AGENTIC_PROMPTS, runCases, scoreModel, TASK_PROMPT } = require('../dist-test/index.cjs');
 
 const CAPS = { structuredOutput: false, maxInputTokens: 100_000, supportsSeed: false };
 const DIFF = ['diff --git a/a.ts b/a.ts', '--- a/a.ts', '+++ b/a.ts', '@@ -1,2 +1,3 @@', ' one', '+two', ' three'].join('\n');
@@ -37,7 +37,7 @@ test('runCases drives the real pipeline and captures proposed and kept findings'
   const client = llm(prompts);
   const inner = client.complete;
   client.complete = async (req) => { seen.push(req.maxTokens); return inner(req); };
-  const obs = await runCases([evalCase], () => ({ llm: client, decisions }), { runs: 2, concurrency: 2, maxOutputTokens: 1234 });
+  const obs = await runCases([evalCase], () => ({ llm: client, decisions, prompts: AGENTIC_PROMPTS }), { runs: 2, concurrency: 2, maxOutputTokens: 1234 });
   assert.deepEqual(seen, [1234, 1234]);
   assert.equal(obs.length, 2);
   assert.deepEqual(obs.map((o) => o.run), [0, 1]);
@@ -63,13 +63,13 @@ test('a provider-reported model id is recorded on the run', async () => {
     provider: 'fake', capabilities: CAPS,
     async complete() { return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 }, model: 'concrete-1' }; },
   };
-  const [o] = await runCases([evalCase], () => ({ llm: withModel, decisions }), { runs: 1, concurrency: 1 });
+  const [o] = await runCases([evalCase], () => ({ llm: withModel, decisions, prompts: AGENTIC_PROMPTS }), { runs: 1, concurrency: 1 });
   assert.deepEqual(o.resolvedModels.llm, ['concrete-1']);
 });
 
 test('a provider error is recorded as a failed run, not thrown', async () => {
   const broken = { provider: 'fake', capabilities: CAPS, async decide() { throw new Error('rate limited'); } };
-  const obs = await runCases([evalCase], () => ({ llm: llm([]), decisions: broken }), { runs: 1, concurrency: 1 });
+  const obs = await runCases([evalCase], () => ({ llm: llm([]), decisions: broken, prompts: AGENTIC_PROMPTS }), { runs: 1, concurrency: 1 });
   assert.equal(obs[0].status, 'failed');
   assert.match(obs[0].error, /rate limited/);
   assert.equal(scoreModel('fake', [evalCase], obs).metrics.failureRate, 1);
@@ -82,26 +82,26 @@ test('each run is logged with every provider call, errors included', async () =>
   const log = createRunLog(mkdtempSync(join(require('node:os').tmpdir(), 'benchmark-log-')), { runs: 1 });
   const broken = {
     provider: 'fake', capabilities: CAPS,
-    async complete() { throw Object.assign(new Error('cap'), { name: 'LlmError', kind: 'output_budget', usage: { inputTokens: 5, outputTokens: 64000 } }); },
+    async complete() { throw Object.assign(new Error('slow down'), { kind: 'rate_limit' }); },
   };
-  const [o] = await runCases([evalCase], () => ({ llm: broken, decisions }), { runs: 1, concurrency: 1, onRun: (obs, calls) => log.run('a + b', obs, calls) });
-  assert.equal(o.tokens.llmOut, 64000);
+  const [o] = await runCases([evalCase], () => ({ llm: broken, decisions, prompts: AGENTIC_PROMPTS }), { runs: 1, concurrency: 1, onRun: (obs, calls) => log.run('a + b', obs, calls) });
+  assert.equal(o.status, 'failed');
   const saved = JSON.parse(readFileSync(join(log.dir, 'runs', 'a_b', 'c1__1.json'), 'utf8'));
   assert.deepEqual(saved.calls.map((c) => c.type), ['decision', 'llm']);
-  assert.equal(saved.calls[1].error.kind, 'output_budget');
+  assert.equal(saved.calls[1].error.kind, 'rate_limit');
   assert.ok(saved.calls[1].request.prompt.length > 0);
 });
 
 test('lookups and turns an agentic client reports are counted on the run', async () => {
   const base = { provider: 'fake', capabilities: { maxInputTokens: 100000, supportsSeed: false }, async complete() { return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 }, lookups: ['search {}', 'read_file {}'], turns: 3 }; } };
-  const [o] = await runCases([evalCase], () => ({ llm: base, decisions }), { runs: 1, concurrency: 1 });
+  const [o] = await runCases([evalCase], () => ({ llm: base, decisions, prompts: AGENTIC_PROMPTS }), { runs: 1, concurrency: 1 });
   assert.equal(o.lookups, 2);
   assert.equal(o.turns, 3);
 });
 
 test('maxFindings caps what a review proposes and says so in the prompt', async () => {
   const prompts = [];
-  const [o] = await runCases([evalCase], () => ({ llm: llm(prompts), decisions }), { runs: 1, concurrency: 1, maxFindings: 1 });
+  const [o] = await runCases([evalCase], () => ({ llm: llm(prompts), decisions, prompts: AGENTIC_PROMPTS }), { runs: 1, concurrency: 1, maxFindings: 1 });
   assert.match(prompts[0], /at most 1 finding, the most severe one\./);
   assert.deepEqual([...o.kept, ...o.uncertain].map((f) => f.title), ['real bug']);
   assert.equal(o.judged.length, 1);

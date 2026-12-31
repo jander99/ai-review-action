@@ -27,7 +27,7 @@ import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { buildReviewContext, type ContextFile } from './context';
 import { judgeAll } from './judge-all';
 import { runPool } from './pool';
-import { ONE_SHOT_PROMPTS, proposeFindings, type ProposeOutcome, type ProposerPrompts } from './propose';
+import { proposeFindings, type ProposeOutcome, type ProposerPrompts } from './propose';
 import { mergeSameFindings } from './same-finding';
 
 /** Proposer requests in flight at once when several reviews run. */
@@ -56,8 +56,7 @@ export interface PipelineInput {
 export interface ReviewPipelineDeps {
   readonly llm: LlmClient;
   readonly decisions: DecisionClient;
-  /** The review mode's prompts. Defaults to ONE_SHOT_PROMPTS. */
-  readonly prompts?: ProposerPrompts;
+  readonly prompts: ProposerPrompts;
   readonly thresholds: PolicyThresholds;
   /** Categories that block a merge. Defaults to DEFAULT_BLOCK_CATEGORIES. */
   readonly blockCategories?: ReadonlyArray<FindingCategory>;
@@ -161,13 +160,12 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },
     deps.llm.capabilities.maxInputTokens,
   );
-  const prompts = deps.prompts ?? ONE_SHOT_PROMPTS;
   const reviews = [{ name: 'code', taskPrompt: input.taskPrompt }, ...(input.extraReviews ?? [])];
   /** Names the review in a message, when there is more than one. */
   const of = (i: number) => (reviews.length > 1 ? ` (${reviews[i].name} review)` : '');
   const settled = await runPool(reviews, REVIEW_CONCURRENCY, ({ taskPrompt }) => {
-    const prompt = prompts.task(ctx, { taskPrompt, repoInstructions: input.repoInstructions, triage, maxFindings: deps.maxFindings });
-    return proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings, prompts.system);
+    const prompt = deps.prompts.task(ctx, { taskPrompt, repoInstructions: input.repoInstructions, triage, maxFindings: deps.maxFindings });
+    return proposeFindings(deps.llm, { system: deps.prompts.system, prompt }, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings);
   });
   const outcomes: ProposeOutcome[] = [];
   for (const [i, s] of settled.entries()) {

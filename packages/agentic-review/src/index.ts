@@ -1,8 +1,7 @@
 /**
  * Agentic review: the proposer is a small agent that may search and read the
  * repository before it answers, and cites the lines each finding rests on.
- * Code reads those lines and hands them to the judge. Triage, policy and
- * thresholds are the one-shot ones.
+ * Code reads those lines and hands them to the judge.
  */
 
 import type { DecideRequest } from '@jander99/ai-review-decisions';
@@ -23,7 +22,7 @@ export * from './transcript';
 
 export interface AgenticClients {
   readonly llm: LlmClient;
-  /** Pass these to the pipeline: its own default says nothing can be looked up. */
+  /** Pass these to the pipeline. */
   readonly prompts: ProposerPrompts;
   /** Adds a finding's cited lines to the judge request that rules on it. */
   readonly evidence: (req: DecideRequest) => DecideRequest;

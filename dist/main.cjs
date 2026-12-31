@@ -96178,10 +96178,6 @@ ${steps}
 - category: the kind of harm: security; data-loss (data or state destroyed or unrecoverable); correctness; error-handling; concurrency; breaking-change (callers, APIs, schemas or upgrades break); configuration (deployment or environment settings); performance; other. When several fit, pick the most harmful one.
 
 Report one finding per root cause, and order findings from most to least severe. Report all that qualify, up to the limit in the task message. If none qualify after you have checked every changed file, return an empty list: that is a correct and common result.${extra}`;
-var ONE_SHOT_SYSTEM_PROMPT = /* @__PURE__ */ buildSystemPrompt({
-  lookups: "You cannot look anything up: the task message holds everything you will see.",
-  steps: /* @__PURE__ */ reviewSteps("Read the full text of changed files, not only the hunks.")
-});
 
 // packages/review-contract/src/index.ts
 var MAX_CHARS = 256e3;
@@ -156693,7 +156689,6 @@ function decideTriage(res, changedLines, hasIntent) {
 var MAX_FINDINGS = 25;
 var LIGHT_MAX_FINDINGS = 5;
 var PROPOSER_MAX_TOKENS = 64e3;
-var PROPOSER_SEED = 42;
 var findingLimit = (depth, maxFindings) => Math.min(depth === "light" ? LIGHT_MAX_FINDINGS : MAX_FINDINGS, maxFindings ?? MAX_FINDINGS);
 var depthInstruction = (depth, limit3) => `${depth === "light" ? "Report only blocker or major issues" : "Report every issue you can support with evidence"}; at most ${limit3} ${limit3 === 1 ? "finding, the most severe one" : "findings"}.`;
 function buildProposerPrompt(ctx, opts) {
@@ -156719,60 +156714,12 @@ ${f3.text}`).join("\n\n")));
   }
   return parts.join("\n");
 }
-var ONE_SHOT_PROMPTS = { system: ONE_SHOT_SYSTEM_PROMPT, task: buildProposerPrompt };
 function asFindings(value) {
   const raw = value?.findings;
   return Array.isArray(raw) ? raw : void 0;
 }
-function isLlmError(err) {
-  return err instanceof Error && err.name === "LlmError" && typeof err.kind === "string";
-}
-async function proposeFindings(llm, prompt, diffFiles, depth, log, maxTokens = PROPOSER_MAX_TOKENS, maxFindings, system = ONE_SHOT_SYSTEM_PROMPT) {
-  const usage = { inputTokens: 0, outputTokens: 0 };
-  const request2 = (p) => ({
-    system,
-    prompt: p,
-    jsonSchema: FINDINGS_JSON_SCHEMA,
-    maxTokens,
-    ...llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}
-  });
-  const count2 = (u) => {
-    usage.inputTokens += u?.inputTokens ?? 0;
-    usage.outputTokens += u?.outputTokens ?? 0;
-  };
-  const callOnce = async (p) => {
-    try {
-      const res = await llm.complete(request2(p));
-      count2(res.usage);
-      return res.value;
-    } catch (err) {
-      if (isLlmError(err)) count2(err.usage);
-      throw err;
-    }
-  };
-  let value;
-  try {
-    value = await callOnce(prompt);
-  } catch (err) {
-    if (isLlmError(err) && err.kind === "output_budget") {
-      return { status: "invalid", reason: err.message, usage };
-    }
-    if (!isLlmError(err) || err.kind !== "invalid_output") {
-      throw err;
-    }
-    try {
-      value = await callOnce(
-        `${prompt}
-
-Your previous reply failed schema validation: ${err.details ?? err.message}. Reply again with JSON matching the schema.`
-      );
-    } catch (retryErr) {
-      if (isLlmError(retryErr) && (retryErr.kind === "invalid_output" || retryErr.kind === "output_budget")) {
-        return { status: "invalid", reason: retryErr.message, usage };
-      }
-      throw retryErr;
-    }
-  }
+async function proposeFindings(llm, { system, prompt }, diffFiles, depth, log, maxTokens = PROPOSER_MAX_TOKENS, maxFindings) {
+  const { value, usage } = await llm.complete({ system, prompt, jsonSchema: FINDINGS_JSON_SCHEMA, maxTokens });
   const candidates = asFindings(value);
   if (!candidates) return { status: "invalid", reason: "missing findings array", usage };
   const byPath = new Map(diffFiles.filter((f3) => f3.status !== "deleted").map((f3) => [f3.path, f3]));
@@ -157058,12 +157005,11 @@ async function runReviewPipeline(input, deps) {
     { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },
     deps.llm.capabilities.maxInputTokens
   );
-  const prompts = deps.prompts ?? ONE_SHOT_PROMPTS;
   const reviews = [{ name: "code", taskPrompt: input.taskPrompt }, ...input.extraReviews ?? []];
   const of = (i2) => reviews.length > 1 ? ` (${reviews[i2].name} review)` : "";
   const settled = await runPool(reviews, REVIEW_CONCURRENCY, ({ taskPrompt }) => {
-    const prompt = prompts.task(ctx, { taskPrompt, repoInstructions: input.repoInstructions, triage, maxFindings: deps.maxFindings });
-    return proposeFindings(deps.llm, prompt, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings, prompts.system);
+    const prompt = deps.prompts.task(ctx, { taskPrompt, repoInstructions: input.repoInstructions, triage, maxFindings: deps.maxFindings });
+    return proposeFindings(deps.llm, { system: deps.prompts.system, prompt }, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings);
   });
   const outcomes = [];
   for (const [i2, s2] of settled.entries()) {

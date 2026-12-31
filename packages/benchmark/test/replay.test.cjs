@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { SCHEMA_VERSION, GRADER_VERSION, applyThresholds, configStamp, createRunLog, ledgerRows, loadCases, loadSuite, promptHash, regrade, replayRun, runCase, scoreModel, selectionStamp, slimResults } = require('../dist-test/index.cjs');
+const { AGENTIC_PROMPTS, SCHEMA_VERSION, GRADER_VERSION, applyThresholds, configStamp, createRunLog, ledgerRows, loadCases, loadSuite, promptHash, regrade, replayRun, runCase, scoreModel, selectionStamp, slimResults } = require('../dist-test/index.cjs');
 const { parseThresholds, parseReplayArgs } = require('../dist-test/cli.cjs');
 
 const THRESHOLDS = { keep: 0.6, drop: 0.3, severity: 0.5 };
@@ -34,7 +34,7 @@ const judge = (score, asked = []) => ({
 /** One recorded run, as its log file holds it. */
 async function record(clients = {}, c = evalCase) {
   const calls = [];
-  const observation = await runCase(c, 0, { llm: proposer, decisions: judge((t) => P[t]), ...clients }, THRESHOLDS, undefined, calls);
+  const observation = await runCase(c, 0, { llm: proposer, decisions: judge((t) => P[t]), prompts: AGENTIC_PROMPTS, ...clients }, THRESHOLDS, undefined, calls);
   return JSON.parse(JSON.stringify({ observation, calls }));
 }
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -48,7 +48,7 @@ test('every judged finding is saved with its scores, in the order judged', async
 
 test('a replay with nothing changed is identical, and calls nobody', async () => {
   const saved = await record();
-  const { observation, changedRequests } = await replayRun(evalCase, saved, { thresholds: THRESHOLDS, capabilities });
+  const { observation, changedRequests } = await replayRun(evalCase, saved, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities });
   assert.deepEqual(plain(observation), saved.observation);
   assert.equal(changedRequests, 0);
 });
@@ -62,23 +62,23 @@ test('an agentic replay keeps the cited code and the lookups', async () => {
     return { ...req, state: JSON.stringify(state, null, 2) };
   };
   const saved = await record({ llm, evidence });
-  const { observation } = await replayRun(evalCase, saved, { thresholds: THRESHOLDS, capabilities });
+  const { observation } = await replayRun(evalCase, saved, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities });
   assert.deepEqual(plain(observation), saved.observation);
   const asked = [];
-  await replayRun(evalCase, saved, { thresholds: THRESHOLDS, capabilities, judge: judge(() => 0.9, asked) });
+  await replayRun(evalCase, saved, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities, judge: judge(() => 0.9, asked) });
   assert.equal(asked.filter((r) => r.state.includes('1: cited')).length, 1);
 });
 
 test('recorded provider errors are replayed as the same failure', async () => {
   const saved = await record({ llm: fakeLlm(async () => { throw Object.assign(new Error('slow down'), { kind: 'rate_limit' }); }) });
   assert.equal(saved.observation.status, 'failed');
-  const { observation } = await replayRun(evalCase, saved, { thresholds: THRESHOLDS, capabilities });
+  const { observation } = await replayRun(evalCase, saved, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities });
   assert.deepEqual(plain(observation), saved.observation);
 });
 
 test('--judge asks only the judge, about the saved findings', async () => {
   const asked = [];
-  const { observation: o } = await replayRun(evalCase, await record(), { thresholds: THRESHOLDS, capabilities, judge: judge((t) => 1 - P[t], asked) });
+  const { observation: o } = await replayRun(evalCase, await record(), { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities, judge: judge((t) => 1 - P[t], asked) });
   assert.equal(asked.length, 3, 'triage is not asked again');
   assert.deepEqual(o.kept.map((f) => f.title), ['wrong']);
 });
@@ -86,8 +86,8 @@ test('--judge asks only the judge, about the saved findings', async () => {
 test('offline, a judge question the run did not ask stops the replay', async () => {
   const saved = await record();
   const changed = { ...evalCase, files: { 'a.ts': 'one\ntwo\nchanged\n' } };
-  await assert.rejects(replayRun(changed, saved, { thresholds: THRESHOLDS, capabilities }), /c1 run 1: .*pass --judge/);
-  const { changedRequests } = await replayRun(changed, saved, { thresholds: THRESHOLDS, capabilities, judge: judge(() => 0.9) });
+  await assert.rejects(replayRun(changed, saved, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities }), /c1 run 1: .*pass --judge/);
+  const { changedRequests } = await replayRun(changed, saved, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities, judge: judge(() => 0.9) });
   assert.equal(changedRequests, 1, 'the proposer prompt holds the file too');
 });
 
@@ -140,7 +140,7 @@ test('a wider judge context changes only what the live judge is shown, and gets 
   const { observation, calls } = await record({}, wide);
   const asked = [];
   const live = judge(() => 0.9, asked);
-  const run = (extra) => replayRun(wide, { observation, calls }, { thresholds: THRESHOLDS, capabilities: { llm: CAPS, decision: CAPS }, ...extra });
+  const run = (extra) => replayRun(wide, { observation, calls }, { prompts: AGENTIC_PROMPTS, thresholds: THRESHOLDS, capabilities: { llm: CAPS, decision: CAPS }, ...extra });
   const shown = async (extra) => {
     await run({ judge: live, ...extra });
     return asked.splice(0).map((req) => JSON.parse(req.state).untrusted.context.split('\n').length);

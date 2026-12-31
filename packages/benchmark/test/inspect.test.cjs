@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { createRunLog, lookupsOf, renderSummary, renderTrial, runCase, withTranscript } = require('../dist-test/index.cjs');
+const { AGENTIC_PROMPTS, createRunLog, lookupsOf, renderSummary, renderTrial, runCase, withTranscript } = require('../dist-test/index.cjs');
 const { parseInspectArgs } = require('../dist-test/cli.cjs');
 
 const CAPS = { structuredOutput: false, maxInputTokens: 100_000, supportsSeed: false };
@@ -39,7 +39,7 @@ const decisions = (p) => ({
 const agent = async () => ({ value: { findings: [finding] }, usage: usage(400, 80), lookups: ['search {}'], turns: 2, cites: [[{ file: 'b.ts', startLine: 1, endLine: 1 }]], transcript });
 async function record(complete = agent, p = 0.6) {
   const calls = [];
-  const observation = await runCase(evalCase, 0, { llm: { provider: 'fake', capabilities: CAPS, complete }, decisions: decisions(p) }, { keep: 0.7, drop: 0.3, severity: 0.5 }, undefined, calls);
+  const observation = await runCase(evalCase, 0, { llm: { provider: 'fake', capabilities: CAPS, complete }, decisions: decisions(p), prompts: AGENTIC_PROMPTS }, { keep: 0.7, drop: 0.3, severity: 0.5 }, undefined, calls);
   return JSON.parse(JSON.stringify({ observation, calls }));
 }
 const failing = async () => { throw withTranscript(new Error('provider down'), transcript); };

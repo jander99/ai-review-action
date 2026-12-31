@@ -36,7 +36,7 @@ type Part = { type: string; text?: string; thinking?: string };
 const textOf = (content: unknown): string =>
   typeof content === 'string' ? content : ((content ?? []) as Part[]).flatMap((p) => (p.type === 'text' ? [p.text ?? ''] : [])).join('\n');
 
-/** Pi counts cached input apart; here it is part of the input, as in the one-shot adapters. */
+/** Pi counts cached input apart; here it is part of the input. */
 export const usageOf = (u: { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning?: number }): Required<LlmUsage> => ({
   inputTokens: u.input + u.cacheRead + u.cacheWrite,
   outputTokens: u.output,
