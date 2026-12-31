@@ -158148,17 +158148,18 @@ async function runReviews(options) {
     failureReason: ""
   };
   let reviewMode;
+  let llmProvider;
   try {
     validateThresholds(options.thresholds);
     reviewMode = parseReviewMode(options.reviewMode ?? "");
-    parseLlmProvider(options.llm.provider);
+    llmProvider = parseLlmProvider(options.llm.provider);
   } catch (err) {
     return { ...empty, failureReason: err instanceof Error ? err.message : String(err) };
   }
   let llm;
   let decisions;
   try {
-    llm = createLlmClient(options.llm.provider, options.llm.config);
+    llm = createLlmClient(llmProvider, options.llm.config);
     decisions = (options.clientFactories?.decision ?? createDecisionClient)(options.decision.provider, options.decision.config);
   } catch (err) {
     return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
@@ -158234,7 +158235,7 @@ async function runReviews(options) {
     dropped: result.counts.dropped,
     incomplete: result.incomplete,
     provenance: {
-      llmProvider: options.llm.provider,
+      llmProvider,
       llmModel: options.llm.config.model,
       decisionProvider: options.decision.provider,
       decisionModel: options.decision.config.model,

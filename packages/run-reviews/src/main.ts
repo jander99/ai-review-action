@@ -266,10 +266,11 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
   };
 
   let reviewMode: string;
+  let llmProvider: string;
   try {
     validateThresholds(options.thresholds);
     reviewMode = parseReviewMode(options.reviewMode ?? '');
-    parseLlmProvider(options.llm.provider);
+    llmProvider = parseLlmProvider(options.llm.provider);
   } catch (err) {
     return { ...empty, failureReason: err instanceof Error ? err.message : String(err) };
   }
@@ -277,7 +278,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
   let llm: LlmClient;
   let decisions: DecisionClient;
   try {
-    llm = createLlmClient(options.llm.provider, options.llm.config);
+    llm = createLlmClient(llmProvider, options.llm.config);
     decisions = (options.clientFactories?.decision ?? createDecisionClient)(options.decision.provider, options.decision.config);
   } catch (err) {
     return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
@@ -364,7 +365,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
           dropped: result.counts.dropped,
           incomplete: result.incomplete,
           provenance: {
-            llmProvider: options.llm.provider,
+            llmProvider,
             llmModel: options.llm.config.model,
             decisionProvider: options.decision.provider,
             decisionModel: options.decision.config.model,

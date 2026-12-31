@@ -206,7 +206,8 @@ test('prompts are optional, each type is one request, and an unknown type stops 
     const requests = [];
     const judged = [];
     const run = (over) => runReviews({ ...options({ requests, judged }), prompts: undefined, ...over });
-    const alone = await run({});
+    const alone = await run({ llm: { provider: ' ', config: { apiKey: 'k', model: 'm' } } });
+    assert.equal(alone.verdict.provenance.llmProvider, 'openai');
     assert.equal(requests.length, 1);
     assert.deepEqual(alone.verdict.provenance.prompts, ['type:code']);
 
