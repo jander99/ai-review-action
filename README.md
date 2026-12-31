@@ -131,7 +131,9 @@ If an LLM endpoint supports the OpenAI Responses API with tools, use `llm-provid
 | all | `checks: write` | Publishes a check run on the reviewed commit. |
 | all | `contents: read` | Reads the diff and repository instructions from the base commit. |
 
-Without a token the review still runs and its outputs are still set — it just cannot publish, and the action emits a warning instead of failing.
+The review, or the reason it failed, is also written to the workflow run's summary page. That needs no permission. It is skipped when `post-comment` and `post-check-run` are both `false`.
+
+Without a token the review still runs, its outputs are still set and the run's summary is still written. It cannot post anywhere else, and the action emits a warning instead of failing.
 
 ### Minimal workflow
 

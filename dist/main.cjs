@@ -95634,6 +95634,7 @@ var Summary = class {
   }
 };
 var _summary = new Summary();
+var summary = _summary;
 
 // node_modules/@actions/core/lib/platform.js
 var import_os2 = __toESM(require("os"), 1);
@@ -158434,9 +158435,21 @@ var MISSING_TOKEN_WARNING = "github-token is not available; review and error com
 function errorMessage3(error2) {
   return error2 instanceof Error ? error2.message : String(error2);
 }
+async function writeJobSummary(markdown, ctx) {
+  if (!markdown || !process.env.GITHUB_STEP_SUMMARY || !(ctx.postComment || ctx.postCheckRun)) return;
+  try {
+    await summary.addRaw(markdown, true).write();
+  } catch (error2) {
+    warning(`Job summary was not written: ${errorMessage3(error2)}`);
+  }
+}
 async function publishError(reason, deps, ctx, failClosed) {
   setOutput("comment-url", "");
   setOutput("check-run-url", "");
+  await writeJobSummary(`# AI review failed
+
+${reason}
+`, ctx);
   if (!ctx.githubToken) {
     warning(MISSING_TOKEN_WARNING);
     return;
@@ -158513,6 +158526,7 @@ function writeReviewOutputs(result) {
 async function publishReview(result, reviewEvent, deps, ctx) {
   setOutput("comment-url", "");
   setOutput("check-run-url", "");
+  await writeJobSummary(result.review, ctx);
   if (!ctx.githubToken) {
     warning(MISSING_TOKEN_WARNING);
     return;

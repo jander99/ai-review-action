@@ -55,6 +55,8 @@ function setUp() {
   outputPath = path.join(scratchDir, 'github-output');
   fs.writeFileSync(outputPath, '');
   process.env.GITHUB_OUTPUT = outputPath;
+  process.env.GITHUB_STEP_SUMMARY = path.join(scratchDir, 'summary.md');
+  fs.writeFileSync(process.env.GITHUB_STEP_SUMMARY, '');
   const eventPath = path.join(scratchDir, 'event.json');
   process.env.GITHUB_EVENT_PATH = eventPath;
   fs.writeFileSync(
@@ -472,4 +474,36 @@ test('fail-open: a failed review -> neutral check run, step not failed', async (
 
   assert.equal(checks[0].conclusion, 'neutral');
   assert.equal(process.exitCode, undefined);
+});
+
+/** Runs the action with everything that posts stubbed, and returns what the job summary holds. */
+async function jobSummaryOf(result, env = {}) {
+  tearDown();
+  setUp();
+  Object.assign(process.env, env);
+  const bundle = loadBundle();
+  mock.method(bundle.runDeps, 'runReviews', async () => reviewResult(result));
+  mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+  mock.method(bundle.runDeps, 'postCheckRun', async () => ({ checkRunUrl: '' }));
+  mock.method(bundle.runDeps, 'postErrorComment', async () => ({ commentUrl: '' }));
+  await bundle.runWithDeps(bundle.runDeps);
+  return fs.existsSync(process.env.GITHUB_STEP_SUMMARY) ? fs.readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8') : '';
+}
+
+test('the job summary holds the review on any event, even without a token', async () => {
+  const review = reviewResult().review.trim();
+  assert.equal((await jobSummaryOf({})).trim(), review);
+  assert.equal((await jobSummaryOf({}, { GITHUB_EVENT_NAME: 'workflow_dispatch' })).trim(), review);
+  assert.equal((await jobSummaryOf({}, { 'INPUT_GITHUB-TOKEN': '', GITHUB_TOKEN: '' })).trim(), review);
+});
+
+test('the job summary says why a review failed', async () => {
+  const summary = await jobSummaryOf({ status: 'failed', review: '', failureReason: 'provider exploded' });
+  assert.match(summary, /^# AI review failed\n\nprovider exploded/);
+});
+
+test('the job summary is skipped when all publishing is off, and a write error only warns', async () => {
+  assert.equal(await jobSummaryOf({}, { 'INPUT_POST-COMMENT': 'false', 'INPUT_POST-CHECK-RUN': 'false' }), '');
+  assert.equal(await jobSummaryOf({}, { GITHUB_STEP_SUMMARY: '/nonexistent/summary.md' }), '');
+  assert.equal(process.exitCode, 0);
 });

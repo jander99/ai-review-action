@@ -32,6 +32,7 @@ The root action drives these steps (details in the [design vision](design-vision
 2. `runReviewPipeline` triages the PR (decision API), proposes findings (an LLM agent per review type, schema-checked), judges each finding (decision API, 3 at a time), applies the policy in `review-contract`, merges findings two review types both reported, and renders the canonical review document.
 3. On `ok`, a PR event goes to `postReview` (batched inline review, unanchorable findings in the body); other events go to `post-check-run`.
 4. On `no_findings_produced` the review is published with a warning and a neutral check conclusion. On `failed`, `post-error-comment` (PR) or a failing check run (other events) is published and the action fails.
+5. Either way the review or the failure reason is also written to the run's job summary, unless both `post-comment` and `post-check-run` are off.
 
 Pipeline code takes injected `LlmClient` and `DecisionClient` instances and never imports a vendor SDK, reads env, or touches `@actions/core`.
 
