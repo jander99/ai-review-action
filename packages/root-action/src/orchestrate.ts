@@ -238,12 +238,27 @@ function errorMessage(error: unknown): string {
 }
 
 /**
+ * Add the text to the workflow run's page. It needs no token, so it also works
+ * where nothing else can be published, such as fork pull requests. A workflow
+ * that turned both kinds of publishing off wants outputs only.
+ */
+async function writeJobSummary(markdown: string, ctx: PublishContext): Promise<void> {
+  if (!markdown || !process.env.GITHUB_STEP_SUMMARY || !(ctx.postComment || ctx.postCheckRun)) return;
+  try {
+    await core.summary.addRaw(markdown, true).write();
+  } catch (error) {
+    core.warning(`Job summary was not written: ${errorMessage(error)}`);
+  }
+}
+
+/**
  * Post a failure as a check run and, on a PR, an error comment. Each is
  * attempted on its own: one failing must not cost the other.
  */
 async function publishError(reason: string, deps: RunDeps, ctx: PublishContext, failClosed: boolean): Promise<void> {
   core.setOutput('comment-url', '');
   core.setOutput('check-run-url', '');
+  await writeJobSummary(`# AI review failed\n\n${reason}\n`, ctx);
   if (!ctx.githubToken) {
     core.warning(MISSING_TOKEN_WARNING);
     return;
@@ -326,7 +341,7 @@ function writeReviewOutputs(result: RunReviewsResult): void {
   core.setOutput('failure-reason', result.failureReason);
 }
 
-/** Publish a successful review: a check run, plus an inline review on a PR. */
+/** Publish a successful review: the job summary, a check run, and an inline review on a PR. */
 async function publishReview(
   result: RunReviewsResult,
   reviewEvent: ReviewEvent,
@@ -335,6 +350,7 @@ async function publishReview(
 ): Promise<void> {
   core.setOutput('comment-url', '');
   core.setOutput('check-run-url', '');
+  await writeJobSummary(result.review, ctx);
   if (!ctx.githubToken) {
     core.warning(MISSING_TOKEN_WARNING);
     return;
