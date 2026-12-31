@@ -38,7 +38,7 @@ The reviewer starts from the filtered diff, the changed files' text near each ch
 
 ## Release gate
 
-Run the benchmark (`packages/benchmark/README.md`) when a change affects reviews: it reports recall and precision for one-shot and agentic reviews on the same cases. Releases do not depend on it. Tune default thresholds from the reports.
+Run the benchmark (`packages/benchmark/README.md`) when a change affects reviews: it reports recall and precision on cases with known answers. Releases do not depend on it. Tune default thresholds from the reports.
 
 ## Related documentation
 

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { mkdtempSync, writeFileSync } = require('node:fs');
+const { existsSync, mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const { tmpdir } = require('node:os');
@@ -43,7 +43,7 @@ test('config hash leaves out gate limits but sees everything that changes result
 
 test('the config hash still matches single-stage runs from before staged runs and judge stability were removed', () => {
   const thresholds = { keep: 0.7, drop: 0.3, severity: 0.5 };
-  const old = { models: [{ ...entry(), thresholds }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null };
+  const old = { models: [{ ...entry(), thresholds }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null, variant: { mode: 'lookup-pi', tools: ['read_file', 'search'], skills: [], label: null } };
   assert.equal(configHash(cfg({ thresholds })), `sha256:${createHash('sha256').update(canonicalJson(old)).digest('hex')}`);
 });
 
@@ -98,13 +98,14 @@ test('git state marks uncommitted changes and is omitted outside a checkout', ()
   assert.equal(gitState(dir).gitDirty, true);
 });
 
-test('the CLI gets past stamping when started outside a git checkout', () => {
+test('the CLI stops on a missing key before it fetches or logs anything', () => {
   const dir = mkdtempSync(join(tmpdir(), 'benchmark-cli-'));
   const models = join(dir, 'models.json');
   writeFileSync(models, JSON.stringify({ models: [entry()] }));
   const r = spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), '--models', models, '--log-dir', join(dir, 'logs')], { cwd: dir, encoding: 'utf8', env: { PATH: process.env.PATH } });
   assert.equal(r.status, 2, r.stderr);
   assert.match(r.stderr, /A is not set/);
+  assert.equal(existsSync(join(dir, 'logs')), false);
 });
 
 test('config stamp records the reasoning effort and a prompt hash outside the config hash', () => {
@@ -114,16 +115,12 @@ test('config stamp records the reasoning effort and a prompt hash outside the co
   assert.equal(configStamp(cfg()).promptHash, stamp.promptHash);
 });
 
-test('mode changes the config hash and the prompt hash; one-shot keeps its old config hash', () => {
-  const agentic = { ...cfg(), mode: 'lookup-pi' };
-  assert.equal(configHash({ ...cfg(), mode: 'one-shot' }), configHash(cfg()));
-  assert.notEqual(configHash(agentic), configHash(cfg()));
-  assert.notEqual(configStamp(agentic).promptHash, configStamp(cfg()).promptHash);
+test('runs are stamped as the committed baseline is, so they still compare with it', () => {
+  const baseline = JSON.parse(readFileSync(join(__dirname, '..', 'baselines', 'lookup-pi.json'), 'utf8'));
+  assert.deepEqual(configStamp(cfg()).variant, baseline.config.variant);
 });
 
 test('the prompt hash covers the triage, proposer and judge requests', () => {
   const one = JSON.stringify(reviewRequests());
-  for (const text of [/How risky is this change/, /support the claim, with evidence visible/, /Report only blocker or major issues/, /Report every issue you can support/, /Review this change for bugs that would cause wrong behavior/, /How severe is this finding/]) assert.match(one, text);
-  assert.doesNotMatch(one, /citedCode/);
-  assert.match(JSON.stringify(reviewRequests('lookup-pi')), /citedCode/);
+  for (const text of [/How risky is this change/, /support the claim, with evidence visible/, /Report only blocker or major issues/, /Report every issue you can support/, /Review this change for bugs that would cause wrong behavior/, /How severe is this finding/, /rounds of lookups/, /citedCode/]) assert.match(one, text);
 });

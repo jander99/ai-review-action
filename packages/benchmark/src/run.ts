@@ -21,7 +21,7 @@ export const TASK_PROMPT =
 export interface RunClients {
   readonly llm: LlmClient;
   readonly decisions: DecisionClient;
-  /** The review mode's prompts; one-shot when unset. */
+  /** The proposer's prompts; the pipeline's own when unset. */
   readonly prompts?: ProposerPrompts;
   /** Rewrites a decision request before it is recorded and sent. */
   readonly evidence?: (req: DecideRequest) => DecideRequest;
@@ -34,8 +34,6 @@ export interface RunOptions {
   readonly maxOutputTokens?: number;
   readonly maxFindings?: number;
   readonly log?: (m: string) => void;
-  /** Builds one run's clients in place of the shared ones (lookup mode). */
-  readonly clientsFor?: (c: EvalCase) => RunClients;
   /** Called as each run finishes, with every provider call it made. */
   readonly onRun?: (o: RunObservation, calls: ReadonlyArray<CallRecord>) => void;
 }
@@ -182,13 +180,14 @@ export async function runCase(
 /** Every (case, run) pair through a bounded pool; output keeps case then run order. */
 export async function runCases(
   cases: ReadonlyArray<EvalCase>,
-  clients: { llm: LlmClient; decisions: DecisionClient },
+  /** Builds one run's clients: a review reads its own case's repository. */
+  clientsFor: (c: EvalCase) => RunClients,
   opts: RunOptions,
 ): Promise<RunObservation[]> {
   const jobs = cases.flatMap((c) => Array.from({ length: opts.runs }, (_, run) => ({ c, run })));
   const settled = await runPool(jobs, Math.max(1, opts.concurrency), async ({ c, run }) => {
     const calls: CallRecord[] = [];
-    const o = await runCase(c, run, opts.clientsFor?.(c) ?? clients, opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens, calls, opts.maxFindings);
+    const o = await runCase(c, run, clientsFor(c), opts.thresholds ?? DEFAULT_THRESHOLDS, opts.maxOutputTokens, calls, opts.maxFindings);
     opts.onRun?.(o, calls);
     opts.log?.(`${c.id} run ${run + 1}/${opts.runs}: ${o.status}, proposed ${o.proposed.length}, kept ${o.kept.length}${o.error ? ` (${o.error})` : ''}`);
     return o;
