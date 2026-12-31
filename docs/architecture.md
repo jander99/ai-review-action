@@ -9,7 +9,8 @@ AI Review Action is an Nx monorepo with one root JavaScript action and a few sta
 ├── packages/
 │   ├── review-contract/      review format, parser/validator, merge, policy, diff parsing, finding comments
 │   ├── decisions/            DecisionClient, registry, adapters: systemone (TypeSafe, SubQ), google
-│   ├── llm-clients/          LlmClient, registry, adapters: openai, anthropic, gemini
+│   ├── llm-clients/          LlmClient, registry, used by the benchmark; being removed (#237)
+│   ├── agentic-review/       the proposing agent (on pi), its read-only repository view and cited lines
 │   ├── review-pipeline/      runReviewPipeline: context, triage, propose, judge, render
 │   ├── benchmark/            benchmark cases, scoring and model-matrix runner for the review cycle
 │   ├── previous-reviews/     fetch prior bot findings (issue comments, review comments, reviews)
@@ -28,7 +29,7 @@ AI Review Action is an Nx monorepo with one root JavaScript action and a few sta
 The root action drives these steps (details in the [design vision](design-vision.md)):
 
 1. `run-reviews` builds the pipeline input: filtered diff, changed files' text, base-branch repo instructions, and (only with `prior-reviews: true`) prior findings from `previous-reviews`.
-2. `runReviewPipeline` triages the PR (decision API), proposes findings (LLM, schema-checked JSON, one request per review type), judges each finding (decision API, 3 at a time), applies the policy in `review-contract`, merges findings two review types both reported, and renders the canonical review document.
+2. `runReviewPipeline` triages the PR (decision API), proposes findings (an LLM agent per review type, schema-checked), judges each finding (decision API, 3 at a time), applies the policy in `review-contract`, merges findings two review types both reported, and renders the canonical review document.
 3. On `ok`, a PR event goes to `postReview` (batched inline review, unanchorable findings in the body); other events go to `post-check-run`.
 4. On `no_findings_produced` the review is published with a warning and a neutral check conclusion. On `failed`, `post-error-comment` (PR) or a failing check run (other events) is published and the action fails.
 

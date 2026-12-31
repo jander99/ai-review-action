@@ -125345,6 +125345,296 @@ function createDecisionClient(provider, config) {
   return factory(config);
 }
 
+// packages/post-check-run/src/main.ts
+init_github();
+var CHECK_CONCLUSIONS = [
+  "action_required",
+  "cancelled",
+  "failure",
+  "neutral",
+  "success",
+  "skipped",
+  "stale",
+  "timed_out"
+];
+var MAX_SUMMARY_CHARS = 65e3;
+var TRUNCATION_MARKER = `
+
+---
+*Review truncated at ${MAX_SUMMARY_CHARS} characters.*`;
+var TRUNCATION_MARKER_LENGTH = TRUNCATION_MARKER.length;
+async function postCheckRun(options, octokitFactory = (token) => getOctokit(token ?? "")) {
+  if (!options.review) {
+    return { checkRunUrl: "" };
+  }
+  const name = options.name || "ai-review";
+  let conclusion = options.conclusion || "neutral";
+  if (!CHECK_CONCLUSIONS.includes(conclusion)) {
+    conclusion = "neutral";
+  }
+  const detailsUrl = options.detailsUrl || "https://github.com";
+  if (!options.headSha) {
+    return { checkRunUrl: "" };
+  }
+  let summary2 = options.review;
+  if (summary2.length > MAX_SUMMARY_CHARS) {
+    const effectiveLimit = Math.max(0, MAX_SUMMARY_CHARS - TRUNCATION_MARKER_LENGTH);
+    summary2 = summary2.slice(0, effectiveLimit) + TRUNCATION_MARKER;
+  }
+  try {
+    const octokit = octokitFactory(options.token);
+    const externalId = `ai-review-action:${name}`;
+    const repo = { owner: options.owner, repo: options.repo };
+    const fields = {
+      ...repo,
+      name,
+      status: "completed",
+      conclusion,
+      details_url: detailsUrl,
+      external_id: externalId,
+      output: { title: name, summary: summary2 }
+    };
+    const existingId = await findCheckRun(octokit, { ...repo, ref: options.headSha, check_name: name }, externalId);
+    const response = existingId === void 0 ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha }) : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
+    return { checkRunUrl: response.data.html_url ?? "" };
+  } catch (error2) {
+    const message = error2 instanceof Error ? error2.message : String(error2);
+    return { checkRunUrl: "", error: message, permissionDenied: /not accessible by/i.test(message) };
+  }
+}
+async function findCheckRun(octokit, query, externalId) {
+  try {
+    const { data } = await octokit.rest.checks.listForRef({ ...query, per_page: 100 });
+    return data.check_runs.find(
+      (run3) => run3.external_id === externalId
+    )?.id;
+  } catch {
+    return void 0;
+  }
+}
+
+// packages/post-error-comment/src/main.ts
+init_github();
+async function postErrorComment(options, repoContext, octokitFactory = (token) => getOctokit(token ?? "")) {
+  if (!options.postComment) {
+    return { commentUrl: "" };
+  }
+  if (!options.reason) {
+    return { commentUrl: "" };
+  }
+  const title = options.title || "AI Review validator rejected the generated review.";
+  const effectiveMax = Number.isFinite(options.maxChars) && options.maxChars > 0 ? options.maxChars : 65e3;
+  const body = [
+    `> \u26A0\uFE0F **${title}**`,
+    "",
+    `**Reason:** ${options.reason}`,
+    "",
+    "The PR comment was not published. Check the workflow run for the validator output and the rejected review markdown."
+  ].join("\n");
+  let truncated = body;
+  if (truncated.length > effectiveMax) {
+    const marker = `
+
+---
+*Error comment truncated at ${effectiveMax} characters.*`;
+    const limit3 = Math.max(0, effectiveMax - marker.length);
+    truncated = truncated.slice(0, limit3) + marker;
+  }
+  try {
+    const octokit = octokitFactory(options.token);
+    const response = await octokit.rest.issues.createComment({
+      owner: repoContext.owner,
+      repo: repoContext.repo,
+      issue_number: repoContext.issueNumber,
+      body: truncated
+    });
+    const commentUrl = response.data.html_url ?? "";
+    return { commentUrl };
+  } catch {
+    return { commentUrl: "" };
+  }
+}
+
+// packages/post-comment/src/main.ts
+init_github();
+
+// packages/post-comment/src/review.ts
+init_github();
+var REVIEW_BODY_MARKER = "<!-- ai-review -->";
+var FINDING_MARKER = "ai-review-finding";
+var SUPERSEDE_CLASSIFIER = "OUTDATED";
+var MINIMIZE_COMMENT = `mutation Minimize($subjectId: ID!) {
+  minimizeComment(input: {subjectId: $subjectId, classifier: ${SUPERSEDE_CLASSIFIER}}) {
+    minimizedComment { isMinimized }
+  }
+}`;
+var INLINE_BODY_MAX_CHARS = 65e3;
+var BODY_ONLY_HEADING = "## Findings not on changed lines";
+var ANCHOR_FAILURE_STATUS = 422;
+function truncate(text2, maxChars) {
+  return text2.length > maxChars ? `${text2.slice(0, maxChars)}
+
+*(truncated)*` : text2;
+}
+function planReviewComments(findings, diff) {
+  const files = new Map(parseUnifiedDiff(diff).map((f3) => [f3.path, f3]));
+  const inline = [];
+  const bodyOnly = [];
+  for (const finding of findings) {
+    const file = files.get(finding.finding.file);
+    const { startLine, endLine } = finding.finding;
+    const hunk = file && file.status !== "deleted" ? findAnchorHunk(file, startLine, endLine) : null;
+    if (!hunk) {
+      bodyOnly.push(finding);
+      continue;
+    }
+    const body = truncate(renderFindingComment(finding, { suggestion: true }), INLINE_BODY_MAX_CHARS);
+    inline.push(
+      startLine === endLine ? { path: finding.finding.file, line: endLine, side: "RIGHT", body } : { path: finding.finding.file, start_line: startLine, start_side: "RIGHT", line: endLine, side: "RIGHT", body }
+    );
+  }
+  return { inline, bodyOnly };
+}
+function truncateBody(body, maxChars, footer = "") {
+  const suffix = footer ? `
+
+${footer}` : "";
+  if (body.length + suffix.length <= maxChars) {
+    return body + suffix;
+  }
+  const truncationMarker = `
+
+---
+*Review truncated at ${maxChars} characters.*`;
+  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length - suffix.length);
+  return body.slice(0, effectiveLimit) + truncationMarker + suffix;
+}
+function withBodyOnlySection(body, bodyOnly) {
+  if (bodyOnly.length === 0) {
+    return body;
+  }
+  const rendered = bodyOnly.map((f3) => renderFindingComment(f3, { suggestion: false })).join("\n\n---\n\n");
+  return `${body}
+
+${BODY_ONLY_HEADING}
+
+${rendered}`;
+}
+var emptySupersede = () => ({
+  supersededReviews: 0,
+  dismissedReviews: 0,
+  supersededComments: 0,
+  cleanupWarnings: []
+});
+function isAiReviewBody(body) {
+  return typeof body === "string" && (body.includes(PROVENANCE_MARKER) || body.includes(REVIEW_BODY_MARKER));
+}
+function errorMessage(error2) {
+  return error2 instanceof Error ? error2.message : String(error2);
+}
+async function paginateAll(octokit, fn, params) {
+  if (!fn) return [];
+  if (octokit.paginate) return await octokit.paginate(fn, params);
+  return (await fn(params)).data;
+}
+async function supersedePreviousReviews(octokit, ctx, currentReviewId, onWarning) {
+  const outcome = emptySupersede();
+  const warn = (message) => {
+    outcome.cleanupWarnings.push(message);
+    onWarning(message);
+  };
+  const minimize = async (nodeId, what) => {
+    if (typeof nodeId !== "string" || !nodeId) {
+      warn(`could not hide ${what}: no node id`);
+      return false;
+    }
+    try {
+      await octokit.graphql(MINIMIZE_COMMENT, { subjectId: nodeId });
+      return true;
+    } catch (error2) {
+      warn(`could not hide ${what}: ${errorMessage(error2)}`);
+      return false;
+    }
+  };
+  const base = { owner: ctx.owner, repo: ctx.repo, pull_number: ctx.pullNumber };
+  try {
+    const reviews = await paginateAll(octokit, octokit.rest.pulls.listReviews, { ...base, per_page: 100 });
+    for (const review of reviews) {
+      if (!review || review.id === currentReviewId || review.state === "PENDING") continue;
+      if (!isAiReviewBody(review.body)) continue;
+      if (await minimize(review.node_id, `review ${review.id}`)) outcome.supersededReviews += 1;
+      if (review.state !== "APPROVED" && review.state !== "CHANGES_REQUESTED") continue;
+      try {
+        await octokit.rest.pulls.dismissReview({ ...base, review_id: review.id, message: "Superseded by a newer AI review." });
+        outcome.dismissedReviews += 1;
+      } catch (error2) {
+        warn(`could not dismiss review ${review.id}: ${errorMessage(error2)}`);
+      }
+    }
+  } catch (error2) {
+    warn(`could not list earlier reviews: ${errorMessage(error2)}`);
+  }
+  try {
+    const comments = await paginateAll(octokit, octokit.rest.pulls.listReviewComments, { ...base, per_page: 100 });
+    for (const comment of comments) {
+      if (!comment || comment.pull_request_review_id === currentReviewId) continue;
+      if (typeof comment.body !== "string" || !comment.body.includes(FINDING_MARKER)) continue;
+      if (await minimize(comment.node_id, `comment ${comment.id}`)) outcome.supersededComments += 1;
+    }
+  } catch (error2) {
+    warn(`could not list earlier inline comments: ${errorMessage(error2)}`);
+  }
+  return outcome;
+}
+async function postReview(options, ctx, octokitFactory = (token) => getOctokit(token ?? "")) {
+  const { inline, bodyOnly } = planReviewComments(options.findings, options.diff);
+  if (!options.postComment) {
+    return { reviewUrl: "", inlineCount: inline.length, bodyOnlyCount: bodyOnly.length, ...emptySupersede() };
+  }
+  const octokit = octokitFactory(options.token);
+  const base = {
+    owner: ctx.owner,
+    repo: ctx.repo,
+    pull_number: ctx.pullNumber,
+    commit_id: options.commitSha,
+    event: options.event
+  };
+  const onWarning = options.onWarning ?? (() => {
+  });
+  const markedBody = `${REVIEW_BODY_MARKER}
+
+${options.body}`;
+  const body = truncateBody(withBodyOnlySection(markedBody, bodyOnly), options.maxChars, options.footer);
+  const cleanup = async (reviewId) => options.supersede === false ? emptySupersede() : supersedePreviousReviews(octokit, ctx, reviewId, onWarning);
+  try {
+    const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline });
+    return {
+      reviewUrl: response.data.html_url ?? "",
+      inlineCount: inline.length,
+      bodyOnlyCount: bodyOnly.length,
+      ...await cleanup(response.data.id)
+    };
+  } catch (err) {
+    if (err.status !== ANCHOR_FAILURE_STATUS) {
+      throw err;
+    }
+    const fallback = truncateBody(withBodyOnlySection(markedBody, options.findings), options.maxChars, options.footer);
+    const retry2 = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });
+    return {
+      reviewUrl: retry2.data.html_url ?? "",
+      inlineCount: 0,
+      bodyOnlyCount: options.findings.length,
+      ...await cleanup(retry2.data.id)
+    };
+  }
+}
+
+// packages/run-reviews/src/main.ts
+var import_child_process2 = require("child_process");
+var import_crypto = require("crypto");
+var fs10 = __toESM(require("fs"));
+var path9 = __toESM(require("path"));
+
 // packages/llm-clients/src/types.ts
 var DEFAULT_MAX_TOKENS = 4096;
 var DEFAULT_TIMEOUT_MS2 = 24e5;
@@ -149434,296 +149724,6 @@ function createLlmClient(provider, config) {
   return factory(config);
 }
 
-// packages/post-check-run/src/main.ts
-init_github();
-var CHECK_CONCLUSIONS = [
-  "action_required",
-  "cancelled",
-  "failure",
-  "neutral",
-  "success",
-  "skipped",
-  "stale",
-  "timed_out"
-];
-var MAX_SUMMARY_CHARS = 65e3;
-var TRUNCATION_MARKER = `
-
----
-*Review truncated at ${MAX_SUMMARY_CHARS} characters.*`;
-var TRUNCATION_MARKER_LENGTH = TRUNCATION_MARKER.length;
-async function postCheckRun(options, octokitFactory = (token) => getOctokit(token ?? "")) {
-  if (!options.review) {
-    return { checkRunUrl: "" };
-  }
-  const name = options.name || "ai-review";
-  let conclusion = options.conclusion || "neutral";
-  if (!CHECK_CONCLUSIONS.includes(conclusion)) {
-    conclusion = "neutral";
-  }
-  const detailsUrl = options.detailsUrl || "https://github.com";
-  if (!options.headSha) {
-    return { checkRunUrl: "" };
-  }
-  let summary2 = options.review;
-  if (summary2.length > MAX_SUMMARY_CHARS) {
-    const effectiveLimit = Math.max(0, MAX_SUMMARY_CHARS - TRUNCATION_MARKER_LENGTH);
-    summary2 = summary2.slice(0, effectiveLimit) + TRUNCATION_MARKER;
-  }
-  try {
-    const octokit = octokitFactory(options.token);
-    const externalId = `ai-review-action:${name}`;
-    const repo = { owner: options.owner, repo: options.repo };
-    const fields = {
-      ...repo,
-      name,
-      status: "completed",
-      conclusion,
-      details_url: detailsUrl,
-      external_id: externalId,
-      output: { title: name, summary: summary2 }
-    };
-    const existingId = await findCheckRun(octokit, { ...repo, ref: options.headSha, check_name: name }, externalId);
-    const response = existingId === void 0 ? await octokit.rest.checks.create({ ...fields, head_sha: options.headSha }) : await octokit.rest.checks.update({ ...fields, check_run_id: existingId });
-    return { checkRunUrl: response.data.html_url ?? "" };
-  } catch (error2) {
-    const message = error2 instanceof Error ? error2.message : String(error2);
-    return { checkRunUrl: "", error: message, permissionDenied: /not accessible by/i.test(message) };
-  }
-}
-async function findCheckRun(octokit, query, externalId) {
-  try {
-    const { data } = await octokit.rest.checks.listForRef({ ...query, per_page: 100 });
-    return data.check_runs.find(
-      (run3) => run3.external_id === externalId
-    )?.id;
-  } catch {
-    return void 0;
-  }
-}
-
-// packages/post-error-comment/src/main.ts
-init_github();
-async function postErrorComment(options, repoContext, octokitFactory = (token) => getOctokit(token ?? "")) {
-  if (!options.postComment) {
-    return { commentUrl: "" };
-  }
-  if (!options.reason) {
-    return { commentUrl: "" };
-  }
-  const title = options.title || "AI Review validator rejected the generated review.";
-  const effectiveMax = Number.isFinite(options.maxChars) && options.maxChars > 0 ? options.maxChars : 65e3;
-  const body = [
-    `> \u26A0\uFE0F **${title}**`,
-    "",
-    `**Reason:** ${options.reason}`,
-    "",
-    "The PR comment was not published. Check the workflow run for the validator output and the rejected review markdown."
-  ].join("\n");
-  let truncated = body;
-  if (truncated.length > effectiveMax) {
-    const marker = `
-
----
-*Error comment truncated at ${effectiveMax} characters.*`;
-    const limit3 = Math.max(0, effectiveMax - marker.length);
-    truncated = truncated.slice(0, limit3) + marker;
-  }
-  try {
-    const octokit = octokitFactory(options.token);
-    const response = await octokit.rest.issues.createComment({
-      owner: repoContext.owner,
-      repo: repoContext.repo,
-      issue_number: repoContext.issueNumber,
-      body: truncated
-    });
-    const commentUrl = response.data.html_url ?? "";
-    return { commentUrl };
-  } catch {
-    return { commentUrl: "" };
-  }
-}
-
-// packages/post-comment/src/main.ts
-init_github();
-
-// packages/post-comment/src/review.ts
-init_github();
-var REVIEW_BODY_MARKER = "<!-- ai-review -->";
-var FINDING_MARKER = "ai-review-finding";
-var SUPERSEDE_CLASSIFIER = "OUTDATED";
-var MINIMIZE_COMMENT = `mutation Minimize($subjectId: ID!) {
-  minimizeComment(input: {subjectId: $subjectId, classifier: ${SUPERSEDE_CLASSIFIER}}) {
-    minimizedComment { isMinimized }
-  }
-}`;
-var INLINE_BODY_MAX_CHARS = 65e3;
-var BODY_ONLY_HEADING = "## Findings not on changed lines";
-var ANCHOR_FAILURE_STATUS = 422;
-function truncate(text2, maxChars) {
-  return text2.length > maxChars ? `${text2.slice(0, maxChars)}
-
-*(truncated)*` : text2;
-}
-function planReviewComments(findings, diff) {
-  const files = new Map(parseUnifiedDiff(diff).map((f3) => [f3.path, f3]));
-  const inline = [];
-  const bodyOnly = [];
-  for (const finding of findings) {
-    const file = files.get(finding.finding.file);
-    const { startLine, endLine } = finding.finding;
-    const hunk = file && file.status !== "deleted" ? findAnchorHunk(file, startLine, endLine) : null;
-    if (!hunk) {
-      bodyOnly.push(finding);
-      continue;
-    }
-    const body = truncate(renderFindingComment(finding, { suggestion: true }), INLINE_BODY_MAX_CHARS);
-    inline.push(
-      startLine === endLine ? { path: finding.finding.file, line: endLine, side: "RIGHT", body } : { path: finding.finding.file, start_line: startLine, start_side: "RIGHT", line: endLine, side: "RIGHT", body }
-    );
-  }
-  return { inline, bodyOnly };
-}
-function truncateBody(body, maxChars, footer = "") {
-  const suffix = footer ? `
-
-${footer}` : "";
-  if (body.length + suffix.length <= maxChars) {
-    return body + suffix;
-  }
-  const truncationMarker = `
-
----
-*Review truncated at ${maxChars} characters.*`;
-  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length - suffix.length);
-  return body.slice(0, effectiveLimit) + truncationMarker + suffix;
-}
-function withBodyOnlySection(body, bodyOnly) {
-  if (bodyOnly.length === 0) {
-    return body;
-  }
-  const rendered = bodyOnly.map((f3) => renderFindingComment(f3, { suggestion: false })).join("\n\n---\n\n");
-  return `${body}
-
-${BODY_ONLY_HEADING}
-
-${rendered}`;
-}
-var emptySupersede = () => ({
-  supersededReviews: 0,
-  dismissedReviews: 0,
-  supersededComments: 0,
-  cleanupWarnings: []
-});
-function isAiReviewBody(body) {
-  return typeof body === "string" && (body.includes(PROVENANCE_MARKER) || body.includes(REVIEW_BODY_MARKER));
-}
-function errorMessage(error2) {
-  return error2 instanceof Error ? error2.message : String(error2);
-}
-async function paginateAll(octokit, fn, params) {
-  if (!fn) return [];
-  if (octokit.paginate) return await octokit.paginate(fn, params);
-  return (await fn(params)).data;
-}
-async function supersedePreviousReviews(octokit, ctx, currentReviewId, onWarning) {
-  const outcome = emptySupersede();
-  const warn = (message) => {
-    outcome.cleanupWarnings.push(message);
-    onWarning(message);
-  };
-  const minimize = async (nodeId, what) => {
-    if (typeof nodeId !== "string" || !nodeId) {
-      warn(`could not hide ${what}: no node id`);
-      return false;
-    }
-    try {
-      await octokit.graphql(MINIMIZE_COMMENT, { subjectId: nodeId });
-      return true;
-    } catch (error2) {
-      warn(`could not hide ${what}: ${errorMessage(error2)}`);
-      return false;
-    }
-  };
-  const base = { owner: ctx.owner, repo: ctx.repo, pull_number: ctx.pullNumber };
-  try {
-    const reviews = await paginateAll(octokit, octokit.rest.pulls.listReviews, { ...base, per_page: 100 });
-    for (const review of reviews) {
-      if (!review || review.id === currentReviewId || review.state === "PENDING") continue;
-      if (!isAiReviewBody(review.body)) continue;
-      if (await minimize(review.node_id, `review ${review.id}`)) outcome.supersededReviews += 1;
-      if (review.state !== "APPROVED" && review.state !== "CHANGES_REQUESTED") continue;
-      try {
-        await octokit.rest.pulls.dismissReview({ ...base, review_id: review.id, message: "Superseded by a newer AI review." });
-        outcome.dismissedReviews += 1;
-      } catch (error2) {
-        warn(`could not dismiss review ${review.id}: ${errorMessage(error2)}`);
-      }
-    }
-  } catch (error2) {
-    warn(`could not list earlier reviews: ${errorMessage(error2)}`);
-  }
-  try {
-    const comments = await paginateAll(octokit, octokit.rest.pulls.listReviewComments, { ...base, per_page: 100 });
-    for (const comment of comments) {
-      if (!comment || comment.pull_request_review_id === currentReviewId) continue;
-      if (typeof comment.body !== "string" || !comment.body.includes(FINDING_MARKER)) continue;
-      if (await minimize(comment.node_id, `comment ${comment.id}`)) outcome.supersededComments += 1;
-    }
-  } catch (error2) {
-    warn(`could not list earlier inline comments: ${errorMessage(error2)}`);
-  }
-  return outcome;
-}
-async function postReview(options, ctx, octokitFactory = (token) => getOctokit(token ?? "")) {
-  const { inline, bodyOnly } = planReviewComments(options.findings, options.diff);
-  if (!options.postComment) {
-    return { reviewUrl: "", inlineCount: inline.length, bodyOnlyCount: bodyOnly.length, ...emptySupersede() };
-  }
-  const octokit = octokitFactory(options.token);
-  const base = {
-    owner: ctx.owner,
-    repo: ctx.repo,
-    pull_number: ctx.pullNumber,
-    commit_id: options.commitSha,
-    event: options.event
-  };
-  const onWarning = options.onWarning ?? (() => {
-  });
-  const markedBody = `${REVIEW_BODY_MARKER}
-
-${options.body}`;
-  const body = truncateBody(withBodyOnlySection(markedBody, bodyOnly), options.maxChars, options.footer);
-  const cleanup = async (reviewId) => options.supersede === false ? emptySupersede() : supersedePreviousReviews(octokit, ctx, reviewId, onWarning);
-  try {
-    const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline });
-    return {
-      reviewUrl: response.data.html_url ?? "",
-      inlineCount: inline.length,
-      bodyOnlyCount: bodyOnly.length,
-      ...await cleanup(response.data.id)
-    };
-  } catch (err) {
-    if (err.status !== ANCHOR_FAILURE_STATUS) {
-      throw err;
-    }
-    const fallback = truncateBody(withBodyOnlySection(markedBody, options.findings), options.maxChars, options.footer);
-    const retry2 = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });
-    return {
-      reviewUrl: retry2.data.html_url ?? "",
-      inlineCount: 0,
-      bodyOnlyCount: options.findings.length,
-      ...await cleanup(retry2.data.id)
-    };
-  }
-}
-
-// packages/run-reviews/src/main.ts
-var import_child_process2 = require("child_process");
-var import_crypto = require("crypto");
-var fs10 = __toESM(require("fs"));
-var path9 = __toESM(require("path"));
-
 // node_modules/@earendil-works/pi-ai/dist/utils/event-stream.js
 var FifoQueue = class {
   incoming = [];
@@ -157497,6 +157497,20 @@ ${note}`);
   };
 }
 
+// packages/agentic-review/src/providers.ts
+var LLM_PROVIDERS = /* @__PURE__ */ new Map([["openai", true], ["anthropic", false], ["gemini", false]]);
+function parseLlmProvider(raw) {
+  const provider = raw.trim() || "openai";
+  const supported = LLM_PROVIDERS.get(provider);
+  if (supported === void 0) {
+    throw new Error(`llm-provider must be one of: ${[...LLM_PROVIDERS.keys()].join(", ")} (received '${raw}')`);
+  }
+  if (!supported) {
+    throw new Error(`llm-provider '${provider}' is not supported yet: reviews are now agentic, and that works only with openai or an OpenAI-compatible llm-base-url. Use llm-provider: openai, or stay on v2`);
+  }
+  return provider;
+}
+
 // packages/agentic-review/src/repo-view.ts
 var import_node_child_process = require("node:child_process");
 var GIT_TIMEOUT_MS = 15e3;
@@ -158015,11 +158029,12 @@ var REVIEW_DIFF_EXCLUDE_PATHSPECS = [
   ":(exclude)packages/*/dist*/**"
 ];
 var REVIEW_DIFF_MAX_BYTES = 2e5;
-var REVIEW_MODES = ["one-shot", "agentic"];
 function parseReviewMode(raw) {
-  const value = raw.trim().toLowerCase() || "one-shot";
-  const mode = REVIEW_MODES.find((m2) => m2 === value);
-  if (!mode) throw new Error(`review-mode must be one of ${REVIEW_MODES.join(", ")} (received '${raw}')`);
+  const mode = raw.trim().toLowerCase() || "agentic";
+  if (mode === "one-shot") {
+    throw new Error("review-mode 'one-shot' was removed in v3. Every review is now agentic and can send any tracked file to the LLM provider. Remove review-mode to accept that, or stay on v2");
+  }
+  if (mode !== "agentic") throw new Error(`review-mode must be empty or agentic (received '${raw}')`);
   return mode;
 }
 var REPO_INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"];
@@ -158132,19 +158147,18 @@ async function runReviews(options) {
     incomplete: true,
     failureReason: ""
   };
+  let reviewMode;
   try {
     validateThresholds(options.thresholds);
+    reviewMode = parseReviewMode(options.reviewMode ?? "");
+    parseLlmProvider(options.llm.provider);
   } catch (err) {
     return { ...empty, failureReason: err instanceof Error ? err.message : String(err) };
-  }
-  const reviewMode = options.reviewMode ?? "one-shot";
-  if (reviewMode === "agentic" && options.llm.provider !== "openai") {
-    return { ...empty, failureReason: `review-mode agentic supports llm-provider openai only (received '${options.llm.provider}')` };
   }
   let llm;
   let decisions;
   try {
-    llm = (options.clientFactories?.llm ?? createLlmClient)(options.llm.provider, options.llm.config);
+    llm = createLlmClient(options.llm.provider, options.llm.config);
     decisions = (options.clientFactories?.decision ?? createDecisionClient)(options.decision.provider, options.decision.config);
   } catch (err) {
     return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
@@ -158184,18 +158198,14 @@ async function runReviews(options) {
     perFileChars: options.contextPerFileChars,
     maxChars: options.contextMaxChars
   });
-  let clients = { llm, decisions, prompts: ONE_SHOT_PROMPTS };
-  if (reviewMode === "agentic") {
-    const { apiKey, model, baseUrl: baseUrl2, timeoutMs, options: llmOptions } = options.llm.config;
-    const agentic = agenticClients(
-      llm,
-      { apiKey, model, baseUrl: baseUrl2, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS2, reasoningEffort: llmOptions?.reasoningEffort },
-      repoView(workingDir, headSha || "HEAD", { hidden: hiddenFromLookups }),
-      decisions.capabilities.maxInputTokens,
-      options.clientFactories?.agent
-    );
-    clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts };
-  }
+  const { apiKey, model, baseUrl: baseUrl2, timeoutMs, options: llmOptions } = options.llm.config;
+  const agentic = agenticClients(
+    llm,
+    { apiKey, model, baseUrl: baseUrl2, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS2, reasoningEffort: llmOptions?.reasoningEffort },
+    repoView(workingDir, headSha || "HEAD", { hidden: hiddenFromLookups }),
+    decisions.capabilities.maxInputTokens,
+    options.clientFactories?.agent
+  );
   const result = await runReviewPipeline(
     {
       title: titleOrRefForHeading(ctx),
@@ -158211,7 +158221,7 @@ async function runReviews(options) {
       artifacts: artifacts.files,
       artifactNotes: artifacts.notes
     },
-    { ...clients, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m2) => console.log(m2) }
+    { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m2) => console.log(m2) }
   );
   if (reviewOutputPath && result.document) {
     fs10.mkdirSync(path9.dirname(reviewOutputPath), { recursive: true });
@@ -158232,7 +158242,7 @@ async function runReviews(options) {
         ...types3.map(({ name, source }) => `type:${name}${source === "repository" ? `(${REVIEW_TYPE_DIR}/${name}.md)` : ""}`),
         ...promptEntries.map((entry) => entry.type === "file" ? `file:${path9.relative(workingDir, entry.source) || entry.source}` : `text:${sha2562(entry.content).slice(0, 12)}`)
       ],
-      promptHash: sha2562([clients.prompts.system, base.taskPrompt, ...extra.map((r2) => r2.taskPrompt)].join("\n")),
+      promptHash: sha2562([agentic.prompts.system, base.taskPrompt, ...extra.map((r2) => r2.taskPrompt)].join("\n")),
       reviewMode,
       contextHashes: artifacts.files.map((file) => ({ path: file.path, sha256: sha2562(file.text) })).sort((left, right) => left.path.localeCompare(right.path)),
       prTitleHash: sha2562(ctx.prTitle ?? ""),
@@ -158369,7 +158379,7 @@ function readActionInputs() {
     reviewTypes: parseReviewTypes(getInput("review-type")),
     reviewMode: parseReviewMode(getInput("review-mode")),
     llm: {
-      provider: providerInput("llm-provider", listLlmProviders()),
+      provider: parseLlmProvider(getInput("llm-provider")),
       config: {
         baseUrl: getInput("llm-base-url") || void 0,
         apiKey: requiredInput("llm-api-key"),

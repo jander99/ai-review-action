@@ -184,23 +184,51 @@ test('ok on a PR -> postReview is called with event COMMENT and findings === kep
   assert.deepEqual(reviewCalls[0].findings, kept);
 });
 
-test('llm-provider: nope -> postErrorComment reason matches /llm-provider must be one of/', async () => {
+for (const [name, value, message] of [
+  ['llm-provider', 'nope', /llm-provider must be one of/],
+  ['llm-provider', 'anthropic', /'anthropic' is not supported yet/],
+  ['llm-provider', 'gemini', /'gemini' is not supported yet/],
+  ['review-mode', 'one-shot', /'one-shot' was removed in v3/],
+]) {
+  test(`${name}: ${value} fails the step before any review, even with fail-open`, async () => {
+    setUp();
+    process.env[`INPUT_${name.toUpperCase()}`] = value;
+    process.env['INPUT_FAILURE-POLICY'] = 'fail-open';
+    const bundle = loadBundle();
+    const reasons = [];
+    mock.method(bundle.runDeps, 'runReviews', async () => {
+      throw new Error('runReviews must NOT be called when inputs are invalid');
+    });
+    mock.method(bundle.runDeps, 'postCheckRun', async () => ({ checkRunUrl: '' }));
+    mock.method(bundle.runDeps, 'postErrorComment', async (opts) => {
+      reasons.push(opts.reason);
+      return { commentUrl: '' };
+    });
+
+    await bundle.runWithDeps(bundle.runDeps);
+
+    assert.equal(reasons.length, 1);
+    assert.match(reasons[0], message);
+    assert.equal(process.exitCode, 1);
+  });
+}
+
+test('an unset llm-provider and review-mode mean openai and agentic', async () => {
   setUp();
-  process.env['INPUT_LLM-PROVIDER'] = 'nope';
+  delete process.env['INPUT_LLM-PROVIDER'];
   const bundle = loadBundle();
-  const reasons = [];
-  mock.method(bundle.runDeps, 'runReviews', async () => {
-    throw new Error('runReviews must NOT be called when inputs are invalid');
+  const calls = [];
+  mock.method(bundle.runDeps, 'runReviews', async (opts) => {
+    calls.push(opts);
+    return reviewResult();
   });
-  mock.method(bundle.runDeps, 'postErrorComment', async (opts) => {
-    reasons.push(opts.reason);
-    return { commentUrl: '' };
-  });
+  mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+  mock.method(bundle.runDeps, 'postCheckRun', async () => ({ checkRunUrl: '' }));
 
   await bundle.runWithDeps(bundle.runDeps);
 
-  assert.equal(reasons.length, 1);
-  assert.match(reasons[0], /llm-provider must be one of/);
+  assert.equal(calls[0].llm.provider, 'openai');
+  assert.equal(calls[0].reviewMode, 'agentic');
 });
 
 test('keep-threshold: 2 -> postErrorComment reason matches /keep-threshold must be between 0 and 1/', async () => {

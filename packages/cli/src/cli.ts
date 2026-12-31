@@ -11,14 +11,15 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { parseReviewMode, parseReviewTypes, runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
+import { parseLlmProvider, parseReviewMode, parseReviewTypes, runReviews, DEFAULT_THRESHOLDS, type RunReviewsOptions } from '@jander99/ai-review-run-reviews';
 import { takeSnapshot } from './snapshot';
 
 const USAGE = `Usage: ai-review [options]
 
 Reviews everything changed since the merge base with the default branch,
 including uncommitted and untracked files. Needs LLM_API_KEY and
-DECISION_API_KEY. The diff and file contents are sent to both providers.
+DECISION_API_KEY. The diff and file contents are sent to both providers. The
+LLM can also look up any file here that git does not ignore.
 Relative paths are resolved against the current directory.
 Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review
 (including a change too large to review in full).
@@ -29,8 +30,7 @@ Exit codes: 0 pass or warn, 1 block, 2 setup error or incomplete review
   --prompts <list>            Extra instructions for every review: file:/text: sources
   --context-paths <list>      Extra files or directories to show the models
   --out <file>                Also write the review markdown here
-  --review-mode <mode>        one-shot (default) or agentic: may search and read the repo
-  --llm-provider <name>       Default: openai
+  --llm-provider <name>       Default: openai (the only one supported for now)
   --llm-base-url <url>
   --llm-model <name>
   --reasoning-effort <level>  Default: low; portable: low, medium, high; 'default' sends none
@@ -87,7 +87,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       'review-type': { type: 'string', default: 'code' },
       'context-paths': { type: 'string' },
       out: { type: 'string' },
-      'review-mode': { type: 'string', default: 'one-shot' },
+      'review-mode': { type: 'string', default: '' },
       'llm-provider': { type: 'string', default: 'openai' },
       'llm-base-url': { type: 'string' },
       'llm-model': { type: 'string' },
@@ -102,6 +102,8 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     deps.out(USAGE);
     return 0;
   }
+  const reviewMode = parseReviewMode(values['review-mode']);
+  const llmProvider = parseLlmProvider(values['llm-provider']);
 
   const temp = mkdtempSync(join(tmpdir(), 'ai-review-'));
   const savedEnv = { ...process.env };
@@ -115,13 +117,10 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     const llmKey = deps.env.LLM_API_KEY;
     const decisionKey = deps.env.DECISION_API_KEY;
     if (!llmKey || !decisionKey) throw new Error('set LLM_API_KEY and DECISION_API_KEY');
-    // The subq defaults only make sense for the default providers.
-    const llmDefault = values['llm-provider'] === 'openai';
+    // The subq defaults only make sense for the default provider.
     const decisionDefault = values['decision-provider'] === 'systemone';
-    const llmModel = values['llm-model'] ?? (llmDefault ? 'subq-savant-latest' : undefined);
     const decisionModel = values['decision-model'] ?? (decisionDefault ? 'subq-snap-latest' : undefined);
-    const missing = [!llmModel && '--llm-model', !decisionModel && '--decision-model'].filter(Boolean).join(' and ');
-    if (!llmModel || !decisionModel) throw new Error(`pass ${missing} with a non-default provider`);
+    if (!decisionModel) throw new Error('pass --decision-model with a non-default provider');
 
     deps.err(`Reviewing ${snapshot.branch} against ${snapshot.baseRef} (merge base ${snapshot.baseSha.slice(0, 12)}).`);
     if (snapshot.untracked.length) deps.err(`Includes untracked files: ${snapshot.untracked.join(', ')}`);
@@ -143,13 +142,13 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     const result = await runReviews({
       prompts: given.prompts,
       reviewTypes: parseReviewTypes(values['review-type']),
-      reviewMode: parseReviewMode(values['review-mode']),
+      reviewMode,
       llm: {
-        provider: values['llm-provider'],
+        provider: llmProvider,
         config: {
           apiKey: llmKey,
-          model: llmModel,
-          baseUrl: values['llm-base-url'] ?? (llmDefault ? 'https://api.subq.ai/v1' : undefined),
+          model: values['llm-model'] ?? 'subq-savant-latest',
+          baseUrl: values['llm-base-url'] ?? 'https://api.subq.ai/v1',
           timeoutMs: 2_400_000,
           options: effort === 'default' ? undefined : { reasoningEffort: effort },
         },
@@ -163,7 +162,6 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
         },
       },
       thresholds: DEFAULT_THRESHOLDS,
-      maxOutputTokens: 64_000,
       contextPaths: given.contextPaths,
       clientFactories: deps.clientFactories,
     });

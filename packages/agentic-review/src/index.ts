@@ -16,6 +16,7 @@ import { citeKey, citedCode, withCitedCode, type Cite, type CitedCode } from './
 
 export * from './agent';
 export * from './file-window';
+export * from './providers';
 export * from './repo-view';
 export * from './tools';
 export * from './transcript';
