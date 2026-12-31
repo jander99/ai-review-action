@@ -21,8 +21,7 @@ export const TASK_PROMPT =
 export interface RunClients {
   readonly llm: LlmClient;
   readonly decisions: DecisionClient;
-  /** The proposer's prompts; the pipeline's own when unset. */
-  readonly prompts?: ProposerPrompts;
+  readonly prompts: ProposerPrompts;
   /** Rewrites a decision request before it is recorded and sent. */
   readonly evidence?: (req: DecideRequest) => DecideRequest;
 }

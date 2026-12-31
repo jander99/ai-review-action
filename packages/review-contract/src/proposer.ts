@@ -35,13 +35,13 @@ export const FINDINGS_JSON_SCHEMA: Readonly<Record<string, unknown>> = {
   },
 };
 
-/** The parts of the system prompt that differ between review modes. */
+/** The parts of the system prompt that depend on what the reviewer can do. */
 export interface SystemPromptParts {
   /** Whether the reviewer can look things up. */
   readonly lookups: string;
   /** The numbered steps under "How to review". */
   readonly steps: string;
-  /** Sections for this mode only, after the shared ones. */
+  /** Sections to add after the shared ones. */
   readonly extra?: string;
 }
 
@@ -51,7 +51,7 @@ export const reviewSteps = (read: string): string => `1. For each changed functi
 3. List the facts the defect depends on and find the text that shows each one. Then look for a guard, type, caller or comment that rules it out.
 4. Keep the finding if every fact is shown and nothing rules it out. If only part of it is shown, report that part alone. Otherwise drop it.`;
 
-/** The rules every mode shares (scope, evidence, output fields) around the parts that differ. */
+/** The shared rules (scope, evidence, output fields) around the parts that depend on the reviewer. */
 export const buildSystemPrompt = ({ lookups, steps, extra = '' }: SystemPromptParts): string => `You are a senior engineer reviewing a pull request diff. Find the defects this change introduces and report each one with evidence from the supplied text. ${lookups}
 
 A separate checker then judges each finding against the diff and the lines around it, and drops what they do not support. Report every real defect, even when the trigger is narrow or the damage is limited, but never fill a gap in the evidence with an assumption. Missed defects and false findings both cost the author.
@@ -93,8 +93,3 @@ ${steps}
 - category: the kind of harm: security; data-loss (data or state destroyed or unrecoverable); correctness; error-handling; concurrency; breaking-change (callers, APIs, schemas or upgrades break); configuration (deployment or environment settings); performance; other. When several fit, pick the most harmful one.
 
 Report one finding per root cause, and order findings from most to least severe. Report all that qualify, up to the limit in the task message. If none qualify after you have checked every changed file, return an empty list: that is a correct and common result.${extra}`;
-
-export const ONE_SHOT_SYSTEM_PROMPT = /* @__PURE__ */ buildSystemPrompt({
-  lookups: 'You cannot look anything up: the task message holds everything you will see.',
-  steps: /* @__PURE__ */ reviewSteps('Read the full text of changed files, not only the hunks.'),
-});

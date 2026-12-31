@@ -1,34 +1,31 @@
 /**
- * Proposer: one schema-validated LLM call that turns the review context into
- * candidate findings, plus the deterministic filtering that makes them
- * anchorable.
+ * Proposer: asks the LLM client for candidate findings, then applies the
+ * deterministic filtering that makes them anchorable.
  *
- * Validation is enforced twice — the schema at the provider, and the anchor
- * check here — because a finding the diff cannot show is not worth judging.
+ * The client checks the findings' schema; the anchor check is here, because a
+ * finding the diff cannot show is not worth judging. The client also owns any
+ * retry: an error it throws fails the review.
  */
 
 import {
   FINDINGS_JSON_SCHEMA,
   FINDING_CATEGORIES,
-  ONE_SHOT_SYSTEM_PROMPT,
   findingId,
   numberDiffLines,
   type DiffFile,
   type ProposedFinding,
 } from '@jander99/ai-review-review-contract';
-import { type LlmClient, type LlmError, type LlmUsage } from '@jander99/ai-review-llm-clients';
+import { type LlmClient, type LlmUsage } from '@jander99/ai-review-llm-clients';
 import { fence, type ReviewContext } from './context';
 import type { ReviewDepth, TriageResult } from './triage';
 
 export const MAX_FINDINGS = 25;
 export const LIGHT_MAX_FINDINGS = 5;
 /**
- * Default output budget for the proposer. Reasoning models spend it on hidden
- * reasoning before any answer: subq-savant-1.4 used 12-18k tokens per review
- * on small reviews in the benchmark and more than 32k on large ones.
+ * Default output budget for the proposer, reasoning included. The agent lowers
+ * it to its own limit per reply.
  */
 export const PROPOSER_MAX_TOKENS = 64_000;
-export const PROPOSER_SEED = 42;
 
 /** The depth's cap, lowered by `maxFindings` when the caller sets one. */
 const findingLimit = (depth: ReviewDepth, maxFindings?: number) =>
@@ -68,13 +65,11 @@ export function buildProposerPrompt(
   return parts.join('\n');
 }
 
-/** What one review mode tells the proposer: its standing rules, and the message for one change. */
+/** What the proposer is told: its standing rules, and the message for one change. */
 export interface ProposerPrompts {
   readonly system: string;
   readonly task: typeof buildProposerPrompt;
 }
-
-export const ONE_SHOT_PROMPTS: ProposerPrompts = { system: ONE_SHOT_SYSTEM_PROMPT, task: buildProposerPrompt };
 
 export type ProposeOutcome =
   | { status: 'ok'; findings: ProposedFinding[]; usage: LlmUsage }
@@ -85,69 +80,16 @@ function asFindings(value: unknown): ProposedFinding[] | undefined {
   return Array.isArray(raw) ? (raw as ProposedFinding[]) : undefined;
 }
 
-function isLlmError(err: unknown): err is LlmError {
-  // Structural check: the error may cross a bundle boundary, where
-  // instanceof against a second copy of the class would be false.
-  return err instanceof Error && err.name === 'LlmError' && typeof (err as LlmError).kind === 'string';
-}
-
 export async function proposeFindings(
   llm: LlmClient,
-  prompt: string,
+  { system, prompt }: { readonly system: string; readonly prompt: string },
   diffFiles: ReadonlyArray<DiffFile>,
   depth: ReviewDepth,
   log: (m: string) => void,
   maxTokens: number = PROPOSER_MAX_TOKENS,
   maxFindings?: number,
-  system: string = ONE_SHOT_SYSTEM_PROMPT,
 ): Promise<ProposeOutcome> {
-  const usage = { inputTokens: 0, outputTokens: 0 } as { inputTokens: number; outputTokens: number };
-  const request = (p: string) => ({
-    system,
-    prompt: p,
-    jsonSchema: FINDINGS_JSON_SCHEMA,
-    maxTokens,
-    ...(llm.capabilities.supportsSeed ? { seed: PROPOSER_SEED } : {}),
-  });
-
-  const count = (u?: LlmUsage) => {
-    usage.inputTokens += u?.inputTokens ?? 0;
-    usage.outputTokens += u?.outputTokens ?? 0;
-  };
-  const callOnce = async (p: string) => {
-    try {
-      const res = await llm.complete(request(p));
-      count(res.usage);
-      return res.value;
-    } catch (err) {
-      if (isLlmError(err)) count(err.usage);
-      throw err;
-    }
-  };
-
-  let value: unknown;
-  try {
-    value = await callOnce(prompt);
-  } catch (err) {
-    // Hitting the output cap is deterministic for the same request and cap:
-    // replaying it would only spend the budget (and the time) again.
-    if (isLlmError(err) && err.kind === 'output_budget') {
-      return { status: 'invalid', reason: err.message, usage };
-    }
-    if (!isLlmError(err) || err.kind !== 'invalid_output') {
-      throw err;
-    }
-    try {
-      value = await callOnce(
-        `${prompt}\n\nYour previous reply failed schema validation: ${err.details ?? err.message}. Reply again with JSON matching the schema.`,
-      );
-    } catch (retryErr) {
-      if (isLlmError(retryErr) && (retryErr.kind === 'invalid_output' || retryErr.kind === 'output_budget')) {
-        return { status: 'invalid', reason: retryErr.message, usage };
-      }
-      throw retryErr;
-    }
-  }
+  const { value, usage } = await llm.complete({ system, prompt, jsonSchema: FINDINGS_JSON_SCHEMA, maxTokens });
 
   const candidates = asFindings(value);
   if (!candidates) return { status: 'invalid', reason: 'missing findings array', usage };

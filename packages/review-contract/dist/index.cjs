@@ -29,7 +29,6 @@ __export(index_exports, {
   JUDGE_SEVERITIES: () => JUDGE_SEVERITIES,
   JUDGE_TO_CONTRACT_SEVERITY: () => JUDGE_TO_CONTRACT_SEVERITY,
   MAX_CHARS: () => MAX_CHARS,
-  ONE_SHOT_SYSTEM_PROMPT: () => ONE_SHOT_SYSTEM_PROMPT,
   PROVENANCE_MARKER: () => PROVENANCE_MARKER,
   REVIEW_AGENT_PROMPT_TEMPLATE: () => REVIEW_AGENT_PROMPT_TEMPLATE,
   REVIEW_DONE_SENTINEL: () => REVIEW_DONE_SENTINEL,
@@ -634,10 +633,6 @@ ${steps}
 - category: the kind of harm: security; data-loss (data or state destroyed or unrecoverable); correctness; error-handling; concurrency; breaking-change (callers, APIs, schemas or upgrades break); configuration (deployment or environment settings); performance; other. When several fit, pick the most harmful one.
 
 Report one finding per root cause, and order findings from most to least severe. Report all that qualify, up to the limit in the task message. If none qualify after you have checked every changed file, return an empty list: that is a correct and common result.${extra}`;
-var ONE_SHOT_SYSTEM_PROMPT = /* @__PURE__ */ buildSystemPrompt({
-  lookups: "You cannot look anything up: the task message holds everything you will see.",
-  steps: /* @__PURE__ */ reviewSteps("Read the full text of changed files, not only the hunks.")
-});
 
 // packages/review-contract/src/index.ts
 var SCHEMA_VERSION = "1";
@@ -1403,7 +1398,6 @@ function normalizeTitleForHeading(titleOrRef) {
   JUDGE_SEVERITIES,
   JUDGE_TO_CONTRACT_SEVERITY,
   MAX_CHARS,
-  ONE_SHOT_SYSTEM_PROMPT,
   PROVENANCE_MARKER,
   REVIEW_AGENT_PROMPT_TEMPLATE,
   REVIEW_DONE_SENTINEL,
