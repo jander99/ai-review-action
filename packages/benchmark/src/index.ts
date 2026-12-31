@@ -17,4 +17,4 @@ export * from './ledger';
 export * from './pareto';
 export * from '@jander99/ai-review-agentic-review';
 export * from './repo-view';
-export { FINDINGS_JSON_SCHEMA, ONE_SHOT_SYSTEM_PROMPT } from '@jander99/ai-review-review-contract';
+export { FINDINGS_JSON_SCHEMA } from '@jander99/ai-review-review-contract';

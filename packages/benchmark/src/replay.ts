@@ -31,7 +31,7 @@ export interface SavedRun {
 }
 
 export interface ReplayOptions {
-  /** The prompts of the run's review mode; one-shot when unset. */
+  /** The proposer's prompts; the pipeline's own when unset. */
   readonly prompts?: ProposerPrompts;
   readonly thresholds: PolicyThresholds;
   readonly maxOutputTokens?: number;

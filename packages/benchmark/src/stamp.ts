@@ -5,8 +5,8 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { DEFAULT_THRESHOLDS, FINDINGS_JSON_SCHEMA, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { CONTEXT_SLICE_RADIUS, ONE_SHOT_PROMPTS, buildJudgeRequest, buildReviewContext, buildTriageRequest, type ProposerPrompts, type ReviewDepth } from '@jander99/ai-review-review-pipeline';
+import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
+import { CONTEXT_SLICE_RADIUS, buildJudgeRequest, buildReviewContext, buildTriageRequest, type ReviewDepth } from '@jander99/ai-review-review-pipeline';
 import type { ModelEntry } from './config';
 import { AGENTIC_PROMPTS, AGENT_FINDINGS_SCHEMA, LOOKUP_TOOLS, citeKey, withCitedCode } from '@jander99/ai-review-agentic-review';
 import { TASK_PROMPT } from './run';
@@ -56,8 +56,6 @@ export interface ConfigInput {
   readonly models: ReadonlyArray<ModelEntry>;
   readonly runs: number;
   readonly maxFindings?: number;
-  /** How reviews are produced; one-shot when unset. */
-  readonly mode?: ReviewMode;
   /** Names an experiment the other stamps would not show. Outside the hash. */
   readonly label?: string;
 }
@@ -74,13 +72,14 @@ export interface Variant {
   readonly label: string | null;
 }
 
-/** Every run so far: one model call per review, no tools. */
+/** Results without a variant: one model call per review, no tools. The mode is gone, but old results and ledger rows have it. */
 export const ONE_SHOT: Variant = { mode: 'one-shot', tools: [], skills: [], label: null };
 
-/** `lookup-pi` is the action's agentic review; `lookup` in older rows was Strands. */
-export type ReviewMode = 'one-shot' | 'lookup-pi';
-
-const variantFor = (mode: ReviewMode = 'one-shot'): Variant => (mode === 'one-shot' ? ONE_SHOT : { ...ONE_SHOT, mode, tools: LOOKUP_TOOLS });
+/**
+ * The action's agentic review, the only mode. Its name is hashed and saved in
+ * baselines and the ledger, so it stays; `lookup` in older rows was Strands.
+ */
+export const AGENTIC: Variant = { mode: 'lookup-pi', tools: LOOKUP_TOOLS, skills: [], label: null };
 
 export interface ModelStamp {
   readonly name: string;
@@ -130,8 +129,7 @@ const hashedConfig = (cfg: ConfigInput) => ({
   stages: 1,
   fix: 'reported',
   stabilityRuns: null,
-  // Left out for one-shot, so its hash matches runs from before other modes.
-  ...((cfg.mode ?? 'one-shot') === 'one-shot' ? {} : { variant: variantFor(cfg.mode) }),
+  variant: AGENTIC,
 });
 
 export function configHash(cfg: ConfigInput): string {
@@ -146,33 +144,28 @@ const PROBE = {
   budget: 1_000_000,
 };
 
-/** The prompts a review mode uses. */
-export const promptsFor = (mode: ReviewMode = 'one-shot'): ProposerPrompts => (mode === 'one-shot' ? ONE_SHOT_PROMPTS : AGENTIC_PROMPTS);
-
 /**
  * What every model call of a review is asked, for one fixed change: the triage
  * and judge questions, the proposer's prompts at both depths, and the answer
  * schema. A wording change anywhere in the pipeline gives a new hash.
  */
-export function reviewRequests(mode: ReviewMode = 'one-shot', contextRadius = CONTEXT_SLICE_RADIUS): unknown {
+export function reviewRequests(contextRadius = CONTEXT_SLICE_RADIUS): unknown {
   const { finding, diff, text, budget } = PROBE;
-  const agentic = mode !== 'one-shot';
-  const prompts = promptsFor(mode);
   const ctx = buildReviewContext({ diff, diffTruncated: false, files: [{ path: finding.file, text }] }, budget);
-  const prompt = (depth: ReviewDepth) => prompts.task(ctx, { taskPrompt: TASK_PROMPT, repoInstructions: [], triage: { depth, line: '', reasons: [] } });
+  const prompt = (depth: ReviewDepth) => AGENTIC_PROMPTS.task(ctx, { taskPrompt: TASK_PROMPT, repoInstructions: [], triage: { depth, line: '', reasons: [] } });
   const judge = buildJudgeRequest({ finding, hunks: diff, context: text, priorFindings: [] });
   return {
     triage: buildTriageRequest({ diff }, budget),
-    system: prompts.system,
+    system: AGENTIC_PROMPTS.system,
     prompts: [prompt('light'), prompt('detailed')],
-    schema: agentic ? AGENT_FINDINGS_SCHEMA : FINDINGS_JSON_SCHEMA,
-    judge: agentic ? withCitedCode(judge, new Map([[citeKey(finding.file, finding.title), [{ file: 'b.ts', lines: '1: cited' }]]])) : judge,
+    schema: AGENT_FINDINGS_SCHEMA,
+    judge: withCitedCode(judge, new Map([[citeKey(finding.file, finding.title), [{ file: 'b.ts', lines: '1: cited' }]]])),
     judgeContextLines: contextRadius,
   };
 }
 
-export const promptHash = (mode: ReviewMode = 'one-shot', contextRadius?: number): string =>
-  `sha256:${createHash('sha256').update(canonicalJson(reviewRequests(mode, contextRadius))).digest('hex')}`;
+export const promptHash = (contextRadius?: number): string =>
+  `sha256:${createHash('sha256').update(canonicalJson(reviewRequests(contextRadius))).digest('hex')}`;
 
 export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): ConfigStamp {
   return {
@@ -185,8 +178,8 @@ export function configStamp(cfg: ConfigInput, resolved: ResolvedModels = {}): Co
       maxOutputTokens: m.maxOutputTokens ?? null,
       reasoningEffort: (m.llm.options?.reasoningEffort as string | undefined) ?? null,
     })),
-    promptHash: promptHash(cfg.mode),
-    variant: { ...variantFor(cfg.mode), label: cfg.label ?? null },
+    promptHash: promptHash(),
+    variant: { ...AGENTIC, label: cfg.label ?? null },
     runs: cfg.runs,
     maxFindings: cfg.maxFindings ?? null,
   };

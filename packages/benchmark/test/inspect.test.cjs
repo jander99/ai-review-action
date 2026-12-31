@@ -112,7 +112,7 @@ test('the command reads a log directory without keys', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'inspect-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const { observation, calls } = await record();
-  createRunLog(dir, { args: { runs: 1, mode: 'lookup-pi' }, suite: { version: 0, hash: 'other' }, models: [{ name: 'm + j' }] }).run('m + j', observation, calls);
+  createRunLog(dir, { args: { runs: 1 }, suite: { version: 0, hash: 'other' }, models: [{ name: 'm + j' }] }).run('m + j', observation, calls);
   const run = (...args) => spawnSync(process.execPath, [join(__dirname, '..', 'dist-test', 'cli.cjs'), 'inspect', dir, ...args], { encoding: 'utf8', env: { PATH: process.env.PATH } });
   const all = run();
   assert.equal(all.status, 0, all.stderr);

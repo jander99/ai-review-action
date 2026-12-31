@@ -18,9 +18,8 @@ LLM_API_KEY=... DECISION_API_KEY=... \
 | `--model <a,b>` | all | Run only these entries (by `name`). |
 | `--cases <text>` | all | Only cases whose id contains this text, or any of several separated by commas. |
 | `--kind <k>` | all | `mined`, `seeded` or `clean`. |
-| `--mode <m>` | `one-shot` | `one-shot`, or `lookup-pi` for the action's agentic review. The workflow runs both unless its `mode` input names one. |
 | `--runs <n>` | 3 | Runs per case. The proposer is not deterministic. |
-| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 10 per mode (its `concurrency` input), so a run of both modes uses 20. SubQ allows an organization [40 requests at once](https://docs.subq.ai/using-the-api/rate-limits/) on its Build tier, so start at most two such runs together. |
+| `--concurrency <n>` | 3 | Cases in flight per model. Lower it if you hit rate limits. The benchmark workflow defaults to 10 (its `concurrency` input). SubQ allows an organization [40 requests at once](https://docs.subq.ai/using-the-api/rate-limits/) on its Build tier, so start at most four such runs together. |
 | `--max-findings <n>` | pipeline cap | Lower the findings one review may propose (25, or 5 for light reviews). |
 | `--report <file>` | stdout | Markdown report. |
 | `--out <file>` | none | Full JSON: scores plus every run's findings. |
@@ -32,11 +31,9 @@ Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
 
 To run on GitHub Actions, start the **Benchmark** workflow
-(`gh workflow run benchmark.yml`). It reviews the same cases twice, as two jobs
-at once: one-shot and agentic. Each has its own report in the job summary and
-its own `benchmark-logs-<mode>` artifact. By default it runs all 60 cases 3 times.
-Compare the modes with each other or with an earlier run; nothing else runs the
-benchmark, and releases do not wait for it.
+(`gh workflow run benchmark.yml`). By default it runs all 60 cases 3 times. The report is in the job summary and
+the logs in the `benchmark-logs` artifact. Nothing else runs the benchmark, and
+releases do not wait for it.
 
 ## Logs
 
@@ -107,7 +104,7 @@ change can score the same findings differently, and regenerate
 `replay` takes the log directory of a run and puts its saved proposals through
 this checkout's pipeline: judge request, policy and grading. Use it to measure a
 judge or policy change on the same proposals, at the cost of the judge calls or
-none at all. It works for one-shot and agentic runs.
+none at all. One-shot runs, from before that mode was removed, are refused.
 
 ```bash
 yarn nx run benchmark:benchmark -- replay logs/<run> --out replayed.json
@@ -124,8 +121,7 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
 
 - The proposer is never called. If this checkout words its prompt differently,
   the saved replies are used anyway and the report says so.
-- Triage is the saved one. Agentic runs keep the code lines saved with each
-  finding.
+- Triage is the saved one, and so are the code lines saved with each finding.
 - The suite must be the one the run used. Incomplete runs are refused.
 - A replay is stamped `replayedFrom`. It cannot be added to the ledger or become
   a baseline; `compare` accepts it.
@@ -133,7 +129,7 @@ yarn nx run benchmark:benchmark -- replay logs/<run> --judge --out replayed.json
 ## Comparing runs
 
 ```bash
-yarn nx run benchmark:benchmark -- compare baselines/one-shot.json candidate.json --seed 133 --out comparison.json
+yarn nx run benchmark:benchmark -- compare baselines/lookup-pi.json candidate.json --seed 133 --out comparison.json
 ```
 
 `compare` reads two results and makes no provider calls. It
@@ -220,27 +216,26 @@ still checks the absolute limits in `models.json`, including `failureRate`.
 
 ## Baselines
 
-A baseline is a results file kept to compare later runs with, one per mode:
-`baselines/one-shot.json` and `baselines/lookup-pi.json`. It is trimmed to what
-`compare` reads: stamps plus every case's observations per run, with no finding
-text, scores or error text. The committed ones are
-for suite v10, each pooled from three runs of 3: one-shot on `e71b439` (keep
-threshold 0.7), agentic on `2f20a30` from #236 (0.6).
+A baseline is a results file kept to compare later runs with:
+`baselines/lookup-pi.json`. It is trimmed to what `compare` reads: stamps plus
+every case's observations per run, with no finding text, scores or error text.
+The committed one is for suite v10, pooled from three runs of 3 on `2f20a30`
+from #236 (keep threshold 0.6).
 
-With `compare-baseline` on, the Benchmark workflow compares each mode with its
+With `compare-baseline` on, the Benchmark workflow compares its run with the
 baseline and fails if the [gate](#the-gate) does. It stops before any paid call
 if the file is missing. A baseline only fits the suite and grader it was made
-with, so changing a case needs new ones.
+with, so changing a case needs a new one.
 
 More baseline runs make the gate far more sensitive, and the broken-clean-case
-rule needs them. To make both baselines, through a PR:
+rule needs them. To make a baseline, through a PR:
 
 1. Run the workflow several times on the same commit (three runs of 3 give 9) and
-   download the `benchmark-logs-<mode>` artifacts.
-2. For each mode, pool the results:
+   download the `benchmark-logs` artifacts.
+2. Pool the results:
 
    ```bash
-   yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baselines/<mode>.json
+   yarn nx run benchmark:benchmark -- baseline pool <run1.json> <run2.json> <run3.json> --out <abs-path>/packages/benchmark/baselines/lookup-pi.json
    ```
 
    `baseline write <results.json> --out <file>` trims a single run instead.
@@ -265,10 +260,9 @@ fails and nothing changed, run the benchmark again on the baseline's commit
 threw is saved with 0 tokens, so token totals are a lower bound; one that ran
 out of output budget keeps its count.
 
-The absolute limits in `models.json` (`--gate`, off by default) are one set for
-both modes, so they sit below the weaker one: single one-shot runs on suite v10
-kept 61–67% of bugs and passed 96% of clean cases. They catch a broken setup; use
-the baseline comparison to find a regression.
+The absolute limits in `models.json` (`--gate`, off by default) sit far
+below a normal run. They catch a broken setup; use the baseline comparison to
+find a regression.
 
 ## Suite and stamps
 
@@ -277,8 +271,7 @@ file's id and bytes. After editing, adding or removing a case, `:test` fails wit
 "cases changed; bump the suite version" until the hash is updated, and CI fails a
 pull request that changes the hash without raising `version`.
 
-There is one set of 60 cases (18 mined, 23 seeded, 19 clean), and both modes run
-all of it. Ten of the bugs can only be confirmed from another file (3 mined, 7
+There is one set of 60 cases (18 mined, 23 seeded, 19 clean). Ten of the bugs can only be confirmed from another file (3 mined, 7
 seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced
@@ -360,13 +353,12 @@ builds every case before it replaces `cases/`, so a failure keeps the old files.
 A finding **hits** a bug when it is in the same file and its lines overlap a
 ground-truth range, with 3 lines of slack either side.
 
-## Lookup mode
+## What is reviewed
 
-`--mode lookup-pi` measures the action's agentic review
-(`review-mode: agentic`), from the same package, `packages/agentic-review`.
-Results compare directly with one-shot runs: triage, the judge's questions,
-policy and thresholds are unchanged. Older ledger rows with mode `lookup` ran
-the same tools on Strands Agents.
+The benchmark runs the action's own agentic reviewer, from
+`packages/agentic-review`. Stamps, the baseline and the ledger call it
+`lookup-pi`. Older rows can also say `one-shot`, a mode since removed, or
+`lookup`, the same tools on Strands Agents.
 
 It needs an `openai` provider model.
 Case repositories are fetched into `.cache/case-repos`; this repo's own cases

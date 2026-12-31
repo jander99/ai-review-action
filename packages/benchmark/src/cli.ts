@@ -6,7 +6,7 @@
  *
  * Options: --models <file>, --model <name,...>, --cases <id-substring,...>,
  * --kind <mined|seeded|clean>, --runs <n>, --concurrency <n>, --title <text>,
- * --max-findings <n>, --mode <one-shot|lookup-pi> (lookup-pi: the action's agentic review).
+ * --max-findings <n>, --label <text>.
  *
  *   yarn nx run benchmark:benchmark -- regrade <results.json> [--report <file>] [--out <file>]
  *
@@ -58,12 +58,12 @@ import { regrade, type SavedResults } from './regrade';
 import { replayRun, type SavedRun } from './replay';
 import { renderReport } from './report';
 import { runCases } from './run';
-import { agenticClients, type RepoView } from '@jander99/ai-review-agentic-review';
+import { AGENTIC_PROMPTS, agenticClients, type RepoView } from '@jander99/ai-review-agentic-review';
 import { openRepo } from './repo-view';
 import { GRADER_VERSION, scoreModel } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
-import { SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, promptsFor, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels, type ReviewMode } from './stamp';
+import { AGENTIC, ONE_SHOT, SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
 import type { EvalCase, ModelScore, RunObservation } from './types';
@@ -81,13 +81,12 @@ interface Args {
   gate: boolean;
   title: string;
   label?: string;
-  mode: ReviewMode;
   logDir?: string;
 }
 
 export function parseArgs(argv: ReadonlyArray<string>): Args {
   const root = join(__dirname, '..');
-  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, gate: false, title: 'AI review benchmark', mode: 'one-shot' };
+  const args: Args = { models: join(root, 'models.json'), only: [], runs: 3, concurrency: 3, gate: false, title: 'AI review benchmark' };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const value = () => {
@@ -109,12 +108,6 @@ export function parseArgs(argv: ReadonlyArray<string>): Args {
       case '--concurrency': args.concurrency = int(); break;
       case '--max-findings': args.maxFindings = int(); break;
       case '--label': args.label = value(); break;
-      case '--mode': {
-        const v = value();
-        if (v !== 'one-shot' && v !== 'lookup-pi') throw new Error('--mode must be one-shot or lookup-pi');
-        args.mode = v;
-        break;
-      }
       case '--out': args.out = value(); break;
       case '--report': args.report = value(); break;
       case '--title': args.title = value(); break;
@@ -383,7 +376,7 @@ export function parseReplayArgs(argv: ReadonlyArray<string>): ReplayArgs {
 interface RunMeta {
   readonly startedAt?: string;
   readonly gitCommit?: string;
-  readonly args: Pick<Args, 'runs' | 'maxFindings' | 'mode'> & {
+  readonly args: Pick<Args, 'runs' | 'maxFindings'> & {
     /** Above 1 for the staged runs of older checkouts. */
     readonly stages?: number;
   };
@@ -393,6 +386,9 @@ interface RunMeta {
   readonly cases: ReadonlyArray<string>;
   readonly models: ReadonlyArray<ModelEntry>;
 }
+
+/** Runs from before variants were all one-shot. */
+const modeOf = (meta: RunMeta): string => (meta.config?.variant ?? ONE_SHOT).mode;
 
 async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   const args = parseReplayArgs(argv);
@@ -406,6 +402,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   assertSuite(suite, readCaseEntries(join(root, 'cases')));
   if (meta.suite.hash !== suite.hash) throw new Error(`suite hash mismatch: the run used ${meta.suite.hash}, this checkout has ${suite.hash}; replay from a checkout with that suite`);
   if ((meta.args.stages ?? 1) > 1) throw new Error('staged runs cannot be replayed: each review depends on the fixes made after the one before');
+  if (modeOf(meta) !== AGENTIC.mode) throw new Error(`${modeOf(meta)} runs can no longer be replayed; use a checkout from before the mode was removed`);
   const byId = new Map(loadCases(join(root, 'cases')).map((c) => [c.id, c]));
   const cases = meta.cases.map((id) => {
     const c = byId.get(id);
@@ -427,7 +424,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
     // Built only to read their limits: a placeholder key, and no call is made.
     const placeholder = (side: ProviderEntry) => ({ ...config(side, { [side.apiKeyEnv]: 'replay' }) });
     return [entry.name, {
-      prompts: promptsFor(meta.args.mode),
+      prompts: AGENTIC_PROMPTS,
       thresholds: stamp.thresholds,
       maxOutputTokens: stamp.maxOutputTokens ?? undefined,
       maxFindings: meta.args.maxFindings,
@@ -454,7 +451,7 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
   });
   const configValue: ConfigStamp = {
     ...meta.config,
-    ...(args.judge ? { promptHash: promptHash(meta.args.mode, contextRadius) } : {}),
+    ...(args.judge ? { promptHash: promptHash(contextRadius) } : {}),
     ...(args.judgeModel || contextRadius !== undefined ? { hash: derivedHash(meta.config.hash, { judgeModel: args.judgeModel, contextRadius }) } : {}),
     models: meta.config.models.map((m) => {
       const observations = results.find((r) => r.model === m.name)?.observations ?? [];
@@ -536,7 +533,7 @@ function inspectMain(argv: ReadonlyArray<string>): number {
     if (!found.length) throw new Error(`no log of ${id} run ${args.run} in ${args.dirs[0]}`);
     text = found.join('\n\n');
   } else {
-    const modes = [...new Set(metas.map(({ meta }) => meta.args.mode))];
+    const modes = [...new Set(metas.map(({ meta }) => modeOf(meta)))];
     if (modes.length > 1) throw new Error(`these runs mix review modes (${modes.join(', ')}); inspect them separately`);
     const trials: Trial[] = metas.flatMap(({ dir, meta }) => meta.models.filter((m) => wanted.includes(m.name)).flatMap(({ name: model }) => {
       const at = join(dir, runLogDir(model));
@@ -571,14 +568,13 @@ async function main(): Promise<number> {
   assertSuite(suite, readCaseEntries(casesDir));
   const cases = selectCases(loadCases(casesDir), { cases: args.cases, kind: args.kind });
   if (cases.length === 0) throw new Error('no cases selected');
-  const agentic = args.mode !== 'one-shot';
-  if (agentic) {
-    const other = models.find((m) => m.llm.provider !== 'openai');
-    if (other) throw new Error(`--mode lookup-pi needs the openai provider; ${other.name} uses ${other.llm.provider}`);
-  }
+  const other = models.find((m) => m.llm.provider !== 'openai');
+  if (other) throw new Error(`reviews need the openai provider; ${other.name} uses ${other.llm.provider}`);
+  // A missing key fails before anything is fetched.
+  for (const entry of models) for (const side of [entry.llm, entry.decision]) config(side, process.env);
   // Opened up front, so a missing commit fails before any provider call.
   const root = join(__dirname, '..', '..', '..');
-  const repos = agentic ? new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))])) : undefined;
+  const repos = new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))]));
   const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; }> = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
@@ -586,7 +582,7 @@ async function main(): Promise<number> {
   const git = gitState(join(__dirname, '..'));
   const suiteStamp = { version: suite.version, hash: suite.hash };
   const selection = selectionStamp(args, cases.map((c) => c.id));
-  const configInput = { mode: args.mode, label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, maxFindings: args.maxFindings };
+  const configInput = { label: args.label, models: models as ReadonlyArray<ModelEntry>, runs: args.runs, maxFindings: args.maxFindings };
   const meta = (config: ConfigStamp) => ({
     schemaVersion: SCHEMA_VERSION,
     graderVersion: GRADER_VERSION,
@@ -611,8 +607,7 @@ async function main(): Promise<number> {
     const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
     const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
     const lookup = { apiKey, baseUrl, model: entry.llm.model, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: entry.llm.options?.reasoningEffort as string | undefined };
-    const observations = await runCases(cases, { llm, decisions }, {
-      ...(repos ? { clientsFor: (c: EvalCase) => ({ ...agenticClients(llm, lookup, repos.get(c.id) as RepoView, decisions.capabilities.maxInputTokens), decisions }) } : {}),
+    const observations = await runCases(cases, (c) => ({ ...agenticClients(llm, lookup, repos.get(c.id) as RepoView, decisions.capabilities.maxInputTokens), decisions }), {
       runs: args.runs,
       concurrency: args.concurrency,
       thresholds: entry.thresholds,

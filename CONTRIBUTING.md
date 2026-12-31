@@ -69,7 +69,7 @@ OpenAI-compatible LLM gateways need no new provider: use `llm-provider: openai` 
 
 ## Releases and the benchmark
 
-The release workflow does not run the benchmark and does not depend on its results. Run the Benchmark workflow yourself when a change affects reviews: `gh workflow run benchmark.yml --ref <branch>` reviews the same cases one-shot and agentic. See `packages/benchmark/README.md`.
+The release workflow does not run the benchmark and does not depend on its results. Run the Benchmark workflow yourself when a change affects reviews: `gh workflow run benchmark.yml --ref <branch>` reviews 60 cases with known answers. See `packages/benchmark/README.md`.
 
 ## Pull requests
 

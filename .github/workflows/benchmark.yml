@@ -1,15 +1,9 @@
 name: Benchmark
 
-# Manual only: calls real provider APIs and costs money. By default a run
-# reviews the same cases one-shot and agentic, as two jobs. Releases do not depend on it.
+# Manual only: calls real provider APIs and costs money. Releases do not depend on it.
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: Review modes to run
-        type: choice
-        options: [both, one-shot, lookup-pi]
-        default: both
       runs:
         description: Runs per case
         required: true
@@ -42,7 +36,7 @@ on:
         type: boolean
         default: false
       compare-baseline:
-        description: Also compare each mode with its committed baseline, and fail if the comparison gate does
+        description: Also compare with the committed baseline, and fail if the comparison gate does
         type: boolean
         default: false
 
@@ -51,21 +45,18 @@ permissions:
 
 jobs:
   benchmark:
-    name: Benchmark (${{ matrix.mode }})
+    name: Benchmark
     runs-on: ubuntu-latest
-    strategy:
-      # Let both finish: each is paid for and useful alone.
-      fail-fast: false
-      matrix:
-        # lookup-pi is the action's agentic review.
-        mode: ${{ fromJSON(inputs.mode == 'both' && '["one-shot","lookup-pi"]' || format('["{0}"]', inputs.mode)) }}
     timeout-minutes: 350
+    env:
+      # From packages/benchmark.
+      BASELINE: baselines/lookup-pi.json
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Lookup mode reads this repo at the commits its own cases name.
-          fetch-depth: ${{ matrix.mode == 'lookup-pi' && '0' || '1' }}
+          # Reviews read this repo at the commits its own cases name.
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -91,7 +82,6 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           LABEL: ${{ inputs.label }}
           KIND: ${{ inputs.kind }}
-          MODE: ${{ matrix.mode }}
           CASES: ${{ inputs.cases }}
           MAX_FINDINGS: ${{ inputs.max-findings }}
           CONCURRENCY: ${{ inputs.concurrency }}
@@ -100,11 +90,11 @@ jobs:
         run: |
           case "$KIND" in all|mined|seeded|clean) ;; *) echo "kind must be all, mined, seeded or clean" >&2; exit 2 ;; esac
           # Before any paid call.
-          if [ "$COMPARE" = true ] && [ ! -f "baselines/$MODE.json" ]; then
-            echo "compare-baseline needs packages/benchmark/baselines/$MODE.json" >&2
+          if [ "$COMPARE" = true ] && [ ! -f "$BASELINE" ]; then
+            echo "compare-baseline needs packages/benchmark/$BASELINE" >&2
             exit 2
           fi
-          args=(--log-dir logs/ci --runs "$RUNS" --concurrency "$CONCURRENCY" --mode "$MODE")
+          args=(--log-dir logs/ci --runs "$RUNS" --concurrency "$CONCURRENCY")
           if [ -n "$PROFILE" ]; then
             if ! [[ "$PROFILE" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || [ ! -f "profiles/$PROFILE.json" ]; then
               echo "profile must name a file in packages/benchmark/profiles" >&2
@@ -136,8 +126,6 @@ jobs:
       - name: Compare with baseline
         if: always() && inputs.compare-baseline && hashFiles('packages/benchmark/logs/ci/results.json') != ''
         working-directory: packages/benchmark
-        env:
-          BASELINE: baselines/${{ matrix.mode }}.json
         run: |
           code=0
           node dist-test/cli.cjs compare "$BASELINE" logs/ci/results.json --out logs/ci/comparison.json > logs/ci/comparison.md || code=$?
@@ -159,7 +147,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # Artifact names must differ within a run.
-          name: benchmark-logs-${{ matrix.mode }}
+          name: benchmark-logs
           path: packages/benchmark/logs/ci/
           if-no-files-found: ignore

@@ -149,8 +149,7 @@ test('a wider judge context changes only what the live judge is shown, and gets 
   assert.deepEqual(await shown({ contextRadius: 200 }), [202, 202, 202]);
   // The recorded answers belong to the saved request, so they cannot stand in.
   await assert.rejects(run({ contextRadius: 200 }), /pass --judge/);
-  assert.equal(promptHash('one-shot', undefined), promptHash('one-shot'));
-  assert.notEqual(promptHash('one-shot', 200), promptHash('one-shot'));
+  assert.notEqual(promptHash(200), promptHash());
 });
 
 test('option parsing', () => {
@@ -172,7 +171,7 @@ test('the replay command reads a log directory and needs no keys unless it calls
   const { observation, calls } = await record({ llm }, c);
   const dir = mkdtempSync(join(tmpdir(), 'replay-'));
   try {
-    const log = createRunLog(join(dir, 'run'), { startedAt: 's', args: { runs: 1, mode: 'one-shot' }, suite: { version: suite.version, hash: suite.hash }, selection: selectionStamp({}, [c.id]), config: configStamp(configInput), cases: [c.id], models: [entry] });
+    const log = createRunLog(join(dir, 'run'), { startedAt: 's', args: { runs: 1 }, suite: { version: suite.version, hash: suite.hash }, selection: selectionStamp({}, [c.id]), config: configStamp(configInput), cases: [c.id], models: [entry] });
     log.run('m', observation, calls);
     const out = join(dir, 'out.json');
     const cli = (...args) => spawnSync(process.execPath, [join(root, 'dist-test', 'cli.cjs'), 'replay', join(dir, 'run'), ...args], { encoding: 'utf8', env: { PATH: process.env.PATH } });
@@ -185,8 +184,12 @@ test('the replay command reads a log directory and needs no keys unless it calls
     assert.equal(result.config.hash, configStamp(configInput).hash);
     assert.match(cli('--judge').stderr, /DECISION_API_KEY is not set/);
     assert.match(cli('--out', join(dir, 'run', 'meta.json')).stderr, /overwrite the saved run/);
-    writeFileSync(join(dir, 'run', 'meta.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(dir, 'run', 'meta.json'), 'utf8')), args: { runs: 2 } }));
+    const metaFile = join(dir, 'run', 'meta.json');
+    const meta = JSON.parse(readFileSync(metaFile, 'utf8'));
+    writeFileSync(metaFile, JSON.stringify({ ...meta, args: { runs: 2 } }));
     assert.match(cli().stderr, /incomplete run/);
+    writeFileSync(metaFile, JSON.stringify({ ...meta, config: { ...meta.config, variant: undefined } }));
+    assert.match(cli().stderr, /one-shot runs can no longer be replayed/);
     assert.ok(existsSync(out));
   } finally {
     rmSync(dir, { recursive: true, force: true });
