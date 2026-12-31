@@ -22,7 +22,7 @@ The reviewer starts from the filtered diff, the changed files' text near each ch
 ## Packages
 
 - `review-contract`: review format, parser/validator, merge, policy, diff parsing, finding comments, proposer schema. The single source of truth for the format.
-- `decisions`, `llm-clients`: provider adapters on official SDKs behind `DecisionClient` and `LlmClient`, each with a registry and a shared conformance suite.
+- `decisions`, `llm-clients`: provider adapters on official SDKs behind `DecisionClient` and `LlmClient`, each with a registry and a shared conformance suite. Reviews send no request through the `llm-clients` adapters: the agent uses pi's streams, and takes only the types, setup checks and limits from that package.
 - `review-pipeline`: `runReviewPipeline(input, deps)`, pure orchestration over injected clients.
 - `agentic-review`: the agentic proposer (on pi), its read-only repository view, and the cited-lines hand-off to the judge. The benchmark measures this same package.
 - `run-reviews`: IO (event context, diff, instructions) and the call into the pipeline.

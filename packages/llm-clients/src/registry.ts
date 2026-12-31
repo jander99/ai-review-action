@@ -1,8 +1,8 @@
 /**
  * Provider registry: provider id → factory.
  *
- * The action validates its `llm-provider` input against these keys, so
- * the allowed list and the error message come from code, not docs.
+ * This is every provider with an adapter. Which of them a review can use is
+ * decided by `agentic-review/src/providers.ts`, which checks `llm-provider`.
  */
 
 import type { ProviderConfig } from '@jander99/ai-review-review-contract';
