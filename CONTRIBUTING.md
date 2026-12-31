@@ -54,7 +54,7 @@ Never expose production credentials to untrusted pull-request code, and do not u
 
 ## Adding a provider
 
-**Proposing LLM:** the agent runs on pi. Add the provider's stream and model settings in `packages/agentic-review/src/agent.ts` and turn it on in `src/providers.ts`. The adapters in `packages/llm-clients` now serve only the benchmark and are being removed (#237).
+**Proposing LLM:** the agent runs on pi. Add the provider's stream and model settings in `packages/agentic-review/src/agent.ts` and turn it on in `src/providers.ts`. The agent does not send requests through the adapters in `packages/llm-clients`; it takes only the client types, the key and model checks, and the provider's limits from there.
 
 **Decision provider:** one adapter behind `DecisionClient` (`packages/decisions`). Adding one touches only that adapter, its registry, and docs.
 

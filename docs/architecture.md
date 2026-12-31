@@ -9,7 +9,7 @@ AI Review Action is an Nx monorepo with one root JavaScript action and a few sta
 ├── packages/
 │   ├── review-contract/      review format, parser/validator, merge, policy, diff parsing, finding comments
 │   ├── decisions/            DecisionClient, registry, adapters: systemone (TypeSafe, SubQ), google
-│   ├── llm-clients/          LlmClient, registry, used by the benchmark; being removed (#237)
+│   ├── llm-clients/          LlmClient types, registry, single-request adapters: openai, anthropic, gemini (not called by reviews)
 │   ├── agentic-review/       the proposing agent (on pi), its read-only repository view and cited lines
 │   ├── review-pipeline/      runReviewPipeline: context, triage, propose, judge, render
 │   ├── benchmark/            benchmark cases, scoring and model-matrix runner for the review cycle

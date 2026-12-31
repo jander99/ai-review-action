@@ -5,7 +5,7 @@
  * so the pipeline never knows which vendor answered.
  */
 
-import type { ProviderCapabilities } from '@jander99/ai-review-review-contract';
+import type { ProviderCapabilities, ProviderConfig } from '@jander99/ai-review-review-contract';
 
 export type JsonSchema = Readonly<Record<string, unknown>>;
 
@@ -49,5 +49,3 @@ export interface LlmClient {
 }
 
 export type LlmClientFactory = (config: ProviderConfig) => LlmClient;
-
-import type { ProviderConfig } from '@jander99/ai-review-review-contract';

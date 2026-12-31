@@ -1,8 +1,8 @@
 /**
  * Shared LLM-provider error taxonomy.
  *
- * Every adapter maps its provider's errors onto these kinds so the pipeline
- * can react (retry, fail, report) without knowing the vendor.
+ * Every adapter maps its provider's errors onto these kinds so a caller can
+ * react (retry, fail, report) without knowing the vendor.
  */
 
 export type LlmErrorKind =
