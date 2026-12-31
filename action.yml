@@ -21,7 +21,7 @@ inputs:
     description: >-
       Reviews to run besides `code`, which always runs. Comma-separated names,
       each with a prompt at .github/ai-review/<name>.md on the base branch or
-      shipped with this action (`security`). Each one adds an LLM request.
+      shipped with this action (`security`). Each one runs its own LLM agent.
     required: false
     default: 'code'
   prompts:

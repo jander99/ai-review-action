@@ -5,7 +5,7 @@
 
 AI Review Action reviews pull requests and pushes with a large language model, then judges every proposed finding through a decision API so only well-supported findings are published. One model proposes, a decision model scores each finding against a keep/uncertain/drop policy, and the action posts the result as a batched PR review or a check run.
 
-> **This describes v3, which is not released yet.** For v2, read the [v2 README](https://github.com/jander99/ai-review-action/blob/v2/README.md). See [Migration from v2](#migration-from-v2).
+> **Coming from v2?** v3 lets the LLM read any tracked file, and only `openai` providers work for now. See [Migration from v2](#migration-from-v2), or the [v2 README](https://github.com/jander99/ai-review-action/blob/v2/README.md).
 
 ## Prerequisites
 
@@ -36,8 +36,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # For production, replace v2 with a full commit SHA.
-      - uses: jander99/ai-review-action@v2
+      # For production, replace v3 with a full commit SHA.
+      - uses: jander99/ai-review-action@v3
         with:
           llm-provider: openai
           llm-model: gpt-5
@@ -49,7 +49,7 @@ jobs:
           post-comment: true
 ```
 
-In production, resolve the `v2` tag to its full commit SHA and pin the action to it.
+In production, resolve the `v3` tag to its full commit SHA and pin the action to it.
 
 ## Review types
 
@@ -66,7 +66,7 @@ Each name needs a prompt file. The action looks in your repository first, then i
 - **Base branch only:** your files are read from the base commit, so a pull request cannot change its own review. A new file works once it is merged.
 - **A name with no file fails the review** before any model is called.
 
-All types share one triage and one posted review. Each added type is another proposer request, so it costs about as many proposer tokens again. When two types report findings within 10 lines of each other, the decision model is asked whether they are the same defect, and only the stronger one is posted. A blocking finding is never dropped for one that does not block. If any type fails, no review is posted.
+All types share one triage and one posted review. Each added type runs its own agent, with its own lookups, so it costs about as many proposer tokens again. When two types report findings within 10 lines of each other, the decision model is asked whether they are the same defect, and only the stronger one is posted. A blocking finding is never dropped for one that does not block. If any type fails, no review is posted.
 
 Use `prompts` for extra instructions that apply to every type, such as `prompts: text:We support Node 18.` A `file:` prompt is read from **your** checkout, not from this repository.
 
@@ -147,7 +147,7 @@ steps:
   - uses: actions/checkout@v7
     with:
       fetch-depth: 0     # required: the action resolves the base commit
-  - uses: jander99/ai-review-action@v2
+  - uses: jander99/ai-review-action@v3
     with:
       llm-provider: openai
       llm-model: gpt-5
@@ -200,7 +200,7 @@ The `verdict` output is what to gate on:
     "prompts": ["type:code", "file:review-prompt.md"], "promptHash": "sha256...",
     "contextHashes": [{ "path": "CHANGELOG.md", "sha256": "..." }],
     "prTitleHash": "...", "prBodyHash": "...",
-    "actionVersion": "v2", "actionCommit": "", "bundleHash": "...",
+    "actionVersion": "v3", "actionCommit": "", "bundleHash": "...",
     "baseSha": "...", "headSha": "...",
     "thresholds": { "keep": 0.6, "drop": 0.3, "severity": 0.5 },
     "blockCategories": ["security", "data-loss"], "reasoningEffort": "low",
@@ -209,7 +209,7 @@ The `verdict` output is what to gate on:
 }
 ```
 
-`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or no valid reply from the proposer). Otherwise `pass`. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
+`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or every proposed finding pointed outside the changed files). Otherwise `pass`. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
 
 Provenance records everything the verdict is a function of: both providers and models, the prompt sources and their hash, content hashes of the context artifacts and of the PR title and body, the action ref plus the bundle hash (the ref is a moving tag; the hash identifies the exact code), base and head SHA, thresholds, block categories, reasoning effort, output token limit and context size limits. No secrets and no base URLs are recorded. The same footer is appended to the posted review after truncation, so it survives even a body cut at `max-comment-chars`.
 
@@ -228,7 +228,7 @@ A version bump is often one line, and what matters is elsewhere. Generate it in 
       mkdir -p review-context
       helm show values repo/chart --version "$OLD" > review-context/values-old.yaml
       helm show values repo/chart --version "$NEW" > review-context/values-new.yaml
-  - uses: jander99/ai-review-action@v2
+  - uses: jander99/ai-review-action@v3
     with:
       context-paths: review-context
       # ...plus the usual inputs
@@ -254,9 +254,8 @@ ai-review --base origin/dev --title "Add retry to uploads"
 The review goes to stdout and progress to stderr. Exit codes: 0 pass or warn,
 1 block, 2 setup error or incomplete review. A review is incomplete when part
 of the change was too large to read or judge; a blocking finding still exits 1.
-A run that produced no findings
-because the model returned nothing valid is incomplete (exit 2), not a clean
-pass; the action fails that case, or reports it as neutral with
+A run whose proposed findings all pointed outside the changed files or at bad
+line ranges is incomplete (exit 2), not a clean pass; the action fails that case, or reports it as neutral with
 `failure-policy: fail-open`. Relative paths in `--prompts`, `--context-paths`
 and `--out` are resolved against the current directory, and context files must
 be inside the repository. Untracked files that are not ignored are part of the
@@ -376,6 +375,8 @@ Before you use it:
 | `llm-provider: anthropic` or `gemini` | Not supported yet. Use `openai` or an OpenAI-compatible gateway, or stay on v2. |
 | `llm-provider` required | Optional, `openai` by default. |
 | `llm-max-output-tokens` default `64000` | `12000` per reply, which is also the most it allows. |
+| `llm-base-url` gateway with structured output | The gateway must support the Responses API **with tools**. |
+| Results on the PR and check run | Also on the workflow run's summary page. Setting both `post-comment` and `post-check-run` to `false` turns it off. |
 
 ## Migration from v1
 
@@ -390,15 +391,15 @@ Before you use it:
 
 ## Versioning
 
-Releases are tagged `vX.Y.Z`. The moving major tag (`@v2`) receives non-breaking updates only. For maximum supply-chain safety, pin a full commit SHA:
+Releases are tagged `vX.Y.Z`. The moving major tag (`@v3`) receives non-breaking updates only. For maximum supply-chain safety, pin a full commit SHA:
 
 ```yaml
-- uses: jander99/ai-review-action@<sha> # v2.2.0
+- uses: jander99/ai-review-action@<sha> # v3.0.0
 ```
 
 ## Sub-actions
 
-The root action is the consumer-facing entrypoint. The individual packages (`run-reviews`, `post-comment`, `post-check-run`, `post-error-comment`, `previous-reviews`, `review-contract`, `decisions`, `llm-clients`, `review-pipeline`) remain available as standalone sub-actions and libraries for callers who want fine-grained composition.
+The root action is the consumer-facing entrypoint. The individual packages (`run-reviews`, `post-comment`, `post-check-run`, `post-error-comment`, `previous-reviews`, `review-contract`, `decisions`, `llm-clients`, `agentic-review`, `review-pipeline`) remain available as standalone sub-actions and libraries for callers who want fine-grained composition.
 
 ## License
 
