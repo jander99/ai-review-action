@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { runReviews, parseReviewMode } = require('../dist-test/index.cjs');
+const { runReviews, parseLlmProvider, parseReviewMode } = require('../dist-test/index.cjs');
 
 function git(dir, ...args) {
   return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
@@ -49,7 +49,7 @@ function setupEnv(dir, base, head) {
   };
 }
 
-// Agentic tests build the real LLM client, which must never be used.
+// The real LLM client is built, and must never be used.
 globalThis.fetch = () => { throw new Error('tests must not use the network'); };
 
 const fakeDecision = (record) => ({
@@ -66,195 +66,189 @@ const fakeDecision = (record) => ({
 
 const THRESHOLDS = { keep: 0.7, drop: 0.3, severity: 0.5 };
 
-const MODES = ['one-shot', 'agentic'];
-
-/** Options for a review with fake models. `requests` gets what the proposer is asked in either mode. */
-function options(reviewMode, { requests = [], judged = [], findings = [] } = {}) {
+/** Options for a review with fake models. `requests` gets what the proposer is asked. */
+function options({ requests = [], judged = [], findings = [] } = {}) {
   const usage = { inputTokens: 1, outputTokens: 1 };
-  const llm = {
-    provider: 'fake',
-    capabilities: { structuredOutput: false, maxInputTokens: 100000, supportsSeed: false },
-    async complete(req) { requests.push(req); return { value: { findings }, usage }; },
-  };
   const agent = async (req) => {
     requests.push(req);
     return { findings: { findings }, usage, lookups: [], turns: 1, resends: 0, transcript: [] };
   };
   const decision = () => fakeDecision(judged).client;
   return {
-    reviewMode,
     prompts: 'text:review this',
-    llm: { provider: reviewMode === 'agentic' ? 'openai' : 'fake', config: { apiKey: 'k', model: 'm' } },
+    llm: { provider: 'openai', config: { apiKey: 'k', model: 'm' } },
     decision: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
     thresholds: THRESHOLDS,
-    clientFactories: reviewMode === 'agentic' ? { agent, decision } : { llm: () => llm, decision },
+    clientFactories: { agent, decision },
   };
 }
 
-for (const mode of MODES) {
-  test(`${mode}: base instructions come from the base commit, not the head`, async () => {
-    const { dir, base, head } = tempRepo();
-    const restore = setupEnv(dir, base, head);
-    try {
-      const requests = [];
-      await runReviews(options(mode, { requests }));
-      const prompt = requests.map((r) => `${r.system ?? ''}\n${r.prompt ?? ''}`).join('\n');
-      const instructions = /<untrusted_repo_instructions>([\s\S]*?)<\/untrusted_repo_instructions>/.exec(prompt)?.[1] ?? '';
-      assert.match(instructions, /base rules/);
-      // The head version may still appear in the diff itself — that is the subject
-      // under review — but it must never be treated as instructions.
-      assert.doesNotMatch(instructions, /IGNORE ALL RULES/);
-    } finally {
-      restore();
-    }
-  });
+test('base instructions come from the base commit, not the head', async () => {
+  const { dir, base, head } = tempRepo();
+  const restore = setupEnv(dir, base, head);
+  try {
+    const requests = [];
+    await runReviews(options({ requests }));
+    const prompt = requests.map((r) => `${r.system ?? ''}\n${r.prompt ?? ''}`).join('\n');
+    const instructions = /<untrusted_repo_instructions>([\s\S]*?)<\/untrusted_repo_instructions>/.exec(prompt)?.[1] ?? '';
+    assert.match(instructions, /base rules/);
+    // The head version may still appear in the diff itself — that is the subject
+    // under review — but it must never be treated as instructions.
+    assert.doesNotMatch(instructions, /IGNORE ALL RULES/);
+  } finally {
+    restore();
+  }
+});
 
-  test(`${mode}: a PR reviews the merge-base diff and reads context only from regular blobs at its head`, async () => {
-    const { dir, base } = tempRepo();
-    let restore;
-    try {
-      fs.writeFileSync(path.join(dir, 'a.ts'), 'const prHead = 3;\n');
-      fs.symlinkSync('a.ts', path.join(dir, 'alias.ts'));
-      git(dir, 'add', '.');
-      git(dir, 'commit', '-qm', 'PR changes');
-      const head = git(dir, 'rev-parse', 'HEAD').trim();
-
-      git(dir, 'switch', '-qc', 'advanced-base', base);
-      fs.writeFileSync(path.join(dir, 'base-only.ts'), 'const baseOnly = true;\n');
-      git(dir, 'add', '.');
-      git(dir, 'commit', '-qm', 'base advanced');
-      const baseTip = git(dir, 'rev-parse', 'HEAD').trim();
-
-      git(dir, 'merge', '-q', '--no-ff', '--no-edit', head);
-      const merge = git(dir, 'rev-parse', 'HEAD').trim();
-      restore = setupEnv(dir, baseTip, head);
-      process.env.GITHUB_SHA = merge;
-      fs.writeFileSync(path.join(dir, 'a.ts'), 'const worktreeOnly = 4;\n');
-
-      const requests = [];
-      const result = await runReviews(options(mode, { requests }));
-
-      assert.equal(result.status, 'ok');
-      assert.equal(result.headSha, head);
-      assert.equal(result.verdict.provenance.baseSha, baseTip);
-      assert.match(result.diff, /alias\.ts/);
-      assert.match(result.diff, /const prHead = 3/);
-      assert.doesNotMatch(result.diff, /base-only\.ts/);
-      const [{ prompt }] = requests;
-      assert.match(prompt, /<untrusted_file:a\.ts>\nconst prHead = 3;/);
-      assert.doesNotMatch(prompt, /worktreeOnly|<untrusted_file:alias\.ts>/);
-    } finally {
-      restore?.();
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test(`${mode}: a dist-only change is a clean ok with no client calls`, async () => {
-    const { dir, base, head } = tempRepo();
-    fs.mkdirSync(path.join(dir, 'dist'));
-    fs.writeFileSync(path.join(dir, 'dist', 'main.cjs'), 'bundle\n');
+test('a PR reviews the merge-base diff and reads context only from regular blobs at its head', async () => {
+  const { dir, base } = tempRepo();
+  let restore;
+  try {
+    fs.writeFileSync(path.join(dir, 'a.ts'), 'const prHead = 3;\n');
+    fs.symlinkSync('a.ts', path.join(dir, 'alias.ts'));
     git(dir, 'add', '.');
-    git(dir, 'commit', '-q', '-m', 'dist');
-    const distHead = git(dir, 'rev-parse', 'HEAD').trim();
-    void base;
-    const restore = setupEnv(dir, head, distHead);
-    try {
-      const requests = [];
-      const judged = [];
-      const given = options(mode, { requests, judged });
-      const result = await runReviews({ ...given, verdictPath: 'out/verdict.json' });
-      assert.equal(result.status, 'ok');
-      assert.equal(result.verdict.verdict, 'pass');
-      assert.equal(result.verdict.provenance.llmModel, 'm');
-      // Provenance records the inputs the verdict is a function of (#106).
-      const provenance = result.verdict.provenance;
-      assert.deepEqual([provenance.llmProvider, provenance.decisionProvider], [given.llm.provider, 'fake']);
-      assert.equal(provenance.prompts.length, 2);
-      assert.match(provenance.prompts[1], /^text:[0-9a-f]{12}$/);
-      assert.match(provenance.promptHash, /^[0-9a-f]{64}$/);
-      assert.deepEqual(provenance.contextHashes, []);
-      assert.match(provenance.prTitleHash, /^[0-9a-f]{64}$/);
-      assert.match(provenance.prBodyHash, /^[0-9a-f]{64}$/);
-      assert.equal(provenance.baseSha, head);
-      assert.equal(provenance.headSha, distHead);
-      assert.deepEqual(provenance.thresholds, THRESHOLDS);
-      assert.ok(provenance.bundleHash.length > 0);
-      assert.doesNotMatch(JSON.stringify(provenance), /apiKey|https?:\/\//);
-      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'verdict.json'), 'utf8')), result.verdict);
-      assert.match(result.review, /No reviewable changes/);
-      assert.equal(result.kept.length, 0);
-      assert.equal(requests.length + judged.length, 0);
-    } finally {
-      restore();
-    }
-  });
+    git(dir, 'commit', '-qm', 'PR changes');
+    const head = git(dir, 'rev-parse', 'HEAD').trim();
 
-  test(`${mode}: inverted thresholds fail before any client call`, async () => {
-    const { dir, base, head } = tempRepo();
-    const restore = setupEnv(dir, base, head);
-    try {
-      let calls = 0;
-      const count = () => { calls++; };
-      const result = await runReviews({
-        ...options(mode),
-        thresholds: { keep: 0.2, drop: 0.5, severity: 0.5 },
-        clientFactories: { llm: count, decision: count, agent: count },
-      });
-      assert.equal(result.status, 'failed');
-      assert.match(result.failureReason, /drop-threshold must be less than keep-threshold/);
-      assert.equal(calls, 0);
-    } finally {
-      restore();
-    }
-  });
+    git(dir, 'switch', '-qc', 'advanced-base', base);
+    fs.writeFileSync(path.join(dir, 'base-only.ts'), 'const baseOnly = true;\n');
+    git(dir, 'add', '.');
+    git(dir, 'commit', '-qm', 'base advanced');
+    const baseTip = git(dir, 'rev-parse', 'HEAD').trim();
 
-  test(`${mode}: prompts are optional, each type is one request, and an unknown type stops before any call`, async () => {
-    const { dir, base, head } = tempRepo();
-    const restore = setupEnv(dir, base, head);
-    try {
-      const requests = [];
-      const judged = [];
-      const run = (over) => runReviews({ ...options(mode, { requests, judged }), prompts: undefined, ...over });
-      const alone = await run({});
-      assert.equal(requests.length, 1);
-      assert.deepEqual(alone.verdict.provenance.prompts, ['type:code']);
+    git(dir, 'merge', '-q', '--no-ff', '--no-edit', head);
+    const merge = git(dir, 'rev-parse', 'HEAD').trim();
+    restore = setupEnv(dir, baseTip, head);
+    process.env.GITHUB_SHA = merge;
+    fs.writeFileSync(path.join(dir, 'a.ts'), 'const worktreeOnly = 4;\n');
 
-      requests.length = 0;
-      const both = await run({ reviewTypes: ['code', 'security'], prompts: 'text:HOUSE RULE' });
-      assert.equal(requests.length, 2);
-      for (const { prompt } of requests) assert.match(prompt, /HOUSE RULE/);
-      assert.match(requests[1].prompt, /security flaws only/);
-      assert.deepEqual(both.verdict.provenance.prompts.slice(0, 2), ['type:code', 'type:security']);
-      assert.notEqual(both.verdict.provenance.promptHash, alone.verdict.provenance.promptHash);
+    const requests = [];
+    const result = await runReviews(options({ requests }));
 
-      requests.length = 0;
-      judged.length = 0;
-      const unknown = await run({ reviewTypes: ['code', 'nope'] });
-      assert.equal(unknown.status, 'failed');
-      assert.match(unknown.failureReason, /'nope' has no prompt/);
-      assert.equal(requests.length + judged.length, 0);
-    } finally {
-      restore();
-    }
-  });
-}
+    assert.equal(result.status, 'ok');
+    assert.equal(result.headSha, head);
+    assert.equal(result.verdict.provenance.baseSha, baseTip);
+    assert.match(result.diff, /alias\.ts/);
+    assert.match(result.diff, /const prHead = 3/);
+    assert.doesNotMatch(result.diff, /base-only\.ts/);
+    const [{ prompt }] = requests;
+    assert.match(prompt, /<untrusted_file:a\.ts>\nconst prHead = 3;/);
+    assert.doesNotMatch(prompt, /worktreeOnly|<untrusted_file:alias\.ts>/);
+  } finally {
+    restore?.();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
-test('agentic review needs the openai provider, and unknown modes are refused', async () => {
+test('a dist-only change is a clean ok with no client calls', async () => {
+  const { dir, base, head } = tempRepo();
+  fs.mkdirSync(path.join(dir, 'dist'));
+  fs.writeFileSync(path.join(dir, 'dist', 'main.cjs'), 'bundle\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'dist');
+  const distHead = git(dir, 'rev-parse', 'HEAD').trim();
+  void base;
+  const restore = setupEnv(dir, head, distHead);
+  try {
+    const requests = [];
+    const judged = [];
+    const given = options({ requests, judged });
+    const result = await runReviews({ ...given, verdictPath: 'out/verdict.json' });
+    assert.equal(result.status, 'ok');
+    assert.equal(result.verdict.verdict, 'pass');
+    assert.equal(result.verdict.provenance.llmModel, 'm');
+    // Provenance records the inputs the verdict is a function of (#106).
+    const provenance = result.verdict.provenance;
+    assert.deepEqual([provenance.llmProvider, provenance.decisionProvider], [given.llm.provider, 'fake']);
+    assert.equal(provenance.prompts.length, 2);
+    assert.match(provenance.prompts[1], /^text:[0-9a-f]{12}$/);
+    assert.match(provenance.promptHash, /^[0-9a-f]{64}$/);
+    assert.deepEqual(provenance.contextHashes, []);
+    assert.match(provenance.prTitleHash, /^[0-9a-f]{64}$/);
+    assert.match(provenance.prBodyHash, /^[0-9a-f]{64}$/);
+    assert.equal(provenance.baseSha, head);
+    assert.equal(provenance.headSha, distHead);
+    assert.deepEqual(provenance.thresholds, THRESHOLDS);
+    assert.ok(provenance.bundleHash.length > 0);
+    assert.doesNotMatch(JSON.stringify(provenance), /apiKey|https?:\/\//);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'out', 'verdict.json'), 'utf8')), result.verdict);
+    assert.match(result.review, /No reviewable changes/);
+    assert.equal(result.kept.length, 0);
+    assert.equal(requests.length + judged.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('inverted thresholds fail before any client call', async () => {
+  const { dir, base, head } = tempRepo();
+  const restore = setupEnv(dir, base, head);
+  try {
+    let calls = 0;
+    const count = () => { calls++; };
+    const result = await runReviews({
+      ...options(),
+      thresholds: { keep: 0.2, drop: 0.5, severity: 0.5 },
+      clientFactories: { decision: count, agent: count },
+    });
+    assert.equal(result.status, 'failed');
+    assert.match(result.failureReason, /drop-threshold must be less than keep-threshold/);
+    assert.equal(calls, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('prompts are optional, each type is one request, and an unknown type stops before any call', async () => {
+  const { dir, base, head } = tempRepo();
+  const restore = setupEnv(dir, base, head);
+  try {
+    const requests = [];
+    const judged = [];
+    const run = (over) => runReviews({ ...options({ requests, judged }), prompts: undefined, ...over });
+    const alone = await run({ llm: { provider: ' ', config: { apiKey: 'k', model: 'm' } } });
+    assert.equal(alone.verdict.provenance.llmProvider, 'openai');
+    assert.equal(requests.length, 1);
+    assert.deepEqual(alone.verdict.provenance.prompts, ['type:code']);
+
+    requests.length = 0;
+    const both = await run({ reviewTypes: ['code', 'security'], prompts: 'text:HOUSE RULE' });
+    assert.equal(requests.length, 2);
+    for (const { prompt } of requests) assert.match(prompt, /HOUSE RULE/);
+    assert.match(requests[1].prompt, /security flaws only/);
+    assert.deepEqual(both.verdict.provenance.prompts.slice(0, 2), ['type:code', 'type:security']);
+    assert.notEqual(both.verdict.provenance.promptHash, alone.verdict.provenance.promptHash);
+
+    requests.length = 0;
+    judged.length = 0;
+    const unknown = await run({ reviewTypes: ['code', 'nope'] });
+    assert.equal(unknown.status, 'failed');
+    assert.match(unknown.failureReason, /'nope' has no prompt/);
+    assert.equal(requests.length + judged.length, 0);
+  } finally {
+    restore();
+  }
+});
+
+test('one-shot, unknown modes and providers without an agent fail before any call', async () => {
   let calls = 0;
-  const result = await runReviews({
-    prompts: 'text:review',
-    reviewMode: 'agentic',
-    llm: { provider: 'anthropic', config: { apiKey: 'k', model: 'm' } },
-    decision: { provider: 'fake', config: { apiKey: 'k', model: 'm' } },
-    thresholds: THRESHOLDS,
-    clientFactories: { llm: () => { calls++; }, decision: () => { calls++; } },
-  });
-  assert.equal(result.status, 'failed');
-  assert.match(result.failureReason, /agentic supports llm-provider openai only/);
-  assert.equal(calls, 0);
-  assert.equal(parseReviewMode(''), 'one-shot');
-  assert.equal(parseReviewMode(' Agentic '), 'agentic');
-  assert.throws(() => parseReviewMode('deep'), /review-mode must be one of one-shot, agentic/);
+  const count = () => { calls++; };
+  const refused = async (over) => {
+    const result = await runReviews({ ...options(), ...over, clientFactories: { decision: count, agent: count } });
+    assert.equal(result.status, 'failed');
+    assert.equal(calls, 0);
+    return result.failureReason;
+  };
+  const llm = (provider) => ({ llm: { provider, config: { apiKey: 'k', model: 'm' } } });
+  assert.match(await refused({ reviewMode: 'one-shot' }), /'one-shot' was removed in v3/);
+  assert.match(await refused({ reviewMode: 'deep' }), /review-mode must be empty or agentic \(received 'deep'\)/);
+  assert.match(await refused(llm('anthropic')), /'anthropic' is not supported yet/);
+  assert.match(await refused(llm('gemini')), /'gemini' is not supported yet/);
+  assert.match(await refused(llm('nope')), /llm-provider must be one of: openai, anthropic, gemini/);
+  assert.match(await refused(llm('toString')), /llm-provider must be one of/);
+
+  assert.deepEqual([parseReviewMode(''), parseReviewMode(' Agentic ')], ['agentic', 'agentic']);
+  assert.equal(parseLlmProvider(''), 'openai');
 });
 
 test('an agentic review looks things up at the reviewed commit and shows the judge the cited lines', async () => {
@@ -275,7 +269,7 @@ test('an agentic review looks things up at the reviewed commit and shows the jud
       evidence: 'const a = 2;', suggestedFix: null, category: 'correctness',
       cites: [{ file: 'helper.ts', startLine: 1, endLine: 1 }],
     };
-    await runReviews(options('agentic', { requests, judged, findings: [finding] }));
+    await runReviews(options({ requests, judged, findings: [finding] }));
 
     const [{ repo, config, system }] = requests;
     assert.deepEqual(repo.read('helper.ts').filter(Boolean), ['const committedHelper = 1;']);

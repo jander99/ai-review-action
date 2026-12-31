@@ -54,16 +54,18 @@ Never expose production credentials to untrusted pull-request code, and do not u
 
 ## Adding a provider
 
-Each LLM or decision provider is one adapter behind `LlmClient` (`packages/llm-clients`) or `DecisionClient` (`packages/decisions`). Adding one touches only that adapter, its registry, and docs.
+**Proposing LLM:** the agent runs on pi. Add the provider's stream and model settings in `packages/agentic-review/src/agent.ts` and turn it on in `src/providers.ts`. The adapters in `packages/llm-clients` now serve only the benchmark and are being removed (#237).
+
+**Decision provider:** one adapter behind `DecisionClient` (`packages/decisions`). Adding one touches only that adapter, its registry, and docs.
 
 1. Write the adapter on the provider's **official SDK**. Check call names against current docs and the installed `.d.ts` files first, and pin the exact version (SDKs here need Node 22+). Adapters never read `process.env`, pass `apiKey` and `baseURL` explicitly (using the provider default when unset), run errors through `redactSecret`, and rely only on the SDK's own retries.
-2. Register it in the package's `registry.ts`. The `llm-provider` / `decision-provider` inputs validate against the registry.
+2. Register it in the package's `registry.ts`. The `decision-provider` input validates against the registry.
 3. Make it pass the package's `test/conformance.cjs` against recorded fixtures: schema-valid output, error mapping, retry on transient errors, no secret in logs or errors, timeouts, and env isolation.
 4. Add its inputs and an example to `action.yml` and the README tables.
 5. Add it to `packages/root-action/test/inputs.test.cjs` and `.github/workflows/smoke.yml`.
 6. Run `yarn build && yarn nx run repo-root:build` and commit the bundles and `yarn.lock`.
 
-OpenAI-shaped or Anthropic-shaped gateways need no new adapter: use `llm-provider: openai` or `anthropic` with `llm-base-url`.
+OpenAI-compatible LLM gateways need no new provider: use `llm-provider: openai` with `llm-base-url`.
 
 ## Releases and the benchmark
 

@@ -1,4 +1,5 @@
 import * as core from '@actions/core';
+import { parseLlmProvider } from '@jander99/ai-review-agentic-review';
 import { parseBlockCategories } from '@jander99/ai-review-review-contract';
 import { DEFAULT_THRESHOLDS, parseReviewMode, runReviews, type RunReviewsOptions, type RunReviewsResult } from './main';
 import { parseReviewTypes } from './review-types';
@@ -32,7 +33,7 @@ function buildOptionsFromCore(): RunReviewsOptions {
     reviewTypes: parseReviewTypes(core.getInput('review-type')),
     reviewMode: parseReviewMode(core.getInput('review-mode')),
     llm: {
-      provider: core.getInput('llm-provider', { required: true }),
+      provider: parseLlmProvider(core.getInput('llm-provider')),
       config: {
         apiKey: core.getInput('llm-api-key', { required: true }),
         baseUrl: core.getInput('llm-base-url') || undefined,

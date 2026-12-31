@@ -25,10 +25,9 @@ import {
 } from '@jander99/ai-review-review-contract';
 import { createDecisionClient, type DecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS, type LlmClient } from '@jander99/ai-review-llm-clients';
-import { agenticClients, repoView, rewriting, type runAgent } from '@jander99/ai-review-agentic-review';
+import { agenticClients, parseLlmProvider, repoView, rewriting, type runAgent } from '@jander99/ai-review-agentic-review';
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
-  ONE_SHOT_PROMPTS,
   runReviewPipeline,
   type ContextFile,
   type PipelineStatus,
@@ -69,13 +68,13 @@ export const REVIEW_DIFF_EXCLUDE_PATHSPECS: ReadonlyArray<string> = [
 
 export const REVIEW_DIFF_MAX_BYTES = 200_000;
 
-export const REVIEW_MODES = ['one-shot', 'agentic'] as const;
-export type ReviewMode = typeof REVIEW_MODES[number];
-
-export function parseReviewMode(raw: string): ReviewMode {
-  const value = raw.trim().toLowerCase() || 'one-shot';
-  const mode = REVIEW_MODES.find((m) => m === value);
-  if (!mode) throw new Error(`review-mode must be one of ${REVIEW_MODES.join(', ')} (received '${raw}')`);
+/** Agentic is the only mode. `one-shot` is refused, not switched: an agentic review sends more of the repository out. */
+export function parseReviewMode(raw: string): 'agentic' {
+  const mode = raw.trim().toLowerCase() || 'agentic';
+  if (mode === 'one-shot') {
+    throw new Error("review-mode 'one-shot' was removed in v3. Every review is now agentic and can send any tracked file to the LLM provider. Remove review-mode to accept that, or stay on v2");
+  }
+  if (mode !== 'agentic') throw new Error(`review-mode must be empty or agentic (received '${raw}')`);
   return mode;
 }
 
@@ -192,7 +191,7 @@ function readHeadFiles(workingDir: string, head: string, diff: string): ContextF
 }
 
 /**
- * What an agentic review may not look up: the generated files left out of the
+ * What a review may not look up: the generated files left out of the
  * diff, and instruction files, which count only as the base commit has them.
  */
 function hiddenFromLookups(file: string): boolean {
@@ -204,8 +203,8 @@ export interface RunReviewsOptions {
   prompts?: string;
   /** Reviews to run besides `code`, from `parseReviewTypes`. */
   reviewTypes?: ReadonlyArray<string>;
-  /** `agentic` lets the proposer search and read the repository; `one-shot` when unset. */
-  reviewMode?: ReviewMode;
+  /** `agentic` or unset; anything else fails the review. */
+  reviewMode?: string;
   llm: { provider: string; config: ProviderConfig };
   decision: { provider: string; config: ProviderConfig };
   thresholds: PolicyThresholds;
@@ -225,8 +224,8 @@ export interface RunReviewsOptions {
    * a run is a function of the commit, never of history.
    */
   priorReviews?: boolean;
-  /** Tests only: swap the real client factories, or the agent an agentic review runs. */
-  clientFactories?: { llm?: typeof createLlmClient; decision?: typeof createDecisionClient; agent?: typeof runAgent };
+  /** Tests only: swap the decision client, or the agent that proposes findings. */
+  clientFactories?: { decision?: typeof createDecisionClient; agent?: typeof runAgent };
 }
 
 export interface RunReviewsResult {
@@ -266,21 +265,20 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     failureReason: '',
   };
 
+  let reviewMode: string;
+  let llmProvider: string;
   try {
     validateThresholds(options.thresholds);
+    reviewMode = parseReviewMode(options.reviewMode ?? '');
+    llmProvider = parseLlmProvider(options.llm.provider);
   } catch (err) {
     return { ...empty, failureReason: err instanceof Error ? err.message : String(err) };
-  }
-
-  const reviewMode = options.reviewMode ?? 'one-shot';
-  if (reviewMode === 'agentic' && options.llm.provider !== 'openai') {
-    return { ...empty, failureReason: `review-mode agentic supports llm-provider openai only (received '${options.llm.provider}')` };
   }
 
   let llm: LlmClient;
   let decisions: DecisionClient;
   try {
-    llm = (options.clientFactories?.llm ?? createLlmClient)(options.llm.provider, options.llm.config);
+    llm = createLlmClient(llmProvider, options.llm.config);
     decisions = (options.clientFactories?.decision ?? createDecisionClient)(options.decision.provider, options.decision.config);
   } catch (err) {
     return { ...empty, failureReason: `Review setup failed: ${err instanceof Error ? err.message : String(err)}` };
@@ -325,18 +323,14 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     maxChars: options.contextMaxChars,
   });
 
-  let clients = { llm, decisions, prompts: ONE_SHOT_PROMPTS };
-  if (reviewMode === 'agentic') {
-    const { apiKey, model, baseUrl, timeoutMs, options: llmOptions } = options.llm.config;
-    const agentic = agenticClients(
-      llm,
-      { apiKey, model, baseUrl, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: llmOptions?.reasoningEffort as string | undefined },
-      repoView(workingDir, headSha || 'HEAD', { hidden: hiddenFromLookups }),
-      decisions.capabilities.maxInputTokens,
-      options.clientFactories?.agent,
-    );
-    clients = { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts };
-  }
+  const { apiKey, model, baseUrl, timeoutMs, options: llmOptions } = options.llm.config;
+  const agentic = agenticClients(
+    llm,
+    { apiKey, model, baseUrl, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: llmOptions?.reasoningEffort as string | undefined },
+    repoView(workingDir, headSha || 'HEAD', { hidden: hiddenFromLookups }),
+    decisions.capabilities.maxInputTokens,
+    options.clientFactories?.agent,
+  );
 
   const result = await runReviewPipeline(
     {
@@ -353,7 +347,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       artifacts: artifacts.files,
       artifactNotes: artifacts.notes,
     },
-    { ...clients, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
+    { llm: agentic.llm, decisions: rewriting(decisions, agentic.evidence), prompts: agentic.prompts, thresholds: options.thresholds, blockCategories: options.blockCategories, maxOutputTokens: options.maxOutputTokens, log: (m) => console.log(m) },
   );
 
   if (reviewOutputPath && result.document) {
@@ -371,7 +365,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
           dropped: result.counts.dropped,
           incomplete: result.incomplete,
           provenance: {
-            llmProvider: options.llm.provider,
+            llmProvider,
             llmModel: options.llm.config.model,
             decisionProvider: options.decision.provider,
             decisionModel: options.decision.config.model,
@@ -381,7 +375,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
                 ? `file:${path.relative(workingDir, entry.source) || entry.source}`
                 : `text:${sha256(entry.content).slice(0, 12)}`),
             ],
-            promptHash: sha256([clients.prompts.system, base.taskPrompt, ...extra.map((r) => r.taskPrompt)].join('\n')),
+            promptHash: sha256([agentic.prompts.system, base.taskPrompt, ...extra.map((r) => r.taskPrompt)].join('\n')),
             reviewMode,
             contextHashes: artifacts.files
               .map((file) => ({ path: file.path, sha256: sha256(file.text) }))

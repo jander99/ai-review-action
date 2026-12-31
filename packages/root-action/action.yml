@@ -30,16 +30,17 @@ inputs:
     default: ''
   review-mode:
     description: >-
-      one-shot (default): the proposer sees the diff and changed files in one
-      request. agentic: it may also search and read the repository at the head
-      commit before reporting, and the judge sees the lines it cites. Sends
-      more repository text to the LLM provider and takes several requests.
-      llm-provider openai only.
+      Leave empty. Every review is agentic: the LLM may search and read any
+      tracked file at the head commit before it reports. 'one-shot' was
+      removed in v3 and fails the run.
     required: false
-    default: 'one-shot'
+    default: ''
   llm-provider:
-    description: 'LLM provider (see the README for the supported providers).'
-    required: true
+    description: >-
+      LLM provider. Only openai works for now, including OpenAI-compatible
+      gateways through llm-base-url. anthropic and gemini are not supported yet.
+    required: false
+    default: 'openai'
   llm-base-url:
     description: 'Override the provider base URL (e.g. for a compatible gateway).'
     required: false
@@ -52,23 +53,23 @@ inputs:
     required: true
   llm-max-output-tokens:
     description: >-
-      Output token budget for the proposing LLM, including any hidden
-      reasoning. Reasoning models can use most of it before answering.
+      Most output tokens in one LLM reply, hidden reasoning included. A
+      review takes several replies. Values above 12000 count as 12000.
     required: false
-    default: '64000'
+    default: '12000'
   llm-timeout-seconds:
     description: >-
-      Seconds one proposing-LLM request may take, start to finish. Replies
-      are streamed, so long silent reasoning is fine up to this limit.
+      Seconds one proposing-LLM request may take, start to finish. A review
+      makes several. Replies are streamed, so long silent reasoning is fine
+      up to this limit.
     required: false
     default: '2400'
   llm-reasoning-effort:
     description: >-
       Reasoning effort for the proposing LLM. low, medium and high are
       portable across providers; other values (minimal, xhigh, max, none)
-      depend on the provider and model. A rejected value is reported with
-      this input's name. Lower is faster and cheaper; higher can use the
-      whole output budget. Use 'default' to send no setting, for models
+      depend on the provider and model, and a rejected one fails the review.
+      Lower is faster and cheaper. Use 'default' to send no setting, for models
       that do not reason.
     required: false
     default: 'low'

@@ -20,7 +20,7 @@ body:
     id: providers
     attributes:
       label: Providers and models
-      placeholder: anthropic / claude-..., openai / gpt-...
+      placeholder: openai / gpt-..., systemone / subq-snap-...
     validations:
       required: true
   - type: textarea
