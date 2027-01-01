@@ -2,16 +2,20 @@ name: AI Review
 
 on:
   workflow_dispatch:
-  # pull_request:
-  #   types:
-  #     - opened
-  #     - synchronize
-  #     - reopened
-  #     - ready_for_review
-  #   paths-ignore:
-  #     - '**/*.md'
-  #     - 'docs/**'
-  #     - 'prompts/**'
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+
+# A new push replaces the review still running for the same pull request.
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -20,9 +24,11 @@ permissions:
 
 jobs:
   review:
+    # Calls paid APIs. Skips drafts, forks (they get no secrets) and bots' dependency updates.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.draft == false &&
+      github.event.pull_request.user.type != 'Bot' &&
       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:

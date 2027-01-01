@@ -127792,7 +127792,7 @@ var MAX_ROUNDS = 3;
 var ROUND_LOOKUPS = 6;
 var MAX_TURNS = 14;
 var REPLY_TOKENS = 12e3;
-var MAX_ASKS = 2;
+var MAX_ASKS = 4;
 var REPORT_TOOL = "report_findings";
 var REPORT_NOTE = `
 

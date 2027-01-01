@@ -174,6 +174,10 @@ test('a reply stopped while thinking keeps its thinking and is asked for the rep
   assert.match(one.asked, /ENCRYPTED-1/);
   assert.match(one.asked, /defects you have established/);
 
+  // A review that reports only at the last ask is not lost.
+  const late = await run([...Array(a.MAX_ASKS).fill(cut), report]);
+  assert.deepStrictEqual([late.seen.length, late.res.value.findings.length], [a.MAX_ASKS + 1, 1]);
+
   // A report cut in the middle is not used; pi asks for it again.
   const partial = await run([{ ...report, cut: true }, { name: 'report_findings', args: { findings: [] } }]);
   assert.deepStrictEqual([partial.seen.length, partial.res.value.findings], [2, []]);
