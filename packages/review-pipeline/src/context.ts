@@ -3,11 +3,12 @@
  *
  * The diff is the review's subject and the context files are supporting
  * material, so files are dropped first. Everything is fenced as untrusted
- * input, and every omission is recorded as a note rather than silently
- * shrinking the prompt.
+ * input, and every omission is recorded (as a note, or in the coverage for
+ * the diff) rather than silently shrinking the prompt.
  */
 
 import { numberDiffLines } from '@jander99/ai-review-review-contract';
+import type { Coverage } from './coverage';
 
 export const CONTEXT_MAX_BYTES = 300_000;
 export const PROMPT_RESERVE_TOKENS = 8_000;
@@ -33,6 +34,8 @@ export interface ReviewContext {
   readonly files: ReadonlyArray<ContextFile>;
   readonly notes: ReadonlyArray<string>;
   readonly artifacts?: ReadonlyArray<ContextFile>;
+  /** Every changed file, and whether its diff is in `diff`. */
+  readonly coverage?: Coverage;
 }
 
 function splitDiffSections(diff: string): string[] {
@@ -75,11 +78,9 @@ export function buildReviewContext(
     notes.push(`context omitted: ${artifacts.pop()!.path}`);
   }
   while (sections.length > 1 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
-    const dropped = sections[sections.length - 1];
-    const path = dropped.match(/^diff --git a\/(.+?) b\//)?.[1] ?? '';
+    // Not noted here: the coverage names every file whose diff is missing.
     sections = sections.slice(0, -1);
     diffTruncated = true;
-    notes.push(`diff section omitted: ${path}`);
   }
 
   return { diff: sections.join(''), diffTruncated, files, notes, artifacts };

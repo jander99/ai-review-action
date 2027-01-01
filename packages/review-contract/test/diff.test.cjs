@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { parseUnifiedDiff, parseUnifiedDiffResult, findAnchorHunk, countChangedLines, numberDiffLines } = require('../dist/index.cjs');
+const { parseUnifiedDiff, parseUnifiedDiffResult, findAnchorHunk, lineCounts, numberDiffLines } = require('../dist/index.cjs');
 
 const TWO_HUNKS = [
   'diff --git a/a.ts b/a.ts',
@@ -81,8 +81,11 @@ test('an unquoted path may include the diff header separator', () => {
   assert.equal(file.path, 'dir b/sub/f');
 });
 
-test('countChangedLines excludes headers and context', () => {
-  assert.equal(countChangedLines(parseUnifiedDiff(TWO_HUNKS)), 4);
+test('lineCounts excludes headers and context, but not content that looks like a header', () => {
+  const total = parseUnifiedDiff(TWO_HUNKS).map(lineCounts).reduce((n, c) => n + c.added + c.removed, 0);
+  assert.equal(total, 4);
+  const [file] = parseUnifiedDiff('diff --git a/a.md b/a.md\n--- a/a.md\n+++ b/a.md\n@@ -1,2 +1,2 @@\n keep\n---- x\n+++ y\n');
+  assert.deepEqual(lineCounts(file), { added: 1, removed: 1 });
 });
 
 test('parseUnifiedDiff ignores +++/--- content lines inside hunks', () => {
