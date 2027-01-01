@@ -17,7 +17,7 @@ import {
 } from '@jander99/ai-review-review-contract';
 import { type LlmClient, type LlmUsage } from '@jander99/ai-review-llm-clients';
 import { fence, type ReviewContext } from './context';
-import { describeChange } from './coverage';
+import { describeChange, isPartial } from './coverage';
 import type { ReviewDepth, TriageResult } from './triage';
 
 export const MAX_FINDINGS = 25;
@@ -48,7 +48,8 @@ export function buildProposerPrompt(
   if (ctx.notes.length > 0) {
     parts.push('', 'Context notes:', ...ctx.notes.map((note) => `- ${note}`));
   }
-  if (ctx.coverage) {
+  // Only when a diff is missing: with the whole diff the list says nothing new, and it drew more false findings on a clean benchmark case.
+  if (ctx.coverage && isPartial(ctx.coverage)) {
     const { summary, list } = describeChange(ctx.coverage);
     parts.push('', summary, fence('untrusted_changed_files', list));
   }

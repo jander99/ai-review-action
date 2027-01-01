@@ -78,3 +78,12 @@ test('a finding on a file that did not fit is judged with its diff and text, and
   assert.match(result.document, /\*\*Partial review:\*\* 1 of 2 files \(1 of 3 changed lines\)/);
   assert.match(result.document, /too large: `late\.ts`\./);
 });
+
+test('the prompt lists the changed files only when a diff is missing', () => {
+  const all = files(['a.ts', 1], ['b.ts', 1]);
+  const whole = all.map((f) => f.text).join('');
+  const prompt = (diff) => buildProposerPrompt({ diff, diffTruncated: false, files: [], notes: [], coverage: coverageOf(all, diff) }, { taskPrompt: 'T', repoInstructions: [], triage: { depth: 'light', line: '', reasons: [] } });
+  const bare = buildProposerPrompt({ diff: whole, diffTruncated: false, files: [], notes: [] }, { taskPrompt: 'T', repoInstructions: [], triage: { depth: 'light', line: '', reasons: [] } });
+  assert.equal(prompt(whole), bare);
+  assert.match(prompt(all[0].text), /untrusted_changed_files/);
+});

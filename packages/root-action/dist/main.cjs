@@ -156615,7 +156615,7 @@ function describeChange(c) {
   const summary2 = [
     `The change touches ${c.files.length} ${c.files.length === 1 ? "file" : "files"} (+${total("added")} -${total("removed")}), listed below.`,
     ...c.generated > 0 ? [`Another ${c.generated} generated ${c.generated === 1 ? "file is" : "files are"} not under review.`] : [],
-    ...isPartial(c) ? ["Files marked [diff not shown] or [diff partly shown] did not fit in this message. You can look them up as the change leaves them, but not see which of their lines changed. Report a defect there only if what you can quote shows that the change introduced it."] : []
+    "Files marked [diff not shown] or [diff partly shown] did not fit in this message. You can look them up as the change leaves them, but not see which of their lines changed. Report a defect there only if what you can quote shows that the change introduced it."
   ].join(" ");
   const mark = { all: "", part: " [diff partly shown]", none: " [diff not shown]" };
   const lines = c.files.slice(0, MAX_PROMPT_FILES).map((f3) => {
@@ -156742,7 +156742,7 @@ function buildProposerPrompt(ctx, opts) {
   if (ctx.notes.length > 0) {
     parts.push("", "Context notes:", ...ctx.notes.map((note) => `- ${note}`));
   }
-  if (ctx.coverage) {
+  if (ctx.coverage && isPartial(ctx.coverage)) {
     const { summary: summary2, list } = describeChange(ctx.coverage);
     parts.push("", summary2, fence("untrusted_changed_files", list));
   }

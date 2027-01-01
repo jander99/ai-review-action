@@ -1,6 +1,6 @@
 /**
- * Which changed files the proposer was given the diff of. The model is told,
- * so it knows what it has not seen, and so is the reader of the review.
+ * Which changed files the proposer was given the diff of. When some are
+ * missing, the model and the reader of the review are both told.
  */
 
 import { lineCounts, parseUnifiedDiff, type DiffFile } from '@jander99/ai-review-review-contract';
@@ -59,15 +59,13 @@ export function coverageOf(diffFiles: ReadonlyArray<DiffFile>, shownDiff: string
 
 export const isPartial = (c: Coverage): boolean => c.files.some((f) => f.shown !== 'all');
 
-/** The change at a glance, for the prompt. The paths are untrusted, so the caller fences `list`. */
+/** A change whose diff was cut, at a glance, for the prompt. The paths are untrusted, so the caller fences `list`. */
 export function describeChange(c: Coverage): { summary: string; list: string } {
   const total = (key: 'added' | 'removed') => sum(c.files.map((f) => f[key] ?? 0));
   const summary = [
     `The change touches ${c.files.length} ${c.files.length === 1 ? 'file' : 'files'} (+${total('added')} -${total('removed')}), listed below.`,
     ...(c.generated > 0 ? [`Another ${c.generated} generated ${c.generated === 1 ? 'file is' : 'files are'} not under review.`] : []),
-    ...(isPartial(c)
-      ? ['Files marked [diff not shown] or [diff partly shown] did not fit in this message. You can look them up as the change leaves them, but not see which of their lines changed. Report a defect there only if what you can quote shows that the change introduced it.']
-      : []),
+    'Files marked [diff not shown] or [diff partly shown] did not fit in this message. You can look them up as the change leaves them, but not see which of their lines changed. Report a defect there only if what you can quote shows that the change introduced it.',
   ].join(' ');
   const mark = { all: '', part: ' [diff partly shown]', none: ' [diff not shown]' };
   const lines = c.files.slice(0, MAX_PROMPT_FILES).map((f) => {

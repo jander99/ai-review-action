@@ -69,7 +69,7 @@ export const REVIEW_DIFF_EXCLUDE_PATHSPECS: ReadonlyArray<string> = [
 
 /** The part of the diff shown to the proposer; findings are checked against all of it. */
 export const REVIEW_DIFF_MAX_BYTES = 200_000;
-/** Read from git at most. A larger diff is cut here too, and its files are still listed. */
+/** Read from git at most. Past this, files are still listed but a finding on them is dropped. */
 const FULL_DIFF_MAX_BYTES = 64 * 1024 * 1024;
 
 /** Agentic is the only mode. `one-shot` is refused, not switched: an agentic review sends more of the repository out. */
