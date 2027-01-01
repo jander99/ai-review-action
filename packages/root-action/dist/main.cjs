@@ -157057,6 +157057,7 @@ async function runReviewPipeline(input, deps) {
   const coverage = coverageOf(diffFiles, built.diff, input.changedFiles);
   const ctx = { ...built, coverage };
   const incomplete = ctx.diffTruncated || isPartial(coverage);
+  if (isPartial(coverage)) deps.log(`diff not fully shown to the model: ${coverage.files.filter((f3) => f3.shown !== "all").map((f3) => JSON.stringify(f3.path)).join(", ")}`);
   const reviews = [{ name: "code", taskPrompt: input.taskPrompt }, ...input.extraReviews ?? []];
   const of = (i2) => reviews.length > 1 ? ` (${reviews[i2].name} review)` : "";
   const settled = await runPool(reviews, REVIEW_CONCURRENCY, ({ taskPrompt }) => {
@@ -158069,9 +158070,14 @@ function computeReviewDiff(ctx, workingDir) {
   const { text: text2, overflowed } = gitDiff(["--no-color", "--src-prefix=a/", "--dst-prefix=b/", range2, ...filtered]);
   const fullDiff = overflowed ? cutLines(text2, text2.length - 1) : text2.trim() ? text2 : "";
   const diff = cutLines(fullDiff, REVIEW_DIFF_MAX_BYTES);
-  const reviewable = parseNumstat(gitDiff(["--numstat", "-z", range2, ...filtered]).text);
+  const list = (args2) => {
+    const listed = gitDiff(["--numstat", "-z", range2, ...args2]);
+    if (listed.overflowed) throw new Error(`git diff ${range2} changes too many files to list`);
+    return parseNumstat(listed.text);
+  };
+  const reviewable = list(filtered);
   const paths = new Set(reviewable.map((f3) => f3.path));
-  const generated = parseNumstat(gitDiff(["--numstat", "-z", range2]).text).filter((f3) => !paths.has(f3.path));
+  const generated = list([]).filter((f3) => !paths.has(f3.path));
   return {
     diff,
     truncated: overflowed || diff.length < fullDiff.length,

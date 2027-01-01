@@ -169,6 +169,8 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   const coverage = coverageOf(diffFiles, built.diff, input.changedFiles);
   const ctx = { ...built, coverage };
   const incomplete = ctx.diffTruncated || isPartial(coverage);
+  // The review names only the first few.
+  if (isPartial(coverage)) deps.log(`diff not fully shown to the model: ${coverage.files.filter((f) => f.shown !== 'all').map((f) => JSON.stringify(f.path)).join(', ')}`);
   const reviews = [{ name: 'code', taskPrompt: input.taskPrompt }, ...(input.extraReviews ?? [])];
   /** Names the review in a message, when there is more than one. */
   const of = (i: number) => (reviews.length > 1 ? ` (${reviews[i].name} review)` : '');

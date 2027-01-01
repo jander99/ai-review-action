@@ -133,9 +133,15 @@ export function computeReviewDiff(ctx: EventContext, workingDir: string): Review
   const fullDiff = overflowed ? cutLines(text, text.length - 1) : text.trim() ? text : '';
   const diff = cutLines(fullDiff, REVIEW_DIFF_MAX_BYTES);
 
-  const reviewable = parseNumstat(gitDiff(['--numstat', '-z', range, ...filtered]).text);
+  const list = (args: ReadonlyArray<string>): ChangedFile[] => {
+    const listed = gitDiff(['--numstat', '-z', range, ...args]);
+    // A cut list would pass for a whole one.
+    if (listed.overflowed) throw new Error(`git diff ${range} changes too many files to list`);
+    return parseNumstat(listed.text);
+  };
+  const reviewable = list(filtered);
   const paths = new Set(reviewable.map((f) => f.path));
-  const generated = parseNumstat(gitDiff(['--numstat', '-z', range]).text).filter((f) => !paths.has(f.path));
+  const generated = list([]).filter((f) => !paths.has(f.path));
   return {
     diff,
     truncated: overflowed || diff.length < fullDiff.length,
