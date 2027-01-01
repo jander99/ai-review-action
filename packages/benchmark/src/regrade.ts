@@ -9,7 +9,7 @@ import { renderReport } from './report';
 import { GRADER_VERSION, scoreModel } from './score';
 import { SCHEMA_VERSION, canonicalJson, derivedHash, type ConfigStamp, type GitState, type SelectionStamp } from './stamp';
 import type { Suite } from './suite';
-import type { EvalCase, ModelScore, RunObservation } from './types';
+import type { EvalCase, HitCheck, ModelScore, RunObservation } from './types';
 
 /** The parts of results.json that regrading reads; older files lack the stamps. */
 export interface SavedResults {
@@ -33,6 +33,8 @@ export interface SavedResults {
     readonly model: string;
     readonly observations: ReadonlyArray<RunObservation>;
     readonly score?: ModelScore;
+    /** What checked this model's hits; absent when nothing did. */
+    readonly hitCheck?: HitCheck;
     /** Set by the staged runs of older checkouts. */
     readonly trajectories?: unknown;
   }>;
@@ -126,6 +128,7 @@ export function regrade(saved: SavedResults, cases: ReadonlyArray<EvalCase>, sui
   const results = saved.results.map((r) => ({
     model: r.model,
     score: scoreModel(r.model, selected, r.observations),
+    ...(r.hitCheck ? { hitCheck: r.hitCheck } : {}),
     observations: r.observations,
   }));
   const regradedFrom = {

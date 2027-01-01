@@ -29,6 +29,7 @@ const tokenMetric = (kind: TokenKind) => metric(`meanTokens.${kind}`, completedM
 const METRICS = [
   metric('keptRecall', (m) => m.keptRecall),
   metric('cleanPassRate', (m) => m.cleanPassRate),
+  metric('confirmedRecall', (m) => m.confirmedRecall),
   metric('proposedRecall', (m) => m.proposedRecall),
   metric('surfacedRecall', (m) => m.surfacedRecall),
   metric('precision', (m) => m.precision),
@@ -124,7 +125,7 @@ function changed(field: string, baseline: unknown, candidate: unknown) {
   return canonicalJson(baseline) === canonicalJson(candidate) ? [] : [{ field, baseline: baseline ?? null, candidate: candidate ?? null }];
 }
 
-function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArray<ReadonlyArray<string>>, baseline: ReadonlyArray<RunObservation>, candidate: ReadonlyArray<RunObservation>, seed: number) {
+function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArray<ReadonlyArray<string>>, baseline: ReadonlyArray<RunObservation>, candidate: ReadonlyArray<RunObservation>, seed: number, sameHitCheck: boolean) {
   const group = (observations: ReadonlyArray<RunObservation>) => {
     const byId = new Map<string, RunObservation[]>();
     for (const o of observations) {
@@ -147,6 +148,7 @@ function compareModel(cases: ReadonlyMap<string, EvalCase>, strata: ReadonlyArra
     const counted = TOKEN_KINDS.map((kind) => [`meanTokens.${kind}`, completed.every((o) => o.tokens[kind] > 0)] as const);
     return {
       keptRecall: done.some((c) => c?.bugs.length),
+      confirmedRecall: sameHitCheck && done.some((c) => c?.bugs.length),
       cleanPassRate: done.some((c) => c?.kind === 'clean'),
       ...Object.fromEntries(counted),
       'meanTokens.total': counted.every(([, all]) => all),
@@ -238,8 +240,9 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
     if (!a || !b || !other) throw new Error(`missing comparison data for ${r.model}`);
     return {
       model: r.model,
-      configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens', 'reasoningEffort'] as const).flatMap((key) => changed(key, a[key] ?? null, b[key] ?? null)),
-      ...compareModel(byId, [...strata.values()], r.observations, other.observations, seed),
+      configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens', 'reasoningEffort'] as const).flatMap((key) => changed(key, a[key] ?? null, b[key] ?? null))
+        .concat(changed('hitCheck', r.hitCheck ?? null, other.hitCheck ?? null)),
+      ...compareModel(byId, [...strata.values()], r.observations, other.observations, seed, canonicalJson(r.hitCheck ?? null) === canonicalJson(other.hitCheck ?? null)),
     };
   });
   return {

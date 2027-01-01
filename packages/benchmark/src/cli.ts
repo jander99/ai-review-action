@@ -13,6 +13,12 @@
  * Rescores a saved run without any provider call. Also --title, --allow-unhashed,
  * --thresholds keep=0.6,drop=0.3,severity=0.5 (any of them).
  *
+ *   yarn nx run benchmark:benchmark -- confirm <results.json> --out <file> [--report <file>] [--models <file>] [--concurrency <n>]
+ *   yarn nx run benchmark:benchmark -- agreement <hit-labels.json> [--models <file>] [--concurrency <n>]
+ *
+ * Asks the decision model whether saved hits describe their known bug, and how
+ * often it agrees with a person. Neither runs a review.
+ *
  *   yarn nx run benchmark:benchmark -- replay <log-dir> [--judge] [--judge-model <id>] [--context-radius <n>] [--concurrency <n>] [--report <file>] [--out <file>]
  *
  * Runs a logged run's proposals through this checkout's pipeline. Offline
@@ -52,6 +58,7 @@ import { ledgerKey, ledgerRows, type LedgerRow } from './ledger';
 import { AXES, historyReport, historyRuns, paretoChart, paretoProfiles, paretoReport, type AxisName, type Prices } from './pareto';
 import { poolResults, slimResults } from './baseline';
 import { compareRuns, renderComparison } from './compare';
+import { agreement, checkHits, hitCheckStamp, type HitLabel } from './confirm';
 import { checkGate, parseMatrix, type GateViolation, type ModelEntry, type ProviderEntry } from './config';
 import { renderSummary, renderTrial, type Trial } from './inspect';
 import { regrade, type SavedResults } from './regrade';
@@ -63,10 +70,10 @@ import { openRepo } from './repo-view';
 import { GRADER_VERSION, scoreModel } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
-import { AGENTIC, ONE_SHOT, SCHEMA_VERSION, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
+import { AGENTIC, ONE_SHOT, SCHEMA_VERSION, canonicalJson, configStamp, derivedHash, gitState, promptHash, resolvedFrom, selectionStamp, type ConfigStamp, type ResolvedModels } from './stamp';
 import type { PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, runPool } from '@jander99/ai-review-review-pipeline';
-import type { EvalCase, ModelScore, RunObservation } from './types';
+import { VERDICTS, type EvalCase, type HitCheck, type ModelScore, type RunObservation, type Verdict } from './types';
 
 interface Args {
   models: string;
@@ -327,6 +334,99 @@ function config(side: ProviderEntry, env: NodeJS.ProcessEnv) {
   };
 }
 
+function parseCheckArgs(name: string, argv: ReadonlyArray<string>, allowed: ReadonlyArray<string>) {
+  const flags = new Map([['--models', join(__dirname, '..', 'models.json')], ['--concurrency', '10']]);
+  let input = '';
+  for (let i = 0; i < argv.length; i++) {
+    if (!argv[i].startsWith('--')) {
+      if (input) throw new Error(`${name} takes one file`);
+      input = argv[i];
+      continue;
+    }
+    if (!['--models', '--concurrency', ...allowed].includes(argv[i])) throw new Error(`unknown option ${argv[i]}`);
+    const value = argv[i + 1];
+    if (!value || value.startsWith('--')) throw new Error(`${argv[i]} needs a value`);
+    flags.set(argv[i], value);
+    i += 1;
+  }
+  if (!input) throw new Error(`${name} needs a file`);
+  const concurrency = Number(flags.get('--concurrency'));
+  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('--concurrency must be a positive integer');
+  const { models } = parseMatrix(JSON.parse(readFileSync(flags.get('--models') as string, 'utf8')));
+  return { input, concurrency, models, out: flags.get('--out'), report: flags.get('--report') };
+}
+
+/** `confirm <results> --out <file>`: checks the hits of a saved run that have no answer yet. */
+async function confirmMain(argv: ReadonlyArray<string>): Promise<number> {
+  const { input, concurrency, models, out, report } = parseCheckArgs('confirm', argv, ['--out', '--report']);
+  if (!out) throw new Error('confirm needs --out');
+  if (sameFile(out, input) || (report && (sameFile(report, input) || sameFile(report, out)))) throw new Error('--out and --report must be new files');
+  const root = join(__dirname, '..');
+  const suite = loadSuite(join(root, 'suite.json'));
+  assertSuite(suite, readCaseEntries(join(root, 'cases')));
+  const cases = loadCases(join(root, 'cases'));
+  const saved = JSON.parse(readFileSync(input, 'utf8')) as SavedResults;
+  const title = 'AI review benchmark (hits checked)';
+  // Refuses another suite, an old grader's schema and broken files before any call.
+  regrade(saved, cases, suite, { title });
+  if (saved.graderVersion !== GRADER_VERSION) throw new Error(`result was graded by grader v${saved.graderVersion}, this checkout has v${GRADER_VERSION}; regrade it first`);
+  const entries = saved.results.map((r) => {
+    const entry = models.find((m) => m.name === r.model);
+    if (!entry) throw new Error(`no model ${r.model} in the matrix; pass the --models file the run used`);
+    return entry;
+  });
+  let failed = 0;
+  const results = [];
+  for (const [i, r] of saved.results.entries()) {
+    const { decision } = entries[i];
+    const hitCheck = hitCheckStamp(decision.provider, decision.model);
+    const recheck = canonicalJson(r.hitCheck ?? null) !== canonicalJson(hitCheck);
+    const { observations, calls, errors } = await checkHits(createDecisionClient(decision.provider, config(decision, process.env)), cases, r.observations, { concurrency, recheck });
+    console.error(`${r.model}: ${calls} calls, ${errors.length} failed`);
+    for (const e of errors) console.error(`  ${e}`);
+    failed += errors.length;
+    results.push({ ...r, hitCheck, observations, score: scoreModel(r.model, cases.filter((c) => saved.cases.includes(c.id)), observations) });
+  }
+  const checked = { ...saved, results };
+  writeFileSync(out, JSON.stringify(checked, null, 2) + '\n');
+  const text = regrade(checked, cases, suite, { title }).report;
+  if (report) writeFileSync(report, text + '\n'); else console.log(text);
+  // The answers that did arrive are saved; running it again on --out asks only for the rest.
+  return failed ? 1 : 0;
+}
+
+/** `agreement <labels>`: asks about every pair a person labelled, and compares. */
+async function agreementMain(argv: ReadonlyArray<string>): Promise<number> {
+  const { input, concurrency, models } = parseCheckArgs('agreement', argv, []);
+  const byId = new Map(loadCases(join(__dirname, '..', 'cases')).map((c) => [c.id, c]));
+  const { pairs } = JSON.parse(readFileSync(input, 'utf8')) as { readonly pairs: ReadonlyArray<HitLabel> };
+  const labelled = pairs.map((p, i) => ({ ...p, n: i + 1 })).filter((p) => p.person !== null);
+  for (const p of labelled) {
+    if (!VERDICTS.includes(p.person as Verdict)) throw new Error(`pair ${p.n}: person must be ${VERDICTS.join(', ')} or null`);
+    if (!byId.get(p.caseId)?.bugs.some((b) => b.id === p.bugId)) throw new Error(`pair ${p.n}: no bug ${p.bugId} in case ${p.caseId}`);
+  }
+  console.log(`${labelled.length} of ${pairs.length} pairs labelled by a person.`);
+  if (!labelled.length) return 0;
+  let failed = 0;
+  // Two entries with the same judge would only ask twice.
+  const judges = new Map(models.map(({ decision }) => [`${decision.provider}/${decision.model}`, decision]));
+  for (const [name, decision] of judges) {
+    const blank = { run: 0, status: 'ok' as const, proposed: [], uncertain: [], ms: 0, llmCalls: 0, tokens: { llmIn: 0, llmOut: 0, decisionIn: 0 } };
+    const { observations, errors } = await checkHits(createDecisionClient(decision.provider, config(decision, process.env)), [...byId.values()],
+      labelled.map((p) => ({ ...blank, caseId: p.caseId, kept: [p.finding] })), { concurrency });
+    for (const e of errors) console.error(`  ${e}`);
+    failed += errors.length;
+    const answered = labelled.flatMap((p, i) => {
+      const model = observations[i].kept[0].verdicts?.[p.bugId];
+      return model ? [{ ...p, person: p.person as Verdict, model }] : [];
+    });
+    const { n, agreed, kappa } = agreement(answered.map((p) => [p.person, p.model] as const));
+    console.log(`\n${name}: agrees on ${agreed} of ${n}, Cohen's kappa ${kappa === null ? 'not measurable' : kappa.toFixed(2)}`);
+    for (const p of answered) if (p.person !== p.model) console.log(`- pair ${p.n} (${p.caseId}): person ${p.person}, model ${p.model}: ${p.finding.title}`);
+  }
+  return failed ? 1 : 0;
+}
+
 interface ReplayArgs {
   dir: string;
   judge: boolean;
@@ -553,6 +653,8 @@ function inspectMain(argv: ReadonlyArray<string>): number {
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv[0] === 'regrade') return regradeMain(argv.slice(1));
+  if (argv[0] === 'confirm') return confirmMain(argv.slice(1));
+  if (argv[0] === 'agreement') return agreementMain(argv.slice(1));
   if (argv[0] === 'replay') return replayMain(argv.slice(1));
   if (argv[0] === 'inspect') return inspectMain(argv.slice(1));
   if (argv[0] === 'compare') return compareMain(argv.slice(1));
@@ -575,7 +677,7 @@ async function main(): Promise<number> {
   // Opened up front, so a missing commit fails before any provider call.
   const root = join(__dirname, '..', '..', '..');
   const repos = new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))]));
-  const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; }> = [];
+  const results: Array<{ model: string; score: ModelScore; hitCheck: HitCheck; observations: RunObservation[]; }> = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
   // Where the benchmark code lives, not where it was started from.
@@ -607,7 +709,7 @@ async function main(): Promise<number> {
     const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
     const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
     const lookup = { apiKey, baseUrl, model: entry.llm.model, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: entry.llm.options?.reasoningEffort as string | undefined };
-    const observations = await runCases(cases, (c) => ({ ...agenticClients(llm, lookup, repos.get(c.id) as RepoView, decisions.capabilities.maxInputTokens), decisions }), {
+    const reviewed = await runCases(cases, (c) => ({ ...agenticClients(llm, lookup, repos.get(c.id) as RepoView, decisions.capabilities.maxInputTokens), decisions }), {
       runs: args.runs,
       concurrency: args.concurrency,
       thresholds: entry.thresholds,
@@ -616,8 +718,12 @@ async function main(): Promise<number> {
       log: (m) => progress(`  ${m}`),
       onRun: (o, calls) => log.run(entry.name, o, calls),
     });
+    // Failed calls only leave hits unchecked: the reviews are paid for by now.
+    const { observations, calls, errors } = await checkHits(decisions, cases, reviewed, { concurrency: args.concurrency });
+    progress(`hit check: ${calls} calls, ${errors.length} failed`);
+    for (const e of errors) progress(`  ${e}`);
     const score = scoreModel(entry.name, cases, observations);
-    results.push({ model: entry.name, score, observations });
+    results.push({ model: entry.name, score, hitCheck: hitCheckStamp(entry.decision.provider, entry.decision.model), observations });
     if (args.gate) violations.push(...checkGate(entry, score));
   }
 

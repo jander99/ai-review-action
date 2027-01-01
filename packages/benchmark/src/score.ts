@@ -39,6 +39,9 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
   const all = emptyRecall();
   const recallByKind: Partial<Record<CaseKind, ReturnType<typeof emptyRecall>>> = {};
   let strictBugHits = 0;
+  let confirmed = 0;
+  let undecided = false;
+  const hitVerdicts = { describes: 0, other: 0, unsure: 0, unchecked: 0 };
   let duplicates = 0;
   let keptFalse = 0;
   let proposedFalse = 0;
@@ -77,6 +80,10 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
         if (kind) kind[stage] += 1;
       }
       if (kept) found += 1;
+      const verdicts = o.kept.filter((f) => matchesBug(f, bug)).map((f) => f.verdicts?.[bug.id] ?? 'unchecked');
+      for (const v of verdicts) hitVerdicts[v] += 1;
+      if (verdicts.includes('describes')) confirmed += 1;
+      else if (verdicts.includes('unchecked')) undecided = true;
       if (o.kept.some((f) => matchesBug(f, bug, 0))) strictBugHits += 1;
     }
     const isTrue = (f: Loc) => c.bugs.some((b) => matchesBug(f, b));
@@ -108,6 +115,8 @@ export function scoreMetrics(byId: ReadonlyMap<string, EvalCase>, observations: 
     proposedRecall: ratio(all.proposed, all.bugs),
     keptRecall,
     strictRecall: ratio(strictBugHits, all.bugs),
+    confirmedRecall: undecided ? null : ratio(confirmed, all.bugs),
+    hitVerdicts,
     surfacedRecall: ratio(all.surfaced, all.bugs),
     precision,
     f1,

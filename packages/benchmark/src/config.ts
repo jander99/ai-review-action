@@ -24,7 +24,7 @@ export interface GateSpec {
   readonly max?: Partial<Record<GateMetric, number>>;
 }
 
-export type GateMetric = Exclude<keyof Metrics, 'latency' | 'meanTokens' | 'runs' | 'recallByKind' | 'severities'>;
+export type GateMetric = Exclude<keyof Metrics, 'latency' | 'meanTokens' | 'runs' | 'recallByKind' | 'severities' | 'confirmedRecall' | 'hitVerdicts'>;
 
 export interface ModelEntry {
   readonly name: string;

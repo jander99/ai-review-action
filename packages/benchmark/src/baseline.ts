@@ -1,7 +1,7 @@
 /**
  * A baseline: a saved results file trimmed to what
  * `compare` reads. Finding text, scores and error text are left
- * out; locations, statuses and token counts stay, so the paired bootstrap can
+ * out; locations, hit-check answers, statuses and token counts stay, so the paired bootstrap can
  * rerun on the baseline's per-case, per-run observations.
  */
 
@@ -16,6 +16,7 @@ const slimFinding = (f: Finding): Finding => ({
   endLine: f.endLine,
   ...(f.category === undefined ? {} : { category: f.category }),
   ...(f.severity === undefined ? {} : { severity: f.severity }),
+  ...(f.verdicts === undefined ? {} : { verdicts: f.verdicts }),
 });
 
 const slimObservation = (o: RunObservation): RunObservation => {
@@ -44,7 +45,7 @@ export function slimResults(saved: SavedResults & { readonly violations?: Readon
     runs: saved.runs,
     cases: saved.cases,
     ...(saved.pooledFrom ? { pooledFrom: saved.pooledFrom } : {}),
-    results: saved.results.map((r) => ({ model: r.model, observations: r.observations.map(slimObservation) })),
+    results: saved.results.map((r) => ({ model: r.model, ...(r.hitCheck ? { hitCheck: r.hitCheck } : {}), observations: r.observations.map(slimObservation) })),
   };
 }
 
@@ -57,6 +58,7 @@ function poolIdentity(saved: SavedResults): ReadonlyArray<readonly [string, unkn
     ['case selection', saved.selection],
     ['resolved models or model settings', [...models].sort((a, b) => a.name.localeCompare(b.name))],
     ['config', config],
+    ['hit check', saved.results.map((r) => [r.model, r.hitCheck ?? null])],
     ['git commit', [saved.gitCommit, saved.gitDirty]],
   ];
 }
@@ -95,6 +97,7 @@ export function poolResults(inputs: ReadonlyArray<SavedResults>): SavedResults {
     pooledFrom: slim.flatMap((saved) => saved.pooledFrom ?? [saved.generatedAt ?? 'unknown']),
     results: first.results.map((r) => ({
       model: r.model,
+      ...(r.hitCheck ? { hitCheck: r.hitCheck } : {}),
       observations: slim.flatMap((saved, i) => (saved.results.find((other) => other.model === r.model)?.observations ?? [])
         .map((o) => ({ ...o, run: o.run + offsets[i] }))),
     })),
