@@ -192,6 +192,22 @@ jobs:
             gh run download "$id" --name benchmark-logs --dir "$RUNNER_TEMP/runs/$id"
           done
 
+      # The runs' own profile names their models.
+      - name: Pick the model matrix
+        working-directory: packages/benchmark
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          models=models.json
+          if [ -n "$PROFILE" ]; then
+            models="profiles/$PROFILE.json"
+            if ! [[ "$PROFILE" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || [ ! -f "$models" ]; then
+              echo "profile must name a file in packages/benchmark/profiles" >&2
+              exit 2
+            fi
+          fi
+          echo "MODELS=$models" >> "$GITHUB_ENV"
+
       - name: Check hits
         working-directory: packages/benchmark
         env:
@@ -201,7 +217,7 @@ jobs:
           code=0
           for dir in "$RUNNER_TEMP"/runs/*/; do
             id=$(basename "$dir")
-            node dist-test/cli.cjs confirm "$dir/results.json" --out "logs/confirmed/$id.json" --report "logs/confirmed/$id.md" || code=$?
+            node dist-test/cli.cjs confirm "$dir/results.json" --models "$MODELS" --out "logs/confirmed/$id.json" --report "logs/confirmed/$id.md" || code=$?
             if [ -f "logs/confirmed/$id.md" ]; then cat "logs/confirmed/$id.md" >> "$GITHUB_STEP_SUMMARY"; fi
           done
           exit "$code"
@@ -215,7 +231,7 @@ jobs:
           DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
         run: |
           if [ ! -f hit-labels.json ]; then echo "No labels."; exit 0; fi
-          { echo '## Agreement with a person'; node dist-test/cli.cjs agreement hit-labels.json; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo '## Agreement with a person'; node dist-test/cli.cjs agreement hit-labels.json --models "$MODELS"; } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload checked results
         if: always()

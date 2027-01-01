@@ -126,7 +126,8 @@ yarn nx run benchmark:benchmark -- confirm results.json --out checked.json --rep
 
 It asks only about hits with no answer yet, so running it on its own output
 fills gaps. It exits 1 if a call failed. Without a local key, start the
-Benchmark workflow with `confirm-runs` set to the run ids; the
+Benchmark workflow with `confirm-runs` set to the run ids, and the `profile`
+they used, if any; the
 `confirmed-results` artifact has the checked files.
 
 ### Agreement with a person
