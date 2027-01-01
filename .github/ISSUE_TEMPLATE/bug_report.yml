@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Action version or SHA
-      placeholder: jander99/ai-review-action@v2
+      placeholder: jander99/ai-review-action@v3
     validations:
       required: true
   - type: input

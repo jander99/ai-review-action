@@ -4,7 +4,7 @@ Thank you for improving AI Review Action. The [design vision](docs/design-vision
 
 ## Local development
 
-The repository is an Nx monorepo managed with Yarn 4. Source lives under `packages/*/src`. Action packages commit their bundle under `packages/*/dist`; the library packages (`decisions`, `llm-clients`, `review-pipeline`) have none and are bundled into their consumers. The root action is a single JavaScript bundle under `packages/root-action/`.
+The repository is an Nx monorepo managed with Yarn 4. Source lives under `packages/*/src`. Action packages commit their bundle under `packages/*/dist`; the library packages (`agentic-review`, `benchmark`, `decisions`, `llm-clients`, `review-pipeline`) have none and are bundled into their consumers. The root action is a single JavaScript bundle under `packages/root-action/`.
 
 Prerequisites:
 
