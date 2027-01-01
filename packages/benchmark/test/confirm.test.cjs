@@ -1,11 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const {
-  VERDICTS, agreement, checkHits, compareRuns, configStamp, hitCheckStamp, hitRequest, poolResults, readVerdict, renderReport, scoreModel,
+  VERDICTS, agreement, checkHits, compareRuns, configStamp, hitCheckStamp, hitRequest, loadCases, matchesBug, poolResults, readVerdict, renderReport, scoreModel,
   selectionStamp, slimResults, GRADER_VERSION, SCHEMA_VERSION,
 } = require('../dist-test/index.cjs');
 
@@ -148,6 +148,17 @@ test('agreement: raw count and kappa beyond chance', () => {
   assert.equal(agreement([['other', 'other'], ['describes', 'describes']]).kappa, 1);
   const half = agreement([['other', 'other'], ['other', 'describes'], ['describes', 'describes'], ['describes', 'other']]);
   assert.deepEqual(half, { n: 4, agreed: 2, kappa: 0 });
+});
+
+test('hit-labels.json holds hits on current cases, and only valid answers', () => {
+  const byId = new Map(loadCases(join(__dirname, '..', 'cases')).map((x) => [x.id, x]));
+  const { pairs } = JSON.parse(readFileSync(join(__dirname, '..', 'hit-labels.json'), 'utf8'));
+  for (const [i, p] of pairs.entries()) {
+    const known = byId.get(p.caseId)?.bugs.find((b) => b.id === p.bugId);
+    assert.ok(known && matchesBug(p.finding, known), `pair ${i + 1}`);
+    assert.equal(p.bug, known.description, `pair ${i + 1}`);
+    assert.ok(p.person === null || VERDICTS.includes(p.person), `pair ${i + 1}`);
+  }
 });
 
 test('CLI: confirm and agreement refuse bad input before any call', () => {

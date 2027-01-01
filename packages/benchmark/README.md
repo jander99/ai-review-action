@@ -99,6 +99,52 @@ Paths are relative to `packages/benchmark`, so absolute paths are safest.
 change can score the same findings differently, and regenerate
 `test/fixtures/regrade/results.json`.
 
+## Hit check
+
+Grading goes by location: a kept finding within 3 lines of a known bug counts
+as finding it, even if it describes something else. So every benchmark run also
+asks the decision model whether each such finding describes the bug:
+`describes`, `other` or `unsure`. The report shows **confirmed recall**, the
+share of bugs with at least one finding that describes them.
+
+- It is one short judge call per hit, about 155 for a full run. Calls that fail
+  do not fail the run. `confirmedRecall` is empty while an unchecked hit could
+  still change it.
+- **It never gates.** The judge's own model checks findings the judge kept, so
+  it is not independent. Every other metric still goes by location.
+- Answers are saved on the findings (`verdicts`), so `regrade`, `compare` and
+  baselines use them without calls. `compare` measures `confirmedRecall` only
+  when the same model and question checked both sides.
+- Bump `HIT_PROMPT_VERSION` in `src/confirm.ts` when the question changes, then
+  check the baseline again with `confirm`.
+
+To check a saved run, with no new reviews:
+
+```bash
+yarn nx run benchmark:benchmark -- confirm results.json --out checked.json --report checked.md
+```
+
+It asks only about hits with no answer yet, so running it on its own output
+fills gaps. It exits 1 if a call failed. Without a local key, start the
+Benchmark workflow with `confirm-runs` set to the run ids; the
+`confirmed-results` artifact has the checked files.
+
+### Agreement with a person
+
+`hit-labels.json` holds 40 real hits: 20 the check accepted and 20 it rejected,
+in mixed order and not marked. A person sets each `person` to `describes` (same root cause or
+same failure, in any wording), `other` or `unsure`. Then
+
+```bash
+yarn nx run benchmark:benchmark -- agreement hit-labels.json
+```
+
+asks the model about the labelled ones and prints raw agreement, Cohen's kappa
+and every disagreement. The `confirm-runs` workflow prints it too. Rejections
+are over-represented on purpose, so this does not estimate agreement over a
+whole run. **Until a person has labelled them, treat confirmed recall as a
+hint.**
+
 ## Replaying
 
 `replay` takes the log directory of a run and puts its saved proposals through
@@ -218,7 +264,8 @@ still checks the absolute limits in `models.json`, including `failureRate`.
 
 A baseline is a results file kept to compare later runs with:
 `baselines/lookup-pi.json`. It is trimmed to what `compare` reads: stamps plus
-every case's observations per run, with no finding text, scores or error text.
+every case's observations per run and the hit-check answers, with no finding
+text, scores or error text.
 The committed one is for suite v11, pooled from three runs of 3 on `aa7996c`
 from #248 (keep threshold 0.6).
 
@@ -246,7 +293,7 @@ rule needs them. To make a baseline, through a PR:
    acceptable.
 
 The pool is one baseline with all the runs of each case. It refuses runs that
-differ in suite hash, grader version, case selection, config (including
+differ in suite hash, grader version, hit check, case selection, config (including
 `--runs`, prompts, mode and label), resolved models or commit, a run given
 twice, and a run with gate violations. A pooled file cannot be added to the
 ledger; add its runs instead.
@@ -372,6 +419,7 @@ on mined cases from before suite v8 could, and are not comparable.
 |---|---|
 | `keptRecall` | Known bugs posted as findings. The headline number. |
 | `strictRecall` | Like `keptRecall`, but a hit needs real line overlap: no 3-line slack. In `results.json` only. |
+| `confirmedRecall` | Like `keptRecall`, but a kept finding must describe the bug. See [Hit check](#hit-check). `hitVerdicts` has the counts. |
 | `proposedRecall` | Known bugs the proposer named, before judging. |
 | `surfacedRecall` | Known bugs kept, or shown as uncertain. |
 | `precision` | Known bugs kept, over those plus kept findings that hit none. Repeats of one bug count once. Strict: a real but unlisted issue counts as false, so this is a lower bound. |

@@ -114,6 +114,8 @@ export const hitCheckStamp = (provider: string, model: string): HitCheck => ({ p
 export interface HitLabel {
   readonly caseId: string;
   readonly bugId: string;
+  /** The bug's description, copied from the case for whoever labels it. */
+  readonly bug: string;
   readonly finding: Finding;
   readonly person: Verdict | null;
 }
