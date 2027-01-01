@@ -25,8 +25,11 @@ export const MAX_TURNS = 14;
  * request, so a stop loses little; unstopped, some replies think to the output limit and never report.
  */
 export const REPLY_TOKENS = 12_000;
-/** Times the agent is asked for a missing report. One more stopped reply ends the review. */
-export const MAX_ASKS = 2;
+/**
+ * Times the agent is asked for a missing report. One more stopped reply ends the review. About one
+ * ask in six gets another stopped reply, so two asks lost some reviews after all their thinking.
+ */
+export const MAX_ASKS = 4;
 export const REPORT_TOOL = 'report_findings';
 const REPORT_NOTE = `\n\nWhen you are done, call ${REPORT_TOOL} exactly once with your findings.`;
 const CONTEXT_WINDOW = 200_000;
