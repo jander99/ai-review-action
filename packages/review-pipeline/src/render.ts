@@ -7,10 +7,10 @@
 
 import {
   renderDocument,
-  type DiffFile,
   type ParsedDocument,
   type PostableFinding,
 } from '@jander99/ai-review-review-contract';
+import { coverageScope, type Coverage } from './coverage';
 import type { ReviewDepth } from './triage';
 
 const SEVERITY_RANK: Readonly<Record<string, number>> = { Critical: 0, Warning: 1, Suggestion: 2 };
@@ -23,8 +23,7 @@ export interface RenderReviewArgs {
   readonly uncertain: PostableFinding[];
   readonly duplicates: number;
   readonly depth: ReviewDepth;
-  readonly diffFiles: ReadonlyArray<DiffFile>;
-  readonly changedLines: number;
+  readonly coverage: Coverage;
 }
 
 const MAX_FIELD_CHARS = 400;
@@ -70,7 +69,7 @@ export function renderReview(args: RenderReviewArgs): string {
     title: args.title,
     triage: args.triage,
     scope: [
-      `Reviewed ${args.diffFiles.length} files (${args.changedLines} changed lines); depth: ${args.depth}.`,
+      ...coverageScope(args.coverage, args.depth),
       ...args.scope,
     ],
     summary: {

@@ -250,18 +250,15 @@ export function findAnchorHunk(file: DiffFile, startLine: number, endLine: numbe
   return null;
 }
 
-/** Added + removed lines, excluding file headers. */
-export function countChangedLines(files: ReadonlyArray<DiffFile>): number {
-  let count = 0;
-  for (const file of files) {
-    for (const line of file.text.split('\n')) {
-      if (line.startsWith('+++') || line.startsWith('---')) {
-        continue;
-      }
-      if (line.startsWith('+') || line.startsWith('-')) {
-        count += 1;
-      }
+/** Lines a file's hunks add and remove. */
+export function lineCounts(file: DiffFile): { added: number; removed: number } {
+  let added = 0;
+  let removed = 0;
+  for (const hunk of file.hunks) {
+    for (const line of hunk.text.split('\n')) {
+      if (line.startsWith('+')) added += 1;
+      else if (line.startsWith('-')) removed += 1;
     }
   }
-  return count;
+  return { added, removed };
 }

@@ -1,5 +1,6 @@
 export * from './judge';
 export * from './context';
+export * from './coverage';
 export * from './triage';
 export * from './propose';
 export * from './pool';

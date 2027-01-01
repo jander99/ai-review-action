@@ -45,11 +45,11 @@ __export(index_exports, {
   applyPolicy: () => applyPolicy,
   buildSystemPrompt: () => buildSystemPrompt,
   buildVerdict: () => buildVerdict,
-  countChangedLines: () => countChangedLines,
   findAnchorHunk: () => findAnchorHunk,
   findingId: () => findingId,
   formatLocations: () => formatLocations,
   isBlocking: () => isBlocking,
+  lineCounts: () => lineCounts,
   mergeReviewDocuments: () => mergeReviewDocuments,
   normalizeForKey: () => normalizeForKey,
   normalizeTitleForHeading: () => normalizeTitleForHeading,
@@ -546,19 +546,16 @@ function findAnchorHunk(file, startLine, endLine) {
   }
   return null;
 }
-function countChangedLines(files) {
-  let count = 0;
-  for (const file of files) {
-    for (const line of file.text.split("\n")) {
-      if (line.startsWith("+++") || line.startsWith("---")) {
-        continue;
-      }
-      if (line.startsWith("+") || line.startsWith("-")) {
-        count += 1;
-      }
+function lineCounts(file) {
+  let added = 0;
+  let removed = 0;
+  for (const hunk of file.hunks) {
+    for (const line of hunk.text.split("\n")) {
+      if (line.startsWith("+")) added += 1;
+      else if (line.startsWith("-")) removed += 1;
     }
   }
-  return count;
+  return { added, removed };
 }
 
 // packages/review-contract/src/proposer.ts
@@ -1414,11 +1411,11 @@ function normalizeTitleForHeading(titleOrRef) {
   applyPolicy,
   buildSystemPrompt,
   buildVerdict,
-  countChangedLines,
   findAnchorHunk,
   findingId,
   formatLocations,
   isBlocking,
+  lineCounts,
   mergeReviewDocuments,
   normalizeForKey,
   normalizeTitleForHeading,

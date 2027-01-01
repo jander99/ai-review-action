@@ -265,13 +265,6 @@ test('computeReviewDiff handles a push event with before..after', () => {
 });
 
 test('computeReviewDiff truncates diffs larger than REVIEW_DIFF_MAX_BYTES and flags truncated', () => {
-  // Build a controlled fixture whose diff is reliably larger than
-  // REVIEW_DIFF_MAX_BYTES but stays below the runtime's spawnSync
-  // maxBuffer cap so we exercise the truncation path (not the
-  // ENOBUFS placeholder fallback). A ~280 KB file produces a diff
-  // of roughly that size once git adds the `+` line prefixes and
-  // file headers, which comfortably exceeds the 200 KB cap while
-  // leaving headroom under the runtime's 2x maxBuffer allowance.
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-review-diff-huge-'));
   try {
     fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
@@ -283,10 +276,6 @@ test('computeReviewDiff truncates diffs larger than REVIEW_DIFF_MAX_BYTES and fl
     runGit(repo, ['commit', '-q', '-m', 'init']);
     const baseSha = runGit(repo, ['rev-parse', 'HEAD']).stdout.trim();
 
-    // 80 columns per line, ~3500 lines = ~280 KB. The diff will be
-    // a hair larger because of the `+` prefix and the diff header
-    // for the file (a few hundred bytes), comfortably exceeding the
-    // 200 KB cap without overflowing the 400 KB maxBuffer.
     const lineCount = Math.ceil(280_000 / 80);
     const huge = Array.from({ length: lineCount }, (_, i) => `line ${i.toString().padStart(8, '0')} ${'x'.repeat(55)}`).join('\n');
     fs.writeFileSync(path.join(repo, 'src', 'huge.ts'), `${huge}\n`, 'utf8');
@@ -294,12 +283,15 @@ test('computeReviewDiff truncates diffs larger than REVIEW_DIFF_MAX_BYTES and fl
     runGit(repo, ['commit', '-q', '-m', 'add huge file']);
     const headSha = runGit(repo, ['rev-parse', 'HEAD']).stdout.trim();
 
-    const { diff: result, truncated } = computeReviewDiff(
+    const { diff: result, truncated, fullDiff, changedFiles } = computeReviewDiff(
       { eventName: 'pull_request', baseSha, headSha },
       repo,
     );
 
-    assert.equal(result.length, REVIEW_DIFF_MAX_BYTES, 'truncated output is exactly the cap');
+    assert.ok(result.length <= REVIEW_DIFF_MAX_BYTES && result.length > REVIEW_DIFF_MAX_BYTES - 100, 'cut at the last whole line under the cap');
+    assert.ok(result.endsWith('\n') && fullDiff.startsWith(result));
+    assert.match(fullDiff, /line 00003499/, 'the rest is kept for checking findings');
+    assert.deepEqual(changedFiles, [{ path: 'src/huge.ts', added: lineCount, removed: 0 }]);
     assert.equal(truncated, true, 'truncation must be reported so the caller can tell the model');
   } finally {
     rmFixture(repo);
@@ -327,5 +319,39 @@ test('repository diff settings do not change the diff format', () => {
     assert.ok(!diff.includes('\u001b['), 'diff has color codes');
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('every changed file is listed: renames, binaries, odd names and generated ones', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-review-diff-list-'));
+  try {
+    runGit(repo, ['init', '-q', '-b', 'main']);
+    runGit(repo, ['config', 'user.email', 'test@example.com']);
+    runGit(repo, ['config', 'user.name', 'Test']);
+    fs.writeFileSync(path.join(repo, 'old name.ts'), 'a\nb\nc\nd\n');
+    fs.writeFileSync(path.join(repo, 'gone.ts'), 'x\n');
+    runGit(repo, ['add', '.']);
+    runGit(repo, ['commit', '-q', '-m', 'init']);
+    const baseSha = runGit(repo, ['rev-parse', 'HEAD']).stdout.trim();
+    fs.renameSync(path.join(repo, 'old name.ts'), path.join(repo, 'new\tname.ts'));
+    fs.appendFileSync(path.join(repo, 'new\tname.ts'), 'e\n');
+    fs.rmSync(path.join(repo, 'gone.ts'));
+    fs.writeFileSync(path.join(repo, 'image.png'), Buffer.from([0, 1, 2, 0]));
+    fs.mkdirSync(path.join(repo, 'dist'));
+    fs.writeFileSync(path.join(repo, 'dist', 'main.cjs'), 'bundle\n');
+    runGit(repo, ['add', '.']);
+    runGit(repo, ['commit', '-q', '-m', 'change']);
+    const headSha = runGit(repo, ['rev-parse', 'HEAD']).stdout.trim();
+
+    const { changedFiles, truncated } = computeReviewDiff({ eventName: 'pull_request', baseSha, headSha }, repo);
+    assert.equal(truncated, false);
+    assert.deepEqual([...changedFiles].sort((a, b) => (a.path < b.path ? -1 : 1)), [
+      { path: 'dist/main.cjs', added: 1, removed: 0, generated: true },
+      { path: 'gone.ts', added: 0, removed: 1 },
+      { path: 'image.png', added: null, removed: null },
+      { path: 'new\tname.ts', added: 1, removed: 0 },
+    ]);
+  } finally {
+    rmFixture(repo);
   }
 });
