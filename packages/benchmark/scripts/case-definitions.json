@@ -330,5 +330,83 @@
     "description": "Clean. Objects.equals is defined as exactly the replaced expression, and java.util.Objects is already imported.",
     "license": "Apache-2.0",
     "licenseFile": "LICENSE.txt"
+  },
+  {
+    "id": "xfile-okio-hmac-segmented-key",
+    "repo": "square/okio",
+    "sha": "bec048f935942458c3d155af2ae7a685b4da6b6f",
+    "kind": "mined",
+    "file": "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+    "description": "The HMAC key is read from key.data. SegmentedByteString passes EMPTY.data to its ByteString constructor and only internalArray() returns its bytes, so a segmented key is used as an all-zero or empty-hash key and the HMAC is silently wrong. HashingTest hmacKeyIsSegmentedByteString fails.",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt",
+    "test": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jsNodeTest"
+  },
+  {
+    "id": "xfile-go-redis-ring-exhausted-pool",
+    "repo": "redis/go-redis",
+    "sha": "98f8fc5cd8f5b46d7edcf8300c2eaceb61a352d3",
+    "kind": "mined",
+    "file": "ring.go",
+    "description": "The default heartbeat treats only pool.ErrPoolTimeout as a busy pool. With MaxActiveConns set, reserveConn in internal/pool/pool.go returns ErrPoolExhausted instead, so a healthy shard whose pool is full is voted down and its keys move to other shards. TestRingDefaultHeartbeatPoolExhausted fails.",
+    "license": "BSD-2-Clause",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2013 The github.com/redis/go-redis Authors.",
+    "test": "go test -count=1 . -run '^TestRingDefaultHeartbeatPoolExhausted$'"
+  },
+  {
+    "id": "xfile-echo-logger-replaced-request",
+    "repo": "labstack/echo",
+    "sha": "18e088572d7ca0f5c7516831046dd1e0371b6504",
+    "kind": "mined",
+    "file": "middleware/request_logger.go",
+    "description": "Form values are read from the request captured before next(c). A middleware such as ContextTimeout (context_timeout.go) replaces it through c.SetRequest(req.WithContext(...)), and the handler parses the form on that copy, so no form values are logged. TestRequestLogger_formValuesFromReplacedRequest fails.",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2022 LabStack"
+  },
+  {
+    "id": "xfile-h3-event-context-diverges",
+    "repo": "unjs/h3",
+    "sha": "b3c3eff01dfc9fcde18a9b26f9ac5fe27608f96a",
+    "kind": "mined",
+    "file": "src/event.ts",
+    "description": "An explicit or newly created context is set on the event but not on req.context. getRequestIP (utils/request.ts) and getEventContext (utils/event.ts) read event.req.context, so they miss what was written to event.context. The context reference tests in test/unit/event.test.ts fail.",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) Pooya Parsa <pooya@pi0.io>"
+  },
+  {
+    "id": "xfile-bytes-is-unique-wrong-shared",
+    "repo": "tokio-rs/bytes",
+    "sha": "6b4b0eda2980f09df18380c80f8ae6109ae70d83",
+    "kind": "mined",
+    "file": "src/bytes_mut.rs",
+    "description": "The vtable of a Bytes made from a shared BytesMut uses bytes::shared_is_unique, which casts the pointer to the Shared struct of bytes.rs. The data is the Shared struct of bytes_mut.rs, with another layout, so is_unique reads the wrong memory as the reference count. mut_shared_is_unique fails.",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2018 Carl Lerche"
+  },
+  {
+    "id": "xfile-gson-tree-adapter-io-error",
+    "repo": "google/gson",
+    "sha": "c616243d1d78c0466b53be39f893094ebb7c6918",
+    "kind": "mined",
+    "file": "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+    "description": "Streams.parse (internal/Streams.java) wraps an IOException from the reader in an unchecked JsonIOException. read() declares IOException but lets the wrapper out, so callers that catch IOException miss a failed read. testReadPropagatesIOException fails.",
+    "license": "Apache-2.0",
+    "licenseFile": "gson/LICENSE",
+    "notice": "Copyright 2008-2011 Google Inc."
+  },
+  {
+    "id": "xfile-hono-route-index-after-next",
+    "repo": "honojs/hono",
+    "sha": "8d1f39f76c811fcb3dd9335c906b1c541cc39b7a",
+    "kind": "mined",
+    "file": "src/compose.ts",
+    "description": "Each dispatch sets context.req.routeIndex and nothing restores it when next() returns. HonoRequest.param (request.ts) and routePath (helper/route) read routeIndex, so after next() a middleware gets the params and path of the last handler. The routeIndex test in compose.test.ts fails.",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2021 - present, Yusuke Wada and Hono contributors"
   }
 ]

@@ -1,0 +1,48 @@
+{
+  "id": "mined-xfile-h3-event-context-diverges",
+  "kind": "mined",
+  "source": "unjs/h3: reverse of b3c3eff",
+  "origin": {
+    "repo": "unjs/h3",
+    "sha": "b3c3eff01dfc9fcde18a9b26f9ac5fe27608f96a",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) Pooya Parsa <pooya@pi0.io>"
+  },
+  "title": "Change to src/event.ts",
+  "diff": "diff --git a/src/event.ts b/src/event.ts\n--- a/src/event.ts\n+++ b/src/event.ts\n@@ -80,6 +80,7 @@\n   static __is_event__ = true;\n \n   constructor(req: ServerRequest, context?: H3EventContext, app?: H3Core) {\n+    this.context = context || req.context || new EmptyObject();\n     this.req = req;\n     this.app = app;\n     // Parsed URL can be provided by srvx (node) and other runtimes\n",
+  "files": {
+    "src/event.ts": "import type { ServerRequest, ServerRuntimeContext } from \"srvx\";\nimport type { H3EventContext } from \"./types/context.ts\";\n\nimport { EmptyObject } from \"./utils/internal/obj.ts\";\nimport { decodePathname } from \"./utils/internal/path.ts\";\nimport { FastURL } from \"srvx\";\nimport type { EventHandlerRequest, TypedServerRequest } from \"./types/handler.ts\";\nimport type { H3Core } from \"./h3.ts\";\n\nconst kEventNS = \"h3.internal.event.\";\n\nexport const kEventRes: unique symbol = /* @__PURE__ */ Symbol.for(`${kEventNS}res`);\n\nexport const kEventResHeaders: unique symbol = /* @__PURE__ */ Symbol.for(`${kEventNS}res.headers`);\nexport const kEventResErrHeaders: unique symbol = /* @__PURE__ */ Symbol.for(\n  `${kEventNS}res.err.headers`,\n);\n\nexport const kMalformedURL: unique symbol = /* @__PURE__ */ Symbol.for(`${kEventNS}malformed`);\n\nexport interface HTTPEvent<_RequestT extends EventHandlerRequest = EventHandlerRequest> {\n  /**\n   * Incoming HTTP request info.\n   *\n   * [MDN Reference](https://developer.mozilla.org/en-US/docs/Web/API/Request)\n   */\n  req: TypedServerRequest<_RequestT>;\n}\n\nexport class H3Event<\n  _RequestT extends EventHandlerRequest = EventHandlerRequest,\n> implements HTTPEvent<_RequestT> {\n  /**\n   * Access to the H3 application instance.\n   */\n  app?: H3Core;\n\n  /**\n   * Incoming HTTP request info.\n   *\n   * [MDN Reference](https://developer.mozilla.org/en-US/docs/Web/API/Request)\n   */\n  readonly req: TypedServerRequest<_RequestT>;\n\n  /**\n   * Access to the parsed request URL.\n   *\n   * Unlike `event.req.url`, which keeps the original wire encoding, `event.url.pathname` is\n   * percent-decoded **once**, so route matching and every pathname-based\n   * middleware compare the same normalized value (`/%61dmin` cannot slip past an\n   * `/admin` guard). Decoding is a single `decodeURI` pass and the result is\n   * re-serialized by the URL parser, so:\n   *\n   * - Unreserved escapes decode: `/%41` → `/A`, `/a%2eb` → `/a.b` (and `%2e%2e`\n   *   segments then collapse, `/a/%2e%2e/b` → `/b`).\n   * - Structural escapes stay encoded: `%2F`, `%3F`, `%23`, `%25`. A `:param`\n   *   can therefore never hold a raw `/` the router did not match on.\n   * - Escapes the URL serializer re-adds stay encoded: `%20`, non-ASCII (`%C3%A9`).\n   *\n   * Never decode `pathname` a second time: it can reintroduce a `/` or `..` that\n   * routing and middleware never saw (path traversal). To read a route param in\n   * decoded form use `getRouterParams(event, { decode: true })`, which keeps\n   * encoded separators encoded.\n   *\n   * Malformed encoding (`/foo%`, `/%ZZ`) is rejected with a 400 before any\n   * handler runs, unless the `allowMalformedURL` app option is enabled.\n   *\n   * [MDN Reference](https://developer.mozilla.org/en-US/docs/Web/API/URL)\n   */\n  url: URL;\n\n  /**\n   * Event context.\n   */\n  readonly context: H3EventContext;\n\n  /**\n   * @internal\n   */\n  static __is_event__ = true;\n\n  constructor(req: ServerRequest, context?: H3EventContext, app?: H3Core) {\n    this.context = context || req.context || new EmptyObject();\n    this.req = req;\n    this.app = app;\n    // Parsed URL can be provided by srvx (node) and other runtimes\n    const _url = (req as { _url?: URL })._url;\n    let url = _url && _url instanceof URL ? _url : new FastURL(req.url);\n    // Normalize percent-encoded pathname to prevent middleware bypass\n    if (url.pathname.includes(\"%\")) {\n      try {\n        const pathname = decodePathname(url.pathname);\n        if (pathname !== url.pathname) {\n          // Clone instead of mutating: the parsed URL is shared with the\n          // runtime, and req.url must keep the original wire encoding (#1432)\n          url = new FastURL(`${url.protocol}//${url.host}${pathname}${url.search}`);\n        }\n      } catch {\n        // Malformed percent-encoding (e.g. `/foo%`, `/%ZZ`): flag for a 400\n        // response and keep the raw pathname so route matching and middleware\n        // guards still see one consistent value.\n        (this as any)[kMalformedURL] = true;\n      }\n    }\n    this.url = url;\n  }\n\n  /**\n   * Prepared HTTP response.\n   */\n  get res(): H3EventResponse {\n    return ((this as any)[kEventRes] ||= new H3EventResponse());\n  }\n\n  /**\n   * Access to runtime specific additional context.\n   *\n   */\n  get runtime(): ServerRuntimeContext | undefined {\n    return this.req.runtime;\n  }\n\n  /**\n   * Tell the runtime about an ongoing operation that shouldn't close until the promise resolves.\n   */\n  waitUntil(promise: Promise<any>): void {\n    this.req.waitUntil?.(promise);\n  }\n\n  toString(): string {\n    return `[${this.req.method}] ${this.req.url}`;\n  }\n\n  toJSON(): string {\n    return this.toString();\n  }\n\n  // ------------- deprecated  ---------------\n\n  /**\n   * Access to the raw Node.js req/res objects.\n   *\n   * @deprecated Use `event.runtime.{node|deno|bun|...}.` instead.\n   */\n  get node(): ServerRuntimeContext[\"node\"] | undefined {\n    return this.req.runtime?.node;\n  }\n\n  /**\n   * Access to the incoming request headers.\n   *\n   * @deprecated Use `event.req.headers` instead.\n   *\n   */\n  get headers(): Headers {\n    return this.req.headers;\n  }\n\n  /**\n   * Access to the incoming request url (pathname+search).\n   *\n   * @deprecated Use `event.url.pathname + event.url.search` instead.\n   *\n   * Example: `/api/hello?name=world`\n   * */\n  get path(): string {\n    return this.url.pathname + this.url.search;\n  }\n\n  /**\n   * Access to the incoming request method.\n   *\n   * @deprecated Use `event.req.method` instead.\n   */\n  get method(): string {\n    return this.req.method;\n  }\n}\n\nclass H3EventResponse {\n  status?: number;\n  statusText?: string;\n\n  get headers(): Headers {\n    return ((this as any)[kEventResHeaders] ||= new Headers());\n  }\n\n  get errHeaders(): Headers {\n    return ((this as any)[kEventResErrHeaders] ||= new Headers());\n  }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-h3-event-context-diverges",
+      "file": "src/event.ts",
+      "description": "An explicit or newly created context is set on the event but not on req.context. getRequestIP (utils/request.ts) and getEventContext (utils/event.ts) read event.req.context, so they miss what was written to event.context. The context reference tests in test/unit/event.test.ts fail.",
+      "ranges": [
+        {
+          "startLine": 83,
+          "endLine": 83
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-h3-event-context-diverges": [
+      {
+        "file": "src/event.ts",
+        "line": 83,
+        "before": [
+          "    this.context = context || req.context || new EmptyObject();"
+        ],
+        "after": [
+          "    // Keep `event.context` and `req.context` as the same reference so utilities",
+          "    // reading `event.req.context` (e.g. getRequestIP) observe writes to",
+          "    // `event.context`. Without the write-back, an explicit `context` or an",
+          "    // unset `req.context` leaves the two objects diverged.",
+          "    this.context = req.context = context || req.context || new EmptyObject();"
+        ]
+      }
+    ]
+  }
+}

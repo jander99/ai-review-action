@@ -1,0 +1,60 @@
+{
+  "id": "mined-xfile-gson-tree-adapter-io-error",
+  "kind": "mined",
+  "source": "google/gson: reverse of c616243",
+  "origin": {
+    "repo": "google/gson",
+    "sha": "c616243d1d78c0466b53be39f893094ebb7c6918",
+    "license": "Apache-2.0",
+    "licenseFile": "gson/LICENSE",
+    "notice": "Copyright 2008-2011 Google Inc."
+  },
+  "title": "Change to gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+  "diff": "diff --git a/gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java b/gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java\n--- a/gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java\n+++ b/gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java\n@@ -20,6 +20,6 @@\n import com.google.gson.JsonDeserializationContext;\n import com.google.gson.JsonDeserializer;\n import com.google.gson.JsonElement;\n import com.google.gson.JsonParseException;\n import com.google.gson.JsonSerializationContext;\n import com.google.gson.JsonSerializer;\n@@ -88,6 +88,7 @@\n     if (deserializer == null) {\n       return delegate().read(in);\n     }\n+    JsonElement value = Streams.parse(in);\n     if (nullSafe && value.isJsonNull()) {\n       return null;\n     }\n",
+  "files": {
+    "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java": "/*\n * Copyright (C) 2011 Google Inc.\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n * http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */\n\npackage com.google.gson.internal.bind;\n\nimport com.google.gson.Gson;\nimport com.google.gson.JsonDeserializationContext;\nimport com.google.gson.JsonDeserializer;\nimport com.google.gson.JsonElement;\nimport com.google.gson.JsonParseException;\nimport com.google.gson.JsonSerializationContext;\nimport com.google.gson.JsonSerializer;\nimport com.google.gson.TypeAdapter;\nimport com.google.gson.TypeAdapterFactory;\nimport com.google.gson.internal.Streams;\nimport com.google.gson.reflect.TypeToken;\nimport com.google.gson.stream.JsonReader;\nimport com.google.gson.stream.JsonWriter;\nimport java.io.IOException;\nimport java.lang.reflect.Type;\nimport java.util.Objects;\n\n/**\n * Adapts a Gson 1.x tree-style adapter as a streaming TypeAdapter. Since the tree adapter may be\n * serialization-only or deserialization-only, this class has a facility to look up a delegate type\n * adapter on demand.\n */\npublic final class TreeTypeAdapter<T> extends SerializationDelegatingTypeAdapter<T> {\n  private final JsonSerializer<T> serializer;\n  private final JsonDeserializer<T> deserializer;\n  final Gson gson;\n  private final TypeToken<T> typeToken;\n\n  /**\n   * Only intended as {@code skipPast} for {@link Gson#getDelegateAdapter(TypeAdapterFactory,\n   * TypeToken)}, must not be used in any other way.\n   */\n  private final TypeAdapterFactory skipPastForGetDelegateAdapter;\n\n  private final GsonContextImpl context = new GsonContextImpl();\n  private final boolean nullSafe;\n\n  /**\n   * The delegate is lazily created because it may not be needed, and creating it may fail. Field\n   * has to be {@code volatile} because {@link Gson} guarantees to be thread-safe.\n   */\n  private volatile TypeAdapter<T> delegate;\n\n  public TreeTypeAdapter(\n      JsonSerializer<T> serializer,\n      JsonDeserializer<T> deserializer,\n      Gson gson,\n      TypeToken<T> typeToken,\n      TypeAdapterFactory skipPast,\n      boolean nullSafe) {\n    this.serializer = serializer;\n    this.deserializer = deserializer;\n    this.gson = gson;\n    this.typeToken = typeToken;\n    this.skipPastForGetDelegateAdapter = skipPast;\n    this.nullSafe = nullSafe;\n  }\n\n  public TreeTypeAdapter(\n      JsonSerializer<T> serializer,\n      JsonDeserializer<T> deserializer,\n      Gson gson,\n      TypeToken<T> typeToken,\n      TypeAdapterFactory skipPast) {\n    this(serializer, deserializer, gson, typeToken, skipPast, true);\n  }\n\n  @Override\n  public T read(JsonReader in) throws IOException {\n    if (deserializer == null) {\n      return delegate().read(in);\n    }\n    JsonElement value = Streams.parse(in);\n    if (nullSafe && value.isJsonNull()) {\n      return null;\n    }\n    return deserializer.deserialize(value, typeToken.getType(), context);\n  }\n\n  @Override\n  public void write(JsonWriter out, T value) throws IOException {\n    if (serializer == null) {\n      delegate().write(out, value);\n      return;\n    }\n    if (nullSafe && value == null) {\n      out.nullValue();\n      return;\n    }\n    JsonElement tree = serializer.serialize(value, typeToken.getType(), context);\n    Streams.write(tree, out);\n  }\n\n  private TypeAdapter<T> delegate() {\n    // A race might lead to `delegate` being assigned by multiple threads but the last assignment\n    // will stick\n    TypeAdapter<T> d = delegate;\n    if (d == null) {\n      d = delegate = gson.getDelegateAdapter(skipPastForGetDelegateAdapter, typeToken);\n    }\n    return d;\n  }\n\n  /**\n   * Returns the type adapter which is used for serialization. Returns {@code this} if this {@code\n   * TreeTypeAdapter} has a {@link #serializer}; otherwise returns the delegate.\n   */\n  @Override\n  public TypeAdapter<T> getSerializationDelegate() {\n    return serializer != null ? this : delegate();\n  }\n\n  /** Returns a new factory that will match each type against {@code exactType}. */\n  public static TypeAdapterFactory newFactory(TypeToken<?> exactType, Object typeAdapter) {\n    return new SingleTypeFactory(typeAdapter, exactType, false, null);\n  }\n\n  /** Returns a new factory that will match each type and its raw type against {@code exactType}. */\n  public static TypeAdapterFactory newFactoryWithMatchRawType(\n      TypeToken<?> exactType, Object typeAdapter) {\n    // only bother matching raw types if exact type is a raw type\n    boolean matchRawType = exactType.getType() == exactType.getRawType();\n    return new SingleTypeFactory(typeAdapter, exactType, matchRawType, null);\n  }\n\n  /**\n   * Returns a new factory that will match each type's raw type for assignability to {@code\n   * hierarchyType}.\n   */\n  public static TypeAdapterFactory newTypeHierarchyFactory(\n      Class<?> hierarchyType, Object typeAdapter) {\n    return new SingleTypeFactory(typeAdapter, null, false, hierarchyType);\n  }\n\n  private static final class SingleTypeFactory implements TypeAdapterFactory {\n    private final TypeToken<?> exactType;\n    private final boolean matchRawType;\n    private final Class<?> hierarchyType;\n    private final JsonSerializer<?> serializer;\n    private final JsonDeserializer<?> deserializer;\n\n    SingleTypeFactory(\n        Object typeAdapter, TypeToken<?> exactType, boolean matchRawType, Class<?> hierarchyType) {\n      serializer = typeAdapter instanceof JsonSerializer ? (JsonSerializer<?>) typeAdapter : null;\n      deserializer =\n          typeAdapter instanceof JsonDeserializer ? (JsonDeserializer<?>) typeAdapter : null;\n      if (serializer == null && deserializer == null) {\n        Objects.requireNonNull(typeAdapter);\n        throw new IllegalArgumentException(\n            \"Type adapter \"\n                + typeAdapter.getClass().getName()\n                + \" must implement JsonSerializer or JsonDeserializer\");\n      }\n      this.exactType = exactType;\n      this.matchRawType = matchRawType;\n      this.hierarchyType = hierarchyType;\n    }\n\n    @SuppressWarnings(\"unchecked\") // guarded by typeToken.equals() call\n    @Override\n    public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {\n      boolean matches =\n          exactType != null\n              ? exactType.equals(type) || (matchRawType && exactType.getType() == type.getRawType())\n              : hierarchyType.isAssignableFrom(type.getRawType());\n      return matches\n          ? new TreeTypeAdapter<>(\n              (JsonSerializer<T>) serializer, (JsonDeserializer<T>) deserializer, gson, type, this)\n          : null;\n    }\n  }\n\n  private final class GsonContextImpl\n      implements JsonSerializationContext, JsonDeserializationContext {\n    @Override\n    public JsonElement serialize(Object src) {\n      return gson.toJsonTree(src);\n    }\n\n    @Override\n    public JsonElement serialize(Object src, Type typeOfSrc) {\n      return gson.toJsonTree(src, typeOfSrc);\n    }\n\n    @Override\n    @SuppressWarnings(\"TypeParameterUnusedInFormals\")\n    public <R> R deserialize(JsonElement json, Type typeOfT) throws JsonParseException {\n      return gson.fromJson(json, typeOfT);\n    }\n  }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-gson-tree-adapter-io-error",
+      "file": "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+      "description": "Streams.parse (internal/Streams.java) wraps an IOException from the reader in an unchecked JsonIOException. read() declares IOException but lets the wrapper out, so callers that catch IOException miss a failed read. testReadPropagatesIOException fails.",
+      "ranges": [
+        {
+          "startLine": 91,
+          "endLine": 91
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-gson-tree-adapter-io-error": [
+      {
+        "file": "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+        "line": 23,
+        "before": [],
+        "after": [
+          "import com.google.gson.JsonIOException;"
+        ]
+      },
+      {
+        "file": "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+        "line": 91,
+        "before": [
+          "    JsonElement value = Streams.parse(in);"
+        ],
+        "after": [
+          "    JsonElement value;",
+          "    try {",
+          "      value = Streams.parse(in);",
+          "    } catch (JsonIOException e) {",
+          "      if (e.getCause() instanceof IOException) {",
+          "        throw (IOException) e.getCause();",
+          "      }",
+          "      throw e;",
+          "    }"
+        ]
+      }
+    ]
+  }
+}

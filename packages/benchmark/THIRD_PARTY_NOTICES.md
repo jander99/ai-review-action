@@ -551,7 +551,7 @@ DEALINGS IN THE SOFTWARE.
 
 License: Apache-2.0. Commit `e44a74aa314719656369f5f6773fe0d358f8a8cd`, file `gson/LICENSE`.
 
-Used by: `gson-iso8601-format-offset-sign-inverted`, `gson-iso8601-month-off-by-one`.
+Used by: `gson-iso8601-format-offset-sign-inverted`, `xfile-gson-tree-adapter-io-error`, `gson-iso8601-month-off-by-one`.
 
 ```text
 Google Gson
@@ -834,7 +834,7 @@ THE SOFTWARE.
 
 License: MIT. Commit `614b834551378bffff70c810b2295495bc6e4d55`, file `LICENSE`.
 
-Used by: `hono-query-string-slice`.
+Used by: `hono-query-string-slice`, `xfile-hono-route-index-after-next`.
 
 ```text
 MIT License
@@ -893,7 +893,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 License: MIT. Commit `717034fc7ac29db24cb0aeec51cad2ebb1ae192e`, file `LICENSE`.
 
-Used by: `echo-xff-drop-second-trim`.
+Used by: `echo-xff-drop-second-trim`, `xfile-echo-logger-replaced-request`.
 
 ```text
 The MIT License (MIT)
@@ -1260,7 +1260,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 License: BSD-2-Clause. Commit `23c88917b35efa261073de74bd9705b63e411b55`, file `LICENSE`.
 
-Used by: `go-redis-hook-race-and-leak`.
+Used by: `go-redis-hook-race-and-leak`, `xfile-go-redis-ring-exhausted-pool`.
 
 ```text
 Copyright (c) 2013 The github.com/redis/go-redis Authors.
@@ -1375,7 +1375,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 License: Apache-2.0. Commit `935b3f0e11e9e8684fa92a0c170a7cf4cbdb83b2`, file `LICENSE.txt`.
 
-Used by: `okio-uppercase-variable-name`.
+Used by: `okio-uppercase-variable-name`, `xfile-okio-hmac-segmented-key`.
 
 ```text
 
@@ -1797,7 +1797,7 @@ Used by: `retrofit-owner-type-objects-equals`.
 
 License: MIT. Commit `00cc5ff2bd861f7b62603a268ec477c3cead5f1e`, file `LICENSE`.
 
-Used by: `bytes-iter-get-u8`.
+Used by: `bytes-iter-get-u8`, `xfile-bytes-is-unique-wrong-shared`.
 
 ```text
 Copyright (c) 2018 Carl Lerche
@@ -1831,7 +1831,7 @@ DEALINGS IN THE SOFTWARE.
 
 License: MIT. Commit `e3eed7e9cc638cec1fa8c4e5a6c0d6768e9d024c`, file `LICENSE`.
 
-Used by: `h3-lazy-handler-caches-failure`, `h3-trailing-slash-endswith`.
+Used by: `h3-lazy-handler-caches-failure`, `xfile-h3-event-context-diverges`, `h3-trailing-slash-endswith`.
 
 ```text
 MIT License

@@ -107,7 +107,8 @@
   "default": "-Dtest=ISO8601UtilsTest",
   "cases": {
    "gson-iso8601-month-off-by-one": "-Dtest=ISO8601UtilsTest#testDateParseWithTimezone",
-   "gson-iso8601-format-offset-sign-inverted": "-Dtest=ISO8601UtilsTest#testDateFormatWithTimezone"
+   "gson-iso8601-format-offset-sign-inverted": "-Dtest=ISO8601UtilsTest#testDateFormatWithTimezone",
+   "xfile-gson-tree-adapter-io-error": "-Dtest=TreeTypeAdaptersTest"
   }
  },
  "ajalt/clikt": {
@@ -141,7 +142,8 @@
   "test": "corepack pnpm exec vitest --run {filter}",
   "default": "test/handler.test.ts",
   "cases": {
-   "h3-trailing-slash-endswith": "test/unit/path.test.ts"
+   "h3-trailing-slash-endswith": "test/unit/path.test.ts",
+   "xfile-h3-event-context-diverges": "test/unit/event.test.ts"
   }
  },
  "square/retrofit": {
@@ -154,13 +156,17 @@
   "setup": "cargo fetch",
   "test": "cargo test {filter}",
   "default": "--test test_iter",
-  "cases": {}
+  "cases": {
+   "xfile-bytes-is-unique-wrong-shared": "--test test_bytes"
+  }
  },
  "labstack/echo": {
   "setup": "go mod download",
   "test": "go test -count=1 {filter}",
   "default": "./...",
-  "cases": {}
+  "cases": {
+   "xfile-echo-logger-replaced-request": "./middleware/ -run TestRequestLogger"
+  }
  },
  "python-attrs/attrs": {
   "setup": "export SETUPTOOLS_SCM_PRETEND_VERSION=25.3.1; python3 -m venv .venv && .venv/bin/pip install -q -U pip && .venv/bin/pip install -q pytest hypothesis cloudpickle -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
@@ -184,6 +190,8 @@
   "setup": "npm install --ignore-scripts --no-audit --no-fund",
   "test": "npx vitest --run {filter}",
   "default": "--project main src/utils/url.test.ts",
-  "cases": {}
+  "cases": {
+   "xfile-hono-route-index-after-next": "--project main src/compose.test.ts"
+  }
  }
 }

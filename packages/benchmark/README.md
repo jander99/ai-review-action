@@ -31,7 +31,7 @@ Exit codes: 0 ok, 1 gate failed, 2 bad arguments or setup (for example a
 missing key).
 
 To run on GitHub Actions, start the **Benchmark** workflow
-(`gh workflow run benchmark.yml`). By default it runs all 60 cases 3 times. The report is in the job summary and
+(`gh workflow run benchmark.yml`). By default it runs all 67 cases 3 times. The report is in the job summary and
 the logs in the `benchmark-logs` artifact. Nothing else runs the benchmark, and
 releases do not wait for it.
 
@@ -271,7 +271,7 @@ file's id and bytes. After editing, adding or removing a case, `:test` fails wit
 "cases changed; bump the suite version" until the hash is updated, and CI fails a
 pull request that changes the hash without raising `version`.
 
-There is one set of 60 cases (18 mined, 23 seeded, 19 clean). Ten of the bugs can only be confirmed from another file (3 mined, 7
+There is one set of 67 cases (25 mined, 23 seeded, 19 clean). Seventeen of the bugs can only be confirmed from another file (10 mined, 7
 seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced

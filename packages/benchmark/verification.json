@@ -237,6 +237,13 @@
     "mutant": "fail",
     "ok": true
   },
+  "xfile-bytes-is-unique-wrong-shared": {
+    "kind": "mined",
+    "command": "cargo test --test test_bytes",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "xfile-click-helper-posixify-command-name": {
     "kind": "seeded",
     "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_command_decorators.py",
@@ -265,6 +272,41 @@
     "mutant": "pass",
     "ok": true
   },
+  "xfile-echo-logger-replaced-request": {
+    "kind": "mined",
+    "command": "go test -count=1 ./middleware/ -run TestRequestLogger",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-go-redis-ring-exhausted-pool": {
+    "kind": "mined",
+    "command": "go test -count=1 . -run '^TestRingDefaultHeartbeatPoolExhausted$'",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-gson-tree-adapter-io-error": {
+    "kind": "mined",
+    "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=TreeTypeAdaptersTest",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-h3-event-context-diverges": {
+    "kind": "mined",
+    "command": "corepack pnpm exec vitest --run test/unit/event.test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-hono-route-index-after-next": {
+    "kind": "mined",
+    "command": "npx vitest --run --project main src/compose.test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "xfile-httparty-helper-default-port": {
     "kind": "clean",
     "command": "bundle exec rspec spec/httparty/connection_adapter_spec.rb",
@@ -275,6 +317,13 @@
   "xfile-httparty-helper-text-encoder-relabel": {
     "kind": "seeded",
     "command": "bundle exec rspec spec/httparty/logger/curl_formatter_spec.rb",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-okio-hmac-segmented-key": {
+    "kind": "mined",
+    "command": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jsNodeTest",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true

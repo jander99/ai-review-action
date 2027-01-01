@@ -1,0 +1,63 @@
+{
+  "id": "mined-xfile-okio-hmac-segmented-key",
+  "kind": "mined",
+  "source": "square/okio: reverse of bec048f",
+  "origin": {
+    "repo": "square/okio",
+    "sha": "bec048f935942458c3d155af2ae7a685b4da6b6f",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt"
+  },
+  "title": "Change to okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+  "diff": "diff --git a/okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt b/okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt\n--- a/okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt\n+++ b/okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt\n@@ -67,7 +67,12 @@\n       hashFunction: HashFunction,\n       blockLength: Int,\n     ): Hmac {\n+      val keySize = key.size\n       val paddedKey = when {\n+        keySize == 0 -> throw IllegalArgumentException(\"Empty key\")\n+        keySize == blockLength -> key.data\n+        keySize < blockLength -> key.data.copyOf(blockLength)\n+        else -> hashFunction.apply { update(key.data) }.digest().copyOf(blockLength)\n       }\n \n       return Hmac(\n",
+  "files": {
+    "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt": "/*\n * Copyright (C) 2020 Square, Inc.\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n *      http://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */\npackage okio.internal\n\nimport okio.ByteString\nimport okio.xor\n\ninternal class Hmac private constructor(\n  private val hashFunction: HashFunction,\n  private val innerKey: ByteArray,\n  private val outerKey: ByteArray,\n) : HashFunction {\n  private var needsInnerKey = true\n\n  override fun update(input: ByteArray, offset: Int, byteCount: Int) {\n    if (needsInnerKey) {\n      hashFunction.update(innerKey)\n      needsInnerKey = false\n    }\n\n    hashFunction.update(input, offset, byteCount)\n  }\n\n  override fun digest(): ByteArray {\n    if (needsInnerKey) {\n      hashFunction.update(innerKey)\n    } else {\n      needsInnerKey = true\n    }\n\n    val digest = hashFunction.digest()\n\n    hashFunction.update(outerKey)\n    hashFunction.update(digest)\n\n    return hashFunction.digest()\n  }\n\n  companion object {\n    private const val IPAD: Byte = 54\n    private const val OPAD: Byte = 92\n\n    fun sha1(key: ByteString) =\n      create(key, hashFunction = Sha1(), blockLength = 64)\n\n    fun sha256(key: ByteString) =\n      create(key, hashFunction = Sha256(), blockLength = 64)\n\n    fun sha512(key: ByteString) =\n      create(key, hashFunction = Sha512(), blockLength = 128)\n\n    private fun create(\n      key: ByteString,\n      hashFunction: HashFunction,\n      blockLength: Int,\n    ): Hmac {\n      val keySize = key.size\n      val paddedKey = when {\n        keySize == 0 -> throw IllegalArgumentException(\"Empty key\")\n        keySize == blockLength -> key.data\n        keySize < blockLength -> key.data.copyOf(blockLength)\n        else -> hashFunction.apply { update(key.data) }.digest().copyOf(blockLength)\n      }\n\n      return Hmac(\n        hashFunction = hashFunction,\n        innerKey = ByteArray(blockLength) { paddedKey[it] xor IPAD },\n        outerKey = ByteArray(blockLength) { paddedKey[it] xor OPAD },\n      )\n    }\n  }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-okio-hmac-segmented-key",
+      "file": "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+      "description": "The HMAC key is read from key.data. SegmentedByteString passes EMPTY.data to its ByteString constructor and only internalArray() returns its bytes, so a segmented key is used as an all-zero or empty-hash key and the HMAC is silently wrong. HashingTest hmacKeyIsSegmentedByteString fails.",
+      "ranges": [
+        {
+          "startLine": 70,
+          "endLine": 70
+        },
+        {
+          "startLine": 72,
+          "endLine": 75
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-okio-hmac-segmented-key": [
+      {
+        "file": "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+        "line": 70,
+        "before": [
+          "      val keySize = key.size"
+        ],
+        "after": [
+          "      val data = key.internalArray()"
+        ]
+      },
+      {
+        "file": "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+        "line": 72,
+        "before": [
+          "        keySize == 0 -> throw IllegalArgumentException(\"Empty key\")",
+          "        keySize == blockLength -> key.data",
+          "        keySize < blockLength -> key.data.copyOf(blockLength)",
+          "        else -> hashFunction.apply { update(key.data) }.digest().copyOf(blockLength)"
+        ],
+        "after": [
+          "        data.isEmpty() -> throw IllegalArgumentException(\"Empty key\")",
+          "        data.size == blockLength -> data",
+          "        data.size < blockLength -> data.copyOf(blockLength)",
+          "        else -> hashFunction.apply { update(data) }.digest().copyOf(blockLength)"
+        ]
+      }
+    ]
+  }
+}

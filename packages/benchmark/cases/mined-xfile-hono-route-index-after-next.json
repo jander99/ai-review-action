@@ -1,0 +1,47 @@
+{
+  "id": "mined-xfile-hono-route-index-after-next",
+  "kind": "mined",
+  "source": "honojs/hono: reverse of 8d1f39f",
+  "origin": {
+    "repo": "honojs/hono",
+    "sha": "8d1f39f76c811fcb3dd9335c906b1c541cc39b7a",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2021 - present, Yusuke Wada and Hono contributors"
+  },
+  "title": "Change to src/compose.ts",
+  "diff": "diff --git a/src/compose.ts b/src/compose.ts\n--- a/src/compose.ts\n+++ b/src/compose.ts\n@@ -51,6 +51,7 @@\n \n       if (handler) {\n         try {\n+          res = await handler(context, () => dispatch(i + 1))\n         } catch (err) {\n           if (onError) {\n             const error = toError(err)\n",
+  "files": {
+    "src/compose.ts": "import type { Context } from './context'\nimport type { Env, ErrorHandler, Next, NotFoundHandler } from './types'\n\nexport const toError = (err: unknown): Error =>\n  err instanceof Error ? err : new Error(typeof err === 'string' ? err : undefined, { cause: err })\n\n/**\n * Compose middleware functions into a single function based on `koa-compose` package.\n *\n * @template E - The environment type.\n *\n * @param {[[Function, unknown], unknown][] | [[Function]][]} middleware - An array of middleware functions and their corresponding parameters.\n * @param {ErrorHandler<E>} [onError] - An optional error handler function.\n * @param {NotFoundHandler<E>} [onNotFound] - An optional not-found handler function.\n *\n * @returns {(context: Context, next?: Next) => Promise<Context>} - A composed middleware function.\n */\nexport const compose = <E extends Env = Env>(\n  middleware: [[Function, unknown], unknown][] | [[Function]][],\n  onError?: ErrorHandler<E>,\n  onNotFound?: NotFoundHandler<E>\n): ((context: Context, next?: Next) => Promise<Context>) => {\n  return (context, next) => {\n    let index = -1\n\n    return dispatch(0)\n\n    /**\n     * Dispatch the middleware functions.\n     *\n     * @param {number} i - The current index in the middleware array.\n     *\n     * @returns {Promise<Context>} - A promise that resolves to the context.\n     */\n    async function dispatch(i: number): Promise<Context> {\n      if (i <= index) {\n        throw new Error('next() called multiple times')\n      }\n      index = i\n\n      let res\n      let isError = false\n      let handler\n\n      if (middleware[i]) {\n        handler = middleware[i][0][0]\n        context.req.routeIndex = i\n      } else {\n        handler = (i === middleware.length && next) || undefined\n      }\n\n      if (handler) {\n        try {\n          res = await handler(context, () => dispatch(i + 1))\n        } catch (err) {\n          if (onError) {\n            const error = toError(err)\n            context.error = error\n            res = await onError(error, context)\n            isError = true\n          } else {\n            throw err\n          }\n        }\n      } else {\n        if (context.finalized === false && onNotFound) {\n          res = await onNotFound(context)\n        }\n      }\n\n      if (res && (context.finalized === false || isError)) {\n        context.res = res\n      }\n      return context\n    }\n  }\n}\n"
+  },
+  "bugs": [
+    {
+      "id": "xfile-hono-route-index-after-next",
+      "file": "src/compose.ts",
+      "description": "Each dispatch sets context.req.routeIndex and nothing restores it when next() returns. HonoRequest.param (request.ts) and routePath (helper/route) read routeIndex, so after next() a middleware gets the params and path of the last handler. The routeIndex test in compose.test.ts fails.",
+      "ranges": [
+        {
+          "startLine": 54,
+          "endLine": 54
+        }
+      ]
+    }
+  ],
+  "fixes": {
+    "xfile-hono-route-index-after-next": [
+      {
+        "file": "src/compose.ts",
+        "line": 54,
+        "before": [
+          "          res = await handler(context, () => dispatch(i + 1))"
+        ],
+        "after": [
+          "          res = await handler(context, () => {",
+          "            const routeIndex = context.req.routeIndex",
+          "            return dispatch(i + 1).finally(() => (context.req.routeIndex = routeIndex))",
+          "          })"
+        ]
+      }
+    ]
+  }
+}
