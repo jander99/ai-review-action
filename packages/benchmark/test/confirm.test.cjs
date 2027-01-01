@@ -133,6 +133,9 @@ test('compare does not measure answers from different checks, or missing ones', 
   assert.deepEqual(other.changes.map((d) => d.field), ['hitCheck']);
   assert.equal(row(saved([undefined], { hitCheck: undefined }), saved(['describes'])).label, 'not measurable');
   assert.equal(row(saved([undefined], { hitCheck: undefined }), saved([undefined], { hitCheck: undefined })).label, 'not measurable');
+  // With no hits nothing is left to check, but neither side was checked.
+  const none = () => saved([undefined], { hitCheck: undefined, observations: [obs([])] });
+  assert.equal(row(none(), none()).label, 'not measurable');
 });
 
 test('only runs with the same check can be pooled', () => {

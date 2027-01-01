@@ -242,7 +242,7 @@ export function compareRuns(baseline: SavedResults, candidate: SavedResults, cas
       model: r.model,
       configChanges: (['llm', 'decision', 'thresholds', 'maxOutputTokens', 'reasoningEffort'] as const).flatMap((key) => changed(key, a[key] ?? null, b[key] ?? null))
         .concat(changed('hitCheck', r.hitCheck ?? null, other.hitCheck ?? null)),
-      ...compareModel(byId, [...strata.values()], r.observations, other.observations, seed, canonicalJson(r.hitCheck ?? null) === canonicalJson(other.hitCheck ?? null)),
+      ...compareModel(byId, [...strata.values()], r.observations, other.observations, seed, r.hitCheck !== undefined && canonicalJson(r.hitCheck) === canonicalJson(other.hitCheck ?? null)),
     };
   });
   return {
