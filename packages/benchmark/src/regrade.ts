@@ -9,7 +9,7 @@ import { renderReport } from './report';
 import { GRADER_VERSION, scoreModel } from './score';
 import { SCHEMA_VERSION, canonicalJson, derivedHash, type ConfigStamp, type GitState, type SelectionStamp } from './stamp';
 import type { Suite } from './suite';
-import type { EvalCase, HitCheck, ModelScore, RunObservation } from './types';
+import type { EvalCase, Finding, HitCheck, ModelScore, RunObservation } from './types';
 
 /** The parts of results.json that regrading reads; older files lack the stamps. */
 export interface SavedResults {
@@ -60,9 +60,13 @@ export function assertFresh(saved: SavedResults): void {
 export function applyThresholds(o: RunObservation, t: PolicyThresholds): RunObservation {
   if (o.status !== 'ok') return o;
   if (!o.judged) throw new Error(`${o.caseId} run ${o.run + 1} has no saved judge scores (they start with schema v3); use replay on its log directory`);
+  // Hit-check answers are on the posted findings, not on the judge's copies. They hold at any threshold.
+  const key = (f: Finding) => canonicalJson([f.file, f.startLine, f.endLine, f.title ?? null, f.claim ?? null, f.evidence ?? null]);
+  const answers = new Map([...o.kept, ...o.uncertain].flatMap((f) => (f.verdicts ? [[key(f), f.verdicts] as const] : [])));
   const ruled = o.judged.map((j) => {
     const { verdict, severity } = applyPolicy({ pSupported: j.pSupported, severity: j.severity, duplicate: null }, t);
-    return { verdict, finding: { ...j.finding, severity: JUDGE_TO_CONTRACT_SEVERITY[severity] } };
+    const verdicts = answers.get(key(j.finding));
+    return { verdict, finding: { ...j.finding, severity: JUDGE_TO_CONTRACT_SEVERITY[severity], ...(verdicts ? { verdicts } : {}) } };
   });
   const of = (verdict: string) => ruled.filter((r) => r.verdict === verdict).map((r) => r.finding);
   // A finding too large to judge has no severity and stays uncertain.
