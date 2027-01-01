@@ -186,6 +186,28 @@ test('ok on a PR -> postReview is called with event COMMENT and findings === kep
   assert.deepEqual(reviewCalls[0].findings, kept);
 });
 
+test('a partial review is posted with a warning, and a whole one without', async () => {
+  for (const incomplete of [true, false]) {
+    setUp();
+    const bundle = loadBundle();
+    mock.method(bundle.runDeps, 'runReviews', async () => reviewResult({ incomplete }));
+    mock.method(bundle.runDeps, 'postReview', async () => ({ reviewUrl: '', inlineCount: 0, bodyOnlyCount: 0 }));
+    mock.method(bundle.runDeps, 'postCheckRun', async () => ({ checkRunUrl: '' }));
+    let out = '';
+    const originalWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = (chunk) => {
+      out += chunk;
+      return true;
+    };
+    try {
+      await bundle.runWithDeps(bundle.runDeps);
+    } finally {
+      process.stdout.write = originalWrite;
+    }
+    assert.equal(/::warning::Partial review/.test(out), incomplete);
+  }
+});
+
 for (const [name, value, message] of [
   ['llm-provider', 'nope', /llm-provider must be one of/],
   ['llm-provider', 'anthropic', /'anthropic' is not supported yet/],

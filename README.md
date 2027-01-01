@@ -209,7 +209,7 @@ The `verdict` output is what to gate on:
 }
 ```
 
-`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or every proposed finding pointed outside the changed files). Otherwise `pass`. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
+`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or every proposed finding pointed outside the changed files). Otherwise `pass`. When the diff is over the limit, the review's Scope section says "Partial review" and names up to 20 files whose diff the LLM was not shown in full (the job log has them all), and the step warns. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
 
 Provenance records everything the verdict is a function of: both providers and models, the prompt sources and their hash, content hashes of the context artifacts and of the PR title and body, the action ref plus the bundle hash (the ref is a moving tag; the hash identifies the exact code), base and head SHA, thresholds, block categories, reasoning effort, output token limit and context size limits. No secrets and no base URLs are recorded. The same footer is appended to the posted review after truncation, so it survives even a body cut at `max-comment-chars`.
 

@@ -351,6 +351,9 @@ async function publishReview(
   core.setOutput('comment-url', '');
   core.setOutput('check-run-url', '');
   await writeJobSummary(result.review, ctx);
+  if (result.status === 'ok' && result.incomplete) {
+    core.warning('Partial review: the change was too large to show the model in full. The Scope section lists the files it did not see.');
+  }
   if (!ctx.githubToken) {
     core.warning(MISSING_TOKEN_WARNING);
     return;

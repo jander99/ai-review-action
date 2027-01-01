@@ -29,6 +29,7 @@ import { agenticClients, parseLlmProvider, repoView, rewriting, type runAgent } 
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
   runReviewPipeline,
+  type ChangedFile,
   type ContextFile,
   type PipelineStatus,
   type ReviewPipelineResult,
@@ -66,7 +67,10 @@ export const REVIEW_DIFF_EXCLUDE_PATHSPECS: ReadonlyArray<string> = [
   ':(exclude)packages/*/dist*/**',
 ];
 
+/** The part of the diff shown to the proposer; findings are checked against all of it. */
 export const REVIEW_DIFF_MAX_BYTES = 200_000;
+/** Read from git at most. Past this, files are still listed but a finding on them is dropped. */
+const FULL_DIFF_MAX_BYTES = 64 * 1024 * 1024;
 
 /** Agentic is the only mode. `one-shot` is refused, not switched: an agentic review sends more of the repository out. */
 export function parseReviewMode(raw: string): 'agentic' {
@@ -84,39 +88,80 @@ export const REPO_INSTRUCTION_MAX_CHARS = 32_000;
 /** Per-file cap for head file text handed to the proposer. */
 export const CONTEXT_FILE_MAX_BYTES = 1_000_000;
 
+export interface ReviewDiff {
+  /** At most REVIEW_DIFF_MAX_BYTES, in whole lines. */
+  readonly diff: string;
+  readonly truncated: boolean;
+  readonly fullDiff: string;
+  /** Every changed file, generated ones included. */
+  readonly changedFiles: ReadonlyArray<ChangedFile>;
+}
+
+/** The start of `text`, cut after a line so no path or line is left half-written. */
+function cutLines(text: string, max: number): string {
+  return text.length <= max ? text : text.slice(0, text.lastIndexOf('\n', max - 1) + 1);
+}
+
 /**
  * The filtered diff for this event. An empty diff is a real state (nothing to
  * review), so no placeholder is invented; a failing `git diff` throws instead
  * of masquerading as one.
  */
-export function computeReviewDiff(ctx: EventContext, workingDir: string): { diff: string; truncated: boolean } {
+export function computeReviewDiff(ctx: EventContext, workingDir: string): ReviewDiff {
   const range = resolveDiffRange(ctx, workingDir);
   if (!range) {
-    return { diff: '', truncated: false };
+    return { diff: '', truncated: false, fullDiff: '', changedFiles: [] };
   }
-  const result = spawnSync('git', ['-C', workingDir, 'diff', '--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', range, '--', ...REVIEW_DIFF_EXCLUDE_PATHSPECS], {
-    encoding: 'utf8',
-    maxBuffer: REVIEW_DIFF_MAX_BYTES * 2,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    timeout: 15_000,
-  });
-  const stdout = typeof result.stdout === 'string' ? result.stdout : '';
-  const overflowed = (result.error as NodeJS.ErrnoException | undefined)?.code === 'ENOBUFS';
-  if (overflowed) {
-    // Too large to buffer: review the leading part rather than nothing.
-    return { diff: stdout.slice(0, REVIEW_DIFF_MAX_BYTES), truncated: true };
+  const gitDiff = (args: ReadonlyArray<string>): { text: string; overflowed: boolean } => {
+    const result = spawnSync('git', ['-C', workingDir, 'diff', '--no-ext-diff', '--no-textconv', ...args], {
+      encoding: 'utf8',
+      maxBuffer: FULL_DIFF_MAX_BYTES,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 15_000,
+    });
+    const text = typeof result.stdout === 'string' ? result.stdout : '';
+    if ((result.error as NodeJS.ErrnoException | undefined)?.code === 'ENOBUFS') return { text, overflowed: true };
+    if (result.error || result.status !== 0) {
+      const detail = result.error?.message ?? String(result.stderr ?? '').trim();
+      throw new Error(`git diff ${range} failed${detail ? `: ${detail}` : ''}. Is the base commit fetched (fetch-depth: 0)?`);
+    }
+    return { text, overflowed: false };
+  };
+  const filtered = ['--', ...REVIEW_DIFF_EXCLUDE_PATHSPECS];
+  const { text, overflowed } = gitDiff(['--no-color', '--src-prefix=a/', '--dst-prefix=b/', range, ...filtered]);
+  // Too large to buffer: keep the leading part rather than nothing.
+  const fullDiff = overflowed ? cutLines(text, text.length - 1) : text.trim() ? text : '';
+  const diff = cutLines(fullDiff, REVIEW_DIFF_MAX_BYTES);
+
+  const list = (args: ReadonlyArray<string>): ChangedFile[] => {
+    const listed = gitDiff(['--numstat', '-z', range, ...args]);
+    // A cut list would pass for a whole one.
+    if (listed.overflowed) throw new Error(`git diff ${range} changes too many files to list`);
+    return parseNumstat(listed.text);
+  };
+  const reviewable = list(filtered);
+  const paths = new Set(reviewable.map((f) => f.path));
+  const generated = list([]).filter((f) => !paths.has(f.path));
+  return {
+    diff,
+    truncated: overflowed || diff.length < fullDiff.length,
+    fullDiff,
+    changedFiles: [...reviewable, ...generated.map((f) => ({ ...f, generated: true }))],
+  };
+}
+
+/** `git diff --numstat -z`: `added TAB removed TAB path NUL`, or for a rename an empty path, then old NUL new NUL. */
+function parseNumstat(text: string): ChangedFile[] {
+  const fields = text.split('\0');
+  const files: ChangedFile[] = [];
+  for (let i = 0; i < fields.length; i++) {
+    const match = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(fields[i]);
+    if (!match) continue;
+    const path = match[3] || fields[(i += 2)];
+    const count = (raw: string) => (raw === '-' ? null : Number(raw));
+    files.push({ path, added: count(match[1]), removed: count(match[2]) });
   }
-  if (result.error || result.status !== 0) {
-    const detail = result.error?.message ?? String(result.stderr ?? '').trim();
-    throw new Error(`git diff ${range} failed${detail ? `: ${detail}` : ''}. Is the base commit fetched (fetch-depth: 0)?`);
-  }
-  if (!stdout.trim()) {
-    return { diff: '', truncated: false };
-  }
-  if (stdout.length <= REVIEW_DIFF_MAX_BYTES) {
-    return { diff: stdout, truncated: false };
-  }
-  return { diff: stdout.slice(0, REVIEW_DIFF_MAX_BYTES), truncated: true };
+  return files;
 }
 
 function resolveDiffRange(ctx: EventContext, workingDir: string): string | null {
@@ -162,32 +207,32 @@ export function readBaseInstructions(workingDir: string, baseSha: string | undef
   return files;
 }
 
-function readHeadFiles(workingDir: string, head: string, diff: string): ContextFile[] {
-  const files: ContextFile[] = [];
+/** A changed file's text at the reviewed commit, or undefined when it is not one to show. */
+function readHeadFile(workingDir: string, head: string, file: string): string | undefined {
+  // Instruction files are supplied from the base commit, never the head.
+  if (REPO_INSTRUCTION_FILES.includes(file as (typeof REPO_INSTRUCTION_FILES)[number])) return undefined;
   const opts: SpawnSyncOptionsWithStringEncoding = {
     encoding: 'utf8',
     maxBuffer: CONTEXT_FILE_MAX_BYTES,
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 5_000,
   };
-  for (const file of parseUnifiedDiff(diff)) {
-    if (file.status === 'deleted' || REPO_INSTRUCTION_FILES.includes(file.path as (typeof REPO_INSTRUCTION_FILES)[number])) {
-      // Instruction files are supplied from the base commit, never the head.
-      continue;
-    }
-    // The checkout can be a synthetic merge or a dirty worktree. Read only
-    // regular-file blobs from the reviewed tree; never dereference links.
-    const entry = spawnSync('git', ['-C', workingDir, '--literal-pathspecs', 'ls-tree', '-z', '-l', head, '--', file.path], opts);
-    if (entry.status !== 0) continue;
-    const blob = /^100(?:644|755) blob ([0-9a-f]+) +(\d+)\t/.exec(entry.stdout);
-    if (!blob || entry.stdout.slice(blob[0].length) !== `${file.path}\0` || Number(blob[2]) > CONTEXT_FILE_MAX_BYTES) continue;
+  // The checkout can be a synthetic merge or a dirty worktree. Read only
+  // regular-file blobs from the reviewed tree; never dereference links.
+  const entry = spawnSync('git', ['-C', workingDir, '--literal-pathspecs', 'ls-tree', '-z', '-l', head, '--', file], opts);
+  if (entry.status !== 0) return undefined;
+  const blob = /^100(?:644|755) blob ([0-9a-f]+) +(\d+)\t/.exec(entry.stdout);
+  if (!blob || entry.stdout.slice(blob[0].length) !== `${file}\0` || Number(blob[2]) > CONTEXT_FILE_MAX_BYTES) return undefined;
 
-    const result = spawnSync('git', ['-C', workingDir, 'cat-file', 'blob', blob[1]], opts);
-    if (result.status === 0 && !result.stdout.includes('\0')) {
-      files.push({ path: file.path, text: result.stdout });
-    }
-  }
-  return files;
+  const result = spawnSync('git', ['-C', workingDir, 'cat-file', 'blob', blob[1]], opts);
+  return result.status === 0 && !result.stdout.includes('\0') ? result.stdout : undefined;
+}
+
+function readHeadFiles(workingDir: string, head: string, diff: string): ContextFile[] {
+  return parseUnifiedDiff(diff).flatMap((file) => {
+    const text = file.status === 'deleted' ? undefined : readHeadFile(workingDir, head, file.path);
+    return text === undefined ? [] : [{ path: file.path, text }];
+  });
 }
 
 /**
@@ -238,6 +283,7 @@ export interface RunReviewsResult {
   repeated: ReadonlyArray<PostableFinding>;
   counts: ReviewPipelineResult['counts'];
   usage: ReviewPipelineResult['usage'];
+  /** The whole reviewable diff, which inline comments anchor to. */
   diff: string;
   headSha: string;
   /** null when the review failed: there is no verdict to gate on. */
@@ -286,7 +332,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
 
   const ctx = getEventContext();
   const workingDir = process.env.GITHUB_WORKSPACE || process.cwd();
-  const { diff, truncated } = computeReviewDiff(ctx, workingDir);
+  const { diff, truncated, fullDiff, changedFiles } = computeReviewDiff(ctx, workingDir);
   const headSha = ctx.headSha ?? ctx.after ?? '';
   const reviewOutputPath = ctx.reviewOutputPath ?? '';
 
@@ -339,6 +385,9 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
       prBody: ctx.prBody,
       diff,
       diffTruncated: truncated,
+      fullDiff,
+      changedFiles,
+      readFile: (file) => readHeadFile(workingDir, headSha || 'HEAD', file),
       files: readHeadFiles(workingDir, headSha || 'HEAD', diff),
       repoInstructions: readBaseInstructions(workingDir, ctx.baseSha ?? ctx.before),
       taskPrompt: base.taskPrompt,
@@ -414,7 +463,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
     repeated: result.repeated,
     counts: result.counts,
     usage: result.usage,
-    diff,
+    diff: fullDiff,
     headSha,
     incomplete: result.incomplete,
     failureReason: result.failureReason,

@@ -17,6 +17,7 @@ import {
 } from '@jander99/ai-review-review-contract';
 import { type LlmClient, type LlmUsage } from '@jander99/ai-review-llm-clients';
 import { fence, type ReviewContext } from './context';
+import { describeChange, isPartial } from './coverage';
 import type { ReviewDepth, TriageResult } from './triage';
 
 export const MAX_FINDINGS = 25;
@@ -46,6 +47,11 @@ export function buildProposerPrompt(
   const parts: string[] = [opts.taskPrompt, '', depthInstruction(opts.triage.depth, findingLimit(opts.triage.depth, opts.maxFindings)), `Triage: ${opts.triage.line}`];
   if (ctx.notes.length > 0) {
     parts.push('', 'Context notes:', ...ctx.notes.map((note) => `- ${note}`));
+  }
+  // Only when a diff is missing: with the whole diff the list says nothing new, and it drew more false findings on a clean benchmark case.
+  if (ctx.coverage && isPartial(ctx.coverage)) {
+    const { summary, list } = describeChange(ctx.coverage);
+    parts.push('', summary, fence('untrusted_changed_files', list));
   }
   parts.push('', fence('untrusted_repo_instructions', opts.repoInstructions.map((f) => `## ${f.path}\n${f.text}`).join('\n\n')));
   parts.push('', fence('untrusted_diff', numberDiffLines(ctx.diff)));

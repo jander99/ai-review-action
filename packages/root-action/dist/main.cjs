@@ -33822,9 +33822,9 @@ var require_bignumber = __commonJS({
           };
         })();
         BigNumber2.sum = function() {
-          var i2 = 1, args2 = arguments, sum = new BigNumber2(args2[0]);
-          for (; i2 < args2.length; ) sum = sum.plus(args2[i2++]);
-          return sum;
+          var i2 = 1, args2 = arguments, sum2 = new BigNumber2(args2[0]);
+          for (; i2 < args2.length; ) sum2 = sum2.plus(args2[i2++]);
+          return sum2;
         };
         convertBase = /* @__PURE__ */ (function() {
           var decimal2 = "0123456789";
@@ -56956,7 +56956,7 @@ function setResponseAttributes(span, name, data) {
     try {
       const counts = summedEntries(data, sums).flatMap((entry) => paths.map((path10) => dig(entry, path10))).filter((count2) => typeof count2 === "number");
       if (counts.length > 0) {
-        const total = counts.reduce((sum, count2) => sum + count2);
+        const total = counts.reduce((sum2, count2) => sum2 + count2);
         span.setAttribute(attribute, total);
       }
     } catch {
@@ -57720,10 +57720,10 @@ function setContentAttributes(span, attributes, limit3) {
   };
   const values = {};
   const blocks = toolResult2?.map((block) => JSON.stringify(block));
-  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text2) => sum + text2.length + 1, 2) + serialize(others, values) + serialize(messages, values);
+  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum2, text2) => sum2 + text2.length + 1, 2) + serialize(others, values) + serialize(messages, values);
   const sizeOf = 3 * length <= limit3 ? (text2) => 3 * text2.length : utf8Length;
-  const sizeOfMessages = () => Object.keys(messages).reduce((sum, key) => sum + sizeOf(values[key] ?? ""), 0);
-  const stopSequencesSize = stopSequences?.reduce((sum, each) => sum + sizeOf(each), 0) ?? 0;
+  const sizeOfMessages = () => Object.keys(messages).reduce((sum2, key) => sum2 + sizeOf(values[key] ?? ""), 0);
+  const stopSequencesSize = stopSequences?.reduce((sum2, each) => sum2 + sizeOf(each), 0) ?? 0;
   const keepsStopSequences = stopSequences !== void 0 && stopSequencesSize <= limit3;
   let size = keepsStopSequences ? stopSequencesSize : 0;
   let truncated = stopSequences !== void 0 && !keepsStopSequences;
@@ -57777,7 +57777,7 @@ function withoutFirstParts(attributes, excess) {
   const input = withOwnParts(attributes[ATTR_GEN_AI_INPUT_MESSAGES]);
   const output = withOwnParts(attributes[ATTR_GEN_AI_OUTPUT_MESSAGES]);
   const lists = [instructions ?? [], ...[...input ?? [], ...output ?? []].map(({ parts }) => parts)];
-  let left = lists.reduce((sum, parts) => sum + parts.length, 0);
+  let left = lists.reduce((sum2, parts) => sum2 + parts.length, 0);
   let truncated = false;
   for (const parts of lists) {
     let removed = 0;
@@ -57872,12 +57872,12 @@ function setUsageSumAttributes(span, usage, complete) {
   const iterations = Array.isArray(usage["iterations"]) ? usage["iterations"] : [];
   const compactions = iterations.filter((each) => isObj2(each) && each["type"] === "compaction");
   if (compactions.length > 0) {
-    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum, each) => sum + inputTokens(each), 0));
-    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count(each, "output_tokens"), 0));
+    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum2, each) => sum2 + inputTokens(each), 0));
+    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum2, each) => sum2 + count(each, "output_tokens"), 0));
   }
 }
 function inputTokens(usage) {
-  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count(usage, name), 0);
+  return INPUT_TOKEN_COUNTS.reduce((sum2, name) => sum2 + count(usage, name), 0);
 }
 function count(usage, name) {
   const value = usage[name];
@@ -66329,13 +66329,13 @@ async function bashOutput(opts) {
   if (!cut && whole.length <= BASH_OUTPUT_LIMIT)
     return whole.replace(/\n+$/, "");
   const kept = whole.slice(0, BASH_OUTPUT_LIMIT).replace(/[\ud800-\udbff]$/, "");
-  let cutLines = 1;
+  let cutLines2 = 1;
   for (let at = whole.indexOf("\n", kept.length); at >= 0; at = whole.indexOf("\n", at + 1))
-    cutLines++;
+    cutLines2++;
   const saved = await savedOutput.replace(whole, cut);
   return `${kept}
 
-... [${cut ? "at least " : ""}${cutLines} lines truncated] ${saved}...`;
+... [${cut ? "at least " : ""}${cutLines2} lines truncated] ${saved}...`;
 }
 function betaBashTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -70772,7 +70772,7 @@ var init_ResumedTurn = __esm({
           return __classPrivateFieldGet2(this, _ResumedTurn_content, "f").length;
         }
         get resumes() {
-          return Object.values(__classPrivateFieldGet2(this, _ResumedTurn_resumesTaken, "f")).reduce((sum, count2) => sum + count2, 0);
+          return Object.values(__classPrivateFieldGet2(this, _ResumedTurn_resumesTaken, "f")).reduce((sum2, count2) => sum2 + count2, 0);
         }
         join(message) {
           const { model, usage } = message;
@@ -96091,19 +96091,16 @@ function findAnchorHunk(file, startLine, endLine) {
   }
   return null;
 }
-function countChangedLines(files) {
-  let count2 = 0;
-  for (const file of files) {
-    for (const line of file.text.split("\n")) {
-      if (line.startsWith("+++") || line.startsWith("---")) {
-        continue;
-      }
-      if (line.startsWith("+") || line.startsWith("-")) {
-        count2 += 1;
-      }
+function lineCounts(file) {
+  let added = 0;
+  let removed = 0;
+  for (const hunk of file.hunks) {
+    for (const line of hunk.text.split("\n")) {
+      if (line.startsWith("+")) added += 1;
+      else if (line.startsWith("-")) removed += 1;
     }
   }
-  return count2;
+  return { added, removed };
 }
 
 // packages/review-contract/src/proposer.ts
@@ -105972,7 +105969,7 @@ function mergeUsages(usages) {
       continue;
     }
     if (present.every(isInt)) {
-      updates[name] = present.reduce((sum, v) => sum + v, 0);
+      updates[name] = present.reduce((sum2, v) => sum2 + v, 0);
     } else if (name in USAGE_LIST_KEYS && present.every((v) => Array.isArray(v))) {
       const [keyName, valueName] = USAGE_LIST_KEYS[name];
       updates[name] = mergeUsageList(present, keyName, valueName);
@@ -144561,20 +144558,20 @@ var OutputTextIndex = class {
     }
     let start = this.capacity;
     let stop2 = this.capacity + end;
-    let sum = 0;
+    let sum2 = 0;
     while (start < stop2) {
       if (start % 2 === 1) {
-        sum += this.values[start] ?? 0;
+        sum2 += this.values[start] ?? 0;
         start += 1;
       }
       if (stop2 % 2 === 1) {
         stop2 -= 1;
-        sum += this.values[stop2] ?? 0;
+        sum2 += this.values[stop2] ?? 0;
       }
       start = Math.floor(start / 2);
       stop2 = Math.floor(stop2 / 2);
     }
-    return sum;
+    return sum2;
   }
   grow() {
     const previousCapacity = this.capacity;
@@ -156572,7 +156569,7 @@ function buildReviewContext(input, budgetTokens) {
   const artifacts = [...input.artifacts ?? []];
   let sections = splitDiffSections(input.diff);
   let diffTruncated = input.diffTruncated;
-  const size = () => estimateTokens(numberDiffLines(sections.join(""))) + [...files, ...artifacts].reduce((sum, f3) => sum + estimateTokens(f3.text), 0);
+  const size = () => estimateTokens(numberDiffLines(sections.join(""))) + [...files, ...artifacts].reduce((sum2, f3) => sum2 + estimateTokens(f3.text), 0);
   while (files.length > 0 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
     const dropped = files.pop();
     notes.push(`context omitted: ${dropped.path}`);
@@ -156581,13 +156578,62 @@ function buildReviewContext(input, budgetTokens) {
     notes.push(`context omitted: ${artifacts.pop().path}`);
   }
   while (sections.length > 1 && size() + PROMPT_RESERVE_TOKENS > budgetTokens) {
-    const dropped = sections[sections.length - 1];
-    const path10 = dropped.match(/^diff --git a\/(.+?) b\//)?.[1] ?? "";
     sections = sections.slice(0, -1);
     diffTruncated = true;
-    notes.push(`diff section omitted: ${path10}`);
   }
   return { diff: sections.join(""), diffTruncated, files, notes, artifacts };
+}
+
+// packages/review-pipeline/src/coverage.ts
+var MAX_PROMPT_FILES = 300;
+var MAX_SCOPE_FILES = 20;
+var linesOf = (f3) => (f3.added ?? 0) + (f3.removed ?? 0);
+var sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+function coverageOf(diffFiles, shownDiff, changed) {
+  const whole = new Map(diffFiles.map((f3) => [f3.path, f3]));
+  const shown = new Map(parseUnifiedDiff(shownDiff).map((f3) => [f3.path, f3]));
+  const all = changed ?? diffFiles.map((f3) => ({ path: f3.path, ...lineCounts(f3) }));
+  let shownLines = 0;
+  const files = all.filter((f3) => !f3.generated).map((f3) => {
+    const full = whole.get(f3.path);
+    const part = shown.get(f3.path);
+    const base = { ...f3, ...full ? { status: full.status } : {} };
+    if (!part) return { ...base, shown: "none" };
+    if (part.text.trimEnd() === full?.text.trimEnd()) {
+      shownLines += linesOf(f3);
+      return { ...base, shown: "all" };
+    }
+    const lines = linesOf(lineCounts(part));
+    shownLines += lines;
+    return { ...base, shown: lines > 0 ? "part" : "none" };
+  });
+  return { files, generated: all.length - files.length, changedLines: sum(files.map(linesOf)), shownLines };
+}
+var isPartial = (c) => c.files.some((f3) => f3.shown !== "all");
+function describeChange(c) {
+  const total = (key) => sum(c.files.map((f3) => f3[key] ?? 0));
+  const summary2 = [
+    `The change touches ${c.files.length} ${c.files.length === 1 ? "file" : "files"} (+${total("added")} -${total("removed")}), listed below.`,
+    ...c.generated > 0 ? [`Another ${c.generated} generated ${c.generated === 1 ? "file is" : "files are"} not under review.`] : [],
+    "Files marked [diff not shown] or [diff partly shown] did not fit in this message. You can look them up as the change leaves them, but not see which of their lines changed. Report a defect there only if what you can quote shows that the change introduced it."
+  ].join(" ");
+  const mark = { all: "", part: " [diff partly shown]", none: " [diff not shown]" };
+  const lines = c.files.slice(0, MAX_PROMPT_FILES).map((f3) => {
+    const quoted = JSON.stringify(f3.path);
+    const path10 = quoted === `"${f3.path}"` ? f3.path : quoted;
+    const status = f3.status && f3.status !== "modified" ? ` (${f3.status})` : "";
+    return `${path10}${status} ${f3.added === null ? "binary" : `+${f3.added} -${f3.removed}`}${mark[f3.shown]}`;
+  });
+  if (c.files.length > MAX_PROMPT_FILES) lines.push(`[${c.files.length - MAX_PROMPT_FILES} more files not listed]`);
+  return { summary: summary2, list: lines.join("\n") };
+}
+function coverageScope(c, depth) {
+  const missed = c.files.filter((f3) => f3.shown !== "all");
+  const scope = missed.length === 0 ? [`Reviewed ${c.files.length} files (${c.changedLines} changed lines); depth: ${depth}.`] : [
+    `**Partial review:** ${c.files.length - missed.length} of ${c.files.length} files (${c.shownLines} of ${c.changedLines} changed lines); depth: ${depth}.`,
+    `Not fully reviewed, because the diff is too large: ${missed.slice(0, MAX_SCOPE_FILES).map((f3) => `\`${f3.path.replace(/[`\s]+/g, "_")}\`${f3.shown === "part" ? " (in part)" : ""}`).join(", ")}${missed.length > MAX_SCOPE_FILES ? ` and ${missed.length - MAX_SCOPE_FILES} more` : ""}.`
+  ];
+  return c.generated > 0 ? [...scope, `Skipped ${c.generated} generated ${c.generated === 1 ? "file" : "files"}.`] : scope;
 }
 
 // packages/review-pipeline/src/triage.ts
@@ -156695,6 +156741,10 @@ function buildProposerPrompt(ctx, opts) {
   const parts = [opts.taskPrompt, "", depthInstruction(opts.triage.depth, findingLimit(opts.triage.depth, opts.maxFindings)), `Triage: ${opts.triage.line}`];
   if (ctx.notes.length > 0) {
     parts.push("", "Context notes:", ...ctx.notes.map((note) => `- ${note}`));
+  }
+  if (ctx.coverage && isPartial(ctx.coverage)) {
+    const { summary: summary2, list } = describeChange(ctx.coverage);
+    parts.push("", summary2, fence("untrusted_changed_files", list));
   }
   parts.push("", fence("untrusted_repo_instructions", opts.repoInstructions.map((f3) => `## ${f3.path}
 ${f3.text}`).join("\n\n")));
@@ -156858,7 +156908,7 @@ function renderReview(args2) {
     title: args2.title,
     triage: args2.triage,
     scope: [
-      `Reviewed ${args2.diffFiles.length} files (${args2.changedLines} changed lines); depth: ${args2.depth}.`,
+      ...coverageScope(args2.coverage, args2.depth),
       ...args2.scope
     ],
     summary: {
@@ -156961,7 +157011,7 @@ function errorMessage2(err) {
   return err instanceof Error ? err.message : String(err);
 }
 async function runReviewPipeline(input, deps) {
-  const { files: diffFiles, unparsed } = parseUnifiedDiffResult(input.diff);
+  const { files: diffFiles, unparsed } = parseUnifiedDiffResult(input.fullDiff ?? input.diff);
   if (unparsed) {
     return failure("Could not parse all file sections in the review diff");
   }
@@ -156976,8 +157026,7 @@ async function runReviewPipeline(input, deps) {
         uncertain: [],
         duplicates: 0,
         depth: "light",
-        diffFiles,
-        changedLines: 0
+        coverage: coverageOf(diffFiles, input.diff, input.changedFiles)
       }),
       triage: "",
       kept: [],
@@ -156989,7 +157038,7 @@ async function runReviewPipeline(input, deps) {
       failureReason: ""
     };
   }
-  const changedLines = countChangedLines(diffFiles);
+  const { changedLines } = coverageOf(diffFiles, input.diff, input.changedFiles);
   const hasIntent = Boolean(input.prTitle || input.prBody);
   let triageRes;
   try {
@@ -157001,10 +157050,14 @@ async function runReviewPipeline(input, deps) {
   }
   const triage = decideTriage(triageRes, changedLines, hasIntent);
   const decisionInputTokens = triageRes.usage.inputTokens;
-  const ctx = buildReviewContext(
+  const built = buildReviewContext(
     { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },
     deps.llm.capabilities.maxInputTokens
   );
+  const coverage = coverageOf(diffFiles, built.diff, input.changedFiles);
+  const ctx = { ...built, coverage };
+  const incomplete = ctx.diffTruncated || isPartial(coverage);
+  if (isPartial(coverage)) deps.log(`diff not fully shown to the model: ${coverage.files.filter((f3) => f3.shown !== "all").map((f3) => JSON.stringify(f3.path)).join(", ")}`);
   const reviews = [{ name: "code", taskPrompt: input.taskPrompt }, ...input.extraReviews ?? []];
   const of = (i2) => reviews.length > 1 ? ` (${reviews[i2].name} review)` : "";
   const settled = await runPool(reviews, REVIEW_CONCURRENCY, ({ taskPrompt }) => {
@@ -157041,8 +157094,7 @@ async function runReviewPipeline(input, deps) {
         uncertain: [],
         duplicates: 0,
         depth: triage.depth,
-        diffFiles,
-        changedLines
+        coverage
       }),
       triage: triage.line,
       kept: [],
@@ -157055,6 +157107,10 @@ async function runReviewPipeline(input, deps) {
     };
   }
   const fileTexts = new Map(input.files.map((file) => [file.path, file.text]));
+  for (const { file } of proposed) {
+    const text2 = fileTexts.has(file) ? void 0 : input.readFile?.(file);
+    if (text2 !== void 0) fileTexts.set(file, text2);
+  }
   const judged = await judgeAll(deps.decisions, proposed, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts, contextRadius: deps.contextRadius });
   const usage = {
     ...llmUsage,
@@ -157123,8 +157179,7 @@ async function runReviewPipeline(input, deps) {
     uncertain,
     duplicates: counts.duplicates,
     depth: triage.depth,
-    diffFiles,
-    changedLines
+    coverage
   });
   const validated = validateReviewDocument(document2);
   if (!validated.valid) {
@@ -157135,7 +157190,7 @@ ${document2}`);
   if (document2.length > MAX_CHARS) {
     return failure(`internal: rendered review exceeds ${MAX_CHARS} chars`, triage.line, usage);
   }
-  return { status: "ok", document: document2, triage: triage.line, kept, uncertain, repeated, counts, usage, incomplete: ctx.diffTruncated, failureReason: "" };
+  return { status: "ok", document: document2, triage: triage.line, kept, uncertain, repeated, counts, usage, incomplete, failureReason: "" };
 }
 
 // packages/agentic-review/src/file-window.ts
@@ -157433,14 +157488,14 @@ ${note}`);
     throw withTranscript(err instanceof Error ? err : new Error(String(err)), transcript());
   }
   const spent = agent.state.messages.filter((m2) => m2.role === "assistant").map((m2) => usageOf(m2.usage));
-  const sum = (key) => spent.reduce((n, u) => n + u[key], 0);
+  const sum2 = (key) => spent.reduce((n, u) => n + u[key], 0);
   return {
     findings,
     lookups,
     turns,
     resends,
     transcript: transcript(),
-    usage: { inputTokens: sum("inputTokens"), outputTokens: sum("outputTokens"), cachedInputTokens: sum("cachedInputTokens"), reasoningTokens: sum("reasoningTokens") }
+    usage: { inputTokens: sum2("inputTokens"), outputTokens: sum2("outputTokens"), cachedInputTokens: sum2("cachedInputTokens"), reasoningTokens: sum2("reasoningTokens") }
   };
 }
 
@@ -157976,6 +158031,7 @@ var REVIEW_DIFF_EXCLUDE_PATHSPECS = [
   ":(exclude)packages/*/dist*/**"
 ];
 var REVIEW_DIFF_MAX_BYTES = 2e5;
+var FULL_DIFF_MAX_BYTES = 64 * 1024 * 1024;
 function parseReviewMode(raw) {
   const mode = raw.trim().toLowerCase() || "agentic";
   if (mode === "one-shot") {
@@ -157987,33 +158043,59 @@ function parseReviewMode(raw) {
 var REPO_INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"];
 var REPO_INSTRUCTION_MAX_CHARS = 32e3;
 var CONTEXT_FILE_MAX_BYTES = 1e6;
+function cutLines(text2, max) {
+  return text2.length <= max ? text2 : text2.slice(0, text2.lastIndexOf("\n", max - 1) + 1);
+}
 function computeReviewDiff(ctx, workingDir) {
   const range2 = resolveDiffRange(ctx, workingDir);
   if (!range2) {
-    return { diff: "", truncated: false };
+    return { diff: "", truncated: false, fullDiff: "", changedFiles: [] };
   }
-  const result = (0, import_child_process2.spawnSync)("git", ["-C", workingDir, "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", range2, "--", ...REVIEW_DIFF_EXCLUDE_PATHSPECS], {
-    encoding: "utf8",
-    maxBuffer: REVIEW_DIFF_MAX_BYTES * 2,
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: 15e3
-  });
-  const stdout = typeof result.stdout === "string" ? result.stdout : "";
-  const overflowed = result.error?.code === "ENOBUFS";
-  if (overflowed) {
-    return { diff: stdout.slice(0, REVIEW_DIFF_MAX_BYTES), truncated: true };
+  const gitDiff = (args2) => {
+    const result = (0, import_child_process2.spawnSync)("git", ["-C", workingDir, "diff", "--no-ext-diff", "--no-textconv", ...args2], {
+      encoding: "utf8",
+      maxBuffer: FULL_DIFF_MAX_BYTES,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 15e3
+    });
+    const text3 = typeof result.stdout === "string" ? result.stdout : "";
+    if (result.error?.code === "ENOBUFS") return { text: text3, overflowed: true };
+    if (result.error || result.status !== 0) {
+      const detail = result.error?.message ?? String(result.stderr ?? "").trim();
+      throw new Error(`git diff ${range2} failed${detail ? `: ${detail}` : ""}. Is the base commit fetched (fetch-depth: 0)?`);
+    }
+    return { text: text3, overflowed: false };
+  };
+  const filtered = ["--", ...REVIEW_DIFF_EXCLUDE_PATHSPECS];
+  const { text: text2, overflowed } = gitDiff(["--no-color", "--src-prefix=a/", "--dst-prefix=b/", range2, ...filtered]);
+  const fullDiff = overflowed ? cutLines(text2, text2.length - 1) : text2.trim() ? text2 : "";
+  const diff = cutLines(fullDiff, REVIEW_DIFF_MAX_BYTES);
+  const list = (args2) => {
+    const listed = gitDiff(["--numstat", "-z", range2, ...args2]);
+    if (listed.overflowed) throw new Error(`git diff ${range2} changes too many files to list`);
+    return parseNumstat(listed.text);
+  };
+  const reviewable = list(filtered);
+  const paths = new Set(reviewable.map((f3) => f3.path));
+  const generated = list([]).filter((f3) => !paths.has(f3.path));
+  return {
+    diff,
+    truncated: overflowed || diff.length < fullDiff.length,
+    fullDiff,
+    changedFiles: [...reviewable, ...generated.map((f3) => ({ ...f3, generated: true }))]
+  };
+}
+function parseNumstat(text2) {
+  const fields = text2.split("\0");
+  const files = [];
+  for (let i2 = 0; i2 < fields.length; i2++) {
+    const match2 = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(fields[i2]);
+    if (!match2) continue;
+    const path10 = match2[3] || fields[i2 += 2];
+    const count2 = (raw) => raw === "-" ? null : Number(raw);
+    files.push({ path: path10, added: count2(match2[1]), removed: count2(match2[2]) });
   }
-  if (result.error || result.status !== 0) {
-    const detail = result.error?.message ?? String(result.stderr ?? "").trim();
-    throw new Error(`git diff ${range2} failed${detail ? `: ${detail}` : ""}. Is the base commit fetched (fetch-depth: 0)?`);
-  }
-  if (!stdout.trim()) {
-    return { diff: "", truncated: false };
-  }
-  if (stdout.length <= REVIEW_DIFF_MAX_BYTES) {
-    return { diff: stdout, truncated: false };
-  }
-  return { diff: stdout.slice(0, REVIEW_DIFF_MAX_BYTES), truncated: true };
+  return files;
 }
 function resolveDiffRange(ctx, workingDir) {
   if (ctx.eventName === "pull_request") {
@@ -158051,28 +158133,26 @@ function readBaseInstructions(workingDir, baseSha) {
   }
   return files;
 }
-function readHeadFiles(workingDir, head, diff) {
-  const files = [];
+function readHeadFile(workingDir, head, file) {
+  if (REPO_INSTRUCTION_FILES.includes(file)) return void 0;
   const opts = {
     encoding: "utf8",
     maxBuffer: CONTEXT_FILE_MAX_BYTES,
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 5e3
   };
-  for (const file of parseUnifiedDiff(diff)) {
-    if (file.status === "deleted" || REPO_INSTRUCTION_FILES.includes(file.path)) {
-      continue;
-    }
-    const entry = (0, import_child_process2.spawnSync)("git", ["-C", workingDir, "--literal-pathspecs", "ls-tree", "-z", "-l", head, "--", file.path], opts);
-    if (entry.status !== 0) continue;
-    const blob = /^100(?:644|755) blob ([0-9a-f]+) +(\d+)\t/.exec(entry.stdout);
-    if (!blob || entry.stdout.slice(blob[0].length) !== `${file.path}\0` || Number(blob[2]) > CONTEXT_FILE_MAX_BYTES) continue;
-    const result = (0, import_child_process2.spawnSync)("git", ["-C", workingDir, "cat-file", "blob", blob[1]], opts);
-    if (result.status === 0 && !result.stdout.includes("\0")) {
-      files.push({ path: file.path, text: result.stdout });
-    }
-  }
-  return files;
+  const entry = (0, import_child_process2.spawnSync)("git", ["-C", workingDir, "--literal-pathspecs", "ls-tree", "-z", "-l", head, "--", file], opts);
+  if (entry.status !== 0) return void 0;
+  const blob = /^100(?:644|755) blob ([0-9a-f]+) +(\d+)\t/.exec(entry.stdout);
+  if (!blob || entry.stdout.slice(blob[0].length) !== `${file}\0` || Number(blob[2]) > CONTEXT_FILE_MAX_BYTES) return void 0;
+  const result = (0, import_child_process2.spawnSync)("git", ["-C", workingDir, "cat-file", "blob", blob[1]], opts);
+  return result.status === 0 && !result.stdout.includes("\0") ? result.stdout : void 0;
+}
+function readHeadFiles(workingDir, head, diff) {
+  return parseUnifiedDiff(diff).flatMap((file) => {
+    const text2 = file.status === "deleted" ? void 0 : readHeadFile(workingDir, head, file.path);
+    return text2 === void 0 ? [] : [{ path: file.path, text: text2 }];
+  });
 }
 function hiddenFromLookups(file) {
   return /^(?:dist\/|packages\/[^/]+\/dist[^/]*\/)/.test(file) || file.startsWith(`${REVIEW_TYPE_DIR}/`) || REPO_INSTRUCTION_FILES.includes(file);
@@ -158113,7 +158193,7 @@ async function runReviews(options) {
   }
   const ctx = getEventContext();
   const workingDir = process.env.GITHUB_WORKSPACE || process.cwd();
-  const { diff, truncated } = computeReviewDiff(ctx, workingDir);
+  const { diff, truncated, fullDiff, changedFiles } = computeReviewDiff(ctx, workingDir);
   const headSha = ctx.headSha ?? ctx.after ?? "";
   const reviewOutputPath = ctx.reviewOutputPath ?? "";
   let priorFindings = [];
@@ -158161,6 +158241,9 @@ async function runReviews(options) {
       prBody: ctx.prBody,
       diff,
       diffTruncated: truncated,
+      fullDiff,
+      changedFiles,
+      readFile: (file) => readHeadFile(workingDir, headSha || "HEAD", file),
       files: readHeadFiles(workingDir, headSha || "HEAD", diff),
       repoInstructions: readBaseInstructions(workingDir, ctx.baseSha ?? ctx.before),
       taskPrompt: base.taskPrompt,
@@ -158225,7 +158308,7 @@ async function runReviews(options) {
     repeated: result.repeated,
     counts: result.counts,
     usage: result.usage,
-    diff,
+    diff: fullDiff,
     headSha,
     incomplete: result.incomplete,
     failureReason: result.failureReason
@@ -158473,6 +158556,9 @@ async function publishReview(result, reviewEvent, deps, ctx) {
   setOutput("comment-url", "");
   setOutput("check-run-url", "");
   await writeJobSummary(result.review, ctx);
+  if (result.status === "ok" && result.incomplete) {
+    warning("Partial review: the change was too large to show the model in full. The Scope section lists the files it did not see.");
+  }
   if (!ctx.githubToken) {
     warning(MISSING_TOKEN_WARNING);
     return;

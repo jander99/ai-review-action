@@ -12,7 +12,6 @@ import {
   applyPolicy,
   DEFAULT_BLOCK_CATEGORIES,
   isBlocking,
-  countChangedLines,
   JUDGE_TO_CONTRACT_SEVERITY,
   parseUnifiedDiffResult,
   validateReviewDocument,
@@ -25,6 +24,7 @@ import {
 import type { DecisionClient } from '@jander99/ai-review-decisions';
 import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { buildReviewContext, type ContextFile } from './context';
+import { coverageOf, isPartial, type ChangedFile } from './coverage';
 import { judgeAll } from './judge-all';
 import { runPool } from './pool';
 import { proposeFindings, type ProposeOutcome, type ProposerPrompts } from './propose';
@@ -39,8 +39,15 @@ export interface PipelineInput {
   readonly title: string;
   readonly prTitle?: string;
   readonly prBody?: string;
+  /** The part of the change the proposer may be shown. */
   readonly diff: string;
   readonly diffTruncated: boolean;
+  /** The whole change, when `diff` was cut. A finding may be on any file in it. */
+  readonly fullDiff?: string;
+  /** Every changed file; those in the diff when unset. */
+  readonly changedFiles?: ReadonlyArray<ChangedFile>;
+  /** Reads a changed file that is not in `files`, for the judge. */
+  readonly readFile?: (path: string) => string | undefined;
   readonly files: ReadonlyArray<ContextFile>;
   readonly repoInstructions: ReadonlyArray<ContextFile>;
   /** The code review's focus. */
@@ -113,7 +120,7 @@ function errorMessage(err: unknown): string {
 }
 
 export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipelineDeps): Promise<ReviewPipelineResult> {
-  const { files: diffFiles, unparsed } = parseUnifiedDiffResult(input.diff);
+  const { files: diffFiles, unparsed } = parseUnifiedDiffResult(input.fullDiff ?? input.diff);
   if (unparsed) {
     return failure('Could not parse all file sections in the review diff');
   }
@@ -128,8 +135,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
         uncertain: [],
         duplicates: 0,
         depth: 'light',
-        diffFiles,
-        changedLines: 0,
+        coverage: coverageOf(diffFiles, input.diff, input.changedFiles),
       }),
       triage: '',
       kept: [],
@@ -142,7 +148,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     };
   }
 
-  const changedLines = countChangedLines(diffFiles);
+  const { changedLines } = coverageOf(diffFiles, input.diff, input.changedFiles);
   const hasIntent = Boolean(input.prTitle || input.prBody);
 
   let triageRes;
@@ -156,10 +162,15 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   const triage = decideTriage(triageRes, changedLines, hasIntent);
   const decisionInputTokens = triageRes.usage.inputTokens;
 
-  const ctx = buildReviewContext(
+  const built = buildReviewContext(
     { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },
     deps.llm.capabilities.maxInputTokens,
   );
+  const coverage = coverageOf(diffFiles, built.diff, input.changedFiles);
+  const ctx = { ...built, coverage };
+  const incomplete = ctx.diffTruncated || isPartial(coverage);
+  // The review names only the first few.
+  if (isPartial(coverage)) deps.log(`diff not fully shown to the model: ${coverage.files.filter((f) => f.shown !== 'all').map((f) => JSON.stringify(f.path)).join(', ')}`);
   const reviews = [{ name: 'code', taskPrompt: input.taskPrompt }, ...(input.extraReviews ?? [])];
   /** Names the review in a message, when there is more than one. */
   const of = (i: number) => (reviews.length > 1 ? ` (${reviews[i].name} review)` : '');
@@ -199,8 +210,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
         uncertain: [],
         duplicates: 0,
         depth: triage.depth,
-        diffFiles,
-        changedLines,
+        coverage,
       }),
       triage: triage.line,
       kept: [],
@@ -214,6 +224,10 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
   }
 
   const fileTexts = new Map(input.files.map((file) => [file.path, file.text]));
+  for (const { file } of proposed) {
+    const text = fileTexts.has(file) ? undefined : input.readFile?.(file);
+    if (text !== undefined) fileTexts.set(file, text);
+  }
   const judged = await judgeAll(deps.decisions, proposed, { diffFiles, fileTexts, priorFindings: input.priorFindings, artifacts: ctx.artifacts, contextRadius: deps.contextRadius });
 
   const usage = {
@@ -296,8 +310,7 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     uncertain,
     duplicates: counts.duplicates,
     depth: triage.depth,
-    diffFiles,
-    changedLines,
+    coverage,
   });
 
   const validated = validateReviewDocument(document);
@@ -309,5 +322,5 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     return failure(`internal: rendered review exceeds ${MAX_CHARS} chars`, triage.line, usage);
   }
 
-  return { status: 'ok', document, triage: triage.line, kept, uncertain, repeated, counts, usage, incomplete: ctx.diffTruncated, failureReason: '' };
+  return { status: 'ok', document, triage: triage.line, kept, uncertain, repeated, counts, usage, incomplete, failureReason: '' };
 }
