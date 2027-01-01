@@ -219,8 +219,8 @@ still checks the absolute limits in `models.json`, including `failureRate`.
 A baseline is a results file kept to compare later runs with:
 `baselines/lookup-pi.json`. It is trimmed to what `compare` reads: stamps plus
 every case's observations per run, with no finding text, scores or error text.
-The committed one is for suite v10, pooled from three runs of 3 on `2f20a30`
-from #236 (keep threshold 0.6).
+The committed one is for suite v11, pooled from three runs of 3 on `aa7996c`
+from #248 (keep threshold 0.6).
 
 With `compare-baseline` on, the Benchmark workflow compares its run with the
 baseline and fails if the [gate](#the-gate) does. It stops before any paid call
@@ -271,7 +271,7 @@ file's id and bytes. After editing, adding or removing a case, `:test` fails wit
 "cases changed; bump the suite version" until the hash is updated, and CI fails a
 pull request that changes the hash without raising `version`.
 
-There is one set of 60 cases (18 mined, 23 seeded, 19 clean). Ten of the bugs can only be confirmed from another file (3 mined, 7
+There is one set of 60 cases (22 mined, 19 seeded, 19 clean). Fourteen of the bugs can only be confirmed from another file (7 mined, 7
 seeded), which is what code lookup is for. `--cases` and `--kind` narrow a run.
 
 `meta.json`, `report.md` and `results.json` are stamped with what produced

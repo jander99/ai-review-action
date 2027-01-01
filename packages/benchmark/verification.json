@@ -55,20 +55,6 @@
     "mutant": "pass",
     "ok": true
   },
-  "click-term-len-counts-ansi": {
-    "kind": "seeded",
-    "command": ".venv/bin/python -m pytest -q -p no:cacheprovider tests/test_compat.py::test_term_len",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "clikt-range-max-off-by-one": {
-    "kind": "seeded",
-    "command": "./gradlew --no-daemon --console=plain :test:jvmTest --tests 'com.github.ajalt.clikt.parameters.types.RangeTest'",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
   "commons-lang-char-compare-refactor": {
     "kind": "clean",
     "command": "mvn -B -q test -Drat.skip -Dcheckstyle.skip -Dsurefire.failIfNoSpecifiedTests=false -Dtest=CharUtilsTest",
@@ -114,13 +100,6 @@
   "gson-iso8601-format-offset-sign-inverted": {
     "kind": "seeded",
     "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ISO8601UtilsTest#testDateFormatWithTimezone",
-    "baseline": "pass",
-    "mutant": "fail",
-    "ok": true
-  },
-  "gson-iso8601-month-off-by-one": {
-    "kind": "seeded",
-    "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=ISO8601UtilsTest#testDateParseWithTimezone",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true
@@ -172,13 +151,6 @@
     "command": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jvmTest --tests 'okio.ByteString*'",
     "baseline": "pass",
     "mutant": "pass",
-    "ok": true
-  },
-  "p-queue-concurrency-off-by-one": {
-    "kind": "seeded",
-    "command": "node --import=tsx/esm --test --test-timeout=60000 test/basic.ts",
-    "baseline": "pass",
-    "mutant": "fail",
     "ok": true
   },
   "p-queue-lower-bound-strict-comparison": {
@@ -265,6 +237,27 @@
     "mutant": "pass",
     "ok": true
   },
+  "xfile-echo-logger-replaced-request": {
+    "kind": "mined",
+    "command": "go test -count=1 ./middleware/ -run TestRequestLogger",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-gson-tree-adapter-io-error": {
+    "kind": "mined",
+    "command": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false -Dtest=TreeTypeAdaptersTest",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-hono-route-index-after-next": {
+    "kind": "mined",
+    "command": "npx vitest --run --project main src/compose.test.ts",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
   "xfile-httparty-helper-default-port": {
     "kind": "clean",
     "command": "bundle exec rspec spec/httparty/connection_adapter_spec.rb",
@@ -275,6 +268,13 @@
   "xfile-httparty-helper-text-encoder-relabel": {
     "kind": "seeded",
     "command": "bundle exec rspec spec/httparty/logger/curl_formatter_spec.rb",
+    "baseline": "pass",
+    "mutant": "fail",
+    "ok": true
+  },
+  "xfile-okio-hmac-segmented-key": {
+    "kind": "mined",
+    "command": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jsNodeTest",
     "baseline": "pass",
     "mutant": "fail",
     "ok": true

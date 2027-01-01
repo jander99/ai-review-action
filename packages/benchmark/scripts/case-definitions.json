@@ -13,19 +13,6 @@
     "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
   },
   {
-    "id": "p-queue-concurrency-off-by-one",
-    "repo": "sindresorhus/p-queue",
-    "sha": "7f272ab5ff2254c0dc2537b7977e88ede1cd55e8",
-    "kind": "seeded",
-    "file": "source/index.ts",
-    "find": "\t\treturn this.#pending < this.#concurrency;",
-    "replace": "\t\treturn this.#pending <= this.#concurrency;",
-    "description": "Off-by-one in the concurrency gate: when the number of pending tasks already equals the concurrency limit, the queue still starts one more task, exceeding the configured limit.",
-    "license": "MIT",
-    "licenseFile": "license",
-    "notice": "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
-  },
-  {
     "id": "semver-greater-patch-comparison",
     "repo": "dtolnay/semver",
     "sha": "9e60e4c214ce1d6df47e0db031eb5bf9453789d4",
@@ -76,19 +63,6 @@
     "notice": "Copyright (c) 2011-2020 Jordi Boggiano"
   },
   {
-    "id": "click-term-len-counts-ansi",
-    "repo": "pallets/click",
-    "sha": "656c391b60c93f2cb052967f7e9c66a8d678900d",
-    "kind": "seeded",
-    "file": "src/click/_compat.py",
-    "find": "    return len(strip_ansi(x))",
-    "replace": "    return len(x)",
-    "description": "term_len() no longer strips ANSI escape sequences before measuring, so escape bytes count as visible width. Help/usage wrapping for styled text breaks because it budgets for invisible characters.",
-    "license": "BSD-3-Clause",
-    "licenseFile": "LICENSE.txt",
-    "notice": "Copyright 2014 Pallets"
-  },
-  {
     "id": "click-raw-paragraph-inverted",
     "repo": "pallets/click",
     "sha": "656c391b60c93f2cb052967f7e9c66a8d678900d",
@@ -115,19 +89,6 @@
     "notice": "Copyright 2001-2026 The Apache Software Foundation"
   },
   {
-    "id": "gson-iso8601-month-off-by-one",
-    "repo": "google/gson",
-    "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
-    "kind": "seeded",
-    "file": "gson/src/main/java/com/google/gson/internal/bind/util/ISO8601Utils.java",
-    "find": "      calendar.set(Calendar.MONTH, month - 1);",
-    "replace": "      calendar.set(Calendar.MONTH, month);",
-    "description": "Calendar.MONTH is zero-based; dropping the -1 shifts every parsed date forward by one month.",
-    "license": "Apache-2.0",
-    "licenseFile": "gson/LICENSE",
-    "notice": "Copyright 2008-2011 Google Inc."
-  },
-  {
     "id": "gson-iso8601-format-offset-sign-inverted",
     "repo": "google/gson",
     "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
@@ -152,18 +113,6 @@
     "license": "Apache-2.0",
     "licenseFile": "LICENSE.txt",
     "notice": "Copyright 2001-2026 The Apache Software Foundation"
-  },
-  {
-    "id": "clikt-range-max-off-by-one",
-    "repo": "ajalt/clikt",
-    "sha": "2abee8970c351100a07a7ea5f627fda56088b115",
-    "kind": "seeded",
-    "file": "clikt/src/commonMain/kotlin/com/github/ajalt/clikt/parameters/types/range.kt",
-    "find": "    } else if (min != null && it < min || max != null && it > max) {",
-    "replace": "    } else if (min != null && it < min || max != null && it >= max) {",
-    "description": "The upper-bound check in the non-clamping branch uses >= instead of >, so a value exactly equal to max is rejected as out of range. The clamp branch and the documented semantics (a ClosedRange is inclusive) both treat max as valid, so the two code paths disagree.",
-    "license": "Apache-2.0",
-    "licenseFile": "LICENSE.txt"
   },
   {"id":"requests-proxied-file-not-streamed","repo":"psf/requests","sha":"6404f345e562d962abe6700a1c357ec1e7e18232","kind":"mined","file":"src/requests/models.py","description":"Stream detection uses only isinstance(data, Iterable), so a file wrapper that provides __iter__ through __getattr__ is not sent as a stream.","license":"Apache-2.0","licenseFile":"LICENSE","notice":"Copyright 2019 Kenneth Reitz"},
   {"id":"psr7-caseless-remove-loose","repo":"guzzle/psr7","sha":"80a10ee7799616d3a547b5df2a814f5cb5fe9530","kind":"mined","file":"src/Utils.php","description":"in_array without strict mode compares numeric strings by value, so keys that are only numerically equal are removed too.","license":"MIT","licenseFile":"LICENSE","notice":"Copyright (c) 2015 Michael Dowling <mtdowling@gmail.com>"},
@@ -330,5 +279,49 @@
     "description": "Clean. Objects.equals is defined as exactly the replaced expression, and java.util.Objects is already imported.",
     "license": "Apache-2.0",
     "licenseFile": "LICENSE.txt"
+  },
+  {
+    "id": "xfile-okio-hmac-segmented-key",
+    "repo": "square/okio",
+    "sha": "bec048f935942458c3d155af2ae7a685b4da6b6f",
+    "kind": "mined",
+    "file": "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+    "description": "The HMAC key is read from key.data. SegmentedByteString passes EMPTY.data to its ByteString constructor and only internalArray() returns its bytes, so a segmented key is used as an all-zero or empty-hash key and the HMAC is silently wrong. HashingTest hmacKeyIsSegmentedByteString fails.",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE.txt",
+    "test": "./gradlew --no-daemon --console=plain -Dtest.java.version=21 :okio:jsNodeTest"
+  },
+  {
+    "id": "xfile-echo-logger-replaced-request",
+    "repo": "labstack/echo",
+    "sha": "18e088572d7ca0f5c7516831046dd1e0371b6504",
+    "kind": "mined",
+    "file": "middleware/request_logger.go",
+    "description": "Form values are read from the request captured before next(c). A middleware such as ContextTimeout (context_timeout.go) replaces it through c.SetRequest(req.WithContext(...)), and the handler parses the form on that copy, so no form values are logged. TestRequestLogger_formValuesFromReplacedRequest fails.",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2022 LabStack"
+  },
+  {
+    "id": "xfile-gson-tree-adapter-io-error",
+    "repo": "google/gson",
+    "sha": "c616243d1d78c0466b53be39f893094ebb7c6918",
+    "kind": "mined",
+    "file": "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+    "description": "Streams.parse (internal/Streams.java) wraps an IOException from the reader in an unchecked JsonIOException. read() declares IOException but lets the wrapper out, so callers that catch IOException miss a failed read. testReadPropagatesIOException fails.",
+    "license": "Apache-2.0",
+    "licenseFile": "gson/LICENSE",
+    "notice": "Copyright 2008-2011 Google Inc."
+  },
+  {
+    "id": "xfile-hono-route-index-after-next",
+    "repo": "honojs/hono",
+    "sha": "8d1f39f76c811fcb3dd9335c906b1c541cc39b7a",
+    "kind": "mined",
+    "file": "src/compose.ts",
+    "description": "Each dispatch sets context.req.routeIndex and nothing restores it when next() returns. HonoRequest.param (request.ts) and routePath (helper/route) read routeIndex, so after next() a middleware gets the params and path of the last handler. The routeIndex test in compose.test.ts fails.",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "notice": "Copyright (c) 2021 - present, Yusuke Wada and Hono contributors"
   }
 ]

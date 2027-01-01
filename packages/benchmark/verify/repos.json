@@ -4,8 +4,7 @@
   "test": "node --import=tsx/esm --test --test-timeout=60000 {filter}",
   "default": "test/*.ts",
   "cases": {
-   "p-queue-lower-bound-strict-comparison": "test/priority-queue.ts",
-   "p-queue-concurrency-off-by-one": "test/basic.ts"
+   "p-queue-lower-bound-strict-comparison": "test/priority-queue.ts"
   }
  },
  "date-fns/date-fns": {
@@ -89,7 +88,6 @@
   "test": ".venv/bin/python -m pytest -q -p no:cacheprovider {filter}",
   "default": "tests/test_compat.py",
   "cases": {
-   "click-term-len-counts-ansi": "tests/test_compat.py::test_term_len",
    "click-raw-paragraph-inverted": "tests/test_formatting.py::test_basic_functionality"
   }
  },
@@ -106,16 +104,8 @@
   "test": "mvn -B -q -pl gson test -Dsurefire.failIfNoSpecifiedTests=false {filter}",
   "default": "-Dtest=ISO8601UtilsTest",
   "cases": {
-   "gson-iso8601-month-off-by-one": "-Dtest=ISO8601UtilsTest#testDateParseWithTimezone",
-   "gson-iso8601-format-offset-sign-inverted": "-Dtest=ISO8601UtilsTest#testDateFormatWithTimezone"
-  }
- },
- "ajalt/clikt": {
-  "setup": "true",
-  "test": "./gradlew --no-daemon --console=plain :test:jvmTest {filter}",
-  "default": "--tests 'com.github.ajalt.clikt.parameters.types.RangeTest'",
-  "cases": {
-   "clikt-range-max-off-by-one": "--tests 'com.github.ajalt.clikt.parameters.types.RangeTest'"
+   "gson-iso8601-format-offset-sign-inverted": "-Dtest=ISO8601UtilsTest#testDateFormatWithTimezone",
+   "xfile-gson-tree-adapter-io-error": "-Dtest=TreeTypeAdaptersTest"
   }
  },
  "rack/rack": {
@@ -160,7 +150,9 @@
   "setup": "go mod download",
   "test": "go test -count=1 {filter}",
   "default": "./...",
-  "cases": {}
+  "cases": {
+   "xfile-echo-logger-replaced-request": "./middleware/ -run TestRequestLogger"
+  }
  },
  "python-attrs/attrs": {
   "setup": "export SETUPTOOLS_SCM_PRETEND_VERSION=25.3.1; python3 -m venv .venv && .venv/bin/pip install -q -U pip && .venv/bin/pip install -q pytest hypothesis cloudpickle -e . && find . -name __pycache__ -prune -exec rm -rf {} +",
@@ -184,6 +176,8 @@
   "setup": "npm install --ignore-scripts --no-audit --no-fund",
   "test": "npx vitest --run {filter}",
   "default": "--project main src/utils/url.test.ts",
-  "cases": {}
+  "cases": {
+   "xfile-hono-route-index-after-next": "--project main src/compose.test.ts"
+  }
  }
 }
