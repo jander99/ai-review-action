@@ -73,6 +73,8 @@ export interface EvalCase {
   readonly source: string;
   /** Set on cases built from another repository. */
   readonly origin?: CaseOrigin;
+  /** Set when the diff is too big for one prompt. `files` then holds only the files with bugs. */
+  readonly large?: true;
   readonly title: string;
   readonly diff: string;
   readonly files: Readonly<Record<string, string>>;

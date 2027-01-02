@@ -37,6 +37,8 @@ export interface ReplayOptions {
   readonly maxFindings?: number;
   /** The recorded clients' limits: they decide what is cut from a request. */
   readonly capabilities: { readonly llm: LlmClient['capabilities']; readonly decision: DecisionClient['capabilities'] };
+  /** Reads a large case's other files. */
+  readonly readFile?: (path: string) => string | undefined;
   /** Calls this judge instead of reading the recorded answers. */
   readonly judge?: DecisionClient;
   /** Changes what the judge is asked, so it needs `judge`. */
@@ -120,7 +122,7 @@ export async function replayRun(c: EvalCase, saved: SavedRun, opts: ReplayOption
     return { ...req, state: JSON.stringify(state, null, 2) };
   };
 
-  const observation = await runCase(c, saved.observation.run, { llm, decisions, evidence, prompts: opts.prompts }, opts.thresholds, opts.maxOutputTokens, [], opts.maxFindings, opts.contextRadius);
+  const observation = await runCase(c, saved.observation.run, { llm, decisions, evidence, prompts: opts.prompts, readFile: opts.readFile }, opts.thresholds, opts.maxOutputTokens, [], opts.maxFindings, opts.contextRadius);
   if (gap) throw gap;
   // Replaying takes no time worth reporting; the recorded review did.
   return { observation: { ...observation, ms: saved.observation.ms }, changedRequests };

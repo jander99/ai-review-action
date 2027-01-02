@@ -55,6 +55,7 @@ inputs:
     description: >-
       Most output tokens in one LLM reply, hidden reasoning included. A
       review takes several replies. Values above 12000 count as 12000.
+      A report that is overdue may take twice the limit.
     required: false
     default: '12000'
   llm-timeout-seconds:

@@ -7,7 +7,7 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { spawnSync } = require('node:child_process');
 const {
-  parseMatrix, selectionStamp, configHash, configStamp, gitState, resolvedFrom, canonicalJson, renderReport, reviewRequests,
+  LOOKUP_TOOLS, parseMatrix, selectionStamp, configHash, configStamp, gitState, resolvedFrom, canonicalJson, renderReport, reviewRequests,
 } = require('../dist-test/index.cjs');
 
 const entry = (over = {}) => ({
@@ -43,7 +43,7 @@ test('config hash leaves out gate limits but sees everything that changes result
 
 test('the config hash still matches single-stage runs from before staged runs and judge stability were removed', () => {
   const thresholds = { keep: 0.7, drop: 0.3, severity: 0.5 };
-  const old = { models: [{ ...entry(), thresholds }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null, variant: { mode: 'lookup-pi', tools: ['read_file', 'search'], skills: [], label: null } };
+  const old = { models: [{ ...entry(), thresholds }], runs: cfg().runs, stages: 1, fix: 'reported', maxFindings: null, stabilityRuns: null, variant: { mode: 'lookup-pi', tools: LOOKUP_TOOLS, skills: [], label: null } };
   assert.equal(configHash(cfg({ thresholds })), `sha256:${createHash('sha256').update(canonicalJson(old)).digest('hex')}`);
 });
 

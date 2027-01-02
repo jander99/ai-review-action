@@ -15,9 +15,9 @@ import {
   type DiffFile,
   type ProposedFinding,
 } from '@jander99/ai-review-review-contract';
-import { type LlmClient, type LlmUsage } from '@jander99/ai-review-llm-clients';
+import type { LlmClient, LlmRequest, LlmResult, LlmUsage } from '@jander99/ai-review-llm-clients';
 import { fence, type ReviewContext } from './context';
-import { describeChange, isPartial } from './coverage';
+import { describeChange, isPartial, type Coverage, type ReadDiff } from './coverage';
 import type { ReviewDepth, TriageResult } from './triage';
 
 export const MAX_FINDINGS = 25;
@@ -73,12 +73,30 @@ export function buildProposerPrompt(
 
 /** What the proposer is told: its standing rules, and the message for one change. */
 export interface ProposerPrompts {
-  readonly system: string;
+  readonly system: (ctx: ReviewContext) => string;
   readonly task: typeof buildProposerPrompt;
 }
 
+/** The change behind a prompt, for a proposer that can read the parts the prompt leaves out. */
+export interface ReviewedChange {
+  /** Every file under review, with its whole diff. */
+  readonly files: ReadonlyArray<DiffFile>;
+  /** The diff in the prompt. */
+  readonly shownDiff: string;
+  readonly coverage: Coverage;
+}
+
+export interface ProposerRequest extends LlmRequest {
+  readonly change: ReviewedChange;
+}
+
+/** Any LLM client, or one that also reads on and says what it read. */
+export interface ProposerClient extends Pick<LlmClient, 'provider' | 'capabilities'> {
+  complete<T = unknown>(req: ProposerRequest): Promise<LlmResult<T> & { readonly read?: ReadonlyArray<ReadDiff> }>;
+}
+
 export type ProposeOutcome =
-  | { status: 'ok'; findings: ProposedFinding[]; usage: LlmUsage }
+  | { status: 'ok'; findings: ProposedFinding[]; usage: LlmUsage; read: ReadonlyArray<ReadDiff> }
   | { status: 'invalid'; reason: string; usage: LlmUsage };
 
 function asFindings(value: unknown): ProposedFinding[] | undefined {
@@ -87,20 +105,20 @@ function asFindings(value: unknown): ProposedFinding[] | undefined {
 }
 
 export async function proposeFindings(
-  llm: LlmClient,
+  llm: ProposerClient,
   { system, prompt }: { readonly system: string; readonly prompt: string },
-  diffFiles: ReadonlyArray<DiffFile>,
+  change: ReviewedChange,
   depth: ReviewDepth,
   log: (m: string) => void,
   maxTokens: number = PROPOSER_MAX_TOKENS,
   maxFindings?: number,
 ): Promise<ProposeOutcome> {
-  const { value, usage } = await llm.complete({ system, prompt, jsonSchema: FINDINGS_JSON_SCHEMA, maxTokens });
+  const { value, usage, read = [] } = await llm.complete({ system, prompt, jsonSchema: FINDINGS_JSON_SCHEMA, maxTokens, change });
 
   const candidates = asFindings(value);
   if (!candidates) return { status: 'invalid', reason: 'missing findings array', usage };
 
-  const byPath = new Map(diffFiles.filter((f) => f.status !== 'deleted').map((f) => [f.path, f]));
+  const byPath = new Map(change.files.filter((f) => f.status !== 'deleted').map((f) => [f.path, f]));
   const kept: ProposedFinding[] = [];
   for (const finding of candidates) {
     if (!byPath.has(finding.file)) {
@@ -141,5 +159,5 @@ export async function proposeFindings(
   const limited = unique.slice(0, limit);
   limited.sort((a, b) => a.file.localeCompare(b.file) || a.startLine - b.startLine || a.title.localeCompare(b.title));
 
-  return { status: 'ok', findings: limited, usage };
+  return { status: 'ok', findings: limited, usage, read };
 }

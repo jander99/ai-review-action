@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { DEFAULT_THRESHOLDS, type PolicyThresholds } from '@jander99/ai-review-review-contract';
 import { CONTEXT_SLICE_RADIUS, buildJudgeRequest, buildReviewContext, buildTriageRequest, type ReviewDepth } from '@jander99/ai-review-review-pipeline';
 import type { ModelEntry } from './config';
-import { AGENTIC_PROMPTS, AGENT_FINDINGS_SCHEMA, LOOKUP_TOOLS, citeKey, withCitedCode } from '@jander99/ai-review-agentic-review';
+import { AGENTIC_PROMPTS, AGENTIC_SYSTEM_TEXT, AGENT_FINDINGS_SCHEMA, LOOKUP_TOOLS, citeKey, withCitedCode } from '@jander99/ai-review-agentic-review';
 import { TASK_PROMPT } from './run';
 import type { RunObservation } from './types';
 
@@ -156,7 +156,7 @@ export function reviewRequests(contextRadius = CONTEXT_SLICE_RADIUS): unknown {
   const judge = buildJudgeRequest({ finding, hunks: diff, context: text, priorFindings: [] });
   return {
     triage: buildTriageRequest({ diff }, budget),
-    system: AGENTIC_PROMPTS.system,
+    system: AGENTIC_SYSTEM_TEXT,
     prompts: [prompt('light'), prompt('detailed')],
     schema: AGENT_FINDINGS_SCHEMA,
     judge: withCitedCode(judge, new Map([[citeKey(finding.file, finding.title), [{ file: 'b.ts', lines: '1: cited' }]]])),

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { buildProposerPrompt, coverageOf, coverageScope, describeChange, isPartial, runReviewPipeline } = require('../dist-test/index.cjs');
+const { buildProposerPrompt, coverageOf, coverageScope, describeChange, isPartial, reviewDiff, runReviewPipeline, withRead, REVIEW_DIFF_MAX_BYTES } = require('../dist-test/index.cjs');
 
 const section = (path, lines) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1,${lines + 1} @@\n one\n${Array.from({ length: lines }, (_, i) => `+${path} ${i}\n`).join('')}`;
 const hunk = (diff) => ({ text: diff, rightLines: new Set() });
@@ -65,7 +65,7 @@ test('a finding on a file that did not fit is judged with its diff and text, and
           return { answers: { supported: { type: 'noul', pTrue: 0.95 }, severity: { type: 'choice', probabilities: { major: 1 } } }, usage: { inputTokens: 1 } };
         },
       },
-      prompts: { system: 'S', task: buildProposerPrompt }, thresholds: { keep: 0.6, drop: 0.3, severity: 0.5 }, log: () => {},
+      prompts: { system: () => 'S', task: buildProposerPrompt }, thresholds: { keep: 0.6, drop: 0.3, severity: 0.5 }, log: () => {},
     },
   );
   assert.equal(result.status, 'ok', result.failureReason);
@@ -86,4 +86,53 @@ test('the prompt lists the changed files only when a diff is missing', () => {
   const bare = buildProposerPrompt({ diff: whole, diffTruncated: false, files: [], notes: [] }, { taskPrompt: 'T', repoInstructions: [], triage: { depth: 'light', line: '', reasons: [] } });
   assert.equal(prompt(whole), bare);
   assert.match(prompt(all[0].text), /untrusted_changed_files/);
+});
+
+test('what the proposer reads on its own counts as reviewed, as far as every review read it', () => {
+  const all = files(['a.ts', 2], ['b.ts', 4], ['c.ts', 3], ['d.ts', 1]);
+  const c = coverageOf(all, all[0].text);
+  const b = { path: 'b.ts', shownLines: 4, whole: true };
+  const one = withRead(c, [[b, { path: 'c.ts', shownLines: 2, whole: false }]]);
+  assert.deepEqual(one.files.map((f) => f.shown), ['all', 'all', 'part', 'none']);
+  assert.equal(one.shownLines, 8);
+  assert.deepEqual(withRead(c, [[b], [b]]).files.map((f) => f.shown), ['all', 'all', 'none', 'none']);
+  assert.deepEqual(withRead(c, [[b], []]), c);
+  // All of a data file's lines may have been too long to show.
+  assert.equal(withRead(c, [[{ path: 'd.ts', shownLines: 0, whole: false }]]).files[3].shown, 'none');
+});
+
+test('a diff that does not fit keeps its small files, in order, whatever large file comes first', () => {
+  const big = section('a-data.json', 12_000);
+  const rest = section('b.ts', 3) + section('c.ts', 2);
+  assert.ok(big.length > REVIEW_DIFF_MAX_BYTES);
+  assert.equal(reviewDiff(rest), rest);
+  assert.equal(reviewDiff(big + rest), rest);
+  const cut = reviewDiff(big);
+  assert.ok(cut.length <= REVIEW_DIFF_MAX_BYTES && big.startsWith(cut) && cut.endsWith('\n'));
+});
+
+test('a review that read every diff on its own is complete', async () => {
+  const caps = { structuredOutput: false, maxInputTokens: 100_000, supportsSeed: false };
+  const run = (read) => runReviewPipeline(
+    { title: 't', diff: section('a.ts', 1), diffTruncated: true, fullDiff: section('a.ts', 1) + section('late.ts', 2), files: [], repoInstructions: [], taskPrompt: 'T', priorFindings: [] },
+    {
+      llm: { provider: 'fake', capabilities: caps, complete: async (req) => { assert.deepEqual(req.change.files.map((f) => f.path), ['a.ts', 'late.ts']); return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 }, read }; } },
+      decisions: { provider: 'fake', capabilities: caps, decide: async () => ({ answers: {}, usage: { inputTokens: 1 } }) },
+      prompts: { system: () => 'S', task: buildProposerPrompt }, thresholds: { keep: 0.6, drop: 0.3, severity: 0.5 }, log: () => {},
+    },
+  );
+  const whole = await run([{ path: 'late.ts', shownLines: 2, whole: true }]);
+  assert.equal(whole.incomplete, false);
+  assert.match(whole.document, /Reviewed 2 files \(3 changed lines\)/);
+  assert.equal((await run([{ path: 'late.ts', shownLines: 1, whole: false }])).incomplete, true);
+  assert.equal((await run(undefined)).incomplete, true);
+});
+
+test('a file whose diff was too long to hold is never counted as whole', () => {
+  const all = files(['a.ts', 2], ['b.ts', 2]);
+  const counts = [{ path: 'a.ts', added: 2, removed: 0 }, { path: 'b.ts', added: 900, removed: 0 }];
+  const shown = coverageOf(all, all[0].text + all[1].text, counts);
+  assert.deepEqual(shown.files.map((f) => [f.shown, f.shownLines]), [['all', 2], ['part', 2]]);
+  const read = withRead(coverageOf(all, all[0].text, counts), [[{ path: 'b.ts', shownLines: 2, whole: true }]]);
+  assert.deepEqual(read.files.map((f) => f.shown), ['all', 'part']);
 });

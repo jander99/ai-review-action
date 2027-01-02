@@ -209,7 +209,7 @@ The `verdict` output is what to gate on:
 }
 ```
 
-`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (diff over the size limit, or every proposed finding pointed outside the changed files). Otherwise `pass`. When the diff is over the limit, the review's Scope section says "Partial review" and names up to 20 files whose diff the LLM was not shown in full (the job log has them all), and the step warns. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
+`block` means at least one blocking finding. `warn` means non-blocking or uncertain findings, or that part of the change could not be reviewed (a diff the LLM did not read in full, or every proposed finding pointed outside the changed files). Otherwise `pass`. When some of the diff was not read, the review's Scope section says "Partial review" and names up to 20 files whose diff the LLM did not read in full (the job log has them all), and the step warns. `status` is `kept` or `uncertain` (`repeated` is reserved and no longer produced: prior reviews are advisory). Read the value through an environment variable in shell steps, never by interpolating it into the script.
 
 Provenance records everything the verdict is a function of: both providers and models, the prompt sources and their hash, content hashes of the context artifacts and of the PR title and body, the action ref plus the bundle hash (the ref is a moving tag; the hash identifies the exact code), base and head SHA, thresholds, block categories, reasoning effort, output token limit and context size limits. No secrets and no base URLs are recorded. The same footer is appended to the posted review after truncation, so it survives even a body cut at `max-comment-chars`.
 
@@ -279,14 +279,24 @@ See `packages/benchmark/README.md`.
 
 ## What gets sent where
 
-Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider, and so does **any other tracked file** the model asks to read ([Agentic review](#agentic-review)). The decision provider gets the diff with the PR title and body, to triage the change, and then each proposed finding with its surrounding context, the lines it cites and any `context-paths` files. Both providers see review material; neither sees your other provider's credential.
+Your diff, file contents the pipeline reads for context, any `context-paths` files, and the repository instruction files go to the proposing LLM provider, and so do **any other tracked file** the model asks to read and, on a very large change, commit subjects ([Agentic review](#agentic-review)). The decision provider gets the diff with the PR title and body, to triage the change, and then each proposed finding with its surrounding context, the lines it cites and any `context-paths` files. Both providers see review material; neither sees your other provider's credential.
 
 ## Agentic review
 
 Every review is agentic: the proposing LLM can search and read the repository at
 the head commit before it reports (at most 3 rounds of 6 lookups, and 14 turns of
 up to 12,000 output tokens). It is given the changed files' text within 100 lines
-of each change and can read the rest. Each finding cites the lines it rests on.
+of each change and can read the rest.
+
+A change with more than 200,000 characters of diff does not fit in one message.
+The smallest diffs are sent first, with a list of every changed file, and the LLM
+reads the others itself. It can also list files and see a file's last commits
+(id, date and subject). It gets one more round for every 1,000 changed lines, up
+to 12 rounds, and stops looking things up at about 150,000 tokens. If it reports
+with diffs unread, it is asked once to go on. Files it still did not read are
+named in the review, which is then marked partial.
+
+Each finding cites the lines it rests on.
 Code reads those lines and adds them to that finding's judge request.
 
 In this repository's benchmark (SubQ, low effort, December 2026) it kept 93% of
@@ -316,7 +326,7 @@ Before you use it:
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
 | `llm-api-key` | **Yes** | — | API key for the proposing LLM. |
 | `review-mode` | No | — | Leave empty. `one-shot` was removed in v3 and fails the run. See [Agentic review](#agentic-review). |
-| `llm-max-output-tokens` | No | `12000` | Most output tokens in one LLM reply, hidden reasoning included. A review takes several replies. Values above 12000 count as 12000. |
+| `llm-max-output-tokens` | No | `12000` | Most output tokens in one LLM reply, hidden reasoning included. A review takes several replies. Values above 12000 count as 12000. A report that is overdue may take twice the limit. |
 | `llm-timeout-seconds` | No | `2400` | Seconds one proposing-LLM request may take, start to finish; a review makes several. Replies are streamed, so a long silent reasoning phase is fine up to this limit. Reasoning models can take 30 minutes or more on a large diff. |
 | `llm-reasoning-effort` | No | `low` | Reasoning effort for the proposing LLM, sent as `reasoning.effort`. Which values work depends on the provider and model, and a rejected one fails the review. Higher effort is slower. `default` sends no setting, which non-reasoning models need. |
 | `decision-provider` | **Yes** | — | Decision provider: `systemone` or `google`. |
