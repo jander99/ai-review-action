@@ -219,7 +219,7 @@ still checks the absolute limits in `models.json`, including `failureRate`.
 A baseline is a results file kept to compare later runs with:
 `baselines/lookup-pi.json`. It is trimmed to what `compare` reads: stamps plus
 every case's observations per run, with no finding text, scores or error text.
-The committed one is for suite v12, pooled from three runs of 3 on `cecafca`
+The committed one is for suite v12, pooled from three runs of 3 on `28ed33e`
 from #251 (keep threshold 0.6).
 
 With `compare-baseline` on, the Benchmark workflow compares its run with the
