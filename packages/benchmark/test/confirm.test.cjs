@@ -70,6 +70,12 @@ test('every kept finding credited by location is checked, and nothing else', asy
   assert.equal(again.asked.length, 0, 'saved answers are reused');
   await checkHits(again, [c], observations, { concurrency: 1, recheck: true });
   assert.equal(again.asked.length, 2);
+
+  const old = finding({ title: 'hidden', verdicts: { b1: 'describes' } });
+  const hidden = [{ ...obs([]), uncertain: [old], judged: [{ finding: old, pSupported: 0.1, severity: {} }] }];
+  assert.deepEqual((await checkHits(again, [c], hidden, { concurrency: 1 })).observations, hidden);
+  const [cleared] = (await checkHits(again, [c], hidden, { concurrency: 1, recheck: true })).observations;
+  assert.equal(JSON.stringify(cleared).includes('verdicts'), false, "another check's answers are dropped everywhere");
 });
 
 test('a failed call is reported, leaves the hit unchecked and can be filled in later', async () => {

@@ -113,6 +113,10 @@ test('hit-check answers survive new thresholds', async () => {
   const strict = applyThresholds(checked, { ...THRESHOLDS, keep: 0.99 });
   assert.deepEqual(strict.kept, []);
   assert.deepEqual(applyThresholds(strict, THRESHOLDS), checked);
+  // And its finding being dropped.
+  const dropped = applyThresholds(checked, { ...THRESHOLDS, keep: 0.99, drop: 0.98 });
+  assert.deepEqual(answers(dropped), []);
+  assert.deepEqual(applyThresholds(dropped, THRESHOLDS), checked);
 });
 
 const entry = { name: 'm', llm: { provider: 'openai', model: 'x', apiKeyEnv: 'LLM_API_KEY' }, decision: { provider: 'systemone', model: 'y', baseUrl: 'https://judge.invalid', apiKeyEnv: 'DECISION_API_KEY' } };

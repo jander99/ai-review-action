@@ -77,8 +77,11 @@ export async function checkHits(
   opts: { readonly concurrency: number; readonly recheck?: boolean },
 ): Promise<HitCheckResult> {
   const byId = new Map(cases.map((c) => [c.id, c]));
+  const unanswered = ({ verdicts: _old, ...f }: Finding): Finding => f;
   const out = observations.map((o) => ({
     ...o,
+    // Another check's answers must not come back when thresholds change.
+    ...(opts.recheck ? { uncertain: o.uncertain.map(unanswered), ...(o.judged ? { judged: o.judged.map((j) => ({ ...j, finding: unanswered(j.finding) })) } : {}) } : {}),
     kept: o.kept.map((f): Finding & { verdicts?: Record<string, Verdict> } => {
       const { verdicts, ...rest } = f;
       return verdicts && !opts.recheck ? { ...rest, verdicts: { ...verdicts } } : rest;

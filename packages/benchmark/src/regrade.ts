@@ -60,17 +60,19 @@ export function assertFresh(saved: SavedResults): void {
 export function applyThresholds(o: RunObservation, t: PolicyThresholds): RunObservation {
   if (o.status !== 'ok') return o;
   if (!o.judged) throw new Error(`${o.caseId} run ${o.run + 1} has no saved judge scores (they start with schema v3); use replay on its log directory`);
-  // Hit-check answers are on the posted findings, not on the judge's copies. They hold at any threshold.
+  // Hit-check answers hold at any threshold. They are on the posted findings; a dropped one keeps its answer on the judge's copy.
   const key = (f: Finding) => canonicalJson([f.file, f.startLine, f.endLine, f.title ?? null, f.claim ?? null, f.evidence ?? null]);
-  const answers = new Map([...o.kept, ...o.uncertain].flatMap((f) => (f.verdicts ? [[key(f), f.verdicts] as const] : [])));
+  const answers = new Map([...o.judged.map((j) => j.finding), ...o.kept, ...o.uncertain].flatMap((f) => (f.verdicts ? [[key(f), f.verdicts] as const] : [])));
   const ruled = o.judged.map((j) => {
     const { verdict, severity } = applyPolicy({ pSupported: j.pSupported, severity: j.severity, duplicate: null }, t);
-    const verdicts = answers.get(key(j.finding));
-    return { verdict, finding: { ...j.finding, severity: JUDGE_TO_CONTRACT_SEVERITY[severity], ...(verdicts ? { verdicts } : {}) } };
+    const { verdicts: _moved, ...finding } = j.finding;
+    const saved = answers.get(key(finding));
+    const answered = { ...finding, ...(saved ? { verdicts: saved } : {}) };
+    return { verdict, judged: { ...j, finding: verdict === 'drop' ? answered : finding }, finding: { ...answered, severity: JUDGE_TO_CONTRACT_SEVERITY[severity] } };
   });
   const of = (verdict: string) => ruled.filter((r) => r.verdict === verdict).map((r) => r.finding);
   // A finding too large to judge has no severity and stays uncertain.
-  return { ...o, kept: of('keep'), uncertain: [...of('uncertain'), ...o.uncertain.filter((f) => f.severity === undefined)] };
+  return { ...o, judged: ruled.map((r) => r.judged), kept: of('keep'), uncertain: [...of('uncertain'), ...o.uncertain.filter((f) => f.severity === undefined)] };
 }
 
 function withThresholds(saved: SavedResults, change: Partial<PolicyThresholds>): SavedResults {
