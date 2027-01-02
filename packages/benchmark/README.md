@@ -107,7 +107,7 @@ asks the decision model whether each such finding describes the bug:
 `describes`, `other` or `unsure`. The report shows **confirmed recall**, the
 share of bugs with at least one finding that describes them.
 
-- It is one short judge call per hit, about 155 for a full run. Calls that fail
+- It is one short judge call per hit, about 200 for a full run. Calls that fail
   do not fail the run. `confirmedRecall` is empty while an unchecked hit could
   still change it.
 - **It never gates.** The judge's own model checks findings the judge kept, so
