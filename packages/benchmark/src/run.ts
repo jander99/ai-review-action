@@ -8,9 +8,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { transcriptOf, type Transcript } from '@jander99/ai-review-agentic-review';
 import type { DecideRequest, DecisionClient } from '@jander99/ai-review-decisions';
-import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { DEFAULT_THRESHOLDS, parseUnifiedDiff, type PolicyThresholds } from '@jander99/ai-review-review-contract';
-import { parseJudgeAnswers, reviewDiff, runPool, runReviewPipeline, type ProposerPrompts, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
+import { parseJudgeAnswers, reviewDiff, runPool, runReviewPipeline, type ProposerClient, type ProposerPrompts, type ReviewPipelineResult } from '@jander99/ai-review-review-pipeline';
 import type { CallRecord, EvalCase, Finding, JudgedScore, RunObservation } from './types';
 
 /** The action's own code review prompt, so the benchmark measures what people run. */
@@ -19,7 +18,7 @@ export const TASK_PROMPT =
   'Dependency lockfiles and generated bundles are omitted from this change; do not report them as missing or out of date.';
 
 export interface RunClients {
-  readonly llm: LlmClient;
+  readonly llm: ProposerClient;
   readonly decisions: DecisionClient;
   readonly prompts: ProposerPrompts;
   /** Reads a changed file as the change leaves it. Needed by large cases, which do not carry them all. */
@@ -103,12 +102,14 @@ export async function runCase(
   };
   const agent: { lookups?: number; turns?: number } = {};
   const breakdown: { llmReasoning?: number; llmCachedIn?: number } = {};
-  const llm: LlmClient = {
+  const llm: ProposerClient = {
     provider: base.provider,
     capabilities: base.capabilities,
-    async complete<T>(req: Parameters<LlmClient['complete']>[0]) {
+    async complete<T>(req: Parameters<ProposerClient['complete']>[0]) {
       llmCalls += 1;
-      const res = await record('llm', req, () => base.complete<T>(req));
+      // The case holds the whole diff already.
+      const { change: _change, ...logged } = req;
+      const res = await record('llm', logged, () => base.complete<T>(req));
       if (res.usage.reasoningTokens !== undefined) breakdown.llmReasoning = (breakdown.llmReasoning ?? 0) + res.usage.reasoningTokens;
       if (res.usage.cachedInputTokens !== undefined) breakdown.llmCachedIn = (breakdown.llmCachedIn ?? 0) + res.usage.cachedInputTokens;
       if (res.model) llmModels.add(res.model);

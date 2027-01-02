@@ -8,6 +8,7 @@ const { mkdtempSync, writeFileSync, rmSync, symlinkSync, mkdirSync } = require('
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const a = require('../dist-test/index.cjs');
+const { parseUnifiedDiff } = require('../../review-contract/dist/index.cjs');
 
 function repo(t, opts) {
   const root = mkdtempSync(join(tmpdir(), 'agentic-'));
@@ -75,7 +76,8 @@ async function server(t, replies) {
         return res.end();
       }
       const items = [reply].flat().map((r, i) => r.thinking ? { type: 'reasoning', id: `rs_${seen.length}_${i}`, summary: [], encrypted_content: r.thinking } : ({ type: 'function_call', id: `fc_${seen.length}_${i}`, call_id: `call_${seen.length}_${i}`, name: r.name, arguments: JSON.stringify(r.args), status: 'completed' }));
-      const usage = { input_tokens: 100, output_tokens: 10, total_tokens: 110, input_tokens_details: { cached_tokens: 40 }, output_tokens_details: { reasoning_tokens: 2 } };
+      const input = [reply].flat()[0].input ?? 100;
+      const usage = { input_tokens: input, output_tokens: 10, total_tokens: input + 10, input_tokens_details: { cached_tokens: 40 }, output_tokens_details: { reasoning_tokens: 2 } };
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       for (const event of [
         { type: 'response.created', response: { id: `r_${seen.length}` } },
@@ -152,10 +154,10 @@ test('lookups and turns are capped, and an agent that never reports fails', asyn
   const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
   const err = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} }).then(() => null, (e) => e);
   assert.match(err.message, /without findings/);
-  assert.strictEqual(err.transcript.messages.filter((m) => m.role === 'assistant').length, a.MAX_TURNS);
+  assert.strictEqual(err.transcript.messages.filter((m) => m.role === 'assistant').length, a.turnsFor(a.MIN_ROUNDS));
   // An error printed in a workflow log must not print repository code.
   assert.ok(!require('node:util').inspect(err).includes('needle two'));
-  assert.strictEqual(seen.length, a.MAX_TURNS);
+  assert.strictEqual(seen.length, a.turnsFor(a.MIN_ROUNDS));
   assert.match(JSON.stringify(seen.at(-1).body.input), /Lookup limit reached/);
 });
 
@@ -217,10 +219,10 @@ test('a reply the provider fails is sent again, with the lookups already made', 
 
 test('a round holds several lookups, and its last result says how many rounds are used', async (t) => {
   const search = { name: 'search', args: { text: 'needle' } };
-  const { baseUrl } = await server(t, (n) => (n <= a.MAX_ROUNDS + 1 ? Array(n === 1 ? a.ROUND_LOOKUPS + 1 : 2).fill(search) : { name: 'report_findings', args: { findings: [] } }));
+  const { baseUrl } = await server(t, (n) => (n <= a.MIN_ROUNDS + 1 ? Array(n === 1 ? a.ROUND_LOOKUPS + 1 : 2).fill(search) : { name: 'report_findings', args: { findings: [] } }));
   const { llm } = a.agenticClients(base, config(baseUrl), repo(t));
   const { transcript, lookups } = await llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
-  assert.strictEqual(lookups.length, a.ROUND_LOOKUPS + 2 * (a.MAX_ROUNDS - 1));
+  assert.strictEqual(lookups.length, a.ROUND_LOOKUPS + 2 * (a.MIN_ROUNDS - 1));
   const results = transcript.messages.filter((m) => m.role === 'tool').map((m) => m.text);
   const first = results.slice(0, a.ROUND_LOOKUPS + 1);
   assert.ok(first.slice(0, -1).every((r) => r.includes('needle two') && !r.includes('[Round')));
@@ -241,7 +243,7 @@ test('a provider error is raised with the key redacted', async (t) => {
 });
 
 test('the agentic prompt offers lookups and never says there are none', () => {
-  const prompt = a.AGENTIC_PROMPTS.system;
+  const prompt = a.AGENTIC_PROMPTS.system({});
   assert.ok(!prompt.includes('You cannot look anything up'));
   assert.ok(prompt.includes('search and read_file'));
   assert.deepStrictEqual(Object.keys(a.AGENT_FINDINGS_SCHEMA.properties.findings.items.properties).at(-1), 'cites');
@@ -263,4 +265,100 @@ test('only the agent gets windows, and files outside the diff stay whole', () =>
   assert.strictEqual(shown, ['[lines 1-199 not shown]', ...long.split('\n').slice(199, 400), '[lines 401-500 not shown]'].join('\n'));
   assert.ok(prompt.includes(`<untrusted_file:b.js>\n${long}\n</untrusted_file:b.js>`));
   assert.strictEqual(ctx.files[0].text, long);
+});
+
+const fileDiff = (path, lines) => `diff --git a/${path} b/${path}\nnew file mode 100644\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${lines.length} @@\n${lines.map((l) => `+${l}\n`).join('')}`;
+const numbered = (n, word = 'row') => Array.from({ length: n }, (_, i) => `${word} ${i + 1}`);
+/** A change whose prompt holds only the diffs in `shown`. */
+function changeOf(diffs, shown) {
+  const files = parseUnifiedDiff(Object.values(diffs).join(''));
+  const shownDiff = shown.map((p) => diffs[p]).join('');
+  const covered = files.map(({ path, status }) => {
+    const added = diffs[path].split('\n').filter((l) => /^\+(?!\+\+ )/.test(l)).length;
+    return { path, status, added, removed: 0, shown: shown.includes(path) ? 'all' : 'none', shownLines: shown.includes(path) ? added : 0 };
+  });
+  return { files, shownDiff, coverage: { files: covered, generated: 0, changedLines: 0, shownLines: 0 } };
+}
+
+test('read_diff pages through a long diff, takes several files, and records what was shown', () => {
+  const diffs = { 'big.js': fileDiff('big.js', numbered(700)), 'c.js': fileDiff('c.js', ['one', 'two']), 'data.json': fileDiff('data.json', ['x'.repeat(5000)]), 'shown.js': fileDiff('shown.js', ['s']) };
+  const reader = new a.DiffReader(changeOf(diffs, ['shown.js']));
+  assert.deepStrictEqual(reader.unread().map((f) => [f.path, f.lines]), [['big.js', 700], ['c.js', 2], ['data.json', 1]]);
+  assert.deepStrictEqual(reader.opened(), []);
+
+  const small = reader.read(['c.js', 'nope.js', 'data.json']);
+  assert.match(small, /^diff --git a\/c\.js b\/c\.js\n[\s\S]*\n {4}1 \+one\n {4}2 \+two\n/);
+  assert.match(small, /nope\.js: \(not a file under review in this change\)/);
+  assert.match(small, /x{400} \[line cut\]$/);
+  assert.ok(small.length < 1500);
+
+  const first = reader.read(['big.js', 'c.js']);
+  assert.match(first, /\[Lines 1-600 of 705 of the diff of big\.js\. Call read_diff with from: 601 for more\.\]\n\[Not shown, no room left in this call: c\.js\]$/);
+  assert.deepStrictEqual(reader.unread(), [{ path: 'big.js', lines: 105 }]);
+  assert.deepStrictEqual(reader.opened().map((f) => [f.path, f.shownLines, f.whole]), [['big.js', 595, false], ['c.js', 2, true], ['data.json', 0, false]]);
+  assert.match(reader.read(['big.js'], 601), /\+row 700$/);
+  assert.deepStrictEqual(reader.unread(), []);
+  assert.strictEqual(reader.opened()[0].whole, true);
+  assert.match(reader.read(['big.js'], 9999), /its diff has 705 lines/);
+});
+
+test('a small change gets the same tools and rounds as before; a cut one gets more', async (t) => {
+  const names = async (change) => {
+    const { seen, baseUrl } = await server(t, () => ({ name: 'report_findings', args: { findings: [] } }));
+    await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {}, change });
+    return seen[0].body.tools.map((x) => x.name).sort();
+  };
+  const diffs = { 'a.js': fileDiff('a.js', ['a']), 'b.js': fileDiff('b.js', ['b']) };
+  assert.deepStrictEqual(await names(changeOf(diffs, ['a.js', 'b.js'])), ['read_file', 'report_findings', 'search']);
+  assert.deepStrictEqual(await names(changeOf(diffs, ['a.js'])), ['report_findings', ...a.LOOKUP_TOOLS].sort());
+  assert.deepStrictEqual([0, 999, 1000, 4500, 1e6].map((changedLines) => a.roundsFor({ changedLines })), [3, 3, 4, 7, a.MAX_ROUNDS]);
+
+  const whole = a.AGENTIC_PROMPTS.system({ coverage: changeOf(diffs, ['a.js', 'b.js']).coverage });
+  assert.strictEqual(whole, a.AGENTIC_PROMPTS.system({}));
+  assert.ok(!whole.includes('read_diff'));
+  const cut = { ...changeOf(diffs, ['a.js']).coverage, changedLines: 4500 };
+  assert.match(a.AGENTIC_PROMPTS.system({ coverage: cut }), /You have 7 rounds of lookups[\s\S]*read_diff/);
+  const ctx = { diff: diffs['a.js'], diffTruncated: true, files: [{ path: 'a.js', text: 'FILE TEXT' }], notes: [], coverage: cut };
+  const prompt = a.AGENTIC_PROMPTS.task(ctx, { taskPrompt: 'T', repoInstructions: [], triage: { depth: 'detailed', line: '', reasons: [] } });
+  assert.ok(!prompt.includes('FILE TEXT'));
+  assert.match(prompt, /b\.js \(added\) \+1 -0 \[diff not shown\]/);
+});
+
+test('an early report is kept and sent back once with the files not read', async (t) => {
+  const diffs = { 'a.js': fileDiff('a.js', ['a']), 'b.js': fileDiff('b.js', ['b']), 'data.json': fileDiff('data.json', numbered(9)) };
+  const report = (...titles) => ({ name: 'report_findings', args: { findings: titles.map((title) => ({ ...finding, title })) } });
+  const run = async (replies) => {
+    const { seen, baseUrl } = await server(t, (n) => replies[Math.min(n, replies.length) - 1]);
+    const res = await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {}, change: changeOf(diffs, ['a.js']) });
+    return { titles: res.value.findings.map((f) => f.title), read: res.read.map((r) => r.path), turns: seen.length, last: JSON.stringify(seen.at(-1).body.input) };
+  };
+  const more = await run([report('one'), { name: 'read_diff', args: { paths: ['b.js'] } }, report('two')]);
+  assert.deepStrictEqual([more.titles, more.read, more.turns], [['one', 'two'], ['b.js'], 3]);
+  assert.match(more.last, /have not been shown:\\ndata\.json \(9 lines\)\\nb\.js \(1 lines\)/);
+  // It may decide the rest is not worth reading.
+  assert.deepStrictEqual((await run([report('one'), report()])).titles, ['one']);
+  // A provider that fails afterwards does not lose the first report.
+  assert.deepStrictEqual((await run([report('one'), { status: 400, message: 'bad' }])).titles, ['one']);
+  const all = await run([{ name: 'read_diff', args: { paths: ['b.js', 'data.json'] } }, report('one')]);
+  assert.strictEqual(all.turns, 2);
+});
+
+test('lookups end when the conversation is too long', async (t) => {
+  const diffs = { 'a.js': fileDiff('a.js', ['a']), 'b.js': fileDiff('b.js', ['b']) };
+  const { baseUrl } = await server(t, (n) => (n <= 2 ? { name: 'search', args: { text: 'needle' }, input: a.LOOKUP_TOKENS } : { name: 'report_findings', args: { findings: [] }, input: a.LOOKUP_TOKENS }));
+  const { transcript, lookups } = await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {}, change: changeOf(diffs, ['a.js']) });
+  assert.strictEqual(lookups.length, 0);
+  assert.match(transcript.messages.find((m) => m.role === 'tool').text, /Lookup limit reached/);
+  assert.strictEqual(transcript.messages.at(-1).text, 'Recorded.');
+});
+
+test('list_files folds a long list, and file_history reads commits at the reviewed one', (t) => {
+  const view = repo(t, { overlay: new Map([['src/new.js', 'x']]), deleted: new Set(['b.js']) });
+  assert.strictEqual(a.listTool(view), 'a.js\nlink\nsrc/new.js');
+  assert.strictEqual(a.listTool(view, 'src/'), 'src/new.js');
+  assert.strictEqual(a.listTool(view, 'none'), '(no files there)');
+  const many = { list: () => ['lib/z.js', ...Array.from({ length: 200 }, (_, i) => `lib/${i % 2 ? 'x' : 'y'}/f${i}.js`)] };
+  assert.strictEqual(a.listTool(many, 'lib'), 'lib/z.js\nlib/y/ (100 files)\nlib/x/ (100 files)');
+  assert.match(a.historyTool(view, 'a.js'), /^[0-9a-f]+ \d{4}-\d\d-\d\d base$/);
+  assert.strictEqual(a.historyTool(view, 'dist/main.js'), '(no commits found)');
 });

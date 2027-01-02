@@ -22,12 +22,11 @@ import {
   type ProposedFinding,
 } from '@jander99/ai-review-review-contract';
 import type { DecisionClient } from '@jander99/ai-review-decisions';
-import type { LlmClient } from '@jander99/ai-review-llm-clients';
 import { buildReviewContext, type ContextFile } from './context';
-import { coverageOf, isPartial, type ChangedFile } from './coverage';
+import { coverageOf, isPartial, withRead, type ChangedFile } from './coverage';
 import { judgeAll } from './judge-all';
 import { runPool } from './pool';
-import { proposeFindings, type ProposeOutcome, type ProposerPrompts } from './propose';
+import { proposeFindings, type ProposeOutcome, type ProposerClient, type ProposerPrompts } from './propose';
 import { mergeSameFindings } from './same-finding';
 
 /** Proposer requests in flight at once when several reviews run. */
@@ -61,7 +60,7 @@ export interface PipelineInput {
 }
 
 export interface ReviewPipelineDeps {
-  readonly llm: LlmClient;
+  readonly llm: ProposerClient;
   readonly decisions: DecisionClient;
   readonly prompts: ProposerPrompts;
   readonly thresholds: PolicyThresholds;
@@ -166,23 +165,25 @@ export async function runReviewPipeline(input: PipelineInput, deps: ReviewPipeli
     { diff: input.diff, diffTruncated: input.diffTruncated, files: input.files, artifacts: input.artifacts },
     deps.llm.capabilities.maxInputTokens,
   );
-  const coverage = coverageOf(diffFiles, built.diff, input.changedFiles);
-  const ctx = { ...built, coverage };
-  const incomplete = ctx.diffTruncated || isPartial(coverage);
-  // The review names only the first few.
-  if (isPartial(coverage)) deps.log(`diff not fully shown to the model: ${coverage.files.filter((f) => f.shown !== 'all').map((f) => JSON.stringify(f.path)).join(', ')}`);
+  const sent = coverageOf(diffFiles, built.diff, input.changedFiles);
+  const ctx = { ...built, coverage: sent };
+  const change = { files: diffFiles, shownDiff: built.diff, coverage: sent };
   const reviews = [{ name: 'code', taskPrompt: input.taskPrompt }, ...(input.extraReviews ?? [])];
   /** Names the review in a message, when there is more than one. */
   const of = (i: number) => (reviews.length > 1 ? ` (${reviews[i].name} review)` : '');
   const settled = await runPool(reviews, REVIEW_CONCURRENCY, ({ taskPrompt }) => {
     const prompt = deps.prompts.task(ctx, { taskPrompt, repoInstructions: input.repoInstructions, triage, maxFindings: deps.maxFindings });
-    return proposeFindings(deps.llm, { system: deps.prompts.system, prompt }, diffFiles, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings);
+    return proposeFindings(deps.llm, { system: deps.prompts.system(ctx), prompt }, change, triage.depth, deps.log, deps.maxOutputTokens, deps.maxFindings);
   });
   const outcomes: ProposeOutcome[] = [];
   for (const [i, s] of settled.entries()) {
     if (!s.ok) return failure(`LLM provider failed${of(i)}: ${errorKind(s.error)}: ${errorMessage(s.error)}`, triage.line);
     outcomes.push(s.value);
   }
+  const coverage = withRead(sent, outcomes.map((o) => (o.status === 'ok' ? o.read : [])));
+  const incomplete = isPartial(coverage) || (input.fullDiff === undefined && input.diffTruncated);
+  // The review names only the first few.
+  if (isPartial(coverage)) deps.log(`diff not fully read by the model: ${coverage.files.filter((f) => f.shown !== 'all').map((f) => JSON.stringify(f.path)).join(', ')}`);
   const llmUsage = {
     llmInputTokens: outcomes.reduce((n, o) => n + o.usage.inputTokens, 0),
     llmOutputTokens: outcomes.reduce((n, o) => n + o.usage.outputTokens, 0),

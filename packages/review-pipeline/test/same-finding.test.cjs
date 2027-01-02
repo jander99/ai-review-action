@@ -72,7 +72,7 @@ const decisions = (sameP) => ({
   }),
 });
 const proposer = (reply) => ({ provider: 'fake', capabilities: CAPS, complete: async ({ prompt }) => ({ value: reply(prompt.startsWith('CODE') ? 'code' : 'security'), usage: { inputTokens: 7, outputTokens: 3 } }) });
-const run = (llm, sameP) => runReviewPipeline(input, { llm, decisions: decisions(sameP), thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 }, prompts: { system: 'SYSTEM', task: buildProposerPrompt }, log: () => {} });
+const run = (llm, sameP) => runReviewPipeline(input, { llm, decisions: decisions(sameP), thresholds: { keep: 0.7, drop: 0.3, severity: 0.5 }, prompts: { system: () => 'SYSTEM', task: buildProposerPrompt }, log: () => {} });
 
 test('each review gets its own proposer request, one triage and one document', async () => {
   const llm = proposer((review) => ({ findings: [proposal(`${review} bug`, review === 'code' ? 'correctness' : 'security')] }));

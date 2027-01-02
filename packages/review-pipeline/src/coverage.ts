@@ -18,6 +18,7 @@ export interface ChangedFile {
 export interface CoveredFile extends ChangedFile {
   readonly status?: DiffFile['status'];
   readonly shown: 'all' | 'part' | 'none';
+  readonly shownLines: number;
 }
 
 export interface Coverage {
@@ -26,6 +27,14 @@ export interface Coverage {
   readonly generated: number;
   readonly changedLines: number;
   readonly shownLines: number;
+}
+
+/** What a proposer read of one file's diff during its review. */
+export interface ReadDiff {
+  readonly path: string;
+  /** Changed lines it has been shown, those it started with included. */
+  readonly shownLines: number;
+  readonly whole: boolean;
 }
 
 const MAX_PROMPT_FILES = 300;
@@ -44,17 +53,32 @@ export function coverageOf(diffFiles: ReadonlyArray<DiffFile>, shownDiff: string
     const full = whole.get(f.path);
     const part = shown.get(f.path);
     const base = { ...f, ...(full ? { status: full.status } : {}) };
-    if (!part) return { ...base, shown: 'none' };
+    if (!part) return { ...base, shown: 'none', shownLines: 0 };
     if (part.text.trimEnd() === full?.text.trimEnd()) {
       shownLines += linesOf(f);
-      return { ...base, shown: 'all' };
+      return { ...base, shown: 'all', shownLines: linesOf(f) };
     }
     // A cut can leave a file's headers and none of its changes.
     const lines = linesOf(lineCounts(part));
     shownLines += lines;
-    return { ...base, shown: lines > 0 ? 'part' : 'none' };
+    return { ...base, shown: lines > 0 ? 'part' : 'none', shownLines: lines };
   });
   return { files, generated: all.length - files.length, changedLines: sum(files.map(linesOf)), shownLines };
+}
+
+/** The coverage once every review has read on. A file counts only as far as all of them saw it. */
+export function withRead(c: Coverage, reviews: ReadonlyArray<ReadonlyArray<ReadDiff>>): Coverage {
+  let { shownLines } = c;
+  const files = c.files.map((f) => {
+    if (f.shown === 'all' || reviews.length === 0) return f;
+    const reads = reviews.map((r) => r.find((x) => x.path === f.path));
+    if (reads.some((r) => !r)) return f;
+    const lines = Math.min(...(reads as ReadDiff[]).map((r) => r.shownLines));
+    shownLines += Math.max(0, lines - f.shownLines);
+    const shown = (reads as ReadDiff[]).every((r) => r.whole) ? 'all' as const : lines > 0 ? 'part' as const : f.shown;
+    return { ...f, shown, shownLines: Math.max(lines, f.shownLines) };
+  });
+  return { ...c, files, shownLines };
 }
 
 export const isPartial = (c: Coverage): boolean => c.files.some((f) => f.shown !== 'all');
@@ -65,7 +89,7 @@ export function describeChange(c: Coverage): { summary: string; list: string } {
   const summary = [
     `The change touches ${c.files.length} ${c.files.length === 1 ? 'file' : 'files'} (+${total('added')} -${total('removed')}), listed below.`,
     ...(c.generated > 0 ? [`Another ${c.generated} generated ${c.generated === 1 ? 'file is' : 'files are'} not under review.`] : []),
-    'Files marked [diff not shown] or [diff partly shown] did not fit in this message. You can look them up as the change leaves them, but not see which of their lines changed. Report a defect there only if what you can quote shows that the change introduced it.',
+    'Files marked [diff not shown] or [diff partly shown] did not fit in this message.',
   ].join(' ');
   const mark = { all: '', part: ' [diff partly shown]', none: ' [diff not shown]' };
   const lines = c.files.slice(0, MAX_PROMPT_FILES).map((f) => {

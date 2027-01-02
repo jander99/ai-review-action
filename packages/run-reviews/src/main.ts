@@ -25,7 +25,7 @@ import {
 } from '@jander99/ai-review-review-contract';
 import { createDecisionClient, type DecisionClient } from '@jander99/ai-review-decisions';
 import { createLlmClient, DEFAULT_TIMEOUT_MS, type LlmClient } from '@jander99/ai-review-llm-clients';
-import { agenticClients, parseLlmProvider, repoView, rewriting, type runAgent } from '@jander99/ai-review-agentic-review';
+import { AGENTIC_SYSTEM_TEXT, agenticClients, parseLlmProvider, repoView, rewriting, type runAgent } from '@jander99/ai-review-agentic-review';
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
   cutLines,
@@ -419,7 +419,7 @@ export async function runReviews(options: RunReviewsOptions): Promise<RunReviews
                 ? `file:${path.relative(workingDir, entry.source) || entry.source}`
                 : `text:${sha256(entry.content).slice(0, 12)}`),
             ],
-            promptHash: sha256([agentic.prompts.system, base.taskPrompt, ...extra.map((r) => r.taskPrompt)].join('\n')),
+            promptHash: sha256([AGENTIC_SYSTEM_TEXT, base.taskPrompt, ...extra.map((r) => r.taskPrompt)].join('\n')),
             reviewMode,
             contextHashes: artifacts.files
               .map((file) => ({ path: file.path, sha256: sha256(file.text) }))

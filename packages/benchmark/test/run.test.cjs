@@ -66,9 +66,8 @@ test('a large case is cut as the action cuts it, and its other files come from t
   const [o] = await runCases([c], () => clients, { runs: 1, concurrency: 1 });
   const [prompt] = prompts;
   assert.notEqual(o.status, 'failed', o.error);
-  assert.match(prompt, /<untrusted_file:a\.js>\nrepository a\.js/);
-  assert.match(prompt, /c\.js \(added\) \+3 -0 \[diff not shown\]/);
-  assert.ok(!prompt.includes('mutated'));
+  assert.match(prompt, /b\.js \(added\) \+30000 -0 \[diff not shown\]\nc\.js \(added\) \+3 -0\n/);
+  assert.ok(!/repository|mutated/.test(prompt), 'the files are left for the agent to read');
 });
 
 test('a provider-reported model id is recorded on the run', async () => {
