@@ -15,7 +15,7 @@ const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs'
 const { join, resolve } = require('node:path');
 
 const here = __dirname;
-const definitions = JSON.parse(readFileSync(join(here, 'case-definitions.json'), 'utf8'));
+const definitions = JSON.parse(readFileSync(join(here, 'case-definitions.json'), 'utf8')).filter((d) => !d.base); // a large case holds several edits; its bugs were confirmed by reading
 const repos = JSON.parse(readFileSync(join(here, '..', 'verify', 'repos.json'), 'utf8'));
 const cache = resolve(process.env.CASE_REPO_CACHE || join(here, '..', '..', '..', '.cache', 'case-repos'));
 const work = process.env.VERIFY_WORK || '/work';

@@ -11,10 +11,36 @@ import { numberDiffLines } from '@jander99/ai-review-review-contract';
 import type { Coverage } from './coverage';
 
 export const CONTEXT_MAX_BYTES = 300_000;
+/** The part of the diff shown to the proposer; findings are checked against all of it. */
+export const REVIEW_DIFF_MAX_BYTES = 200_000;
 export const PROMPT_RESERVE_TOKENS = 8_000;
 
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
+}
+
+/** The start of `text`, cut after a line so no path or line is left half-written. */
+export function cutLines(text: string, max: number): string {
+  return text.length <= max ? text : text.slice(0, text.lastIndexOf('\n', max - 1) + 1);
+}
+
+/**
+ * What the proposer is shown of a change's whole diff. When it does not all
+ * fit, the files with the smallest diffs go in first: cut from the end, one
+ * large data file would take the place of everything after it.
+ */
+export function reviewDiff(fullDiff: string): string {
+  if (fullDiff.length <= REVIEW_DIFF_MAX_BYTES) return fullDiff;
+  const sections = splitDiffSections(fullDiff);
+  const bySize = sections.map((text, i) => ({ i, size: text.length })).sort((a, b) => a.size - b.size || a.i - b.i);
+  if (bySize.length === 0 || bySize[0].size > REVIEW_DIFF_MAX_BYTES) return cutLines(sections[bySize[0]?.i] ?? fullDiff, REVIEW_DIFF_MAX_BYTES);
+  const keep = new Set<number>();
+  let used = 0;
+  for (const { i, size } of bySize) {
+    if ((used += size) > REVIEW_DIFF_MAX_BYTES) break;
+    keep.add(i);
+  }
+  return sections.filter((_, i) => keep.has(i)).join('');
 }
 
 /** Wrap content in a tag, neutralizing any closing tag the content contains. */

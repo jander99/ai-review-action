@@ -4,7 +4,8 @@ import type { DecideRequest, DecisionClient } from '@jander99/ai-review-decision
 import { estimateTokens } from '@jander99/ai-review-review-pipeline';
 import type { RepoView } from './repo-view';
 
-export const LOOKUP_TOOLS: ReadonlyArray<string> = ['read_file', 'search'];
+/** The last three are offered only when the prompt could not hold the whole diff. */
+export const LOOKUP_TOOLS: ReadonlyArray<string> = ['read_file', 'search', 'file_history', 'list_files', 'read_diff'];
 export const MAX_LINES = 150;
 const MAX_CHARS = 8000;
 const MAX_LINE_CHARS = 300;
@@ -36,6 +37,22 @@ export function readTool(repo: RepoView, path: string, startLine = 1): string {
   const from = Math.max(1, startLine);
   return cap(lines.slice(from - 1).map((l, i) => `${from + i}: ${l}`)) || '(past the end of the file)';
 }
+
+/** The files under a directory; a long list is folded into its subdirectories. */
+export function listTool(repo: RepoView, dir = ''): string {
+  const files = repo.list(dir);
+  if (files.length <= MAX_LINES) return cap(files) || '(no files there)';
+  const depth = dir.split('/').filter((p) => p && p !== '.').length + 1;
+  const entries = new Map<string, number>();
+  for (const f of files) {
+    const parts = f.split('/');
+    const entry = parts.length > depth ? `${parts.slice(0, depth).join('/')}/` : f;
+    entries.set(entry, (entries.get(entry) ?? 0) + 1);
+  }
+  return cap([...entries].map(([entry, n]) => (entry.endsWith('/') ? `${entry} (${n} ${n === 1 ? 'file' : 'files'})` : entry)));
+}
+
+export const historyTool = (repo: RepoView, path: string): string => cap(repo.history(path).map((l) => l.slice(0, MAX_LINE_CHARS))) || '(no commits found)';
 
 /** The cited lines, as the repository has them; the model supplies only ranges. */
 export function citedCode(repo: RepoView, cites: ReadonlyArray<Cite>): CitedCode[] {

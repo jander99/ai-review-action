@@ -103,7 +103,7 @@ function added(before, after) {
   });
 }
 
-/** The file as it was before the case's one hunk: the diff's old side put back over the new. */
+/** The file as it was before the change: the diff's old side put back over the new. */
 function revert(c, path) {
   const lines = c.files[path].split('\n');
   const hunks = [];
@@ -139,7 +139,8 @@ test('syntax checkers reject broken code and accept sound code', async () => {
   }
 });
 
-for (const c of cases.filter((x) => x.origin)) {
+// A large case's diff is a whole release plus the edits, so its reverted file is an older one, not the fixed one.
+for (const c of cases.filter((x) => x.origin && !x.large)) {
   test(`case ${c.id}: the edit adds no syntax problems and the diff reverts to the original`, async () => {
     for (const [path, text] of Object.entries(c.files)) {
       // A mined diff leaves out the fix's lines, so only the fixes restore them.

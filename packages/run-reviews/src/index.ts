@@ -12,7 +12,6 @@ export {
   computeReviewDiff,
   readBaseInstructions,
   REVIEW_DIFF_EXCLUDE_PATHSPECS,
-  REVIEW_DIFF_MAX_BYTES,
   REPO_INSTRUCTION_FILES,
   REPO_INSTRUCTION_MAX_CHARS,
   CONTEXT_FILE_MAX_BYTES,
@@ -28,3 +27,4 @@ export type { EventContext } from './types';
 export { readContextArtifacts, truncateContext } from './context-artifacts';
 export { parsePrompts } from './prompt-composer';
 export { parseReviewTypes, resolveReviewTypes } from './review-types';
+export { REVIEW_DIFF_MAX_BYTES } from '@jander99/ai-review-review-pipeline';

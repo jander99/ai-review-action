@@ -323,5 +323,202 @@
     "license": "MIT",
     "licenseFile": "LICENSE",
     "notice": "Copyright (c) 2021 - present, Yusuke Wada and Hono contributors"
+  },
+  {
+    "id": "large-own-agentic-changes",
+    "base": "48afd4010cb6b3579a7081629b542be419cbb508",
+    "sha": "de1dcd125d94c6ebf3cd66a8de84a8d75c88786b",
+    "kind": "seeded",
+    "title": "Changes from #221 to #250",
+    "mutations": [
+      {
+        "id": "large-partly-shown-file-counts-as-whole",
+        "file": "packages/review-pipeline/src/coverage.ts",
+        "find": "c.files.some((f) => f.shown !== 'all');",
+        "replace": "c.files.some((f) => f.shown === 'none');",
+        "description": "A review whose diff was cut in the middle of a file is not reported as partial: only files with no diff at all count, so a partly shown file passes for a reviewed one."
+      },
+      {
+        "id": "large-near-compares-everything",
+        "file": "packages/review-pipeline/src/same-finding.ts",
+        "find": "a.startLine - b.endLine <= SAME_FINDING_MAX_GAP && b.startLine - a.endLine <= SAME_FINDING_MAX_GAP;",
+        "replace": "(a.startLine - b.endLine <= SAME_FINDING_MAX_GAP || b.startLine - a.endLine <= SAME_FINDING_MAX_GAP);",
+        "description": "One of the two gaps is always small or negative, so the check is always true and findings any distance apart in a file are compared, against the stated maximum gap."
+      },
+      {
+        "id": "large-rename-lists-old-path",
+        "file": "packages/run-reviews/src/main.ts",
+        "find": "const path = match[3] || fields[(i += 2)];",
+        "replace": "const path = match[3] || fields[++i];",
+        "description": "For a renamed file numstat gives the old name and then the new one. This takes the old name, so the file is listed under a path that is not in the diff and never counts as reviewed."
+      },
+      {
+        "id": "large-symlink-prompt-accepted",
+        "file": "packages/run-reviews/src/review-types.ts",
+        "find": "if (!file.mode.startsWith('100'))",
+        "replace": "if (!file.mode.startsWith('1'))",
+        "description": "Every blob mode starts with 1, including 120000 for a symlink, so a symlink passes the regular-file check and its target path is used as the review prompt."
+      }
+    ]
+  },
+  {
+    "id": "large-click-8-2",
+    "repo": "pallets/click",
+    "base": "934813e4d421071a1b3db3973c02fe2721359a6e",
+    "sha": "219206a18666624072fdbb803901e5eb7ce575a1",
+    "kind": "seeded",
+    "title": "Changes from 8.1.8 to 8.2.0",
+    "license": "BSD-3-Clause",
+    "licenseFile": "LICENSE.txt",
+    "mutations": [
+      {
+        "id": "large-pager-arguments-dropped",
+        "file": "src/click/_termui_impl.py",
+        "find": "[str(cmd_path)] + cmd_params,",
+        "replace": "[str(cmd_path)],",
+        "description": "The arguments in PAGER are parsed into cmd_params but not passed to the process, so PAGER=\"less -FRX\" runs plain less."
+      },
+      {
+        "id": "large-help-option-left-in-params",
+        "file": "src/click/core.py",
+        "find": "self._help_option = self.params.pop()",
+        "replace": "self._help_option = self.params[-1]",
+        "description": "help_option() appends the option to self.params and it is no longer removed, so get_params() adds it a second time: the help option is listed twice and a duplicate warning is raised."
+      },
+      {
+        "id": "large-partial-token-dropped",
+        "file": "src/click/shell_completion.py",
+        "find": "        # lex.state, not lex.token.\n        out.append(lex.token)",
+        "replace": "        # lex.state, not lex.token.\n        pass",
+        "description": "When the string ends inside a quote or escape the partial token is thrown away, though the docstring promises it is used as-is, so completing a word with an open quote loses that word."
+      },
+      {
+        "id": "large-choice-iterable-consumed",
+        "file": "src/click/types.py",
+        "find": "self.choices: cabc.Sequence[ParamTypeValue] = tuple(choices)",
+        "replace": "self.choices: cabc.Iterable[ParamTypeValue] = choices",
+        "description": "Choice accepts any iterable but no longer copies it to a tuple, so a generator is empty after its first use and every later value is rejected."
+      }
+    ]
+  },
+  {
+    "id": "large-echo-4-13",
+    "repo": "labstack/echo",
+    "base": "60af056959d5ddfb0e8db8dec2f597d72e27a58b",
+    "sha": "3b017855b4d331002e2b8b28e903679b875ae3e9",
+    "kind": "seeded",
+    "title": "Changes from v4.11.0 to v4.13.0",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "mutations": [
+      {
+        "id": "large-multipart-files-not-bound",
+        "file": "bind.go",
+        "find": "b.bindData(i, params.Value, \"form\", params.File)",
+        "replace": "b.bindData(i, params.Value, \"form\", nil)",
+        "description": "The uploaded files of a multipart form are never passed to bindData, so *multipart.FileHeader fields stay empty."
+      },
+      {
+        "id": "large-gzip-header-condition-inverted",
+        "file": "middleware/compress.go",
+        "find": "if grw.wroteHeader {\n\t\t\t\t\t\t\trw.WriteHeader(grw.code)",
+        "replace": "if !grw.wroteHeader {\n\t\t\t\t\t\t\trw.WriteHeader(grw.code)",
+        "description": "With no body written, a status the handler set is lost, and a handler that set none gets WriteHeader(0), which panics."
+      },
+      {
+        "id": "large-random-string-short-read",
+        "file": "middleware/util.go",
+        "find": "_, err := io.ReadFull(reader, r)",
+        "replace": "_, err := io.ReadAtLeast(reader, r, 1)",
+        "description": "A short read is accepted and its length ignored, so the unread bytes stay zero and turn into predictable \"A\" characters in CSRF tokens and request ids."
+      },
+      {
+        "id": "large-flush-panics-on-other-errors",
+        "file": "response.go",
+        "find": "if err != nil && errors.Is(err, http.ErrNotSupported) {",
+        "replace": "if err != nil && !errors.Is(err, http.ErrNotSupported) {",
+        "description": "The check is inverted: an ordinary flush error, such as a closed connection, panics with \"flushing is not supported\", and a writer that really cannot flush is silently ignored."
+      }
+    ]
+  },
+  {
+    "id": "large-go-redis-9-7",
+    "repo": "redis/go-redis",
+    "base": "b5a9e5d2c67d804cd18f35382b4aebf0dfcd638e",
+    "sha": "ed37c33a9037483ad2a6b1042e5eb6df89009a1c",
+    "kind": "seeded",
+    "title": "Changes from v9.5.0 to v9.7.0",
+    "license": "BSD-2-Clause",
+    "licenseFile": "LICENSE",
+    "mutations": [
+      {
+        "id": "large-hpexpireat-seconds",
+        "file": "hash_commands.go",
+        "find": "\"HPEXPIREAT\", key, tm.UnixNano() / int64(time.Millisecond), \"FIELDS\"",
+        "replace": "\"HPEXPIREAT\", key, tm.Unix(), \"FIELDS\"",
+        "description": "HPEXPIREAT takes milliseconds but is sent seconds, a time in 1970, so the fields expire at once."
+      },
+      {
+        "id": "large-credentials-provider-overrides-context",
+        "file": "redis.go",
+        "find": "\t} else if c.opt.CredentialsProvider != nil {",
+        "replace": "\t}\n\tif c.opt.CredentialsProvider != nil {",
+        "description": "With both providers set, CredentialsProvider now overwrites the result of CredentialsProviderContext, which Options documents as taking priority."
+      },
+      {
+        "id": "large-search-params-count",
+        "file": "search_commands.go",
+        "find": "\t\tif options.LimitOffset >= 0 && options.Limit > 0 {\n\t\t\targs = append(args, \"LIMIT\", options.LimitOffset, options.Limit)\n\t\t}\n\t\tif options.Params != nil {\n\t\t\targs = append(args, \"PARAMS\", len(options.Params)*2)",
+        "replace": "\t\tif options.LimitOffset >= 0 && options.Limit > 0 {\n\t\t\targs = append(args, \"LIMIT\", options.LimitOffset, options.Limit)\n\t\t}\n\t\tif options.Params != nil {\n\t\t\targs = append(args, \"PARAMS\", len(options.Params))",
+        "description": "PARAMS needs the number of names and values together. FTSearchWithArgs sends the number of pairs, half of it, so a search with parameters is rejected or misread."
+      },
+      {
+        "id": "large-tsalter-ignore-needs-both",
+        "file": "timeseries_commands.go",
+        "find": "\t\tif options.IgnoreMaxTimeDiff != 0 || options.IgnoreMaxValDiff != 0 {\n\t\t\targs = append(args, \"IGNORE\", options.IgnoreMaxTimeDiff, options.IgnoreMaxValDiff)\n\t\t}\n\t}\n\tcmd := NewStatusCmd(ctx, args...)\n\t_ = c(ctx, cmd)\n\treturn cmd\n}\n\n// TSCreateRule",
+        "replace": "\t\tif options.IgnoreMaxTimeDiff != 0 && options.IgnoreMaxValDiff != 0 {\n\t\t\targs = append(args, \"IGNORE\", options.IgnoreMaxTimeDiff, options.IgnoreMaxValDiff)\n\t\t}\n\t}\n\tcmd := NewStatusCmd(ctx, args...)\n\t_ = c(ctx, cmd)\n\treturn cmd\n}\n\n// TSCreateRule",
+        "description": "TSAlter sends IGNORE only when both limits are set, so setting one alone is silently dropped; the other commands send it when either is set."
+      }
+    ]
+  },
+  {
+    "id": "large-hono-4-7",
+    "repo": "honojs/hono",
+    "base": "73ff6c0e82d66468e28ed439481220f56ab03882",
+    "sha": "42039738802133f6d28e2e2ab30bb7a5c13d560b",
+    "kind": "seeded",
+    "title": "Changes from v4.6.0 to v4.7.0",
+    "license": "MIT",
+    "licenseFile": "LICENSE",
+    "mutations": [
+      {
+        "id": "large-proxy-mutates-request-headers",
+        "file": "src/helper/proxy/index.ts",
+        "find": "const headers = new Headers(request.headers)",
+        "replace": "const headers = request.headers",
+        "description": "The hop-by-hop headers are deleted from the incoming request itself instead of a copy, which throws where its headers are immutable and otherwise changes what later handlers see."
+      },
+      {
+        "id": "large-language-casing-lost",
+        "file": "src/middleware/language/language.ts",
+        "find": "return matchedLang ? options.supportedLanguages[compSupported.indexOf(matchedLang)] : undefined",
+        "replace": "return matchedLang",
+        "description": "With ignoreCase the lowercased name is returned instead of the supported one, so \"zh-CN\" comes back as \"zh-cn\", a language the caller did not list."
+      },
+      {
+        "id": "large-ipv4-mapped-mask",
+        "file": "src/utils/ipaddr.ts",
+        "find": "ipV6 & 0xffffffffn",
+        "replace": "ipV6 & 0xffffffn",
+        "description": "The mask keeps 24 bits instead of 32, so an IPv4-mapped address loses its first octet: ::ffff:192.168.0.1 becomes ::ffff:0.168.0.1."
+      },
+      {
+        "id": "large-jwks-algorithm-from-token",
+        "file": "src/utils/jwt/jwt.ts",
+        "find": "verify(token, matchingKey, matchingKey.alg as SignatureAlgorithm)",
+        "replace": "verify(token, matchingKey, header.alg)",
+        "description": "The algorithm comes from the unverified token header instead of the trusted key, so whoever sends the token chooses how it is verified."
+      }
+    ]
   }
 ]

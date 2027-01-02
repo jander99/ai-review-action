@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { buildProposerPrompt, runReviewPipeline } = require('../dist-test/index.cjs');
 
 const CAPS = { structuredOutput: false, maxInputTokens: 100_000, supportsSeed: false };
-const PROMPTS = { system: 'SYSTEM', task: buildProposerPrompt };
+const PROMPTS = { system: () => 'SYSTEM', task: buildProposerPrompt };
 const DIFF = ['diff --git a/a.ts b/a.ts', '--- a/a.ts', '+++ b/a.ts', '@@ -1,2 +1,3 @@', ' one', '+two', ' three'].join('\n');
 const THRESHOLDS = { keep: 0.6, drop: 0.3, severity: 0.5 };
 
@@ -131,7 +131,7 @@ test('the keep and drop thresholds do not change what the proposer is asked', as
 test('the proposer is asked with the prompts it is given', async () => {
   const requests = [];
   const proposer = { ...llm({}), complete: async (req) => { requests.push(req); return { value: { findings: [] }, usage: { inputTokens: 1, outputTokens: 1 } }; } };
-  const prompts = { system: 'RULES', task: (ctx, opts) => `${opts.taskPrompt} ${ctx.diff.length}` };
+  const prompts = { system: () => 'RULES', task: (ctx, opts) => `${opts.taskPrompt} ${ctx.diff.length}` };
   await runReviewPipeline(input(), { llm: proposer, decisions: healthyTriage(), thresholds: THRESHOLDS, prompts, log: () => {} });
   assert.deepEqual([requests[0].system, requests[0].prompt], ['RULES', `TASK ${DIFF.length}`]);
 });
