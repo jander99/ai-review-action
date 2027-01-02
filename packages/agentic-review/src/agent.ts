@@ -42,6 +42,8 @@ export const REPLY_TOKENS = 12_000;
  * ask in six gets another stopped reply, so two asks lost some reviews after all their thinking.
  */
 export const MAX_ASKS = 4;
+/** From the second ask on, a reply gets this many times the room. Forcing the tool call instead is an error on SubQ. */
+export const LATE_ASK_ROOM = 2;
 export const REPORT_TOOL = 'report_findings';
 const REPORT_NOTE = `\n\nWhen you are done, call ${REPORT_TOOL} exactly once with your findings.`;
 const CONTEXT_WINDOW = 200_000;
@@ -187,6 +189,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
   /** Every report so far, as the tool's arguments. */
   let findings: { readonly findings: ReadonlyArray<unknown> } | undefined;
   let askedToReadOn = false;
+  let overdue = false;
   /** Lookups have ended: the rounds are used, or the conversation is too long. */
   const spent = () => rounds >= maxRounds || contextTokens > LOOKUP_TOKENS;
   let contextTokens = 0;
@@ -241,7 +244,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
       execute: async (_id, args) => {
         const reported = args as { findings: unknown[] };
         findings = { findings: [...(findings?.findings ?? []), ...reported.findings] };
-        const unread = reader && !askedToReadOn && !spent() ? reader.unread() : [];
+        const unread = reader && !askedToReadOn && !overdue && !spent() ? reader.unread() : [];
         if (unread.length === 0) return { ...text('Recorded.'), terminate: true };
         askedToReadOn = true;
         return text(unreadNote(unread, maxRounds - rounds));
@@ -296,7 +299,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
         apiKey: config.apiKey,
         timeoutMs: config.timeoutMs,
         maxRetries: MAX_RETRIES,
-        maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS),
+        maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS) * (overdue ? LATE_ASK_ROOM : 1),
         ...(config.reasoningEffort ? { reasoningEffort: config.reasoningEffort as 'low' } : {}),
       });
     },
@@ -337,6 +340,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
   try {
     await send(prompt);
     for (let asks = 0; findings === undefined && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < maxTurns; asks++) {
+      overdue = asks > 0;
       await send(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
     }
     if (findings === undefined) throw new Error(`the agent stopped after ${turns} turns without findings`);

@@ -326,7 +326,7 @@ Before you use it:
 | `llm-model` | **Yes** | — | Model id for the proposing LLM. |
 | `llm-api-key` | **Yes** | — | API key for the proposing LLM. |
 | `review-mode` | No | — | Leave empty. `one-shot` was removed in v3 and fails the run. See [Agentic review](#agentic-review). |
-| `llm-max-output-tokens` | No | `12000` | Most output tokens in one LLM reply, hidden reasoning included. A review takes several replies. Values above 12000 count as 12000. |
+| `llm-max-output-tokens` | No | `12000` | Most output tokens in one LLM reply, hidden reasoning included. A review takes several replies. Values above 12000 count as 12000. A report that is overdue may take twice the limit. |
 | `llm-timeout-seconds` | No | `2400` | Seconds one proposing-LLM request may take, start to finish; a review makes several. Replies are streamed, so a long silent reasoning phase is fine up to this limit. Reasoning models can take 30 minutes or more on a large diff. |
 | `llm-reasoning-effort` | No | `low` | Reasoning effort for the proposing LLM, sent as `reasoning.effort`. Which values work depends on the provider and model, and a rejected one fails the review. Higher effort is slower. `default` sends no setting, which non-reasoning models need. |
 | `decision-provider` | **Yes** | — | Decision provider: `systemone` or `google`. |

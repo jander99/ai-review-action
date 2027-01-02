@@ -385,3 +385,10 @@ test('a long line counts as shown when the prompt had it in full', () => {
   reader.read(['d.js'], 7);
   assert.deepStrictEqual(reader.opened(), [{ path: 'd.js', shownLines: 3, whole: true }]);
 });
+
+test('a report that is asked for twice gets more room', async (t) => {
+  const cut = { thinking: 'ENCRYPTED', cut: true };
+  const { seen, baseUrl } = await server(t, (n) => (n <= 2 ? cut : { name: 'report_findings', args: { findings: [] } }));
+  await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {} });
+  assert.deepStrictEqual(seen.map((s) => s.body.max_output_tokens), [a.REPLY_TOKENS, a.REPLY_TOKENS, a.REPLY_TOKENS * a.LATE_ASK_ROOM]);
+});

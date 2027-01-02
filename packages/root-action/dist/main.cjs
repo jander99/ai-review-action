@@ -157446,6 +157446,7 @@ var roundsFor = (coverage) => Math.min(MAX_ROUNDS, MIN_ROUNDS + Math.floor((cove
 var turnsFor = (rounds) => rounds + EXTRA_TURNS;
 var REPLY_TOKENS = 12e3;
 var MAX_ASKS = 4;
+var LATE_ASK_ROOM = 2;
 var REPORT_TOOL = "report_findings";
 var REPORT_NOTE = `
 
@@ -157526,6 +157527,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo, change }) {
   const lookups = [];
   let findings;
   let askedToReadOn = false;
+  let overdue = false;
   const spent = () => rounds >= maxRounds || contextTokens > LOOKUP_TOKENS;
   let contextTokens = 0;
   let countedTurn = -1;
@@ -157578,7 +157580,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo, change }) {
       execute: async (_id, args2) => {
         const reported = args2;
         findings = { findings: [...findings?.findings ?? [], ...reported.findings] };
-        const unread = reader && !askedToReadOn && !spent() ? reader.unread() : [];
+        const unread = reader && !askedToReadOn && !overdue && !spent() ? reader.unread() : [];
         if (unread.length === 0) return { ...text("Recorded."), terminate: true };
         askedToReadOn = true;
         return text(unreadNote(unread, maxRounds - rounds));
@@ -157633,7 +157635,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo, change }) {
         apiKey: config.apiKey,
         timeoutMs: config.timeoutMs,
         maxRetries: MAX_RETRIES,
-        maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS),
+        maxTokens: Math.min(maxTokens || REPLY_TOKENS, REPLY_TOKENS) * (overdue ? LATE_ASK_ROOM : 1),
         ...config.reasoningEffort ? { reasoningEffort: config.reasoningEffort } : {}
       });
     },
@@ -157675,6 +157677,7 @@ ${note}`);
   try {
     await send2(prompt);
     for (let asks = 0; findings === void 0 && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < maxTurns; asks++) {
+      overdue = asks > 0;
       await send2(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
     }
     if (findings === void 0) throw new Error(`the agent stopped after ${turns} turns without findings`);
