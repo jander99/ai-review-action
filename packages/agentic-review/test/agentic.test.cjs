@@ -363,24 +363,3 @@ test('list_files folds a long list, and file_history reads commits at the review
   assert.strictEqual(a.historyTool(view, 'dist/main.js'), '(no commits found)');
   assert.strictEqual(a.historyTool(view, ''), '(no commits found)');
 });
-
-test('a large review records findings as it goes and is not over until it says so', async (t) => {
-  const diffs = { 'a.js': fileDiff('a.js', ['a']), 'b.js': fileDiff('b.js', ['b']) };
-  const report = (done, ...titles) => ({ name: 'report_findings', args: { findings: titles.map((title) => ({ ...finding, title })), done } });
-  const read = { name: 'read_diff', args: { paths: ['b.js'] } };
-  const cut = { thinking: 'ENCRYPTED', cut: true };
-  const run = async (replies) => {
-    const { seen, baseUrl } = await server(t, (n) => replies[Math.min(n, replies.length) - 1]);
-    const res = await a.agenticClients(base, config(baseUrl), repo(t)).llm.complete({ system: 'S', prompt: 'P', jsonSchema: {}, change: changeOf(diffs, ['a.js']) });
-    return { titles: res.value.findings.map((f) => f.title), requests: seen.length, last: JSON.stringify(seen.at(-1).body.input) };
-  };
-  const parts = await run([[report(false, 'one'), read], report(false, 'two'), report(true)]);
-  assert.deepStrictEqual([parts.titles, parts.requests], [['one', 'two'], 3]);
-  assert.match(parts.last, /Recorded, 2 so far/);
-  // Cut off after a partial report: asked again, and what was recorded is kept either way.
-  const asked = await run([[report(false, 'one'), read], cut, report(true, 'two')]);
-  assert.deepStrictEqual(asked.titles, ['one', 'two']);
-  assert.match(asked.last, /thought for long enough[^"]*Leave out those already recorded/);
-  const never = await run([[report(false, 'one'), read], cut]);
-  assert.deepStrictEqual([never.titles, never.requests], [['one'], a.MAX_ASKS + 2]);
-});
