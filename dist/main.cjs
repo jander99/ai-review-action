@@ -157526,6 +157526,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo, change }) {
   const reader = change && isPartial(change.coverage) ? new DiffReader(change) : void 0;
   const lookups = [];
   let findings;
+  let judged = [];
   let askedToReadOn = false;
   let overdue = false;
   const spent = () => rounds >= maxRounds || contextTokens > LOOKUP_TOKENS;
@@ -157580,6 +157581,7 @@ async function runAgent({ system, prompt, maxTokens, config, repo, change }) {
       execute: async (_id, args2) => {
         const reported = args2;
         findings = { findings: [...findings?.findings ?? [], ...reported.findings] };
+        judged = reader?.opened() ?? [];
         const unread = reader && !askedToReadOn && !overdue && !spent() ? reader.unread() : [];
         if (unread.length === 0) return { ...text("Recorded."), terminate: true };
         askedToReadOn = true;
@@ -157691,7 +157693,7 @@ ${note}`);
     lookups,
     turns,
     resends,
-    read: reader?.opened() ?? [],
+    read: judged,
     transcript: transcript(),
     usage: { inputTokens: sum2("inputTokens"), outputTokens: sum2("outputTokens"), cachedInputTokens: sum2("cachedInputTokens"), reasoningTokens: sum2("reasoningTokens") }
   };

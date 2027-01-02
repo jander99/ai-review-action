@@ -188,6 +188,8 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
   const lookups: string[] = [];
   /** Every report so far, as the tool's arguments. */
   let findings: { readonly findings: ReadonlyArray<unknown> } | undefined;
+  /** What had been read by the last report; nothing was said about anything read later. */
+  let judged: ReadDiff[] = [];
   let askedToReadOn = false;
   let overdue = false;
   /** Lookups have ended: the rounds are used, or the conversation is too long. */
@@ -244,6 +246,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
       execute: async (_id, args) => {
         const reported = args as { findings: unknown[] };
         findings = { findings: [...(findings?.findings ?? []), ...reported.findings] };
+        judged = reader?.opened() ?? [];
         const unread = reader && !askedToReadOn && !overdue && !spent() ? reader.unread() : [];
         if (unread.length === 0) return { ...text('Recorded.'), terminate: true };
         askedToReadOn = true;
@@ -355,7 +358,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
     lookups,
     turns,
     resends,
-    read: reader?.opened() ?? [],
+    read: judged,
     transcript: transcript(),
     usage: { inputTokens: sum('inputTokens'), outputTokens: sum('outputTokens'), cachedInputTokens: sum('cachedInputTokens'), reasoningTokens: sum('reasoningTokens') },
   };

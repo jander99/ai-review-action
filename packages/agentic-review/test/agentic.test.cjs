@@ -337,7 +337,9 @@ test('an early report is kept and sent back once with the files not read', async
   assert.match(more.last, /have not been shown:\\ndata\.json \(9 lines\)\\nb\.js \(1 lines\)/);
   // It may decide the rest is not worth reading.
   assert.deepStrictEqual((await run([report('one'), report()])).titles, ['one']);
-  // A provider that fails afterwards does not lose the first report.
+  // A provider that fails afterwards does not lose the first report, but what was read since was never judged.
+  const failed = await run([report('one'), { name: 'read_diff', args: { paths: ['b.js'] } }, { status: 400, message: 'bad' }]);
+  assert.deepStrictEqual([failed.titles, failed.read], [['one'], []]);
   assert.deepStrictEqual((await run([report('one'), { status: 400, message: 'bad' }])).titles, ['one']);
   const all = await run([{ name: 'read_diff', args: { paths: ['b.js', 'data.json'] } }, report('one')]);
   assert.strictEqual(all.turns, 2);
