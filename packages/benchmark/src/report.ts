@@ -58,6 +58,15 @@ function renderSeverities(scores: ReadonlyArray<ModelScore>): string[] {
   return lines.length ? ['Severity of kept findings (not graded, never gated):', '', ...lines, ''] : [];
 }
 
+function renderHitCheck(scores: ReadonlyArray<ModelScore>): string[] {
+  const lines = scores.flatMap(({ model, metrics: { confirmedRecall, hitVerdicts: v } }) => {
+    const hits = v.describes + v.other + v.unsure + v.unchecked;
+    if (v.unchecked === hits) return [];
+    return [`- ${model}: **confirmed recall ${pct(confirmedRecall)}**. Of ${hits} kept findings on a known bug's lines, ${v.describes} describe it, ${v.other} describe something else, ${v.unsure} are unclear${v.unchecked ? ` and ${v.unchecked} were not checked (run \`confirm\` to fill them in)` : ''}.`];
+  });
+  return lines.length ? ['Hit check (a model reads each hit; never gated):', '', ...lines, ''] : [];
+}
+
 export function renderReport(r: ReportInput): string {
   const kinds = (['mined', 'seeded', 'clean'] as const).map((k) => `${r.cases.filter((c) => c.kind === k).length} ${k}`).join(', ');
   const bugs = r.cases.reduce((s, c) => s + c.bugs.length, 0);
@@ -82,7 +91,7 @@ export function renderReport(r: ReportInput): string {
   }
   out.push(...SUMMARY_HEADER);
   for (const s of r.scores) out.push(summaryRow(s));
-  out.push('', ...renderKinds(r.scores), ...renderSeverities(r.scores));
+  out.push('', ...renderHitCheck(r.scores), ...renderKinds(r.scores), ...renderSeverities(r.scores));
   if (r.gated) {
     if (r.violations.length === 0) {
       out.push('**Gate: passed.**');

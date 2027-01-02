@@ -1,0 +1,565 @@
+{
+  "about": "Real kept findings on a known bug's lines, for measuring the hit check (README, \"Hit check\"). A person sets `person` to \"describes\", \"other\" or \"unsure\".",
+  "pairs": [
+    {
+      "caseId": "mined-go-redis-hook-race-and-leak",
+      "bugId": "go-redis-hook-race-and-leak",
+      "bug": "The hook, whose constructor starts a cleanup goroutine, is built before the closed check, so calling this on a closed manager leaks the goroutine; and additionalPoolHooks is read for its length before hooksMu is taken, a data race with the append.",
+      "finding": {
+        "file": "maintnotifications/manager.go",
+        "startLine": 388,
+        "endLine": 398,
+        "title": "Unlocked read of additionalPoolHooks before RLock in retireMaintNotificationsConns",
+        "claim": "retireMaintNotificationsConns reads len(hm.additionalPoolHooks) at line 388 before acquiring hm.hooksMu.RLock() at line 392, so a concurrent InitPoolHookForPool append to hm.additionalPoolHooks (under hm.hooksMu.Lock at lines 189-194) races with that unsynchronized read; the newly added RLock only protects the loop after the slice capacity calculation. This can occur when InitPoolHookForPool has acquired the write lock and observed hm.closed == false at line 191 while Close sets hm.closed at line 414 and calls retireMaintNotificationsConns at line 420.",
+        "evidence": "maintnotifications/manager.go:388: `pools := make([]pool.Pooler, 0, 1+len(hm.additionalPoolHooks))`\nmaintnotifications/manager.go:392-398: `hm.hooksMu.RLock()` ... `for _, ah := range hm.additionalPoolHooks {` ... `hm.hooksMu.RUnlock()`\nmaintnotifications/manager.go:189-195: `hm.hooksMu.Lock()` / `defer hm.hooksMu.Unlock()` ... `hm.additionalPoolHooks = append(hm.additionalPoolHooks, additionalPoolHook{pool: p, hook: hook})`\nmaintnotifications/manager.go:443-446: `hm.hooksMu.Lock()` / `additional := hm.additionalPoolHooks` / `hm.additionalPoolHooks = nil` / `hm.hooksMu.Unlock()`\nmaintnotifications/manager.go:414: `if !hm.closed.CompareAndSwap(false, true) {`\nmaintnotifications/manager.go:420: `hm.retireMaintNotificationsConns(context.Background())`"
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-rack-directory-prefix-sibling",
+      "bugId": "rack-directory-prefix-sibling",
+      "bug": "The containment check compares the expanded path with the root as a plain string prefix, so a sibling directory whose name starts with the root (root and root_test) passes and can be listed through \"..\".",
+      "finding": {
+        "file": "lib/rack/directory.rb",
+        "startLine": 126,
+        "endLine": 126,
+        "title": "Lexical expand_path check ignores symlinks, allowing `..` to escape root",
+        "claim": "`File.expand_path` collapses `..` lexically before resolving symlinks, while the actual path used later is the unexpanded `File.join(@root, path_info)` passed to `File.stat` and `Dir.foreach`; thus with `@root == \"/srv/www\"` and a symlink `/srv/www/link -> /etc/ssl`, request `path_info == \"/link/..\"` expands lexically to `\"/srv/www\"` and passes the check, but the OS resolves `/srv/www/link/..` to `/etc`, and `list_path`/`list_directory` then lists `/etc` outside the root. Previously any `path_info` containing `..` was rejected, so this is a new escape.",
+        "evidence": "`lib/rack/directory.rb:126`: `return if ::File.expand_path(::File.join(@root, path_info)).start_with?(@root)`\n`lib/rack/directory.rb:108-109`: `path = ::File.join(@root, path_info)` / `list_path(env, path, path_info, script_name)`\n`lib/rack/directory.rb:177-179`: `if (stat = stat(path)) && stat.readable?` / `return list_directory(path_info, path, script_name) if stat.directory?`\n`lib/rack/directory.rb:168-169`: `def stat(path)` / `::File.stat(path)`\n`lib/rack/directory.rb:20-22`: comment states `will follow symbolic links encountered under the root. If a symlink points to a location outside of the root, that target will still be served as part of the response.`\n`DirectoryBody#each` uses `Dir.foreach(path)` on the unexpanded path (`lib/rack/directory.rb`, in the supplied file), so the resolved `/etc` directory is enumerated."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-xfile-requests-helper-unicode-response-text",
+      "bugId": "xfile-requests-helper-unicode-response-text",
+      "bug": "Response.text is replaced by get_unicode_from_response(self). That helper only decodes with the charset from the Content-Type header and, when there is no charset, falls back to str(content, None, ...) which raises TypeError and returns the raw bytes instead of text. Response.text instead falls back to apparent_encoding and always returns str. The helper also emits a DeprecationWarning. Existing test: a response with no charset must return str text.",
+      "finding": {
+        "file": "src/requests/models.py",
+        "startLine": 924,
+        "endLine": 929,
+        "title": "Response.text ignores caller-assigned Response.encoding",
+        "claim": "When a caller sets r.encoding before reading r.text, the new implementation ignores it: Response.text no longer reads self.encoding and instead get_unicode_from_response derives the codec solely from r.headers via get_encoding_from_headers. Content is therefore decoded with the header charset (e.g. ISO-8859-1 for text/*) instead of the encoding the caller explicitly assigned, violating the documented contract in Response.text's docstring.",
+        "evidence": "The diff removes `encoding = self.encoding` and the docstring still states: \"If Response.encoding is None, encoding will be guessed... you should set r.encoding appropriately before accessing this property.\" The new code at models.py:929 calls `get_unicode_from_response(self)`, and src/requests/utils.py:603 does `encoding = get_encoding_from_headers(r.headers)`, never consulting `r.encoding`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-h3-lazy-handler-caches-failure",
+      "bugId": "h3-lazy-handler-caches-failure",
+      "bug": "The load promise is kept even when it rejects, so one failed load makes every later request to the lazy route fail until the process restarts.",
+      "finding": {
+        "file": "src/handler.ts",
+        "startLine": 159,
+        "endLine": 159,
+        "title": "loader runs before promise is cached",
+        "claim": "`loader()` is evaluated as the argument to `Promise.resolve` before the `??=` assignment to `promise` completes, so a synchronous throw from `loader` escapes `lazyHandler` synchronously and leaves `promise` undefined, causing `loader()` to run again on every subsequent request; likewise, a reentrant call to `lazyHandler` while `loader()` is executing sees neither `handler` nor `promise` set and starts a second load.",
+        "evidence": "src/handler.ts:154-155 declares the shared state `let handler: EventHandler | undefined; let promise: Promise<EventHandler> | undefined;`, and `src/handler.ts:159` evaluates `loader()` inside `(promise ??= Promise.resolve(loader()).then(...))`. JavaScript evaluates the argument `loader()` before `Promise.resolve` returns and before `??=` assigns `promise`; if `loader()` throws, `handler` and `promise` both remain undefined at `src/handler.ts:157-159`, so the next request re-enters the same expression and calls `loader()` again. The documented contract says the one-time logic will be executed only once: `docs/1.guide/1.basics/4.handler.md:86` says \"define some one-time logic that will be executed only once when the first request matching the route is received.\""
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-xfile-okio-hmac-segmented-key",
+      "bugId": "xfile-okio-hmac-segmented-key",
+      "bug": "The HMAC key is read from key.data. SegmentedByteString passes EMPTY.data to its ByteString constructor and only internalArray() returns its bytes, so a segmented key is used as an all-zero or empty-hash key and the HMAC is silently wrong. HashingTest hmacKeyIsSegmentedByteString fails.",
+      "finding": {
+        "file": "okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt",
+        "startLine": 72,
+        "endLine": 72,
+        "title": "Rejects valid empty HMAC keys",
+        "claim": "When a caller passes ByteString.EMPTY as the key, Hmac.create now throws IllegalArgumentException instead of computing HMAC with the key zero-padded to blockLength, rejecting a valid HMAC input that the public hmacSha* APIs accept.",
+        "evidence": "The diff adds `keySize == 0 -> throw IllegalArgumentException(\"Empty key\")` at okio/src/hashFunctions/kotlin/okio/internal/Hmac.kt:72. The non-JVM public entry points forward the key without rejecting an empty ByteString: okio/src/nonAppleMain/kotlin/okio/ByteString.kt:94 `actual fun hmacSha1(key: ByteString) = digest(Hmac.sha1(key))` (also lines 97 and 100), okio/src/nonJvmMain/kotlin/okio/Buffer.kt:275-281, okio/src/nonJvmMain/kotlin/okio/HashingSink.kt:80-86, and okio/src/nonJvmMain/kotlin/okio/HashingSource.kt:84-90. HMAC treats a zero-length key as a blockLength-sized zero key; the existing `keySize < blockLength -> key.data.copyOf(blockLength)` branch at Hmac.kt:74 would handle it correctly if line 72 did not throw first."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-section-split",
+      "bugId": "diff-section-split",
+      "bug": "splitDiffSections re-derives paths and string-searches for markers; renames, quoted paths, or repeated markers split wrongly or drop sections.",
+      "finding": {
+        "file": "packages/review-pipeline/src/context.ts",
+        "startLine": 39,
+        "endLine": 49,
+        "title": "Unparsed leading diff sections are discarded",
+        "claim": "When parseUnifiedDiff recognizes at least one file but not an earlier section (for example a git-quoted path header, which does not match parseUnifiedDiff's `^diff --git a\\/(.+) b\\/(.+)$` regex and yields no DiffFile), splitDiffSections only emits slices starting at recognized markers and never emits the unrecognized prefix, so that leading section is silently dropped from the returned diff.",
+        "evidence": "parseUnifiedDiff only accepts unquoted headers: `const match = line.match(/^diff --git a\\/(.+) b\\/(.+)$/); path = match ? match[2] : '';` and flushFile only pushes `if (path)` (packages/review-contract/src/diff.ts:67-68 and 53-57). In splitDiffSections, `if (files.length === 0) return diff.trim() === '' ? [] : [diff];` handles the all-unparsed case (context.ts:40-42), but when one parsed file exists after an unparsed section, the loop pushes only `rest.slice(idx, ...)` starting at the parsed marker (context.ts:53), and the prefix before `idx` is only put back into `rest` (context.ts:54) and is never included in any section; the final return at context.ts:56 is just those sections."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-render-unsanitized",
+      "bugId": "render-unsanitized",
+      "bug": "Model-controlled title, claim and file path are rendered unsanitized, so newlines or markdown in them break the review document format.",
+      "finding": {
+        "file": "packages/review-pipeline/src/render.ts",
+        "startLine": 32,
+        "endLine": 32,
+        "title": "Location formatter emits non-positive or inverted line ranges",
+        "claim": "`location` only special-cases `startLine === endLine`; when a ProposedFinding has `startLine` or `endLine` equal to 0 or negative (all valid `number` values), it emits `file:0` or `file:start-end` verbatim, and when `endLine < startLine` it emits an inverted range. The canonical parser requires positive line numbers via `isPositiveInteger`, so a rendered Location with a non-positive value fails validation.",
+        "evidence": "render.ts:32 is `return startLine === endLine ? `${file}:${startLine}` : `${file}:${startLine}-${endLine}`;` with no validation. ProposedFinding declares `readonly startLine: number;` and `readonly endLine: number;` (packages/review-contract/src/findings.ts:14-15), so 0 and negative numbers are type-valid. The contract requires `'Location:'` to be `<path>:<line>` or `<path>:<line>-<line>` with positive line numbers (packages/review-contract/src/index.ts:223), and `parseLocations` uses `isPositiveInteger` (`Number.isInteger(value) && value > 0`, lines 280-282) to reject non-positive lines (lines 333-343). `renderFinding` writes the string directly as `- Location: ${finding.location}` (index.ts:841)."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-xfile-uuid-helper-newhash-frombytes",
+      "bugId": "xfile-uuid-helper-newhash-frombytes",
+      "bug": "FromBytes (uuid.go) delegates to UnmarshalBinary (marshal.go), which requires exactly 16 bytes and errors otherwise. The inline code in NewHash accepts any hash of at least 16 bytes and uses the first 16 (NewHash's own doc says so). SHA-1 digests are 20 bytes, so Must(FromBytes(...)) panics in NewSHA1; TestSHA1 fails. MD5 (16 bytes) still works.",
+      "finding": {
+        "file": "hash.go",
+        "startLine": 37,
+        "endLine": 37,
+        "title": "NewHash panics on hashes longer or shorter than exactly 16 bytes",
+        "claim": "NewHash passes the full hash output through FromBytes and Must, but FromBytes errors unless the slice length is exactly 16, so NewSHA1 (which uses sha1.New(), a 20-byte digest) and any custom hash.Hash whose output is not exactly 16 bytes now panic instead of using the first 16 bytes (or zero-padding as before).",
+        "evidence": "Changed line hash.go:37: `uuid := Must(FromBytes(h.Sum(nil)))`. Supplied uuid.go:202-207: `// FromBytes creates a new UUID from a byte slice. Returns an error if the slice does not have a length of 16.` and `func FromBytes(b []byte) (uuid UUID, err error) { err = uuid.UnmarshalBinary(b); return uuid, err }`. Supplied uuid.go:209-215: `func Must(uuid UUID, err error) UUID { if err != nil { panic(err) } return uuid }`. Supplied hash.go NewSHA1: `func NewSHA1(space UUID, data []byte) UUID { return NewHash(sha1.New(), space, data, 5) }`, and sha1's digest is 20 bytes. The removed code (`s := h.Sum(nil); var uuid UUID; copy(uuid[:], s)`) accepted any hash length and used the first 16 bytes, matching the NewHash doc comment: `The hash should be at least 16 byte in length. The first 16 bytes of the hash are used to form the UUID.`"
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "exec-shell-string",
+      "bug": "Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 159,
+        "endLine": 159,
+        "title": "Prompt text corrupted by JSON.stringify escapes under shell double quotes",
+        "claim": "Multi-line prompt content is serialized with `JSON.stringify` inside a shell double-quoted command, so newlines, tabs and control characters become literal `\\n`, `\\t` and `\\uXXXX` sequences rather than the characters themselves, changing the prompt and fusion input received by copilot on every run.",
+        "evidence": "`promptContent` comes directly from `fs.readFileSync(promptFile, 'utf8')` (packages/run-reviews/src/main.ts:144) and is passed as `-p` in `args` (packages/run-reviews/src/main.ts:153). The args are then joined with `JSON.stringify(arg)` into the command string at packages/run-reviews/src/main.ts:159 (and the fusion args at line 208). For example, a prompt containing a newline is turned into `\"line1\\\\nline2\"`; `/bin/sh` only treats a backslash specially inside double quotes before `$`, backtick, `\"`, `\\`, or newline, so `\\n` is delivered to copilot as two literal characters instead of a newline. The fusion prompt at lines 194-198 also contains newlines and is subject to the same transformation at line 208."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-section-split",
+      "bugId": "diff-section-split",
+      "bug": "splitDiffSections re-derives paths and string-searches for markers; renames, quoted paths, or repeated markers split wrongly or drop sections.",
+      "finding": {
+        "file": "packages/review-pipeline/src/context.ts",
+        "startLine": 46,
+        "endLine": 54,
+        "title": "Renamed files' diff sections are silently dropped",
+        "claim": "For a renamed file, parseUnifiedDiff reports the new path (`b/new`) but the section header is `diff --git a/old b/new`; splitDiffSections reconstructs markers as `diff --git a/${file.path} b/${file.path}`, so the lookup returns -1 and the section is skipped, dropping that file's diff from the context without a note.",
+        "evidence": "In context.ts:46-49, the marker is hard-coded to use the same path on both sides:\n\n    const marker = `diff --git a/${file.path} b/${file.path}`;\n    const idx = rest.indexOf(marker);\n    if (idx === -1) {\n      continue;\n    }\n\nand line 52 uses the same reconstruction for the next file:\n\n    const end = next ? rest.indexOf(`diff --git a/${next.path} b/${next.path}`, idx + marker.length) : rest.length;\n\nBut parseUnifiedDiff takes the new path from the header and marks renames explicitly in packages/review-contract/src/diff.ts:67-68:\n\n    const match = line.match(/^diff --git a\\/(.+) b\\/(.+)$/);\n    path = match ? match[2] : '';\n\nand packages/review-contract/src/diff.ts:95-97:\n\n    if (line.startsWith('rename from')) {\n      status = 'renamed';\n      continue;\n    }\n\nThus for `diff --git a/old.ts b/new.ts`, file.path is `new.ts`, the searched marker is `diff --git a/new.ts b/new.ts`, and the actual section is never matched. The returned diff is `sections.join('')` at packages/review-pipeline/src/context.ts:90, so the renamed file's content is absent from the context (and if every file is renamed, the returned diff is empty with diffTruncated still false and no note)."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-psr7-header-parse-equals",
+      "bugId": "psr7-header-parse-equals",
+      "bug": "A header parameter value containing = is cut at the first one, because the pattern splits every run between equals signs and keeps only the second.",
+      "finding": {
+        "file": "src/Header.php",
+        "startLine": 29,
+        "endLine": 41,
+        "title": "Header::parse treats an empty value after `=` as a valueless parameter",
+        "claim": "When a parameter has an equals sign but an empty value, such as `foo=`, the pattern `[^=]+` cannot match the empty value, so `preg_match_all()` returns only `foo`; `isset($m[1])` is then false and the code appends `'foo'` under an integer key instead of returning `foo => ''`.",
+        "evidence": "src/Header.php:29: `$count = preg_match_all('/<[^>]+>|[^=]+/', $kvp, $matches);`\nsrc/Header.php:37-40: `if (isset($m[1])) { $part[trim($m[0], $trimmed)] = trim($m[1], $trimmed); } else { $part[] = trim($m[0], $trimmed); }`\nFor `foo=`, the only match is `foo`, so the else branch records a numeric-keyed value rather than the empty string value after `=`. The documented behavior reserves numeric keys for parameters without a value (docs/header-and-query-helpers.md:11-13)."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-multi-supersede",
+      "bugId": "supersede-off-by-default",
+      "bug": "Cleanup runs only when supersede is explicitly true, although it is documented as on by default.",
+      "finding": {
+        "file": "packages/post-comment/src/review.ts",
+        "startLine": 256,
+        "endLine": 257,
+        "title": "Supersede defaults to off instead of documented default true",
+        "claim": "postReview skips all cleanup unless options.supersede is explicitly true, so callers that omit supersede (including the root action in orchestrate.ts) never supersede earlier reviews, contradicting the documented default of true and the README behavior.",
+        "evidence": "The option is documented as defaulting on: `packages/post-comment/src/review.ts:97-98`: `/** Hide this action's earlier reviews and inline comments. Default true. */ supersede?: boolean;`. The implementation requires an explicit true: `packages/post-comment/src/review.ts:256-257`: `const cleanup = async (reviewId: number | undefined): Promise<SupersedeOutcome> => options.supersede !== true ? emptySupersede() : supersedePreviousReviews(octokit, ctx, reviewId, onWarning);`. The root action never passes it: `packages/root-action/src/orchestrate.ts:353-357` passes only `token`, `postComment`, `body`, `findings`, `diff`, `commitSha`, `event`, `maxChars`, `footer`, `onWarning`. The new tests call postReview without `supersede` and expect cleanup to run (`packages/post-comment/test/review.test.cjs:161-166` expects R1/C10 minimized, and lines 179-185 expect dismissals), while README:309 states cleanup happens after a successful post."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-event-on-failed-review",
+      "bugId": "event-on-failed-review",
+      "bug": "A run whose proposer produced no valid findings still submits the configured APPROVE/REQUEST_CHANGES event; only a completed review may.",
+      "finding": {
+        "file": "packages/root-action/src/orchestrate.ts",
+        "startLine": 242,
+        "endLine": 242,
+        "title": "Non-COMMENT review events fail silently on 422 because postReview always assumes an anchor failure",
+        "claim": "Passing the configured reviewEvent into postReview lets APPROVE/REQUEST_CHANGES reach GitHub's createReview, but postReview treats every 422 as an inline-anchor failure and retries with the same event; if that retry also fails (for example GitHub's 422 for approving/requesting changes on your own pull request), the error is swallowed and postReview returns reviewUrl: '', so publishReview sets comment-url to '' and runWithDeps finishes successfully with no review posted and no failure reported.",
+        "evidence": "The diff adds `event: reviewEvent,` to the postReview call:\n  packages/root-action/src/orchestrate.ts:242  event: reviewEvent,\nreviewEvent may be APPROVE or REQUEST_CHANGES:\n  packages/root-action/src/orchestrate.ts:28  const REVIEW_EVENTS: ReadonlyArray<ReviewEvent> = ['COMMENT', 'REQUEST_CHANGES', 'APPROVE'];\n  packages/root-action/src/orchestrate.ts:77  const event = REVIEW_EVENTS.find((candidate) => candidate === raw);\npostReview sends that event and, on any 422, retries with the identical `base` (including `event`) and swallows the second failure:\n  packages/post-comment/src/review.ts:111-117  const base = { owner: ctx.owner, repo: ctx.repo, pull_number: ctx.pullNumber, commit_id: options.commitSha, event: options.event };\n  packages/post-comment/src/review.ts:124  if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) { return { reviewUrl: '', ... }; }\n  packages/post-comment/src/review.ts:131  const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });\n  packages/post-comment/src/review.ts:133-135  } catch { return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length }; }\npublishReview treats that empty result as success:\n  packages/root-action/src/orchestrate.ts:234-246  const review = await deps.postReview({ ... event: reviewEvent, ... }, ...); core.setOutput('comment-url', review.reviewUrl); return;\nNo failure is raised in runWithDeps:\n  packages/root-action/src/orchestrate.ts:303-305  await publishReview(result, reviewEvent, deps, ctx);"
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-xfile-date-fns-helper-iso-week-calendar-weeks",
+      "bugId": "xfile-date-fns-helper-iso-week-calendar-weeks",
+      "bug": "getISOWeek inlines the ISO week-number math. The replacement calls differenceInCalendarWeeks, whose weekStartsOn defaults to 0 (Sunday) and is not passed here. It starts weeks on Sunday, so for a Sunday date the result is one week too high (e.g. getISOWeek(2005-01-02) becomes 2 instead of 53, and dates in ISO week 1 that fall on a Sunday are off by one). The helper signature and name suggest it is the same calendar-week count; only its body shows the default. Existing getISOWeek tests fail.",
+      "finding": {
+        "file": "src/getISOWeek/index.ts",
+        "startLine": 30,
+        "endLine": 30,
+        "title": "getISOWeek counts from Sunday instead of Monday",
+        "claim": "Under the default options, getISOWeek now uses differenceInCalendarWeeks with Sunday-based calendar weeks, so dates that fall on Sunday return the following ISO week; for example, the documented getISOWeek(new Date(2005, 0, 2)) returns 54 instead of 53.",
+        "evidence": "src/getISOWeek/index.ts:30 calls `differenceInCalendarWeeks(_date, startOfISOWeekYear(_date)) + 1` without `{ weekStartsOn: 1 }`. src/getISOWeek/index.ts:23-24 documents `getISOWeek(new Date(2005, 0, 2))` as `//=> 53`. src/differenceInCalendarWeeks/index.ts:52-53 calls `startOfWeek(dateLeft, options)` and `startOfWeek(dateRight, options)`, so with no options it uses startOfWeek's defaults. src/startOfWeek/index.ts:43-48 defaults `weekStartsOn` to `0` (Sunday) and computes `diff = (day < weekStartsOn ? 7 : 0) + day - weekStartsOn` at line 52. src/startOfISOWeek/index.ts:28 shows ISO weeks explicitly require `{ weekStartsOn: 1 }`. On Sunday 2005-01-02, startOfWeek(dateLeft) is 2005-01-02 while startOfWeek(startOfISOWeekYear(dateLeft)) is 2003-12-28, giving 53 weeks of difference and returning 54."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-monolog-telegram-multibyte-split",
+      "bugId": "monolog-telegram-multibyte-split",
+      "bug": "str_split cuts by bytes, so a long message can be split inside a multibyte character and send invalid UTF-8.",
+      "finding": {
+        "file": "src/Monolog/Handler/TelegramBotHandler.php",
+        "startLine": 354,
+        "endLine": 354,
+        "title": "Splitting at a fixed offset can break Markdown/MarkdownV2 entities",
+        "claim": "For parseMode 'Markdown' or 'MarkdownV2' with splitLongMessages enabled and a message over 4096 bytes, the new unconditional str_split split (the only boundary-aware branch checks `$this->parseMode === 'HTML'`) can cut a Markdown entity or escape sequence between chunks, leaving unmatched delimiters in the chunks; Telegram then rejects the chunks because parse_mode is still sent, so the log is not delivered.",
+        "evidence": "`AVAILABLE_PARSE_MODES` allows `HTML`, `MarkdownV2`, and `Markdown` (src/Monolog/Handler/TelegramBotHandler.php:44-48). `handleMessageLength` only invokes a format-aware splitter for HTML: `if ($this->parseMode === 'HTML' && \\strlen($message) > self::MAX_MESSAGE_LENGTH) { return $this->splitHtmlMessage($message, self::MAX_MESSAGE_LENGTH); }` (src/Monolog/Handler/TelegramBotHandler.php:350-352), and otherwise reaches the new `return str_split($message, self::MAX_MESSAGE_LENGTH);` (src/Monolog/Handler/TelegramBotHandler.php:354). `sendCurl` keeps `'parse_mode' => $this->parseMode` on every chunk (src/Monolog/Handler/TelegramBotHandler.php:289-295), and `validateApiResponse` throws `RuntimeException` when the API returns `ok !== true` (src/Monolog/Handler/TelegramBotHandler.php:319-320). Example: with parseMode 'MarkdownV2', splitLongMessages true, and a message beginning with 4090 'a' characters followed by `*bold*`, the first chunk ends inside the `*` entity and the second chunk begins with its remainder, so neither chunk has balanced MarkdownV2 delimiters."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-git-diff-failure-silent",
+      "bugId": "git-diff-failure-silent",
+      "bug": "A failing git diff (missing base commit) returns an empty diff, so the action silently reports nothing to review; large diffs hitting ENOBUFS are also discarded.",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 66,
+        "endLine": 69,
+        "title": "git diff failures are reported as an empty, non-truncated diff",
+        "claim": "When `git diff` fails with a spawn error, timeout, buffer overflow, or non-zero exit (e.g. a shallow clone where `baseSha` is missing, or a diff larger than the 400 000-byte `maxBuffer`), `computeReviewDiff` returns `{ diff: '', truncated: false }`. `runReviews` passes that empty diff to `runReviewPipeline`, which treats an empty diff as a valid \"no reviewable changes\" state and returns `ok` with zero model calls, so the PR review silently succeeds with no findings instead of reporting that the diff could not be computed.",
+        "evidence": "packages/run-reviews/src/main.ts:66-69:\n```ts\n  if (result.error || result.status !== 0) {\n    return { diff: '', truncated: false };\n  }\n  const stdout = typeof result.stdout === 'string' ? result.stdout : '';\n```\nThe only error detail (`result.error`, `result.status`, `result.stderr`) is discarded. packages/run-reviews/src/main.ts:201 and 225-232 feed the result straight into the pipeline:\n```ts\n  const { diff, truncated } = computeReviewDiff(ctx, workingDir);\n...\n  const result = await runReviewPipeline(\n    {\n      ...\n      diff,\n      diffTruncated: truncated,\n```\nThe pipeline treats an empty diff as success: docs/superpowers/plans/2026-11-19-decision-review-pipeline.md:31 says \"Dist-only or empty diff. ... Expected: a short \\\"no reviewable changes\\\" review, zero LLM or decision calls, and no failure.\" The added doc comment also collapses unavailable and empty: \"The filtered diff for this event, or `''` when none is available.\" Because `maxBuffer` is only `REVIEW_DIFF_MAX_BYTES * 2` (400 000 bytes), a real diff above that size takes this error branch and is returned as empty rather than truncated, indistinguishable from a PR with no reviewable changes."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-multi-supersede",
+      "bugId": "supersede-needs-both-markers",
+      "bug": "A review is recognised only with both markers, so earlier reviews carrying one of them are never superseded.",
+      "finding": {
+        "file": "packages/post-comment/src/review.ts",
+        "startLine": 151,
+        "endLine": 155,
+        "title": "Review body marker check requires both markers instead of either",
+        "claim": "isAiReviewBody uses `&&` so a review carrying only one of the markers is not recognized, which means all pre-existing reviews posted before REVIEW_BODY_MARKER existed (bodies carrying only PROVENANCE_MARKER) are never hidden, contradicting the stated intent that either marker identifies this action's review.",
+        "evidence": "packages/post-comment/src/review.ts:151-155:\n\nfunction isAiReviewBody(body: unknown): boolean {\n  // Either marker identifies this action's own review body: the provenance\n  // footer (older posts) or the body marker (every post since).\n  return typeof body === 'string' && (body.includes(PROVENANCE_MARKER) && body.includes(REVIEW_BODY_MARKER));\n}\n\nThe comment says 'Either marker identifies this action's own review body' and 'older posts' use only the provenance footer (PROVENANCE_MARKER = '<!-- ai-review-provenance -->', packages/review-contract/src/verdict.ts:107,120-131; the new REVIEW_BODY_MARKER is only added in this change at line 254). With `&&`, a body containing only PROVENANCE_MARKER returns false. The test fixture `{ id: 1, node_id: 'R1', state: 'COMMENTED', body: '<!-- ai-review-provenance --> old' }` (packages/post-comment/test/review.test.cjs:151) is expected to be minimized (`state.minimized.sort()` equals `['C10','R1']`, lines 166-168), which the `&&` condition prevents."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-libuv-udp-batch-skips-datagrams",
+      "bugId": "libuv-udp-batch-skips-datagrams",
+      "bug": "The index advances while a batch is prepared and again by the number sent, so after the first batch of 20 the next datagrams are skipped, and the returned count does not describe a prefix of the input.",
+      "finding": {
+        "file": "src/unix/udp.c",
+        "startLine": 1434,
+        "endLine": 1435,
+        "title": "Preparation error is overwritten using stale errno",
+        "claim": "When uv__udp_prep_pkt fails and returns a negative libuv error such as UV_EINVAL, the `goto exit` path at line 1435 falls into the `if (r < 0)` block at lines 1467-1470, which discards r and replaces it with UV__ERR(errno); because prep_pkt does not set errno, callers receive the stale/current errno instead of the preparation error, and when errno is 0 the function returns 0. In uv__udp_sendmsg, a 0 return with a non-empty write_queue loops back to `again` without removing any request (src/unix/udp.c:1511-1514), spinning indefinitely.",
+        "evidence": "src/unix/udp.c:1434-1435: `if ((r = uv__udp_prep_pkt(&m[n].msg_hdr, bufs[i], nbufs[i], addrs[i])))` / `goto exit;` sets r to the negative error returned by uv__udp_prep_pkt (which returns `UV_EINVAL` at src/unix/udp.c:1387, after no syscall and without setting errno). src/unix/udp.c:1462-1473: `exit:` ... `if (nsent > 0) return nsent;` / `if (r < 0) { r = UV__ERR(errno); if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOBUFS) r = UV_EAGAIN; }` / `return r;` overwrites that error. src/unix/udp.c:1511-1514: `if (n == 0) { if (uv__queue_empty(&handle->write_queue)) goto feed; goto again; }`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-multi-supersede",
+      "bugId": "supersede-off-by-default",
+      "bug": "Cleanup runs only when supersede is explicitly true, although it is documented as on by default.",
+      "finding": {
+        "file": "packages/post-comment/src/review.ts",
+        "startLine": 259,
+        "endLine": 281,
+        "title": "Cleanup runs inside the createReview 422 fallback try block",
+        "claim": "postReview awaits cleanup inside the try block whose catch treats any status-422 error as an inline-anchor rejection and posts a second review, so an error thrown by cleanup with status 422 causes a duplicate review, and an unguarded cleanup error (for example from the public onWarning callback) makes postReview reject after a review was already posted even though the contract says cleanup never throws or changes the outcome.",
+        "evidence": "packages/post-comment/src/review.ts:259-266: `try { const response = await octokit.rest.pulls.createReview({ ...base, body, comments: inline }); return { ... ...(await cleanup(response.data.id)) }; } catch (err) { if ((err as { status?: number }).status !== ANCHOR_FAILURE_STATUS) { throw err; }` — the catch at line 267-270 assumes the only error is the 422 anchor failure from createReview, but the `await cleanup(...)` is inside the same try. The new fallback at lines 274-280 then calls createReview again. `supersedePreviousReviews` routes all caught problems through `warn` (lines 180-183: `outcome.cleanupWarnings.push(message); onWarning(message);`), and `onWarning` is not wrapped in try/catch, so a throwing onWarning rejects the returned promise. The interface documents \"Receives cleanup problems; cleanup never throws and never changes the outcome.\" (line 99) and the README states \"Cleanup is best effort: a failure warns and never changes the verdict.\" (README.md:309)."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-post-review-swallowed-error",
+      "bugId": "post-review-swallowed-error",
+      "bug": "Non-422 createReview errors, and a failed fallback retry, are swallowed and reported as success with an empty reviewUrl.",
+      "finding": {
+        "file": "packages/post-comment/src/review.ts",
+        "startLine": 129,
+        "endLine": 132,
+        "title": "Fallback truncation can drop findings while reporting all as posted",
+        "claim": "In the 422 fallback, all findings are appended after the summary and then passed through `truncateBody`, which keeps a prefix of the string. When the combined text exceeds `maxChars`, trailing findings are cut out of the posted review body, while the return value still reports `bodyOnlyCount: options.findings.length`, so findings are silently lost and the count overstates what was posted.",
+        "evidence": "packages/post-comment/src/review.ts:129-132:\n```ts\n    const fallback = truncateBody(withBodyOnlySection(options.body, options.findings), options.maxChars);\n    try {\n      const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });\n      return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };\n```\npackages/post-comment/src/review.ts (truncateBody):\n```ts\nfunction truncateBody(body: string, maxChars: number): string {\n  if (body.length <= maxChars) {\n    return body;\n  }\n  const truncationMarker = `\\n\\n---\\n*Review truncated at ${maxChars} characters.*`;\n  const effectiveLimit = Math.max(0, maxChars - truncationMarker.length);\n  return body.slice(0, effectiveLimit) + truncationMarker;\n}\n```\npackages/post-comment/src/review.ts (withBodyOnlySection):\n```ts\n  const rendered = bodyOnly.map((f) => renderFindingComment(f, { suggestion: false })).join('\\n\\n---\\n\\n');\n  return `${body}\\n\\n${BODY_ONLY_HEADING}\\n\\n${rendered}`;\n```"
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-date-fns-interval-overlap-sort",
+      "bugId": "date-fns-interval-overlap-sort",
+      "bug": "sort() without a comparator orders timestamps as strings, so intervals with timestamps of different digit counts or before 1970 are ordered wrongly.",
+      "finding": {
+        "file": "src/areIntervalsOverlapping/index.ts",
+        "startLine": 71,
+        "endLine": 78,
+        "title": "Lexicographic sort of numeric timestamps corrupts interval normalization",
+        "claim": "Calling `.sort()` without a comparator sorts the timestamp numbers lexicographically as strings, so when an interval's two endpoints have different decimal digit counts the normalization yields `start > end` and `areIntervalsOverlapping` returns the wrong result.",
+        "evidence": "The new code sorts raw numbers with the default comparator:\n`src/areIntervalsOverlapping/index.ts:71-74`: `const [leftStartTime, leftEndTime] = [ +toDate(intervalLeft.start), +toDate(intervalLeft.end), ].sort();`\n`src/areIntervalsOverlapping/index.ts:75-78`: `const [rightStartTime, rightEndTime] = [ +toDate(intervalRight.start), +toDate(intervalRight.end), ].sort();`\nDefault `Array.prototype.sort()` converts elements to strings, so `[\"999\", \"1500\"]` sorts to `[\"1500\", \"999\"]`, assigning `leftStartTime = 1500` and `leftEndTime = 999`.\nTrigger: `areIntervalsOverlapping({ start: new Date(999), end: new Date(1500) }, { start: new Date(1200), end: new Date(1300) })`. The intervals truly overlap, but after the bad sort `leftStartTime = 1500`, `leftEndTime = 999`, and line 83 evaluates `leftStartTime < rightEndTime` as `1500 < 1300` → `false`, returning `false` instead of `true`.\nA realistic instance is any interval spanning the 12-to-13-digit millisecond boundary around 2001-09-09, e.g. `{ start: new Date(2001, 0, 1), end: new Date(2002, 0, 1) }` (`978307200000` vs `1009843200000`): lexicographic sorting puts `1009843200000` before `978307200000`. This contradicts the documented intent in `CHANGELOG.md` that `{ start: a, end: b }` is equivalent to `{ start: b, end: a }`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-xfile-hono-route-index-after-next",
+      "bugId": "xfile-hono-route-index-after-next",
+      "bug": "Each dispatch sets context.req.routeIndex and nothing restores it when next() returns. HonoRequest.param (request.ts) and routePath (helper/route) read routeIndex, so after next() a middleware gets the params and path of the last handler. The routeIndex test in compose.test.ts fails.",
+      "finding": {
+        "file": "src/compose.ts",
+        "startLine": 54,
+        "endLine": 54,
+        "title": "next() resolves with Context instead of void, so a middleware returning next() can store Context as context.res",
+        "claim": "The added call passes `() => dispatch(i + 1)` as `next`, but `dispatch` returns `Promise<Context>`. Therefore a middleware written as `return next()` (or `await next()`) receives the `Context` instead of `undefined`. When the downstream stack does not finalize a response, that returned `Context` becomes `res`, and the check at line 71 assigns it to `context.res`, storing a `Context` object where a `Response` is required and marking the context finalized.",
+        "evidence": "The new line is `res = await handler(context, () => dispatch(i + 1))` (`src/compose.ts:54`), while `dispatch` is declared `async function dispatch(i: number): Promise<Context>` (`src/compose.ts:36`). The public contract is `export type Next = () => Promise<void>` (`src/types.ts:35`), and middleware commonly returns `next()` (for example `src/compose.test.ts:780-782`: `const fn1 = (_ctx: Context, next: Next) => { return next() }`). After awaiting the handler, line 71 runs `if (res && (context.finalized === false || isError)) { context.res = res }` (`src/compose.ts:71`). Because `res` is the downstream `Context` and is truthy, when `context.finalized === false` this invokes `set res(_res: Response | undefined)` (`src/context.ts:414`), which executes `this.#res = _res; this.finalized = true` (`src/context.ts:432-433`). Thus `context.res` is set to a `Context` object instead of a `Response`; callers expecting `Response` behavior will operate on the wrong object."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-psr7-header-parse-equals",
+      "bugId": "psr7-header-parse-equals",
+      "bug": "A header parameter value containing = is cut at the first one, because the pattern splits every run between equals signs and keeps only the second.",
+      "finding": {
+        "file": "src/Header.php",
+        "startLine": 29,
+        "endLine": 29,
+        "title": "Angle-bracket token preceded by whitespace is split at '='",
+        "claim": "The `<[^>]+>` alternative only applies when '<' is the first character of the current regex match. Because `splitParameters()` retains whitespace after a ';' and values may have whitespace after '=', inputs such as `foo=bar; <http://example.com/?a=1>` or `foo= <bar=baz>` are matched starting at a space; `[^=]+` then consumes through '<' and stops at '=', so the angle-bracket token is split and corrupted (for the first example the second parameter becomes key `<http://example.com/?a` with value `1>` instead of the single token `<http://example.com/?a=1>`).",
+        "evidence": "src/Header.php:29 uses `$count = preg_match_all('/<[^>]+>|[^=]+/', $kvp, $matches);`. In `src/Header.php` `splitParameters()`, each semicolon-separated chunk is emitted verbatim with `$values[] = \\substr($value, $start, $i - $start); $start = $i + 1;`, so `'foo=bar; <http://example.com/?a=1>'` yields the second `$kvp` as `' <http://example.com/?a=1>'`. On that value the first alternative `<[^>]+>` fails at the leading space, and `[^=]+` matches `' <http://example.com/?a'` before the '=', followed by a second match `'1>'`; lines 36-38 then assign key `'<http://example.com/?a'` and value `'1>'`. Similarly `'foo= <bar=baz>'` yields key `foo` and value `'<bar'`. The existing test at tests/HeaderTest.php:46 shows the intended behavior for `<...>` tokens containing '=' (`'<http://.../side.jpeg?test=1>'` must remain one token), and tests/HeaderTest.php:37 shows whitespace after semicolons is a supported input form."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-xfile-gson-tree-adapter-io-error",
+      "bugId": "xfile-gson-tree-adapter-io-error",
+      "bug": "Streams.parse (internal/Streams.java) wraps an IOException from the reader in an unchecked JsonIOException. read() declares IOException but lets the wrapper out, so callers that catch IOException miss a failed read. testReadPropagatesIOException fails.",
+      "finding": {
+        "file": "gson/src/main/java/com/google/gson/internal/bind/TreeTypeAdapter.java",
+        "startLine": 91,
+        "endLine": 93,
+        "title": "Empty input silently returns null instead of end-of-input error",
+        "claim": "TreeTypeAdapter.read now calls Streams.parse(in) before applying the nullSafe check; when the JsonReader is empty and nullSafe is true (the default), Streams.parse catches EOFException while empty and returns JsonNull.INSTANCE, so read returns null instead of propagating EOFException for the missing value.",
+        "evidence": "Diff line 91 adds `JsonElement value = Streams.parse(in);` immediately before line 92 `if (nullSafe && value.isJsonNull()) { return null; }`. In gson/src/main/java/com/google/gson/internal/Streams.java, `Streams.parse` sets `boolean isEmpty = true;`, calls `reader.peek()`, and catches `EOFException` with `if (isEmpty) { return JsonNull.INSTANCE; }` (lines 43-56). Thus an empty reader yields JsonNull, `value.isJsonNull()` is true, and line 93 returns null instead of the EOFException that `reader.peek()` would raise for an empty document."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-multi-context-artifacts",
+      "bugId": "context-symlink-escape",
+      "bug": "The symlink target is only rejected if the unresolved path also fails, which it never does, so a link can read files outside the workspace.",
+      "finding": {
+        "file": "packages/run-reviews/src/context-artifacts.ts",
+        "startLine": 109,
+        "endLine": 112,
+        "title": "Directory cap note is emitted when exactly CONTEXT_MAX_FILES files exist and none were omitted",
+        "claim": "For a directory containing exactly `CONTEXT_MAX_FILES` (200) files, `walk` includes all of them and no file is left out, yet `readContextArtifacts` records `context directory capped at ${CONTEXT_MAX_FILES} files: ${entry}` because it tests `inside.length >= CONTEXT_MAX_FILES` without knowing whether `walk` stopped early.",
+        "evidence": "`walk` stops at the start of an iteration when the cap is already reached: `if (out.length >= CONTEXT_MAX_FILES) return;` (line 35), and otherwise pushes entries. With exactly 200 files, every file is pushed and the loop then ends naturally; `inside.length` is 200. The caller at lines 109-112 does: `if (fs.statSync(real).isDirectory()) { const inside: string[] = []; walk(real, inside); if (inside.length >= CONTEXT_MAX_FILES) notes.push(`context directory capped at ${CONTEXT_MAX_FILES} files: ${entry}`);` The note claims a cap/omission that did not occur. The interface comment at line 19 defines notes as `What was cut or left out, so the review can say so`, and README line 203 says content is `noted in the review when cut or left out`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-sinatra-content-type-separator",
+      "bugId": "sinatra-content-type-separator",
+      "bug": "Content-Type parameters are joined with commas instead of semicolons, which produces a malformed header.",
+      "finding": {
+        "file": "lib/sinatra/base.rb",
+        "startLine": 399,
+        "endLine": 403,
+        "title": "Content-Type parameters are joined with commas instead of semicolons",
+        "claim": "When content_type is called with parameters, the new code uses `', '` both after an already-parameterized media type and between all parameters, producing invalid Content-Type header values such as `text/html;charset=utf-8, foo=bar` or `foo/bar;level=1, charset=utf-8`; media-type parameters must be delimited by `;`, so clients receive a malformed Content-Type.",
+        "evidence": "The added separator logic is:\n\n`lib/sinatra/base.rb:399`: `mime_type << (mime_type.include?(';') ? ', ' : ';')`\n\n`lib/sinatra/base.rb:403`: `end.join(', ')`\n\nFor example, `content_type 'text/html', foo: 'bar'` enters the charset path at `lib/sinatra/base.rb:394-396` because `text/` is in `add_charset` (`lib/sinatra/base.rb:1948-1949`), so `params` contains both `charset` and `foo`. The code then appends `';'` and joins the two parameters with `', '` at line 403, yielding `text/html;charset=utf-8, foo=bar`. Likewise, when the supplied media type already contains a semicolon, line 399 appends `', '` before the new parameter. HTTP media type parameters are semicolon-delimited (`type/subtype *( OWS \";\" OWS parameter )`), not comma-delimited."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-multi-context-artifacts",
+      "bugId": "context-git-dir-readable",
+      "bug": "Paths inside .git are allowed, so context-paths can send git config and credentials to the model.",
+      "finding": {
+        "file": "packages/run-reviews/src/context-artifacts.ts",
+        "startLine": 31,
+        "endLine": 40,
+        "title": "Directory cap note is emitted when exactly 200 files exist",
+        "claim": "A listed directory containing exactly `CONTEXT_MAX_FILES` (200) files produces the note `context directory capped at 200 files` even though no file was left out, because `walk` stops only on a subsequent loop iteration and the caller tests `inside.length >= CONTEXT_MAX_FILES`.",
+        "evidence": "packages/run-reviews/src/context-artifacts.ts:32-40 `walk` checks `if (out.length >= CONTEXT_MAX_FILES) return;` at the top of each iteration and pushes files otherwise, so a directory with exactly 200 files ends with `out.length === 200` and never had to stop. Line 109-113 then does `const inside: string[] = []; walk(real, inside); if (inside.length >= CONTEXT_MAX_FILES) notes.push(`context directory capped at ${CONTEXT_MAX_FILES} files: ${entry}`);` — a false truncation note for an exactly-200-file directory."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-requests-proxied-file-not-streamed",
+      "bugId": "requests-proxied-file-not-streamed",
+      "bug": "Stream detection uses only isinstance(data, Iterable), so a file wrapper that provides __iter__ through __getattr__ is not sent as a stream.",
+      "finding": {
+        "file": "src/requests/models.py",
+        "startLine": 599,
+        "endLine": 601,
+        "title": "Non-iterable file-like bodies bypass stream handling",
+        "claim": "A valid readable file-like `data` object that does not implement `__iter__` fails the new `isinstance(data, Iterable)` test and is handled by the raw/form branch, so its stream state (`_body_position`), chunked fallback, and streamed-body/files mutual-exclusion guard are skipped.",
+        "evidence": "`_t.DataType` explicitly accepts `SupportsRead[str | bytes]` at src/requests/_types.py:95 and 98-105, and `_generate_params` recognizes it at models.py:164-165 (`elif isinstance(data, _SupportsRead): return data`). However, models.py:599-601 only tests `isinstance(data, Iterable)`; a custom object with `read`/`tell` but no `__iter__` is therefore routed to the `else` branch at models.py:629. That branch does not execute the stream bookkeeping at models.py:609-618 (`self._body_position = body.tell()` with the comment `This will allow us to rewind a file in the event of a redirect`), does not execute the `Transfer-Encoding: chunked` fallback at models.py:625-628, and bypasses the `if files: raise NotImplementedError(\"Streamed bodies and files are mutually exclusive.\")` guard at models.py:620-623, passing the stream to `_encode_files` at models.py:634-635. It instead calls `prepare_content_length` at models.py:644, which sets neither `Content-Length` nor `Transfer-Encoding` when `super_len` returns 0 because `if body is not None` prevents the `elif` fallback at models.py:652-666."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "exec-shell-string",
+      "bug": "Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 159,
+        "endLine": 159,
+        "title": "JSON.stringify escapes newlines and tabs in the prompt into literal backslash sequences",
+        "claim": "Because arguments are serialized with `JSON.stringify`, newlines and tabs in the prompt become the literal two-character sequences `\\n` and `\\t`; the shell passes those literal characters to the copilot CLI instead of real line breaks, so every multi-line prompt is corrupted before review. The fusion pass at line 208 has the same defect.",
+        "evidence": "Line 144 reads the prompt as text: `const promptContent = fs.readFileSync(promptFile, 'utf8');`, and line 156 passes it to the CLI: `const args = ['-p', promptContent, '-s', '--no-ask-user', ...toolFlags, '--model', model];`. Line 159 constructs the command with `const result = execSync(`copilot ${args.map((arg) => JSON.stringify(arg)).join(' ')}`, {`. `JSON.stringify` encodes a newline as the literal characters backslash + `n`; in a POSIX shell double-quoted string, `\\n` is not converted to a newline. The fusion command at line 208 uses the same `fusionArgs.map((arg) => JSON.stringify(arg))` construction."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-xfile-uuid-helper-randompool-randombits",
+      "bugId": "xfile-uuid-helper-randompool-randombits",
+      "bug": "randomBits (util.go) fills the slice from rander and panics on a read error. The inline code in newRandomFromPool returns (Nil, err) to the caller on a read error. With the pool enabled and a reader that runs out, NewRandom now panics instead of returning an error. The panic also skips the poolMu.Unlock() of the replaced error branch, so a caller that recovers leaves the mutex locked and every later NewRandom blocks; TestRandPool expects the error and fails.",
+      "finding": {
+        "file": "version4.go",
+        "startLine": 61,
+        "endLine": 63,
+        "title": "Pool refill now panics instead of returning error from NewRandom",
+        "claim": "When the randomness pool is enabled and the configured rander returns an error while refilling the pool, newRandomFromPool panics instead of returning the error to NewRandom's callers, turning a recoverable (UUID, error) failure into a process crash.",
+        "evidence": "The diff replaces the error-returning read in newRandomFromPool:\n- `_, err := io.ReadFull(rander, pool[:])` / `if err != nil { poolMu.Unlock(); return Nil, err }`\n+ `randomBits(pool[:])`\n\nrandomBits is defined in util.go:\n```go\nfunc randomBits(b []byte) {\n\tif _, err := io.ReadFull(rander, b); err != nil {\n\t\tpanic(err.Error()) // rand should never fail\n\t}\n}\n```\nNewRandom's contract is `func NewRandom() (UUID, error)` (version4.go:39), and the non-pool path returns the error via `NewRandomFromReader` (version4.go:41, 49-52). Callers of NewRandom that check the returned error can no longer observe a rander failure when the pool is enabled; `Must(NewRandom())` in New (version4.go:9-11) expects panic handling only at that wrapper. Trigger: `EnableRandPool()`, then `SetRand(failingReader)`, then generate enough UUIDs to exhaust the 256-byte pool (randPoolSize = 16 * 16, uuid.go:42) so the refill runs."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-p-queue-lower-bound-strict-comparison",
+      "bugId": "p-queue-lower-bound-strict-comparison",
+      "bug": "Binary insertion uses a strict comparator comparison, so a newly enqueued task with the same priority as existing tasks is inserted before them, turning FIFO into LIFO for equal priorities.",
+      "finding": {
+        "file": "source/lower-bound.ts",
+        "startLine": 11,
+        "endLine": 11,
+        "title": "Equal-priority tasks inserted before existing ones, breaking FIFO order",
+        "claim": "Changing the comparison from `<= 0` to `< 0` makes `lowerBound` stop at the first element whose priority equals the value, so when `PriorityQueue.enqueue()` takes its binary-insertion path, a new task with the same priority is inserted before existing waiting tasks of that priority instead of after them. For example, enqueuing priorities `5`, `1`, then `5` produces live order `[5(new), 5(old), 1]`, whereas the queue's documented FIFO behavior requires `[5(old), 5(new), 1]`.",
+        "evidence": "The changed condition is `if (comparator(array[it]!, value) < 0) {` at source/lower-bound.ts:11. `PriorityQueue.enqueue()` uses a descending comparator at source/priority-queue.ts:88: `const index = lowerBound(this.#queue, element, (a, b) => a!.priority === b!.priority ? 0 : b!.priority! - a!.priority!);` and splices at that index at line 89. The fast path at source/priority-queue.ts:79 only appends when `this.#queue.at(-1)!.priority! >= priority`; its comment at line 80 states `Appending preserves FIFO order for equal priorities.` When the tail has a lower priority, the binary search runs. With the new `< 0`, an existing equal-priority element produces comparator result `0`, the branch is not taken, and `lowerBound` returns that element's index, so `splice(index, 0, element)` inserts the new equal-priority task ahead of it. With the previous `<= 0`, equality advanced past equal-priority elements and preserved FIFO order."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "workspace-symlink-escape",
+      "bug": "isWithinWorkspace compares unresolved paths, so a symlink inside the workspace can point outside it and pass the check.",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 15,
+        "endLine": 15,
+        "title": "isWithinWorkspace rejects paths when workspace is filesystem root",
+        "claim": "When the workspace is the filesystem root, `path.resolve` returns a path already ending in the separator (`/` or `C:\\`), so line 15 forms a double-separator prefix (`//` or `C:\\\\`) and every legitimate file under the root fails both the equality and startsWith checks, causing valid workspace prompts to be rejected as outside the workspace.",
+        "evidence": "`packages/run-reviews/src/main.ts:15` is `return filePath === workspace || filePath.startsWith(`${workspace}${path.sep}`);`, and `packages/run-reviews/src/main.ts:73` computes `const workspaceRoot = path.resolve(process.env.GITHUB_WORKSPACE || '/github/workspace');`. With `GITHUB_WORKSPACE=/`, `workspaceRoot` is `'/'` and the generated prefix is `'//'`; for a resolved prompt path such as `'/repo/prompt.md'`, both comparisons are false, so the check at line 84 (`if (!isWithinWorkspace(resolved, workspaceRoot))`) warns that the prompt is outside the workspace and skips it. The same double-separator occurs for a Windows drive root such as `C:\\`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-multi-context-artifacts",
+      "bugId": "context-git-dir-readable",
+      "bug": "Paths inside .git are allowed, so context-paths can send git config and credentials to the model.",
+      "finding": {
+        "file": "packages/run-reviews/src/context-artifacts.ts",
+        "startLine": 24,
+        "endLine": 29,
+        "title": "`allowed()` never rejects `.git` paths",
+        "claim": "`allowed()` only rejects paths whose relative form starts with `..` or is absolute; it never rejects a `.git` directory segment. Direct `context-paths` entries such as `.git/config` or `.git` therefore pass validation and are read, and a directly listed `.git` directory is walked because `walk` only skips entries whose own name is `.git`. This contradicts the documented and error-message contract that paths must be outside `.git`.",
+        "evidence": "In `packages/run-reviews/src/context-artifacts.ts`:\n\n```\n23 /** Whether `target` is the workspace or inside it, and not inside a `.git` directory. */\n24 function allowed(root: string, target: string): boolean {\n25   const relative = path.relative(root, target);\n26   if (relative === '') return true;\n27   const segments = relative.split(path.sep);\n28   return segments[0] !== '..' && !path.isAbsolute(relative);\n29 }\n```\n\nFor `entry = '.git/config'`, `relative` is `.git/config`, `segments[0]` is `.git` (not `..`), and the path is not absolute, so line 98 accepts it; line 106's conjunction is false, so `found.add(real)` on line 115 reads it. For `entry = '.git'`, `statSync(real).isDirectory()` is true and `walk(real, inside)` runs; `walk` only filters entries by name:\n\n```\n37     if (entry.isDirectory() && entry.name !== '.git') walk(full, out);\n38     else if (entry.isFile() && entry.name !== '.git') out.push(full);\n```\n\nThe error message at line 99 says `context-paths must stay inside the workspace, outside .git`, and `README.md:203` says `Paths must exist inside the workspace and outside .git`. The added test expects `.git/config` to throw at `packages/run-reviews/test/context-artifacts.test.cjs:40-46`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-post-review-swallowed-error",
+      "bugId": "post-review-swallowed-error",
+      "bug": "Non-422 createReview errors, and a failed fallback retry, are swallowed and reported as success with an empty reviewUrl.",
+      "finding": {
+        "file": "packages/post-comment/src/review.ts",
+        "startLine": 130,
+        "endLine": 135,
+        "title": "Failed 422 fallback retry is swallowed and returns misleading counts",
+        "claim": "When the initial createReview call fails with 422 and the body-only retry also rejects (for example another 422, a 5xx, or a network error), the empty catch block discards the error and postReview resolves normally with reviewUrl '' and inlineCount/bodyOnlyCount equal to the originally planned counts. No review was created, yet the result reports comments as if they were placed, and the caller receives no error to trigger failure reporting.",
+        "evidence": "The diff adds at packages/post-comment/src/review.ts:130-135:\n```ts\ntry {\n  const retry = await octokit.rest.pulls.createReview({ ...base, body: fallback, comments: [] });\n  return { reviewUrl: retry.data.html_url ?? '', inlineCount: 0, bodyOnlyCount: options.findings.length };\n} catch {\n  return { reviewUrl: '', inlineCount: inline.length, bodyOnlyCount: bodyOnly.length };\n}\n```\nThe `catch {}` has no binding and no rethrow or logging, so a rejection of `createReview` on the retry is silently converted into a normal return. The returned counts (`inline.length` and `bodyOnly.length`) are the pre-fallback plan, whereas the success branch explicitly reports the fallback placement as `inlineCount: 0, bodyOnlyCount: options.findings.length`; on the failure branch no review exists at all. The caller at packages/root-action/src/orchestrate.ts:233-248 only awaits postReview and sets `comment-url` to the returned URL, so an empty URL with no thrown error is indistinguishable from success, and the error backstop at packages/root-action/src/orchestrate.ts:308-322 never runs."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-requests-proxied-file-not-streamed",
+      "bugId": "requests-proxied-file-not-streamed",
+      "bug": "Stream detection uses only isinstance(data, Iterable), so a file wrapper that provides __iter__ through __getattr__ is not sent as a stream.",
+      "finding": {
+        "file": "src/requests/models.py",
+        "startLine": 599,
+        "endLine": 601,
+        "title": "Iterable key/value data is routed to the streaming-body branch",
+        "claim": "Truthy iterable `data` that is not a str, bytes, list, tuple, or Mapping -- e.g. a generator of `(key, value)` pairs or `dict.items()` -- now enters the streaming-body branch instead of `_encode_params`, so it is sent as raw iterator chunks with no form encoding (and raises NotImplementedError when `files` is present) instead of being form-encoded.",
+        "evidence": "The added guard at src/requests/models.py:599-601 is `if isinstance(data, Iterable) and not isinstance(data, (str, bytes, list, tuple, Mapping)):`. Inside that branch, src/requests/models.py:607 sets `body = data`, and src/requests/models.py:625-628 sets either `self.headers[\"Content-Length\"] = builtin_str(length)` (from `super_len(data)`) or `self.headers[\"Transfer-Encoding\"] = \"chunked\"`; no Content-Type or form encoding is applied. `_encode_params`, at src/requests/models.py:166-179, is the branch that handles iterables as key/value pairs (`elif hasattr(data, \"__iter__\"): ... for k, vs in to_key_val_list(data): ... return urlencode(result, doseq=True)`), and `_encode_files` at src/requests/models.py:634-635 is only reached in the `else` branch. The public type contract explicitly allows such iterables: src/requests/_types.py:92 has `KVDataType: TypeAlias = Iterable[tuple[Any, Any]] | SupportsItems[Any, Any]`, and src/requests/_types.py:98-106 includes `KVDataType` in `DataType`. Before the change, the streaming lines (`try: length = super_len(data)` now at src/requests/models.py:602) were indented inside `if not data and json is not None:` (src/requests/models.py:586) and the raw branch was the `else:` now at src/requests/models.py:629; therefore truthy iterables skipped the streaming block and reached `_encode_params`/`_encode_files`. Trigger: `PreparedRequest().prepare_body(data={\"a\": \"b\"}.items(), files=None)` -- `isinstance(data, Iterable)` is True and the type is not one of the excluded five, so `body` becomes the `dict_items` object, `super_len` uses its `__len__` and sets `Content-Length: 1`, and the body is not encoded as `a=b`; similarly a generator `((k, v) for k, v in [(\"a\", \"b\")])` is sent chunked as tuple chunks. With `files` provided, src/requests/models.py:620-623 raises `NotImplementedError(\"Streamed bodies and files are mutually exclusive.\")` instead of encoding the pairs as multipart fields."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-diff-header-in-hunk",
+      "bugId": "diff-header-in-hunk",
+      "bug": "Lines starting with +++ or --- inside a hunk are treated as file headers, so added/removed lines like \"++x\" or \"-- comment\" corrupt the parse.",
+      "finding": {
+        "file": "packages/review-contract/src/diff.ts",
+        "startLine": 99,
+        "endLine": 107,
+        "title": "Hunk lines beginning with `++` or `--` are misread as file headers",
+        "claim": "The new `+++` and `---` header checks run even after a hunk has started, so a hunk line whose content begins with `++` (rendered as `+++...`) or `--` (rendered as `---...`) is skipped before hunk processing instead of being included in `hunkLines`/`hunkRight`; for `+++` lines whose remaining text after `slice(4)` is empty (for example added content `++` or `++x`), the file's status is also overwritten to `'deleted'`.",
+        "evidence": "The header checks are placed before the `!hunkHeader` guard and the hunk-line handling: `99    if (line.startsWith('+++')) {`, `100      if (stripDiffPath(line.slice(4)) === '') {`, `101        status = 'deleted';`, `102      }`, `103      continue;`, `104    }`, `105    if (line.startsWith('---')) {`, `106      continue;`, `107    }`, followed by `108    if (!hunkHeader) {` / `111    hunkLines.push(line);` / `112    if (line.startsWith('+')) {` / `113      hunkRight.add(rightCursor);`. Thus an added hunk line with content `++` is the diff line `+++`, matches line 99, and sets `status = 'deleted'`; a removed hunk line with content `--foo` is the diff line `---foo`, matches line 105, and is dropped from the hunk. `findAnchorHunk` then cannot find the added line because it is absent from `hunk.rightLines` (`134-137`)."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-duplicate-threshold-drop",
+      "bugId": "duplicate-threshold-drop",
+      "bug": "A finding is marked duplicate when its duplicate probability clears the drop threshold instead of the keep threshold, so weak matches suppress new findings.",
+      "finding": {
+        "file": "packages/review-contract/src/policy.ts",
+        "startLine": 78,
+        "endLine": 80,
+        "title": "Duplicate verdict now triggers at drop threshold instead of keep threshold",
+        "claim": "With thresholds keep=0.7/drop=0.3, a finding with duplicate.p in [0.3, 0.7) is classified as 'duplicate' instead of falling through to keep/uncertain; for example pSupported=0.7 and duplicate.p=0.5 returns {verdict:'duplicate', duplicateOf:...} where it must return {verdict:'keep', duplicateOf:null}. This contradicts the documented policy and existing test contract that duplicates only win at duplicate.p >= keep.",
+        "evidence": "Diff changes `if (j.duplicate && j.duplicate.p >= t.keep)` to `if (j.duplicate && j.duplicate.p >= t.drop)` at packages/review-contract/src/policy.ts:78. The function's own doc comment in the same file says:\n\n```\n/**\n * Rules, in order: drop at <= drop; duplicate at >= keep; keep at >= keep;\n * otherwise uncertain.\n */\nexport function applyPolicy(j: FindingJudgement, t: PolicyThresholds): PolicyOutcome {\n  const severity = resolveSeverity(j.severity, t.severity);\n  if (j.pSupported <= t.drop) return { verdict: 'drop', severity, duplicateOf: null };\n  if (j.duplicate && j.duplicate.p >= t.drop) {\n    return { verdict: 'duplicate', severity, duplicateOf: j.duplicate.id };\n  }\n  if (j.pSupported >= t.keep) return { verdict: 'keep', severity, duplicateOf: null };\n```\n\nAnd packages/review-contract/test/policy.test.cjs shows the expected boundary:\n\n```\ntest('duplicate wins over keep only at >= keep', () => {\n  const sev = { blocker: 0, major: 1, minor: 0, nit: 0 };\n  assert.deepEqual(applyPolicy({ pSupported: 0.9, severity: sev, duplicate: { id: 'Fa', p: 0.7 } }, DEFAULT_THRESHOLDS),\n    { verdict: 'duplicate', severity: 'major', duplicateOf: 'Fa' });\n  assert.equal(applyPolicy({ pSupported: 0.9, severity: sev, duplicate: { id: 'Fa', p: 0.69 } }, DEFAULT_THRESHOLDS).verdict, 'keep');\n```\n\nWith DEFAULT_THRESHOLDS ({ keep: 0.7, drop: 0.3, severity: 0.5 }), the modified condition accepts duplicate.p = 0.69, so this case now yields 'duplicate' rather than 'keep'. The pipeline at packages/review-pipeline/src/pipeline.ts:211-212 counts 'duplicate' verdicts as duplicates without posting them, so these findings are silently dropped from the review."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-psr7-caseless-remove-loose",
+      "bugId": "psr7-caseless-remove-loose",
+      "bug": "in_array without strict mode compares numeric strings by value, so keys that are only numerically equal are removed too.",
+      "finding": {
+        "file": "src/Utils.php",
+        "startLine": 91,
+        "endLine": 91,
+        "title": "Loose in_array match removes numerically equal but distinct keys",
+        "claim": "The new membership check uses non-strict in_array(), so a data key that is a numeric string numerically equal to a requested key (but a different string) is wrongly removed. For example, caselessRemove(['1'], ['01' => 'keep']) returns [] because PHP compares the numeric strings '01' and '1' numerically, even though the keys are distinct.",
+        "evidence": "src/Utils.php:85-87 normalizes requested keys to strings:\n```php\nforeach ($keys as &$key) {\n    $key = self::asciiToLower((string) $key);\n}\n```\nsrc/Utils.php:90-94 adds the check without strict mode:\n```php\nforeach ($data as $k => $v) {\n    if (!in_array(self::asciiToLower((string) $k), $keys)) {\n        $result[$k] = $v;\n    }\n}\n```\nBoth sides are strings, and in_array()'s default loose comparison compares numeric strings numerically (e.g. '01' == '1', '1e2' == '100'), so keys that differ as strings are treated as matches and dropped."
+      },
+      "person": null
+    },
+    {
+      "caseId": "seeded-anyhow-root-cause-returns-outer",
+      "bugId": "anyhow-root-cause-returns-outer",
+      "bug": "root_cause takes the first element of the error chain (the outermost error) instead of the last (the actual root cause), so it returns the wrong error.",
+      "finding": {
+        "file": "src/error.rs",
+        "startLine": 452,
+        "endLine": 454,
+        "title": "root_cause returns the outermost error instead of the innermost cause",
+        "claim": "When the error has context or a source chain, `root_cause()` now returns the first error in `chain()` (the outermost error this object was created from, i.e. the context message) instead of the last one (the lowest-level cause), contradicting the documented contract and breaking the existing test.",
+        "evidence": "The diff changes `self.chain().last().unwrap()` to `self.chain().next().unwrap()` in `pub fn root_cause(&self) -> &(dyn StdError + 'static)` (src/error.rs:452-454). The doc comment immediately above states: \"The lowest level cause of this error &mdash; this error's cause's cause's cause etc. The root cause is the last error in the iterator produced by [`chain()`][Error::chain].\" `Chain::next` (src/chain.rs:38-44) starts from `Chain::new(head)` where `next: Some(head)` (src/chain.rs:28-31) and walks via `error.source()`, while the doc for `Error::chain` says it visits the chain \"beginning with the error that this error object was created from\", so `next()` yields the outermost error and `last()`/`next_back()` yields the innermost cause. The existing test `test_root_cause` (tests/test_context.rs:191-194) asserts `err.root_cause().to_string() == \"no such file or directory\"`, which is the innermost io error from `make_chain`."
+      },
+      "person": null
+    },
+    {
+      "caseId": "mined-copilot-exec-unchecked",
+      "bugId": "exec-shell-string",
+      "bug": "Arguments are JSON-quoted into a shell string for execSync; JSON quoting is not shell quoting, so $() or backticks in a prompt or model name are expanded by the shell.",
+      "finding": {
+        "file": "packages/run-reviews/src/main.ts",
+        "startLine": 159,
+        "endLine": 159,
+        "title": "Shell command injection via JSON.stringify in execSync",
+        "claim": "When a prompt file inside the workspace (or a fusion prompt containing prior review output) contains shell metacharacters such as `$(...)` or backticks, execSync evaluates them in `/bin/sh`, executing arbitrary commands with COPILOT_GITHUB_TOKEN in the child environment instead of passing the text to copilot.",
+        "evidence": "The prompt file content is read into `promptContent` (packages/run-reviews/src/main.ts:144) and placed into the copilot argument list (`const args = ['-p', promptContent, ...]`, packages/run-reviews/src/main.ts:153). It is then interpolated into a shell command: `const result = execSync(`copilot ${args.map((arg) => JSON.stringify(arg)).join(' ')}`, {` (packages/run-reviews/src/main.ts:159), with `COPILOT_GITHUB_TOKEN: copilotToken,` in the environment (packages/run-reviews/src/main.ts:163). `JSON.stringify` escapes quotes and backslashes but does not escape shell `$` expansion or backticks; inside the shell's double quotes `$()` and `` `...` `` are still expanded. The same construction is used for fusion at line 208, where `fusionPrompt` includes the contents of the review files (lines 196-197), and `COPILOT_GITHUB_TOKEN` is again passed (line 212)."
+      },
+      "person": null
+    }
+  ]
+}

@@ -61,6 +61,13 @@
           "proposedRecall": 1,
           "keptRecall": 1,
           "strictRecall": 1,
+          "confirmedRecall": null,
+          "hitVerdicts": {
+            "describes": 0,
+            "other": 0,
+            "unsure": 0,
+            "unchecked": 2
+          },
           "surfacedRecall": 1,
           "precision": 0.5,
           "f1": 0.6666666666666666,

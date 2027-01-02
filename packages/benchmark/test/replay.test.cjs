@@ -102,6 +102,23 @@ test('thresholds are applied again from saved scores', async () => {
   assert.throws(() => applyThresholds({ ...o, judged: undefined }, THRESHOLDS), /no saved judge scores/);
 });
 
+test('hit-check answers survive new thresholds', async () => {
+  const { observation: o } = await record();
+  const checked = { ...o, kept: o.kept.map((f) => ({ ...f, verdicts: { b1: 'describes' } })) };
+  const answers = (x) => [...x.kept, ...x.uncertain].map((f) => [f.title, f.verdicts?.b1]).sort();
+  const loose = applyThresholds(checked, { ...THRESHOLDS, keep: 0.4 });
+  // `maybe` is newly kept, so nothing has checked it.
+  assert.deepEqual(answers(loose), [['maybe', undefined], ['sure', 'describes']]);
+  // An answer also survives its finding being uncertain for a while.
+  const strict = applyThresholds(checked, { ...THRESHOLDS, keep: 0.99 });
+  assert.deepEqual(strict.kept, []);
+  assert.deepEqual(applyThresholds(strict, THRESHOLDS), checked);
+  // And its finding being dropped.
+  const dropped = applyThresholds(checked, { ...THRESHOLDS, keep: 0.99, drop: 0.98 });
+  assert.deepEqual(answers(dropped), []);
+  assert.deepEqual(applyThresholds(dropped, THRESHOLDS), checked);
+});
+
 const entry = { name: 'm', llm: { provider: 'openai', model: 'x', apiKeyEnv: 'LLM_API_KEY' }, decision: { provider: 'systemone', model: 'y', baseUrl: 'https://judge.invalid', apiKeyEnv: 'DECISION_API_KEY' } };
 const configInput = { models: [entry], runs: 1 };
 const resultFor = (observation, cases, suite) => ({

@@ -26,6 +26,19 @@ export interface Finding extends Loc {
   readonly category?: string;
   /** Set only on findings the judge ruled on. */
   readonly severity?: string;
+  /** The hit check's answer per known bug id, on kept findings that hit one by location. */
+  readonly verdicts?: Readonly<Record<string, Verdict>>;
+}
+
+/** Whether a finding on a known bug's lines describes that bug. */
+export const VERDICTS = ['describes', 'other', 'unsure'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+/** What answered the hit check; answers from different checks are not comparable. */
+export interface HitCheck {
+  readonly provider: string;
+  readonly model: string;
+  readonly promptVersion: number;
 }
 
 export interface KnownBug {
@@ -170,6 +183,14 @@ export interface Metrics {
    * nothing, so it shows how much of keptRecall comes from nearby lines.
    */
   readonly strictRecall: number | null;
+  /**
+   * Like keptRecall, but a kept finding must describe the bug, as answered by
+   * the hit check. Null when a bug's hits are not all checked and none
+   * describes it, since the bug may then have been found.
+   */
+  readonly confirmedRecall: number | null;
+  /** The hit check's answers over kept findings on a known bug's lines. */
+  readonly hitVerdicts: Readonly<Record<Verdict | 'unchecked', number>>;
   /** Share of known bugs kept or shown as uncertain. */
   readonly surfacedRecall: number | null;
   /**
