@@ -127766,7 +127766,7 @@ var DiffReader = class {
       const s2 = this.sections.get(f3.path);
       for (let i2 = 0; s2 && i2 < f3.text.trimEnd().split("\n").length; i2++) s2.seen.add(i2);
     }
-    this.atStart = new Map([...this.sections].map(([path10, s2]) => [path10, s2.seen.size]));
+    this.atStart = new Map([...this.sections].map(([path10, s2]) => [path10, new Set(s2.seen)]));
   }
   /** The diffs of `paths`, as many as fit; `from` is a line of the first one's diff. */
   read(paths, from = 1) {
@@ -127802,9 +127802,11 @@ var DiffReader = class {
   }
   /** The files read beyond what the agent started with. */
   opened() {
-    return [...this.sections].filter(([path10, s2]) => s2.seen.size > this.atStart.get(path10)).map(([path10, s2]) => {
-      const shownLines = [...s2.changed].filter((i2) => s2.seen.has(i2) && !s2.long.has(i2)).length;
-      return { path: path10, shownLines, whole: shownLines === s2.changed.size };
+    return [...this.sections].flatMap(([path10, s2]) => {
+      const start = this.atStart.get(path10);
+      if (s2.seen.size <= start.size) return [];
+      const shownLines = [...s2.changed].filter((i2) => start.has(i2) || s2.seen.has(i2) && !s2.long.has(i2)).length;
+      return [{ path: path10, shownLines, whole: shownLines === s2.changed.size }];
     });
   }
 };
@@ -128230,6 +128232,10 @@ var import_node_child_process = require("node:child_process");
 var GIT_TIMEOUT_MS = 15e3;
 var HISTORY_COMMITS = 15;
 var git = (dir, args2) => (0, import_node_child_process.execFileSync)("git", ["-C", dir, ...args2], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout: GIT_TIMEOUT_MS });
+function gitPath(path10) {
+  const parts = path10.split("/").filter((p) => p !== "" && p !== ".");
+  return parts.includes("..") ? null : parts.join("/");
+}
 function repoView(root, commit, opts = {}) {
   const overlay = opts.overlay ?? /* @__PURE__ */ new Map();
   const replaced = (path10) => overlay.has(path10) || opts.deleted?.has(path10) === true || opts.hidden?.(path10) === true;
@@ -128245,7 +128251,9 @@ function repoView(root, commit, opts = {}) {
       const changed = [...overlay].flatMap(([path10, body]) => body.split("\n").flatMap((l, i2) => l.includes(text2) ? [`${path10}:${i2 + 1}:${l}`] : []));
       return [...changed, ...committed];
     },
-    read(path10) {
+    read(asked) {
+      const path10 = gitPath(asked);
+      if (!path10) return null;
       const body = overlay.get(path10);
       if (body !== void 0) return body.split("\n");
       if (replaced(path10)) return null;
@@ -128257,13 +128265,17 @@ function repoView(root, commit, opts = {}) {
       }
     },
     list(dir = "") {
-      const prefix = dir.replace(/^\.?\/+|^\.$|\/+$/g, "");
+      const prefix = gitPath(dir);
+      if (prefix === null) return [];
       const under = (path10) => prefix === "" || path10 === prefix || path10.startsWith(`${prefix}/`);
       const committed = git(root, ["ls-tree", "-r", "-z", "--name-only", commit]).split("\0").filter((p) => p !== "" && !replaced(p));
       return [...committed, ...overlay.keys()].filter(under).sort();
     },
-    history(path10) {
-      if (path10 === "" || opts.hidden?.(path10)) return [];
+    history(asked) {
+      const path10 = gitPath(asked);
+      if (!path10 || opts.hidden?.(path10)) return [];
+      const entry = git(root, ["--literal-pathspecs", "ls-tree", "-z", commit, "--", path10]);
+      if (/^\d+ (?!blob)/.test(entry)) return [];
       return git(root, ["--literal-pathspecs", "log", `-${HISTORY_COMMITS}`, "--format=%h %as %s", commit, "--", path10]).split("\n").filter(Boolean);
     }
   };

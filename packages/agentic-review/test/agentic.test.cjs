@@ -356,10 +356,32 @@ test('list_files folds a long list, and file_history reads commits at the review
   const view = repo(t, { overlay: new Map([['src/new.js', 'x']]), deleted: new Set(['b.js']) });
   assert.strictEqual(a.listTool(view), 'a.js\nlink\nsrc/new.js');
   assert.strictEqual(a.listTool(view, 'src/'), 'src/new.js');
+  for (const root of ['.', '/', './']) assert.strictEqual(a.listTool(view, root), a.listTool(view));
+  assert.strictEqual(a.listTool(view, './src//'), 'src/new.js');
   assert.strictEqual(a.listTool(view, 'none'), '(no files there)');
   const many = { list: () => ['lib/z.js', ...Array.from({ length: 200 }, (_, i) => `lib/${i % 2 ? 'x' : 'y'}/f${i}.js`)] };
   assert.strictEqual(a.listTool(many, 'lib'), 'lib/z.js\nlib/y/ (100 files)\nlib/x/ (100 files)');
   assert.match(a.historyTool(view, 'a.js'), /^[0-9a-f]+ \d{4}-\d\d-\d\d base$/);
   assert.strictEqual(a.historyTool(view, 'dist/main.js'), '(no commits found)');
   assert.strictEqual(a.historyTool(view, ''), '(no commits found)');
+});
+
+test('hidden files stay hidden under any spelling, and a directory has no history', (t) => {
+  const view = repo(t);
+  const real = view.read('a.js');
+  assert.deepStrictEqual(view.read('./a.js'), real);
+  for (const path of ['dist/main.js', './dist/main.js', 'dist//main.js', 'x/../dist/main.js', './x/../dist/main.js', '../a.js', '']) {
+    assert.strictEqual(view.read(path), null, path);
+    assert.deepStrictEqual(view.history(path), [], path);
+  }
+  for (const dir of ['.', '/', 'dist', './dist/']) assert.deepStrictEqual(view.history(dir), [], dir);
+  assert.strictEqual(view.history('./a.js').length, 1);
+});
+
+test('a long line counts as shown when the prompt had it in full', () => {
+  const diffs = { 'd.js': fileDiff('d.js', ['x'.repeat(5000), 'two', 'three']) };
+  const change = { ...changeOf(diffs, []), shownDiff: diffs['d.js'].split('\n').slice(0, 7).join('\n') + '\n' };
+  const reader = new a.DiffReader(change);
+  reader.read(['d.js'], 7);
+  assert.deepStrictEqual(reader.opened(), [{ path: 'd.js', shownLines: 3, whole: true }]);
 });

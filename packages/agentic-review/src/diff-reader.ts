@@ -35,7 +35,8 @@ function section(text: string): Section {
 
 export class DiffReader {
   private readonly sections: ReadonlyMap<string, Section>;
-  private readonly atStart: ReadonlyMap<string, number>;
+  /** Lines in the prompt, where long ones are not cut. */
+  private readonly atStart: ReadonlyMap<string, ReadonlySet<number>>;
 
   constructor(change: ReviewedChange) {
     this.sections = new Map(change.files.map((f) => [f.path, section(f.text)]));
@@ -44,7 +45,7 @@ export class DiffReader {
       const s = this.sections.get(f.path);
       for (let i = 0; s && i < f.text.trimEnd().split('\n').length; i++) s.seen.add(i);
     }
-    this.atStart = new Map([...this.sections].map(([path, s]) => [path, s.seen.size]));
+    this.atStart = new Map([...this.sections].map(([path, s]) => [path, new Set(s.seen)]));
   }
 
   /** The diffs of `paths`, as many as fit; `from` is a line of the first one's diff. */
@@ -86,9 +87,11 @@ export class DiffReader {
 
   /** The files read beyond what the agent started with. */
   opened(): ReadDiff[] {
-    return [...this.sections].filter(([path, s]) => s.seen.size > (this.atStart.get(path) as number)).map(([path, s]) => {
-      const shownLines = [...s.changed].filter((i) => s.seen.has(i) && !s.long.has(i)).length;
-      return { path, shownLines, whole: shownLines === s.changed.size };
+    return [...this.sections].flatMap(([path, s]) => {
+      const start = this.atStart.get(path) as ReadonlySet<number>;
+      if (s.seen.size <= start.size) return [];
+      const shownLines = [...s.changed].filter((i) => start.has(i) || (s.seen.has(i) && !s.long.has(i))).length;
+      return [{ path, shownLines, whole: shownLines === s.changed.size }];
     });
   }
 }

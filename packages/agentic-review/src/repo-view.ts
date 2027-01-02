@@ -31,6 +31,12 @@ const HISTORY_COMMITS = 15;
 export const git = (dir: string, args: ReadonlyArray<string>): string =>
   execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: GIT_TIMEOUT_MS });
 
+/** As git names it, so `./dist/x` cannot pass for something other than `dist/x`. null when it climbs with `..`. */
+function gitPath(path: string): string | null {
+  const parts = path.split('/').filter((p) => p !== '' && p !== '.');
+  return parts.includes('..') ? null : parts.join('/');
+}
+
 export function repoView(root: string, commit: string, opts: RepoViewOptions = {}): RepoView {
   const overlay = opts.overlay ?? new Map<string, string>();
   const replaced = (path: string) => overlay.has(path) || opts.deleted?.has(path) === true || opts.hidden?.(path) === true;
@@ -47,7 +53,9 @@ export function repoView(root: string, commit: string, opts: RepoViewOptions = {
       const changed = [...overlay].flatMap(([path, body]) => body.split('\n').flatMap((l, i) => (l.includes(text) ? [`${path}:${i + 1}:${l}`] : [])));
       return [...changed, ...committed];
     },
-    read(path) {
+    read(asked) {
+      const path = gitPath(asked);
+      if (!path) return null;
       const body = overlay.get(path);
       if (body !== undefined) return body.split('\n');
       if (replaced(path)) return null;
@@ -61,13 +69,18 @@ export function repoView(root: string, commit: string, opts: RepoViewOptions = {
       }
     },
     list(dir = '') {
-      const prefix = dir.replace(/^\.?\/+|^\.$|\/+$/g, '');
+      const prefix = gitPath(dir);
+      if (prefix === null) return [];
       const under = (path: string) => prefix === '' || path === prefix || path.startsWith(`${prefix}/`);
       const committed = git(root, ['ls-tree', '-r', '-z', '--name-only', commit]).split('\0').filter((p) => p !== '' && !replaced(p));
       return [...committed, ...overlay.keys()].filter(under).sort();
     },
-    history(path) {
-      if (path === '' || opts.hidden?.(path)) return [];
+    history(asked) {
+      const path = gitPath(asked);
+      if (!path || opts.hidden?.(path)) return [];
+      // A directory's history would include its hidden files.
+      const entry = git(root, ['--literal-pathspecs', 'ls-tree', '-z', commit, '--', path]);
+      if (/^\d+ (?!blob)/.test(entry)) return [];
       return git(root, ['--literal-pathspecs', 'log', `-${HISTORY_COMMITS}`, '--format=%h %as %s', commit, '--', path]).split('\n').filter(Boolean);
     },
   };
