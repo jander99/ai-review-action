@@ -59,7 +59,7 @@ import { replayRun, type SavedRun } from './replay';
 import { renderReport } from './report';
 import { runCases } from './run';
 import { AGENTIC_PROMPTS, agenticClients, type RepoView } from '@jander99/ai-review-agentic-review';
-import { openRepo } from './repo-view';
+import { caseCache, openRepo, readFrom } from './repo-view';
 import { GRADER_VERSION, scoreModel } from './score';
 import { createRunLog, runLogDir, runLogFile } from './log';
 import { assertSuite, loadSuite, readCaseEntries, selectCases } from './suite';
@@ -436,8 +436,11 @@ async function replayMain(argv: ReadonlyArray<string>): Promise<number> {
       ...(args.judge ? { judge: createDecisionClient(judge.provider, config(judge, process.env)) } : {}),
     }];
   }));
+  // A large case stores only the files with bugs, so the rest are read from its repository again.
+  const repoRoot = join(root, '..', '..');
+  const readers = new Map(cases.filter((c) => c.large).map((c) => [c.id, readFrom(openRepo(c, repoRoot, caseCache(repoRoot)))]));
   const settled = await runPool(jobs, args.concurrency, async ({ entry, c, saved }) => {
-    const r = await replayRun(c, saved, clients.get(entry.name) as NonNullable<ReturnType<typeof clients.get>>);
+    const r = await replayRun(c, saved, { ...(clients.get(entry.name) as NonNullable<ReturnType<typeof clients.get>>), readFile: readers.get(c.id) });
     if (args.judge) console.error(`  ${c.id} run ${saved.observation.run + 1}: ${r.observation.status}, kept ${r.observation.kept.length} (was ${saved.observation.kept.length})`);
     return r;
   });
@@ -574,7 +577,7 @@ async function main(): Promise<number> {
   for (const entry of models) for (const side of [entry.llm, entry.decision]) config(side, process.env);
   // Opened up front, so a missing commit fails before any provider call.
   const root = join(__dirname, '..', '..', '..');
-  const repos = new Map(cases.map((c) => [c.id, openRepo(c, root, process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos'))]));
+  const repos = new Map(cases.map((c) => [c.id, openRepo(c, root, caseCache(root))]));
   const results: Array<{ model: string; score: ModelScore; observations: RunObservation[]; }> = [];
   const violations: GateViolation[] = [];
   const startedAt = new Date().toISOString();
@@ -607,7 +610,10 @@ async function main(): Promise<number> {
     const decisions = createDecisionClient(entry.decision.provider, config(entry.decision, process.env));
     const { apiKey, baseUrl, timeoutMs } = config(entry.llm, process.env);
     const lookup = { apiKey, baseUrl, model: entry.llm.model, timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS, reasoningEffort: entry.llm.options?.reasoningEffort as string | undefined };
-    const observations = await runCases(cases, (c) => ({ ...agenticClients(llm, lookup, repos.get(c.id) as RepoView, decisions.capabilities.maxInputTokens), decisions }), {
+    const observations = await runCases(cases, (c) => {
+      const repo = repos.get(c.id) as RepoView;
+      return { ...agenticClients(llm, lookup, repo, decisions.capabilities.maxInputTokens), decisions, readFile: readFrom(repo) };
+    }, {
       runs: args.runs,
       concurrency: args.concurrency,
       thresholds: entry.thresholds,

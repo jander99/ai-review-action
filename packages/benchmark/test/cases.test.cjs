@@ -28,6 +28,19 @@ for (const c of cases) {
   });
 }
 
+test('large cases are too big for one prompt, and part of each one\'s bugs is past the cut', () => {
+  const large = cases.filter((c) => c.large);
+  assert.ok(large.length > 0);
+  for (const c of large) {
+    const shown = new Set(parseUnifiedDiff(c.diff.slice(0, 200_000)).map((f) => f.path));
+    assert.ok(c.bugs.some((b) => !shown.has(b.file)), c.id);
+  }
+  const small = { ...base, kind: 'seeded', bugs: [bug()], large: true };
+  assert.throws(() => validateCase(small), /large is for a diff over/);
+  const origin = { repo: 'a/b', sha: 'a'.repeat(40), license: 'MIT', licenseFile: 'LICENSE' };
+  assert.ok(validateCase({ ...small, origin, diff: `${small.diff}${'x'.repeat(200_001)}` }), 'the 50 KB limit does not apply');
+});
+
 test('mined cases do not leak the fix side', () => {
   for (const c of cases.filter((x) => x.kind === 'mined')) {
     const removed = c.diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'));
@@ -75,7 +88,8 @@ test('validateCase checks origin', () => {
 
 test('every external case was checked against its upstream tests (verification.json)', () => {
   const verified = JSON.parse(readFileSync(join(__dirname, '..', 'verification.json'), 'utf8'));
-  for (const c of cases.filter((x) => x.origin)) {
+  // A large case holds several edits; its bugs were confirmed by reading.
+  for (const c of cases.filter((x) => x.origin && !x.large)) {
     const r = verified[c.id.replace(/^(mined|seeded|clean)-/, '')];
     assert.ok(r, `${c.id} is not in verification.json; run packages/benchmark/verify/run.sh`);
     assert.strictEqual(r.ok, true, `${c.id}: upstream tests did not behave as expected (${r.baseline} / ${r.mutant})`);

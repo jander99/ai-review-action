@@ -48,8 +48,17 @@ function checkout(c: EvalCase, root: string, cache: string): { dir: string; comm
   return { dir, commit };
 }
 
+/** Where the clones of other repositories are kept. */
+export const caseCache = (root: string): string => process.env.CASE_REPO_CACHE || join(root, '.cache', 'case-repos');
+
 export function openRepo(c: EvalCase, root: string, cache: string): RepoView {
   const { dir, commit } = checkout(c, root, cache);
   const deleted = new Set([...c.diff.matchAll(/^diff --git a\/(\S+) b\/\S+\ndeleted file/gm)].map((m) => m[1]));
   return repoView(dir, commit, { hidden, deleted, overlay: new Map(Object.entries(c.files)) });
 }
+
+/** A changed file's text, or undefined when it is missing or binary. */
+export const readFrom = (repo: RepoView) => (path: string): string | undefined => {
+  const text = repo.read(path)?.join('\n');
+  return text?.includes('\0') ? undefined : text;
+};

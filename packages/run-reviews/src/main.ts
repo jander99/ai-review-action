@@ -28,6 +28,8 @@ import { createLlmClient, DEFAULT_TIMEOUT_MS, type LlmClient } from '@jander99/a
 import { agenticClients, parseLlmProvider, repoView, rewriting, type runAgent } from '@jander99/ai-review-agentic-review';
 import { fetchPriorReviews } from '@jander99/ai-review-previous-reviews';
 import {
+  cutLines,
+  reviewDiff,
   runReviewPipeline,
   type ChangedFile,
   type ContextFile,
@@ -67,8 +69,6 @@ export const REVIEW_DIFF_EXCLUDE_PATHSPECS: ReadonlyArray<string> = [
   ':(exclude)packages/*/dist*/**',
 ];
 
-/** The part of the diff shown to the proposer; findings are checked against all of it. */
-export const REVIEW_DIFF_MAX_BYTES = 200_000;
 /** Read from git at most. Past this, files are still listed but a finding on them is dropped. */
 const FULL_DIFF_MAX_BYTES = 64 * 1024 * 1024;
 
@@ -95,11 +95,6 @@ export interface ReviewDiff {
   readonly fullDiff: string;
   /** Every changed file, generated ones included. */
   readonly changedFiles: ReadonlyArray<ChangedFile>;
-}
-
-/** The start of `text`, cut after a line so no path or line is left half-written. */
-function cutLines(text: string, max: number): string {
-  return text.length <= max ? text : text.slice(0, text.lastIndexOf('\n', max - 1) + 1);
 }
 
 /**
@@ -131,7 +126,7 @@ export function computeReviewDiff(ctx: EventContext, workingDir: string): Review
   const { text, overflowed } = gitDiff(['--no-color', '--src-prefix=a/', '--dst-prefix=b/', range, ...filtered]);
   // Too large to buffer: keep the leading part rather than nothing.
   const fullDiff = overflowed ? cutLines(text, text.length - 1) : text.trim() ? text : '';
-  const diff = cutLines(fullDiff, REVIEW_DIFF_MAX_BYTES);
+  const diff = reviewDiff(fullDiff);
 
   const list = (args: ReadonlyArray<string>): ChangedFile[] => {
     const listed = gitDiff(['--numstat', '-z', range, ...args]);

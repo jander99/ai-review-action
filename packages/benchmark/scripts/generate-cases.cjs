@@ -13,6 +13,10 @@
  * - external: seeded or clean cases from other repositories, defined in
  *           case-definitions.json (see README, "Cases from other repositories").
  *
+ * - large:  a whole range of commits, here or in another repository, with a
+ *           mutation in several files. Its diff is too big for one prompt. Also
+ *           defined in case-definitions.json, by the entries with a `base`.
+ *
  * To add a case, add an entry below and re-run. Output is deterministic.
  */
 const { execFileSync } = require('node:child_process');
@@ -371,6 +375,24 @@ function upstream(repo, sha, depth = 1) {
   };
 }
 
+/**
+ * Keep only the lines an edit changes: shared leading or trailing lines are
+ * context, and would widen the bug range beyond what is wrong.
+ */
+function trimEdit(edit, at) {
+  const was = edit.find.split('\n');
+  const now = edit.replace.split('\n');
+  let head = 0;
+  while (head < was.length - 1 && head < now.length - 1 && was[head] === now[head]) head++;
+  let tail = 0;
+  while (tail < was.length - 1 - head && tail < now.length - 1 - head && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
+  return {
+    find: was.slice(head, was.length - tail).join('\n'),
+    replace: now.slice(head, now.length - tail).join('\n'),
+    changedAt: at + was.slice(0, head).reduce((n, line) => n + line.length + 1, 0),
+  };
+}
+
 function external(d) {
   const where = `case-definitions.json: ${d.id}`;
   const edits = d.kind === 'mined' ? [] : ['find', 'replace'];
@@ -410,17 +432,7 @@ function external(d) {
   const at = original.indexOf(d.find);
   if (at < 0 || original.indexOf(d.find, at + 1) >= 0) throw new Error(`${where}: find must occur exactly once in ${d.file}`);
   const mutated = original.slice(0, at) + d.replace + original.slice(at + d.find.length);
-  // Keep only the lines the edit changes: shared leading or trailing lines are
-  // context, and would widen the bug range beyond what is wrong.
-  const was = d.find.split('\n');
-  const now = d.replace.split('\n');
-  let head = 0;
-  while (head < was.length - 1 && head < now.length - 1 && was[head] === now[head]) head++;
-  let tail = 0;
-  while (tail < was.length - 1 - head && tail < now.length - 1 - head && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
-  const find = was.slice(head, was.length - tail).join('\n');
-  const replace = now.slice(head, now.length - tail).join('\n');
-  const changedAt = at + was.slice(0, head).reduce((n, line) => n + line.length + 1, 0);
+  const { find, replace, changedAt } = trimEdit(d, at);
   const diff = textDiff(d.file, original, mutated);
   if (Buffer.byteLength(diff) > MAX_DIFF_BYTES) throw new Error(`${where}: diff is over ${MAX_DIFF_BYTES} bytes`);
   Object.assign(c, { diff, files: { [d.file]: mutated }, bugs: [] });
@@ -438,9 +450,54 @@ function external(d) {
   return c;
 }
 
+/** A range of commits with one mutation in each of several files. Only the mutated files are stored; a run reads the rest from git. */
+function large(d) {
+  const where = `case-definitions.json: ${d.id}`;
+  for (const key of ['id', 'base', 'sha', 'title']) if (typeof d[key] !== 'string' || !d[key]) throw new Error(`${where}: ${key} must be a non-empty string`);
+  if (new Set(d.mutations.map((m) => m.file)).size !== d.mutations.length) throw new Error(`${where}: one mutation per file`);
+  let dir = '.';
+  let origin;
+  if (d.repo) {
+    if (!REDISTRIBUTABLE.includes(d.license)) throw new Error(`${where}: license ${d.license} does not allow redistribution here`);
+    upstream(d.repo, d.base);
+    if (!upstream(d.repo, d.sha).tryShow(d.licenseFile)?.trim()) throw new Error(`${where}: license file ${d.licenseFile} not found at ${d.sha}`);
+    dir = join(REPO_CACHE, d.repo.replace('/', '__'));
+    origin = { repo: d.repo, sha: d.sha, license: d.license, licenseFile: d.licenseFile };
+  }
+  // The cases hold answers, so a change to them is left out.
+  const raw = git(['-C', dir, 'diff', '--find-renames', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', d.base, d.sha, '--', '.', ...EXCLUDES, ':(exclude)packages/benchmark/cases/**', ':(exclude)packages/benchmark/scripts/case-definitions.json']);
+  const sections = raw.split(/^(?=diff --git )/m).filter(Boolean);
+  const files = {};
+  const originals = {};
+  const bugs = [];
+  const fixes = {};
+  for (const m of d.mutations) {
+    const read = (ref) => { try { return git(['-C', dir, 'show', `${ref}:${m.file}`]); } catch { return null; } };
+    const original = read(d.sha);
+    const at = original.indexOf(m.find);
+    if (at < 0 || original.indexOf(m.find, at + 1) >= 0) throw new Error(`${m.id}: find must occur exactly once in ${m.file}`);
+    const mutated = original.slice(0, at) + m.replace + original.slice(at + m.find.length);
+    const { changedAt, ...edit } = trimEdit(m, at);
+    const { range, edit: fix } = locateMutation(mutated, m.file, { id: m.id, ...edit }, changedAt);
+    const i = sections.findIndex((s) => s.startsWith(`diff --git a/${m.file} b/${m.file}\n`));
+    if (i < 0) throw new Error(`${m.id}: ${m.file} is not in the diff`);
+    sections[i] = textDiff(m.file, read(d.base), mutated);
+    files[m.file] = mutated;
+    originals[m.file] = original;
+    bugs.push({ id: m.id, file: m.file, description: m.description, ranges: [range] });
+    fixes[m.id] = [fix];
+  }
+  const c = {
+    id: `seeded-${d.id}`, kind: 'seeded', large: true, source: `${d.repo ? `${d.repo}@` : ''}${d.sha.slice(0, 7)} since ${d.base.slice(0, 7)} + ${d.mutations.length} mutations`,
+    ...(origin ? { origin } : {}), title: d.title, diff: sections.join(''), files, bugs, fixes,
+  };
+  checkAllFixed(c, originals);
+  return c;
+}
+
 const OUT = join(__dirname, '..', 'cases');
 // Build every case before touching the directory, so a failure keeps the old ones.
-const CASES = [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...JSON.parse(readFileSync(join(__dirname, 'case-definitions.json'), 'utf8')).map(external)];
+const CASES = [...MINED.map(mined), ...CLEAN.map(clean), ...SEEDED.map(seeded), ...JSON.parse(readFileSync(join(__dirname, 'case-definitions.json'), 'utf8')).map((d) => (d.base ? large(d) : external(d)))];
 const ids = CASES.map((c) => c.id);
 if (new Set(ids).size !== ids.length) throw new Error(`duplicate case ids: ${ids.filter((id, i) => ids.indexOf(id) !== i).join(', ')}`);
 mkdirSync(OUT, { recursive: true });

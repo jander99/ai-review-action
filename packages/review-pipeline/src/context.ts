@@ -11,11 +11,21 @@ import { numberDiffLines } from '@jander99/ai-review-review-contract';
 import type { Coverage } from './coverage';
 
 export const CONTEXT_MAX_BYTES = 300_000;
+/** The part of the diff shown to the proposer; findings are checked against all of it. */
+export const REVIEW_DIFF_MAX_BYTES = 200_000;
 export const PROMPT_RESERVE_TOKENS = 8_000;
 
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
+
+/** The start of `text`, cut after a line so no path or line is left half-written. */
+export function cutLines(text: string, max: number): string {
+  return text.length <= max ? text : text.slice(0, text.lastIndexOf('\n', max - 1) + 1);
+}
+
+/** What the proposer is shown of a change's whole diff. */
+export const reviewDiff = (fullDiff: string): string => cutLines(fullDiff, REVIEW_DIFF_MAX_BYTES);
 
 /** Wrap content in a tag, neutralizing any closing tag the content contains. */
 export function fence(tag: string, content: string): string {

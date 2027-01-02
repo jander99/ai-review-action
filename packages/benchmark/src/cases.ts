@@ -6,13 +6,14 @@
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { REVIEW_DIFF_MAX_BYTES } from '@jander99/ai-review-review-pipeline';
 import type { CaseKind, EvalCase, FileEdit } from './types';
 
 const KINDS: ReadonlyArray<CaseKind> = ['mined', 'seeded', 'clean'];
 
 /** Licenses whose terms allow redistributing a copy with the notice kept. */
 export const REDISTRIBUTABLE_LICENSES: ReadonlyArray<string> = ['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC'];
-/** Largest upstream file or generated diff a case may carry (the review cap is 200 KB). */
+/** Largest upstream file, and largest diff of a case that is not `large`. */
 export const MAX_CASE_FILE_BYTES = 200_000;
 export const MAX_CASE_DIFF_BYTES = 50_000;
 
@@ -26,6 +27,7 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
   if (typeof c.diff !== 'string' || !c.diff.trim()) fail('diff must be non-empty');
   if (!c.files || typeof c.files !== 'object') fail('files must be an object');
   if (!Array.isArray(c.bugs)) fail('bugs must be an array');
+  if (c.large !== undefined && (c.large !== true || c.diff.length <= REVIEW_DIFF_MAX_BYTES)) fail(`large is for a diff over ${REVIEW_DIFF_MAX_BYTES} characters`);
   if (c.origin !== undefined) {
     const o = c.origin;
     if (typeof o?.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(o.repo)) fail('origin.repo must be owner/name');
@@ -36,7 +38,7 @@ export function validateCase(value: unknown, where = 'case'): EvalCase {
     for (const [file, text] of Object.entries(c.files)) {
       if (Buffer.byteLength(text) > MAX_CASE_FILE_BYTES) fail(`${file} is over ${MAX_CASE_FILE_BYTES} bytes`);
     }
-    if (Buffer.byteLength(c.diff) > MAX_CASE_DIFF_BYTES) fail(`diff is over ${MAX_CASE_DIFF_BYTES} bytes`);
+    if (!c.large && Buffer.byteLength(c.diff) > MAX_CASE_DIFF_BYTES) fail(`diff is over ${MAX_CASE_DIFF_BYTES} bytes`);
   }
   if (c.kind === 'clean' && c.bugs.length > 0) fail('a clean case has no bugs');
   if (c.kind !== 'clean' && c.bugs.length === 0) fail(`a ${c.kind} case needs at least one bug`);

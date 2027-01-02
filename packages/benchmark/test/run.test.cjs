@@ -58,6 +58,19 @@ test('runCases drives the real pipeline and captures proposed and kept findings'
   assert.equal(m.judgeRejection, 1);
 });
 
+test('a large case is cut as the action cuts it, and its other files come from the repository', async () => {
+  const section = (path, n) => `diff --git a/${path} b/${path}\nnew file mode 100644\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${n} @@\n${'+text here\n'.repeat(n)}`;
+  const c = { id: 'big', kind: 'seeded', large: true, source: 's', title: 't', diff: section('a.js', 3) + section('b.js', 30_000) + section('c.js', 3), files: { 'c.js': 'mutated\n' }, bugs: [{ id: 'b', file: 'c.js', description: 'd', ranges: [{ startLine: 1, endLine: 1 }] }] };
+  const prompts = [];
+  const clients = { llm: { ...llm(prompts), capabilities: { ...CAPS, maxInputTokens: 1e6 } }, decisions, prompts: AGENTIC_PROMPTS, readFile: (path) => `repository ${path}` };
+  const [o] = await runCases([c], () => clients, { runs: 1, concurrency: 1 });
+  const [prompt] = prompts;
+  assert.notEqual(o.status, 'failed', o.error);
+  assert.match(prompt, /<untrusted_file:a\.js>\nrepository a\.js/);
+  assert.match(prompt, /c\.js \(added\) \+3 -0 \[diff not shown\]/);
+  assert.ok(!prompt.includes('mutated'));
+});
+
 test('a provider-reported model id is recorded on the run', async () => {
   const withModel = {
     provider: 'fake', capabilities: CAPS,
