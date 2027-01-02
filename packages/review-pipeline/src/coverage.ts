@@ -54,13 +54,11 @@ export function coverageOf(diffFiles: ReadonlyArray<DiffFile>, shownDiff: string
     const part = shown.get(f.path);
     const base = { ...f, ...(full ? { status: full.status } : {}) };
     if (!part) return { ...base, shown: 'none', shownLines: 0 };
-    if (part.text.trimEnd() === full?.text.trimEnd()) {
-      shownLines += linesOf(f);
-      return { ...base, shown: 'all', shownLines: linesOf(f) };
-    }
-    // A cut can leave a file's headers and none of its changes.
     const lines = linesOf(lineCounts(part));
     shownLines += lines;
+    // Git's count is higher when even the whole diff was too long to hold.
+    if (part.text.trimEnd() === full?.text.trimEnd() && lines >= linesOf(f)) return { ...base, shown: 'all', shownLines: lines };
+    // A cut can leave a file's headers and none of its changes.
     return { ...base, shown: lines > 0 ? 'part' : 'none', shownLines: lines };
   });
   return { files, generated: all.length - files.length, changedLines: sum(files.map(linesOf)), shownLines };
@@ -75,7 +73,7 @@ export function withRead(c: Coverage, reviews: ReadonlyArray<ReadonlyArray<ReadD
     if (reads.some((r) => !r)) return f;
     const lines = Math.min(...(reads as ReadDiff[]).map((r) => r.shownLines));
     shownLines += Math.max(0, lines - f.shownLines);
-    const shown = (reads as ReadDiff[]).every((r) => r.whole) ? 'all' as const : lines > 0 ? 'part' as const : f.shown;
+    const shown = (reads as ReadDiff[]).every((r) => r.whole) && lines >= linesOf(f) ? 'all' as const : lines > 0 ? 'part' as const : f.shown;
     return { ...f, shown, shownLines: Math.max(lines, f.shownLines) };
   });
   return { ...c, files, shownLines };

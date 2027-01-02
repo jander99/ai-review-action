@@ -361,6 +361,7 @@ test('list_files folds a long list, and file_history reads commits at the review
   assert.strictEqual(a.listTool(many, 'lib'), 'lib/z.js\nlib/y/ (100 files)\nlib/x/ (100 files)');
   assert.match(a.historyTool(view, 'a.js'), /^[0-9a-f]+ \d{4}-\d\d-\d\d base$/);
   assert.strictEqual(a.historyTool(view, 'dist/main.js'), '(no commits found)');
+  assert.strictEqual(a.historyTool(view, ''), '(no commits found)');
 });
 
 test('a large review records findings as it goes and is not over until it says so', async (t) => {

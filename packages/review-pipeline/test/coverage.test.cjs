@@ -127,3 +127,12 @@ test('a review that read every diff on its own is complete', async () => {
   assert.equal((await run([{ path: 'late.ts', shownLines: 1, whole: false }])).incomplete, true);
   assert.equal((await run(undefined)).incomplete, true);
 });
+
+test('a file whose diff was too long to hold is never counted as whole', () => {
+  const all = files(['a.ts', 2], ['b.ts', 2]);
+  const counts = [{ path: 'a.ts', added: 2, removed: 0 }, { path: 'b.ts', added: 900, removed: 0 }];
+  const shown = coverageOf(all, all[0].text + all[1].text, counts);
+  assert.deepEqual(shown.files.map((f) => [f.shown, f.shownLines]), [['all', 2], ['part', 2]]);
+  const read = withRead(coverageOf(all, all[0].text, counts), [[{ path: 'b.ts', shownLines: 2, whole: true }]]);
+  assert.deepEqual(read.files.map((f) => f.shown), ['all', 'part']);
+});

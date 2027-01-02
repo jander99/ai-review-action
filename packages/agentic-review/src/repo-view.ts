@@ -67,7 +67,7 @@ export function repoView(root: string, commit: string, opts: RepoViewOptions = {
       return [...committed, ...overlay.keys()].filter(under).sort();
     },
     history(path) {
-      if (opts.hidden?.(path)) return [];
+      if (path === '' || opts.hidden?.(path)) return [];
       return git(root, ['--literal-pathspecs', 'log', `-${HISTORY_COMMITS}`, '--format=%h %as %s', commit, '--', path]).split('\n').filter(Boolean);
     },
   };
