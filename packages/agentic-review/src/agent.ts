@@ -38,10 +38,10 @@ export const turnsFor = (rounds: number): number => rounds + EXTRA_TURNS;
  */
 export const REPLY_TOKENS = 12_000;
 /**
- * Times the agent is asked for a missing report. One more stopped reply ends the review. About one
- * ask in six gets another stopped reply, so two asks lost some reviews after all their thinking.
+ * Times the agent is asked for a missing report. One more stopped reply ends the review. On a large
+ * change with few defects, about half of the late asks end in another stopped reply, so four lost some reviews.
  */
-export const MAX_ASKS = 4;
+export const MAX_ASKS = 8;
 /** From the second ask on, a reply gets this many times the room. Forcing the tool call instead is an error on SubQ. */
 export const LATE_ASK_ROOM = 2;
 export const REPORT_TOOL = 'report_findings';
@@ -344,7 +344,7 @@ export async function runAgent({ system, prompt, maxTokens, config, repo, change
     await send(prompt);
     for (let asks = 0; findings === undefined && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < maxTurns; asks++) {
       overdue = asks > 0;
-      await send(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
+      await send(lastStopped ? `Your reply was cut off for length. The review is over: check nothing further, and do not go through the change again. Call ${REPORT_TOOL} now with the defects you had already established. If there are none, call it with an empty list; that is a normal result.` : `Call ${REPORT_TOOL} with your findings now.`);
     }
     if (findings === undefined) throw new Error(`the agent stopped after ${turns} turns without findings`);
   } catch (err) {

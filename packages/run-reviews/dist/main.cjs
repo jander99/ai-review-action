@@ -127964,7 +127964,7 @@ var LOOKUP_TOKENS = 15e4;
 var roundsFor = (coverage) => Math.min(MAX_ROUNDS, MIN_ROUNDS + Math.floor((coverage?.changedLines ?? 0) / ROUND_CHANGED_LINES));
 var turnsFor = (rounds) => rounds + EXTRA_TURNS;
 var REPLY_TOKENS = 12e3;
-var MAX_ASKS = 4;
+var MAX_ASKS = 8;
 var LATE_ASK_ROOM = 2;
 var REPORT_TOOL = "report_findings";
 var REPORT_NOTE = `
@@ -128199,7 +128199,7 @@ ${note}`);
     await send2(prompt);
     for (let asks = 0; findings === void 0 && asks < MAX_ASKS && stopped <= MAX_ASKS && turns < maxTurns; asks++) {
       overdue = asks > 0;
-      await send2(lastStopped ? `You have thought for long enough. Call ${REPORT_TOOL} now with the defects you have established, and leave out anything still unsettled.` : `Call ${REPORT_TOOL} with your findings now.`);
+      await send2(lastStopped ? `Your reply was cut off for length. The review is over: check nothing further, and do not go through the change again. Call ${REPORT_TOOL} now with the defects you had already established. If there are none, call it with an empty list; that is a normal result.` : `Call ${REPORT_TOOL} with your findings now.`);
     }
     if (findings === void 0) throw new Error(`the agent stopped after ${turns} turns without findings`);
   } catch (err) {

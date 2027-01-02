@@ -174,7 +174,7 @@ test('a reply stopped while thinking keeps its thinking and is asked for the rep
   assert.strictEqual(one.res.value.findings.length, 1);
   assert.deepStrictEqual(one.seen.map((s) => s.body.max_output_tokens), [a.REPLY_TOKENS, a.REPLY_TOKENS]);
   assert.match(one.asked, /ENCRYPTED-1/);
-  assert.match(one.asked, /defects you have established/);
+  assert.match(one.asked, /defects you had already established[^"]*empty list/);
 
   // A review that reports only at the last ask is not lost.
   const late = await run([...Array(a.MAX_ASKS).fill(cut), report]);
